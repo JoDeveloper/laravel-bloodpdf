@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf;
 
 use Illuminate\Support\ServiceProvider;
+use JoDeveloper\LaravelPdf\Commands\InstallChartsCommand;
 use JoDeveloper\LaravelPdf\Renderers\BrowserRenderer;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
@@ -46,6 +47,10 @@ final class PdfServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([InstallChartsCommand::class]);
+        }
+
         $this->publishes([__DIR__.'/../config/bloodpdf.php' => config_path('bloodpdf.php')], 'bloodpdf-config');
 
         // Spatie resolves its configured default from a fixed list. Override that

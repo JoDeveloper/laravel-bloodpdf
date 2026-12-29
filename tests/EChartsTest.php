@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace JoDeveloper\LaravelPdf\Tests;
+
+use Illuminate\Support\HtmlString;
+use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+use JoDeveloper\LaravelPdf\RenderException;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+final class EChartsTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app['config']->set('bloodpdf.charts.timeout', 1);
+    }
+
+    public function test_facade_returns_inline_html_string_from_renderer(): void
+    {
+        $this->setRenderer('<svg width="320" height="180" xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="2"/></svg>');
+
+        $chart = Pdf::chart(['series' => [['type' => 'bar', 'data' => [1, 2]]]], 320, 180);
+
+        self::assertInstanceOf(HtmlString::class, $chart);
+        self::assertStringStartsWith('<svg ', $chart->toHtml());
+        self::assertStringContainsString('<circle', $chart->toHtml());
+    }
+
+    #[DataProvider('supportedSeries')]
+    public function test_accepts_supported_chart_types(string $type): void
+    {
+        $this->setRenderer('<svg width="1" height="1"></svg>');
+        self::assertInstanceOf(HtmlString::class, Pdf::chart(['series' => [['type' => $type]]], 1, 1));
+    }
+
+    public static function supportedSeries(): array
+    {
+        return ['bar' => ['bar'], 'line' => ['line'], 'pie and doughnut' => ['pie']];
+    }
+
+    public function test_rejects_unsupported_series_before_running_binary(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Pdf::chart(['series' => [['type' => 'scatter']]], 10, 10);
+    }
+
+    #[DataProvider('invalidDimensions')]
+    public function test_rejects_dimensions_outside_supported_range(int $width, int $height): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Pdf::chart(['series' => [['type' => 'line']]], $width, $height);
+    }
+
+    public static function invalidDimensions(): array
+    {
+        return ['zero width' => [0, 10], 'oversize height' => [10, 4097], 'negative' => [-1, 10]];
+    }
+
+    public function test_rejects_payload_over_one_mib(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Pdf::chart(['series' => [['type' => 'line', 'data' => str_repeat('x', 1_048_576)]]], 10, 10);
+    }
+
+    #[DataProvider('invalidOptions')]
+    public function test_rejects_invalid_chart_data_before_starting_a_process(mixed $value): void
+    {
+        $this->app['config']->set('bloodpdf.charts.binary', '/missing');
+        $this->expectException(InvalidArgumentException::class);
+        Pdf::chart(['series' => [['type' => 'pie', 'data' => [$value]]]], 320, 160);
+    }
+
+    public static function invalidOptions(): array
+    {
+        return [
+            'object' => [new \stdClass],
+            'infinite number' => [INF],
+            'invalid UTF-8' => ["\xff"],
+            'prototype key' => [['__proto__' => []]],
+        ];
+    }
+
+    public function test_renderer_failure_is_generic_and_does_not_leak_process_output(): void
+    {
+        $this->setRenderer('', 'sensitive chart data', 1);
+        try {
+            Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
+            self::fail('Expected renderer failure.');
+        } catch (RenderException $exception) {
+            self::assertSame('The chart renderer failed.', $exception->getMessage());
+            self::assertStringNotContainsString('sensitive chart data', $exception->getMessage());
+        }
+    }
+
+    public function test_invalid_svg_is_rejected(): void
+    {
+        $this->setRenderer('<svg width="10" height="10"><script>alert(1)</script></svg>');
+        $this->expectException(RenderException::class);
+        Pdf::chart(['series' => [['type' => 'pie']]], 10, 10);
+    }
+
+    #[DataProvider('unsafeSvg')]
+    public function test_rejects_inline_svg_with_active_or_external_content(string $svg): void
+    {
+        $this->setRenderer($svg);
+        $this->expectException(RenderException::class);
+        Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
+    }
+
+    public static function unsafeSvg(): array
+    {
+        return [
+            'external href' => ['<svg width="10" height="10"><a href="https://example.com">x</a></svg>'],
+            'external css reference' => ['<svg width="10" height="10"><path fill="url(https://example.com/a.svg#x)"/></svg>'],
+            'event handler' => ['<svg width="10" height="10"><path onload="alert(1)"/></svg>'],
+            'doctype' => ['<!DOCTYPE svg><svg width="10" height="10"></svg>'],
+        ];
+    }
+
+    public function test_renderer_timeout_is_reported_without_child_output(): void
+    {
+        $this->setRenderer('<svg width="10" height="10"></svg>', 'private child output', 0, 2_000_000);
+        $this->app['config']->set('bloodpdf.charts.timeout', 0.1);
+        try {
+            Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
+            self::fail('Expected renderer timeout.');
+        } catch (RenderException $exception) {
+            self::assertSame('The chart renderer timed out.', $exception->getMessage());
+            self::assertStringNotContainsString('private child output', $exception->getMessage());
+        }
+    }
+
+    public function test_missing_binary_uses_generic_error(): void
+    {
+        $this->app['config']->set('bloodpdf.charts.binary', '/no/such/private/path');
+        try {
+            Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
+            self::fail('Expected missing binary failure.');
+        } catch (RenderException $exception) {
+            self::assertStringContainsString('php artisan bloodpdf:install-charts', $exception->getMessage());
+            self::assertStringNotContainsString('/no/such/private/path', $exception->getMessage());
+        }
+    }
+
+    private function setRenderer(string $output, string $error = '', int $exitCode = 0, int $delayMicros = 0): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('The test renderer uses a POSIX executable script.');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'bloodpdf-chart-');
+        self::assertNotFalse($path);
+        $script = '#!/usr/bin/env php'."\n".'<?php'."\n";
+        $script .= '$input = stream_get_contents(STDIN);'."\n";
+        $script .= 'fwrite(STDERR, '.var_export($error, true).');'."\n";
+        $script .= 'usleep('.$delayMicros.');'."\n";
+        $script .= 'fwrite(STDOUT, '.var_export($output, true).');'."\n";
+        $script .= 'exit('.$exitCode.');'."\n";
+        file_put_contents($path, $script);
+        chmod($path, 0700);
+        $this->app['config']->set('bloodpdf.charts.binary', $path);
+        $this->beforeApplicationDestroyed(static fn () => @unlink($path));
+    }
+}

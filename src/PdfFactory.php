@@ -6,7 +6,9 @@ namespace JoDeveloper\LaravelPdf;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Charts\ECharts;
 
 final class PdfFactory
 {
@@ -28,6 +30,12 @@ final class PdfFactory
     public function view(string $view, array $data = []): PdfDocument
     {
         return $this->html($this->views->make($view, $data)->render());
+    }
+
+    /** Render trusted ECharts options as inline SVG for Blade. */
+    public function chart(array $option, int $width, int $height): HtmlString
+    {
+        return (new ECharts($this->config))->render($option, $width, $height);
     }
 
     /** Only pass trusted application URLs to the browser. */

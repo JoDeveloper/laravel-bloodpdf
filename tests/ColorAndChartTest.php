@@ -50,6 +50,32 @@ final class ColorAndChartTest extends TestCase
         }
     }
 
+    public function test_native_and_spatie_draw_echarts_from_blade_without_a_browser(): void
+    {
+        if (! getenv('BLOODPDF_BINARY') || ! getenv('BLOODPDF_CHARTS_BINARY')) {
+            self::markTestSkipped('Configure BloodPDF and the ECharts binary to verify chart pixels.');
+        }
+
+        config(['bloodpdf.browser.node_binary' => '/missing/node', 'bloodpdf.browser.chrome_path' => '/missing/chrome']);
+        $data = ['option' => [
+            'color' => ['#d23f18', '#077c71'],
+            'series' => [[
+                'type' => 'pie', 'radius' => ['40%', '90%'],
+                'label' => ['show' => false], 'data' => [1, 1],
+            ]],
+        ]];
+        $native = Pdf::view('chart', $data)->native()->paperSize(320, 160, 'px')->margin(0)->output();
+        $spatie = SpatiePdf::view('chart', $data)->driver('bloodpdf')
+            ->paperSize(320, 160, 'px')->margins()->generatePdfContent();
+        foreach ([$native, $spatie] as $pdf) {
+            self::assertStringNotContainsString('/Subtype /Image', $pdf);
+            $pixels = $this->rasterize($pdf);
+            self::assertSame(self::ORANGE, $this->pixel($pixels, 210, 80));
+            self::assertSame("\x07\x7c\x71", $this->pixel($pixels, 110, 80));
+            self::assertSame("\xff\xff\xff", $this->pixel($pixels, 160, 80));
+        }
+    }
+
     public function test_browser_and_exact_wait_for_the_last_chart_frame(): void
     {
         if (! getenv('BLOODPDF_BINARY') || ! getenv('BLOODPDF_CHROME_PATH')) {

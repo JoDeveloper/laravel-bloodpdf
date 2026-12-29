@@ -19,6 +19,7 @@
         "spatie/laravel-pdf": "^2.14"
     },
     "suggest": {
+        "ext-dom": "Validate inline SVG when using the optional ECharts helper.",
         "spatie/laravel-pdf": "Use the optional bloodpdf, bloodpdf-browser and bloodpdf-exact drivers (^2.14)."
     },
     "autoload": {
