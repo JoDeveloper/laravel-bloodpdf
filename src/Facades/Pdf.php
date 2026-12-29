@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace JoDeveloper\LaravelPdf\Facades;
+
+use Illuminate\Support\Facades\Facade;
+use JoDeveloper\LaravelPdf\PdfDocument;
+use JoDeveloper\LaravelPdf\PdfFactory;
+
+/**
+ * @method static PdfDocument html(string $html)
+ * @method static PdfDocument view(string $view, array $data = [])
+ * @method static PdfDocument url(string $url)
+ *
+ * @see PdfFactory
+ */
+final class Pdf extends Facade
+{
+    protected static function getFacadeAccessor(): string
+    {
+        return PdfFactory::class;
+    }
+}

@@ -1,0 +1,47 @@
+{
+    "name": "jodeveloper/laravel-bloodpdf",
+    "description": "Render Blade and HTML as PDFs with BloodPDF, Chromium or a lossless browser snapshot.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "pdf", "bloodpdf", "browsershot", "blade"],
+    "require": {
+        "php": "^8.2",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "spatie/browsershot": "^5.6",
+        "symfony/process": "^7.2|^8.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.20",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0|^13.0",
+        "spatie/laravel-pdf": "^2.14"
+    },
+    "suggest": {
+        "spatie/laravel-pdf": "Use the optional bloodpdf, bloodpdf-browser and bloodpdf-exact drivers (^2.14)."
+    },
+    "autoload": {
+        "psr-4": {
+            "JoDeveloper\\LaravelPdf\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "JoDeveloper\\LaravelPdf\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["JoDeveloper\\LaravelPdf\\PdfServiceProvider"]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "format": "pint"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {}
+    }
+}

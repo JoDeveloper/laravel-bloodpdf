@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace JoDeveloper\LaravelPdf;
+
+use Illuminate\Support\ServiceProvider;
+use JoDeveloper\LaravelPdf\Renderers\BrowserRenderer;
+use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
+use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
+use JoDeveloper\LaravelPdf\Spatie\BrowserDriver;
+use Spatie\LaravelPdf\Drivers\PdfDriver;
+use Spatie\LaravelPdf\Drivers\SupportsReadiness;
+
+final class PdfServiceProvider extends ServiceProvider
+{
+    private const DRIVERS = [
+        'bloodpdf' => Mode::Native,
+        'bloodpdf-browser' => Mode::Browser,
+        'bloodpdf-exact' => Mode::Exact,
+    ];
+
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/bloodpdf.php', 'bloodpdf');
+
+        $this->app->bind(NativeRenderer::class, fn ($app) => new NativeRenderer(
+            $app['config']->get('bloodpdf.binary'),
+            $app['config']->get('bloodpdf.timeout'),
+            $app['config']->get('bloodpdf.fonts'),
+        ));
+
+        $this->app->bind(BrowserRenderer::class, fn ($app) => new BrowserRenderer(
+            $app['config']->get('bloodpdf.browser'),
+        ));
+
+        if (! interface_exists(PdfDriver::class) || ! interface_exists(SupportsReadiness::class)) {
+            return;
+        }
+
+        foreach (self::DRIVERS as $name => $mode) {
+            $class = $mode === Mode::Native ? BloodPdfDriver::class : BrowserDriver::class;
+            $this->app->bind("laravel-pdf.driver.{$name}", fn ($app) => new $class($app->make(PdfFactory::class), $mode));
+        }
+    }
+
+    public function boot(): void
+    {
+        $this->publishes([__DIR__.'/../config/bloodpdf.php' => config_path('bloodpdf.php')], 'bloodpdf-config');
+
+        // Spatie resolves its configured default from a fixed list. Override that
+        // binding only for an explicitly selected BloodPDF driver.
+        $default = $this->app['config']->get('laravel-pdf.driver');
+        if (isset(self::DRIVERS[$default]) && $this->app->bound("laravel-pdf.driver.{$default}")) {
+            $this->app->bind(PdfDriver::class, fn ($app) => $app->make("laravel-pdf.driver.{$default}"));
+        }
+    }
+}
