@@ -1,0 +1,9 @@
+Package {
+    name: "bloodpdf.worker"
+    version: "1.2.3"
+    entry: "bloodpdf.worker.main"
+    caps: [.Stdio, .Env, .Fs]
+    deps: [
+        Dep { name: "bloodpdf", caps: [] }
+    ]
+}

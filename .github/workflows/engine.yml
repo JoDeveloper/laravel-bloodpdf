@@ -1,0 +1,96 @@
+name: Build native workers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/engine-*']
+    paths: ['engine/**', '.github/workflows/engine.yml', 'resources/bin/bloodpdf-echarts-*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+            archive: blood-0.0.25-linux-x86_64.tar.gz
+            sha256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+            archive: blood-0.0.25-linux-arm64.tar.gz
+            sha256: 68a0dd09f4386ee8a39c4120857e015fc94afa1830ca98341bb7a0fb294b2249
+          - os: windows-2025
+            target: windows-x64.exe
+            archive: blood-0.0.25-windows-x86_64.zip
+            sha256: 5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      BLOOD_CPU: generic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile the local engine with Blood 0.0.25
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          SHA: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.25/$ARCHIVE" -o "$ARCHIVE"
+          echo "$SHA  $ARCHIVE" | sha256sum -c -
+          mkdir toolchain
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -m zipfile -e "$ARCHIVE" toolchain
+            compiler=blood.exe
+          else
+            tar -xzf "$ARCHIVE" -C toolchain
+            compiler=blood
+          fi
+          blood="$(find "$PWD/toolchain" -name "$compiler" -type f | head -1)"
+          cd engine
+          "$blood" build bloodpdf.worker.main --release --opt 2 --lto full -o "../bloodpdf-$TARGET"
+          if [[ "$TARGET" == linux-x64 ]]; then "$blood" test; fi
+      - name: Test the worker and bundled chart renderer
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
+          else
+            python3 engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
+            ldd "bloodpdf-$TARGET"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-${{ matrix.target }}
+          path: bloodpdf-${{ matrix.target }}
+          if-no-files-found: error
+
+  collect:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/engine-')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: worker-*
+          path: resources/bin
+          merge-multiple: true
+      - name: Save the verified workers on the build branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --chmod=+x resources/bin/bloodpdf-linux-{arm64,x64} resources/bin/bloodpdf-windows-x64.exe
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle the Linux and Windows renderers'
+            git push origin "HEAD:$GITHUB_REF"
+          fi

@@ -1,0 +1,1890 @@
+namespace bloodpdf
+
+test "DeviceRGB bytes survive both truncation and rounding in PDF readers" {
+    for i in 0u64..256u64 {
+        let buf = std.bytes.Bytes.new()
+        push_rgb_comp(mut buf, i.to_u8())
+        let value = std.num.parse_f64(std.text.from_utf8_lossy(buf.view_of())) catch {
+            std.Malformed { .. } => -1.0
+        }
+        assert value >= 0.0 && value <= 1.0
+        assert (value * 255.0).to_u64() == i
+        assert std.f64.round(value * 255.0).to_u64() == i
+    }
+}
+
+priv fn bytes_contains_ascii(haystack: [u8], needle: str) -> bool {
+    let nlen = needle.len()
+    if nlen == 0 {
+        return true
+    }
+    if haystack.len() < nlen {
+        return false
+    }
+    let limit = haystack.len() - nlen + 1
+    for i in 0..limit {
+        let matched = true
+        for j in 0..nlen {
+            if haystack[i + j] != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            return true
+        }
+    }
+    false
+}
+
+priv fn build_sample_doc(compress: bool) -> PdfDocument {
+    let meta = DocumentMeta {
+        title: "İstanbul Fatura — 2026"
+        author: "İlyas Akın"
+        subject: "bloodpdf test"
+        creator: "bloodpdf 1.0.0"
+        producer: "bloodpdf 1.0.0 (Pure Blood)"
+    }
+
+    let std_font = PdfFontResource {
+        id: 0
+        name: "Helvetica"
+        is_truetype: false
+        std14_name: "Helvetica"
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: []
+        widths: []
+        to_unicode_entries: []
+        to_unicode_cmap: ""
+    }
+
+    let tt_font = PdfFontResource {
+        id: 1
+        name: "ABCDEF+Inter-Regular"
+        is_truetype: true
+        std14_name: ""
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: [0x00u8, 0x01u8, 0x00u8, 0x00u8, 0x00u8, 0x00u8]
+        widths: [
+            GlyphWidthEntry { gid: 0, width: 500 }
+            GlyphWidthEntry { gid: 1, width: 600 }
+            GlyphWidthEntry { gid: 2, width: 550 }
+            GlyphWidthEntry { gid: 10, width: 700 }
+        ]
+        to_unicode_entries: [
+            GlyphUnicodeEntry { gid: 1, codepoint: 0x011Fu32 } // ğ
+            GlyphUnicodeEntry { gid: 2, codepoint: 0x20BAu32 } // ₺
+            GlyphUnicodeEntry { gid: 10, codepoint: 0x20ACu32 } // €
+        ]
+        to_unicode_cmap: ""
+    }
+
+    let png_img = DecodedImage {
+        id: 0
+        format: ImageFormat.Png
+        width: 2
+        height: 2
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceRGB
+        data: [
+            255u8, 0u8, 0u8, 0u8, 255u8, 0u8,
+            0u8, 0u8, 255u8, 255u8, 255u8, 0u8,
+        ]
+        alpha: [255u8, 128u8, 64u8, 255u8]
+    }
+
+    let jpeg_img = DecodedImage {
+        id: 1
+        format: ImageFormat.Jpeg
+        width: 4
+        height: 4
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceRGB
+        data: [0xFFu8, 0xD8u8, 0xFFu8, 0xD9u8]
+        alpha: []
+    }
+
+    let grad = LinearGradient {
+        angle_deg: 90.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(220, 38, 38) }
+            GradientStop { offset: 0.5, color: Color.rgb(153, 27, 27) }
+            GradientStop { offset: 1.0, color: Color.rgb(24, 24, 27) }
+        ]
+    }
+
+    let vec_path = VectorPath {
+        ops: [
+            PathOp.MoveTo { x: 40.0, y: 200.0 }
+            PathOp.LineTo { x: 140.0, y: 200.0 }
+            PathOp.CurveTo { x1: 160.0, y1: 200.0, x2: 160.0, y2: 240.0, x: 140.0, y: 240.0 }
+            PathOp.Close
+        ]
+        fill_color: .Some(Color.rgba(220, 38, 38, 200))
+        fill_gradient: .None
+        fill_rule: FillRule.NonZero
+        stroke_color: .Some(Color.rgb(255, 255, 255))
+        stroke_width: 1.5
+        line_cap: LineCap.Round
+        line_join: LineJoin.Round
+        dash_array: [4.0, 2.0]
+        dash_offset: 0.0
+        fill_opacity: 0.9
+        stroke_opacity: 1.0
+    }
+
+    let page1 = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 30.0, y: 30.0, w: 535.0, h: 60.0 }
+                radii: CornerRadii.uniform(8.0)
+                gradient: move grad
+            }
+            DrawCommand.FillRect {
+                rect: Rect { x: 30.0, y: 110.0, w: 200.0, h: 40.0 }
+                radii: CornerRadii.uniform(6.0)
+                color: Color.rgba(15, 23, 42, 180)
+            }
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 30.0, y: 110.0, w: 200.0, h: 40.0 }
+                radii: CornerRadii.uniform(6.0)
+                color: Color.rgb(220, 38, 38)
+                width: 1.0
+                style: BorderStyle.Dashed
+            }
+            DrawCommand.DrawLine {
+                x1: 30.0
+                y1: 170.0
+                x2: 565.0
+                y2: 170.0
+                color: Color.rgb(100, 116, 139)
+                width: 1.0
+                style: BorderStyle.Dotted
+            }
+            DrawCommand.DrawPath { path: move vec_path }
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0
+                    y: 65.0
+                    font_id: 0
+                    font_size: 16.0
+                    color: Color.white()
+                    text: "bloodpdf v1.0.0 — Report"
+                    gids: []
+                    letter_spacing: 0.5
+                    word_spacing: 0.0
+                    width: 200.0
+                }
+            }
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0
+                    y: 135.0
+                    font_id: 1
+                    font_size: 12.0
+                    color: Color.white()
+                    text: "ğ₺€"
+                    gids: [1u16, 2u16, 10u16]
+                    letter_spacing: 0.0
+                    word_spacing: 0.0
+                    width: 24.0
+                }
+            }
+            DrawCommand.DrawImage { image_id: 0, rect: Rect { x: 400.0, y: 110.0, w: 40.0, h: 40.0 } }
+            DrawCommand.DrawImage { image_id: 1, rect: Rect { x: 460.0, y: 110.0, w: 40.0, h: 40.0 } }
+            DrawCommand.SaveState
+            DrawCommand.ClipRect { rect: Rect { x: 30.0, y: 300.0, w: 100.0, h: 50.0 }, radii: CornerRadii.zero() }
+            DrawCommand.Transform { matrix: Matrix2D.translate(10.0, 20.0) }
+            DrawCommand.RestoreState
+        ]
+        links: [
+            LinkAnnotation {
+                rect: Rect { x: 40.0, y: 50.0, w: 120.0, h: 20.0 }
+                target: LinkTarget.Uri { url: "https://ilyasakin.dev/bloodpdf/" }
+            }
+            LinkAnnotation {
+                rect: Rect { x: 40.0, y: 80.0, w: 120.0, h: 20.0 }
+                target: LinkTarget.Internal { page_index: 1, y: 40.0 }
+            }
+        ]
+    }
+
+    let page2 = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0
+                    y: 60.0
+                    font_id: 0
+                    font_size: 14.0
+                    color: Color.black()
+                    text: "Section 2 Target Page"
+                    gids: []
+                    letter_spacing: 0.0
+                    word_spacing: 0.0
+                    width: 160.0
+                }
+            }
+        ]
+        links: []
+    }
+
+    PdfDocument {
+        meta
+        pages: [move page1, move page2]
+        fonts: [move std_font, move tt_font]
+        images: [move png_img, move jpeg_img]
+        outlines: [
+            OutlineEntry { title: "1. Genel Bakış", level: 1, page_index: 0, y: 40.0 }
+            OutlineEntry { title: "1.1 Detaylar", level: 2, page_index: 0, y: 120.0 }
+            OutlineEntry { title: "2. Sonuç", level: 1, page_index: 1, y: 40.0 }
+        ]
+        compress
+    }
+}
+
+test "pdf writer produces valid PDF 1.7 structure with xref, fonts, images, links, outlines" {
+    let doc = build_sample_doc(true)
+    let pdf = write_pdf(doc)?
+    assert pdf.len() > 500
+    assert bytes_contains_ascii(pdf.view_of(), "%PDF-1.7\n")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /Catalog")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /Pages")
+    assert bytes_contains_ascii(pdf.view_of(), "/Count 2")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /Outlines")
+    assert bytes_contains_ascii(pdf.view_of(), "/Subtype /Type0")
+    assert bytes_contains_ascii(pdf.view_of(), "/Encoding /Identity-H")
+    assert bytes_contains_ascii(pdf.view_of(), "/Subtype /CIDFontType2")
+    assert bytes_contains_ascii(pdf.view_of(), "/ToUnicode")
+    assert bytes_contains_ascii(pdf.view_of(), "/Filter /DCTDecode")
+    assert bytes_contains_ascii(pdf.view_of(), "/SMask")
+    assert bytes_contains_ascii(pdf.view_of(), "/ShadingType 2")
+    assert bytes_contains_ascii(pdf.view_of(), "/ExtGState")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (https://ilyasakin.dev/bloodpdf/)")
+    assert bytes_contains_ascii(pdf.view_of(), "xref\n0 ")
+    assert bytes_contains_ascii(pdf.view_of(), "startxref\n")
+    assert bytes_contains_ascii(pdf.view_of(), "%%EOF\n")
+    // Verify Turkish title encoded as UTF-16BE BOM <FEFF...>
+    assert bytes_contains_ascii(pdf.view_of(), "<FEFF")
+}
+
+test "pdf writer is 100% byte-for-byte deterministic" {
+    let d1 = build_sample_doc(true)
+    let d2 = build_sample_doc(true)
+    let p1 = write_pdf(d1)?
+    let p2 = write_pdf(d2)?
+    assert p1.len() == p2.len()
+    for i in 0..p1.len() {
+        assert p1[i] == p2[i]
+    }
+}
+
+test "pdf uncompressed content stream contains expected operators and Identity-H hex glyphs" {
+    let doc = build_sample_doc(false)
+    let pdf = write_pdf(doc)?
+    assert bytes_contains_ascii(pdf.view_of(), "/F1 12 Tf")
+    assert bytes_contains_ascii(pdf.view_of(), "<00010002000A> Tj")
+    assert bytes_contains_ascii(pdf.view_of(), "/SH0 sh")
+    assert bytes_contains_ascii(pdf.view_of(), "/Im0 Do")
+    assert bytes_contains_ascii(pdf.view_of(), "/Im1 Do")
+    assert bytes_contains_ascii(pdf.view_of(), "beginbfchar")
+    assert bytes_contains_ascii(pdf.view_of(), "<0001> <011F>")
+    assert bytes_contains_ascii(pdf.view_of(), "<0002> <20BA>")
+    assert bytes_contains_ascii(pdf.view_of(), "<000A> <20AC>")
+}
+
+test "pdf writer rejects zero pages cleanly" {
+    let empty_doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: []
+        fonts: []
+        images: []
+        outlines: []
+        compress: true
+    }
+    let failed = try {
+        let _ = write_pdf(empty_doc)?
+        false
+    } catch {
+        PdfError { .. } => true
+    }
+    assert failed
+}
+
+priv fn find_ascii_pos(haystack: [u8], needle: str) -> Option<u64> {
+    let nlen = needle.len()
+    if nlen == 0 || haystack.len() < nlen {
+        return .None
+    }
+    let limit = haystack.len() - nlen + 1
+    for i in 0..limit {
+        let matched = true
+        for j in 0..nlen {
+            if haystack[i + j] != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            return .Some(i)
+        }
+    }
+    .None
+}
+
+test "pdf xref byte offsets match exact object start positions" {
+    let doc = build_sample_doc(true)
+    let pdf = write_pdf(doc)?
+    let .Some(xref_pos) = find_ascii_pos(pdf.view_of(), "xref\n0 ") else {
+        assert false
+        return
+    }
+    let .Some(sxref_pos) = find_ascii_pos(pdf.view_of(), "startxref\n") else {
+        assert false
+        return
+    }
+    // Parse startxref offset
+    let p = sxref_pos + 10
+    let parsed_xref: u64 = 0
+    while p < pdf.len() && pdf[p] >= 48 && pdf[p] <= 57 {
+        parsed_xref = parsed_xref * 10 + (pdf[p] - 48).to_u64()
+        p += 1
+    }
+    assert parsed_xref == xref_pos
+
+    // Parse object count after "xref\n0 "
+    let q = xref_pos + 7
+    let obj_count: u64 = 0
+    while q < pdf.len() && pdf[q] >= 48 && pdf[q] <= 57 {
+        obj_count = obj_count * 10 + (pdf[q] - 48).to_u64()
+        q += 1
+    }
+    assert obj_count > 10
+    // Skip newline + free entry 0 (20 bytes)
+    let entry_pos = q + 1 + 20
+    let id: u64 = 1
+    while id < obj_count {
+        let off: u64 = 0
+        for d in 0..10u64 {
+            off = off * 10 + (pdf[entry_pos + d] - 48).to_u64()
+        }
+        // Verify exact "<id> 0 obj\n" sits at byte `off`
+        let hdr = std.bytes.Bytes.new()
+        hdr.push_u64(id)
+        hdr.push_str(" 0 obj\n")
+        let hdr_v = std.bytes.Bytes.into_vec(move hdr)
+        for k in 0..hdr_v.len() {
+            assert pdf[off + k] == hdr_v[k]
+        }
+        entry_pos += 20
+        id += 1
+    }
+}
+
+priv fn verify_all_xref_offsets(pdf: [u8]) -> u64 {
+    let .Some(xref_pos) = find_ascii_pos(pdf, "xref\n0 ") else {
+        assert false
+        return 0
+    }
+    let .Some(sxref_pos) = find_ascii_pos(pdf, "startxref\n") else {
+        assert false
+        return 0
+    }
+    let p = sxref_pos + 10
+    let parsed_xref: u64 = 0
+    while p < pdf.len() && pdf[p] >= 48 && pdf[p] <= 57 {
+        parsed_xref = parsed_xref * 10 + (pdf[p] - 48).to_u64()
+        p += 1
+    }
+    assert parsed_xref == xref_pos
+
+    let q = xref_pos + 7
+    let obj_count: u64 = 0
+    while q < pdf.len() && pdf[q] >= 48 && pdf[q] <= 57 {
+        obj_count = obj_count * 10 + (pdf[q] - 48).to_u64()
+        q += 1
+    }
+    assert obj_count >= 4
+
+    // Verify exact 20-byte free entry 0
+    let free_entry = "0000000000 65535 f \n"
+    let entry0_pos = q + 1
+    for k in 0..20u64 {
+        assert pdf[entry0_pos + k] == free_entry.byte(k)
+    }
+
+    // Verify every single in-use entry 1..obj_count-1
+    let entry_pos = entry0_pos + 20
+    let suffix = " 00000 n \n"
+    let id: u64 = 1
+    while id < obj_count {
+        let off: u64 = 0
+        for d in 0..10u64 {
+            assert pdf[entry_pos + d] >= 48 && pdf[entry_pos + d] <= 57
+            off = off * 10 + (pdf[entry_pos + d] - 48).to_u64()
+        }
+        for s in 0..10u64 {
+            assert pdf[entry_pos + 10 + s] == suffix.byte(s)
+        }
+        let hdr = std.bytes.Bytes.new()
+        hdr.push_u64(id)
+        hdr.push_str(" 0 obj\n")
+        let hdr_v = std.bytes.Bytes.into_vec(move hdr)
+        assert off + hdr_v.len() <= xref_pos
+        for k in 0..hdr_v.len() {
+            assert pdf[off + k] == hdr_v[k]
+        }
+        entry_pos += 20
+        id += 1
+    }
+
+    // Verify trailer /Size matches obj_count
+    let size_needle = std.bytes.Bytes.new()
+    size_needle.push_str("/Size ")
+    size_needle.push_u64(obj_count)
+    assert bytes_contains_ascii(pdf, std.text.from_utf8_lossy(size_needle.view_of()))
+    obj_count
+}
+
+priv fn make_std_font(id: u32, name: str) -> PdfFontResource {
+    PdfFontResource {
+        id
+        name: name.clone()
+        is_truetype: false
+        std14_name: name.clone()
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: []
+        widths: []
+        to_unicode_entries: []
+        to_unicode_cmap: ""
+    }
+}
+
+test "pdf exact xref verification on both compressed and uncompressed multi page docs" {
+    let pdf_c = write_pdf(build_sample_doc(true))?
+    let cnt_c = verify_all_xref_offsets(pdf_c.view_of())
+    let pdf_u = write_pdf(build_sample_doc(false))?
+    let cnt_u = verify_all_xref_offsets(pdf_u.view_of())
+    assert cnt_c == cnt_u && cnt_c > 15
+}
+
+test "pdf byte for byte determinism uncompressed and multi call" {
+    let p1 = write_pdf(build_sample_doc(false))?
+    let p2 = write_pdf(build_sample_doc(false))?
+    let p3 = write_pdf(build_sample_doc(false))?
+    assert p1.len() == p2.len() && p2.len() == p3.len()
+    for i in 0..p1.len() {
+        assert p1[i] == p2[i] && p2[i] == p3[i]
+    }
+}
+
+test "pdf literal string escaping parentheses backslashes and control characters" {
+    let meta = DocumentMeta {
+        title: "Report (Q1\\Q2)\nLine2\tTab"
+        author: "A\\B (Inc)"
+        subject: "Escaping (test)"
+        creator: "bloodpdf"
+        producer: "bloodpdf"
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0
+                    y: 60.0
+                    font_id: 0
+                    font_size: 12.0
+                    color: Color.black()
+                    text: "Sum (a + b) \\ path"
+                    gids: []
+                    letter_spacing: 0.0
+                    word_spacing: 0.0
+                    width: 100.0
+                }
+            }
+        ]
+        links: [
+            LinkAnnotation {
+                rect: Rect { x: 40.0, y: 50.0, w: 100.0, h: 15.0 }
+                target: LinkTarget.Uri { url: "https://example.com/a(b)\\c" }
+            }
+        ]
+    }
+    let doc = PdfDocument {
+        meta
+        pages: [move page]
+        fonts: [make_std_font(0, "Helvetica")]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/Title (Report \\(Q1\\\\Q2\\)\\nLine2\\tTab)")
+    assert bytes_contains_ascii(pdf.view_of(), "/Author (A\\\\B \\(Inc\\))")
+    assert bytes_contains_ascii(pdf.view_of(), "(Sum \\(a + b\\) \\\\ path) Tj")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (https://example.com/a\\(b\\)\\\\c)")
+}
+
+test "pdf unicode utf16be info metadata with turkish chars and supplementary emoji" {
+    let meta = DocumentMeta {
+        title: "İstanbul ğşçıöü ₺ 🚀"
+        author: "İlyas Akın"
+        subject: "Türkçe €"
+        creator: "bloodpdf"
+        producer: "bloodpdf"
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: []
+        links: []
+    }
+    let doc = PdfDocument {
+        meta
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // İ=0130, ğ=011F, ş=015F, ₺=20BA, 🚀=U+1F680 -> surrogate pair D83DDE80
+    assert bytes_contains_ascii(pdf.view_of(), "/Title <FEFF0130")
+    assert bytes_contains_ascii(pdf.view_of(), "011F015F")
+    assert bytes_contains_ascii(pdf.view_of(), "20BA0020D83DDE80>")
+    assert bytes_contains_ascii(pdf.view_of(), "/Author <FEFF0130")
+    assert bytes_contains_ascii(pdf.view_of(), "/Subject <FEFF")
+    assert bytes_contains_ascii(pdf.view_of(), "20AC>")
+}
+
+test "pdf extgstate opacity deduplication avoids duplicate graphics states" {
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            // Three distinct commands all requesting (0.5, 0.5) -> must reuse /GS0
+            DrawCommand.SetOpacity { fill_alpha: 0.5, stroke_alpha: 0.5 }
+            DrawCommand.FillRect {
+                rect: Rect { x: 10.0, y: 10.0, w: 50.0, h: 20.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgba(255, 0, 0, 128) // 128/255 = 0.50196 -> 502 milli -> /GS1
+            }
+            DrawCommand.SetOpacity { fill_alpha: 0.5, stroke_alpha: 0.5 }
+            DrawCommand.SetOpacity { fill_alpha: 0.25, stroke_alpha: 0.75 } // -> /GS2
+            DrawCommand.SetOpacity { fill_alpha: 0.25, stroke_alpha: 0.75 } // reuses /GS2
+            DrawCommand.FillRect {
+                rect: Rect { x: 70.0, y: 10.0, w: 50.0, h: 20.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgba(0, 0, 255, 128) // reuses /GS1!
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/GS0 ")
+    assert bytes_contains_ascii(pdf.view_of(), "/GS1 ")
+    assert bytes_contains_ascii(pdf.view_of(), "/GS2 ")
+    // Must not allocate a 4th graphics state
+    assert !bytes_contains_ascii(pdf.view_of(), "/GS3 ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /ExtGState /ca 0.5 /CA 0.5")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /ExtGState /ca 0.25 /CA 0.75")
+}
+
+test "pdf clip rect clip path evenodd nonzero and affine transforms" {
+    let page = PageDisplayList {
+        width: 400.0
+        height: 600.0
+        commands: [
+            DrawCommand.SaveState
+            DrawCommand.ClipRect {
+                rect: Rect { x: 10.0, y: 20.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.zero()
+            }
+            DrawCommand.ClipRect {
+                rect: Rect { x: 10.0, y: 20.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.uniform(6.0)
+            }
+            DrawCommand.ClipPath {
+                ops: [
+                    PathOp.MoveTo { x: 0.0, y: 0.0 }
+                    PathOp.LineTo { x: 50.0, y: 0.0 }
+                    PathOp.LineTo { x: 50.0, y: 50.0 }
+                    PathOp.Close
+                ]
+                fill_rule: FillRule.EvenOdd
+            }
+            DrawCommand.ClipPath {
+                ops: [
+                    PathOp.MoveTo { x: 0.0, y: 0.0 }
+                    PathOp.LineTo { x: 30.0, y: 30.0 }
+                    PathOp.Close
+                ]
+                fill_rule: FillRule.NonZero
+            }
+            DrawCommand.Transform { matrix: Matrix2D.translate(15.0, 25.0) }
+            DrawCommand.Transform { matrix: Matrix2D.scale(2.0, 2.0) }
+            DrawCommand.RestoreState
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "10 530 100 50 re\nW n\n")
+    assert bytes_contains_ascii(pdf.view_of(), "W* n\n")
+    assert bytes_contains_ascii(pdf.view_of(), "1 0 0 1 15 -25 cm\n")
+    assert bytes_contains_ascii(pdf.view_of(), "2 0 0 2 0 -600 cm\n")
+}
+
+test "pdf shading type 2 linear gradients two stop multi stop and single stop fallback" {
+    let g2 = LinearGradient {
+        angle_deg: 180.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(255, 0, 0) }
+            GradientStop { offset: 1.0, color: Color.rgb(0, 0, 255) }
+        ]
+    }
+    let g4 = LinearGradient {
+        angle_deg: 45.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(255, 0, 0) }
+            GradientStop { offset: 0.3, color: Color.rgb(0, 255, 0) }
+            GradientStop { offset: 0.7, color: Color.rgb(0, 0, 255) }
+            GradientStop { offset: 1.0, color: Color.rgb(255, 255, 0) }
+        ]
+    }
+    let g1 = LinearGradient {
+        angle_deg: 0.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(10, 20, 30) }
+        ]
+    }
+    let path_grad = VectorPath {
+        ops: [
+            PathOp.MoveTo { x: 10.0, y: 10.0 }
+            PathOp.LineTo { x: 110.0, y: 10.0 }
+            PathOp.LineTo { x: 110.0, y: 60.0 }
+            PathOp.Close
+        ]
+        fill_color: .None
+        fill_gradient: .Some(LinearGradient {
+            angle_deg: 90.0
+            stops: [
+                GradientStop { offset: 0.0, color: Color.black() }
+                GradientStop { offset: 1.0, color: Color.white() }
+            ]
+        })
+        fill_rule: FillRule.EvenOdd
+        stroke_color: .None
+        stroke_width: 0.0
+        line_cap: LineCap.Butt
+        line_join: LineJoin.Miter
+        dash_array: []
+        dash_offset: 0.0
+        fill_opacity: 0.8
+        stroke_opacity: 1.0
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 20.0, w: 200.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                gradient: move g2
+            }
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 80.0, w: 200.0, h: 40.0 }
+                radii: CornerRadii.uniform(4.0)
+                gradient: move g4
+            }
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 140.0, w: 50.0, h: 20.0 }
+                radii: CornerRadii.zero()
+                gradient: move g1
+            }
+            DrawCommand.DrawPath { path: move path_grad }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/ShadingType 2 /ColorSpace /DeviceRGB")
+    assert bytes_contains_ascii(pdf.view_of(), "/FunctionType 2 /Domain [0 1]")
+    assert bytes_contains_ascii(pdf.view_of(), "/FunctionType 3 /Domain [0 1]")
+    assert bytes_contains_ascii(pdf.view_of(), "/Bounds [0.3 0.7]")
+    assert bytes_contains_ascii(pdf.view_of(), "/Encode [0 1 0 1 0 1]")
+    assert bytes_contains_ascii(pdf.view_of(), "/SH0 sh")
+    assert bytes_contains_ascii(pdf.view_of(), "/SH1 sh")
+    assert bytes_contains_ascii(pdf.view_of(), "/SH2 sh")
+}
+
+test "pdf dashed dotted strokes vector path caps joins and fill rules" {
+    let vp_evenodd = VectorPath {
+        ops: [
+            PathOp.MoveTo { x: 10.0, y: 10.0 }
+            PathOp.LineTo { x: 90.0, y: 10.0 }
+            PathOp.LineTo { x: 50.0, y: 80.0 }
+            PathOp.Close
+        ]
+        fill_color: .Some(Color.rgb(200, 100, 50))
+        fill_gradient: .None
+        fill_rule: FillRule.EvenOdd
+        stroke_color: .Some(Color.rgb(10, 20, 30))
+        stroke_width: 2.0
+        line_cap: LineCap.Square
+        line_join: LineJoin.Bevel
+        dash_array: [6.0, 3.0, 2.0, 3.0]
+        dash_offset: 1.5
+        fill_opacity: 1.0
+        stroke_opacity: 1.0
+    }
+    let vp_fill_only = VectorPath {
+        ops: [
+            PathOp.MoveTo { x: 120.0, y: 10.0 }
+            PathOp.LineTo { x: 180.0, y: 10.0 }
+            PathOp.LineTo { x: 150.0, y: 60.0 }
+            PathOp.Close
+        ]
+        fill_color: .Some(Color.rgb(0, 128, 0))
+        fill_gradient: .None
+        fill_rule: FillRule.EvenOdd
+        stroke_color: .None
+        stroke_width: 0.0
+        line_cap: LineCap.Butt
+        line_join: LineJoin.Miter
+        dash_array: []
+        dash_offset: 0.0
+        fill_opacity: 1.0
+        stroke_opacity: 1.0
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 20.0, y: 100.0, w: 100.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                color: Color.black()
+                width: 2.0
+                style: BorderStyle.Dashed
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0
+                y1: 160.0
+                x2: 200.0
+                y2: 160.0
+                color: Color.rgb(50, 50, 50)
+                width: 1.0
+                style: BorderStyle.Dotted
+            }
+            DrawCommand.DrawPath { path: move vp_evenodd }
+            DrawCommand.DrawPath { path: move vp_fill_only }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "0 J [6 4] 0 d\n")
+    assert bytes_contains_ascii(pdf.view_of(), "0 J [1 1] 0 d\n")
+    assert bytes_contains_ascii(pdf.view_of(), "2 J\n2 j\n[6 3 2 3] 1.5 d\n")
+    assert bytes_contains_ascii(pdf.view_of(), "B*\n")
+    assert bytes_contains_ascii(pdf.view_of(), "f*\n")
+}
+
+test "pdf multi level outlines bookmarks h1 h2 h3 hierarchy" {
+    let p1 = PageDisplayList { width: PAGE_A4_WIDTH, height: PAGE_A4_HEIGHT, commands: [], links: [] }
+    let p2 = PageDisplayList { width: PAGE_A4_WIDTH, height: PAGE_A4_HEIGHT, commands: [], links: [] }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move p1, move p2]
+        fonts: []
+        images: []
+        outlines: [
+            OutlineEntry { title: "1. Chapter One", level: 1, page_index: 0, y: 40.0 }
+            OutlineEntry { title: "1.1 Section", level: 2, page_index: 0, y: 120.0 }
+            OutlineEntry { title: "1.1.1 Sub A", level: 3, page_index: 0, y: 200.0 }
+            OutlineEntry { title: "1.1.2 Sub B", level: 3, page_index: 0, y: 280.0 }
+            OutlineEntry { title: "1.2 Section Two", level: 2, page_index: 1, y: 50.0 }
+            OutlineEntry { title: "2. Bölüm İki", level: 1, page_index: 1, y: 160.0 }
+        ]
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /Outlines")
+    // Root outlines dictionary has /Count 6 total open items
+    assert bytes_contains_ascii(pdf.view_of(), "/Count 6 >>")
+    // Chapter One has 4 descendants (1.1, 1.1.1, 1.1.2, 1.2)
+    assert bytes_contains_ascii(pdf.view_of(), "/Title (1. Chapter One)")
+    assert bytes_contains_ascii(pdf.view_of(), "/Count 4 /Dest")
+    // Section 1.1 has 2 descendants (1.1.1, 1.1.2)
+    assert bytes_contains_ascii(pdf.view_of(), "/Title (1.1 Section)")
+    assert bytes_contains_ascii(pdf.view_of(), "/Count 2 /Dest")
+    // Sub A and Sub B linked via /Next and /Prev
+    assert bytes_contains_ascii(pdf.view_of(), "/Title (1.1.1 Sub A)")
+    assert bytes_contains_ascii(pdf.view_of(), "/Title (1.1.2 Sub B)")
+    assert bytes_contains_ascii(pdf.view_of(), "/Prev ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Next ")
+    // Turkish Chapter Two encoded as UTF-16BE
+    assert bytes_contains_ascii(pdf.view_of(), "/Title <FEFF")
+}
+
+test "pdf annotations external uri and internal dest links with y flip" {
+    let p1 = PageDisplayList {
+        width: 500.0
+        height: 700.0
+        commands: []
+        links: [
+            LinkAnnotation {
+                rect: Rect { x: 20.0, y: 50.0, w: 150.0, h: 20.0 }
+                target: LinkTarget.Uri { url: "https://bloodpdf.dev/docs" }
+            }
+            LinkAnnotation {
+                rect: Rect { x: 20.0, y: 100.0, w: 150.0, h: 20.0 }
+                target: LinkTarget.Internal { page_index: 1, y: 120.0 }
+            }
+            // Out-of-range page_index clamps safely to page 0 without panic
+            LinkAnnotation {
+                rect: Rect { x: 20.0, y: 150.0, w: 80.0, h: 20.0 }
+                target: LinkTarget.Internal { page_index: 99, y: 30.0 }
+            }
+        ]
+    }
+    let p2 = PageDisplayList { width: 500.0, height: 800.0, commands: [], links: [] }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move p1, move p2]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // First link rect in PDF coords: [20, 700-50-20=630, 170, 700-50=650]
+    assert bytes_contains_ascii(pdf.view_of(), "/Rect [20 630 170 650]")
+    assert bytes_contains_ascii(pdf.view_of(), "/S /URI /URI (https://bloodpdf.dev/docs)")
+    // Internal link to page 2 (height 800) at y=120 -> pdf_y = 680
+    assert bytes_contains_ascii(pdf.view_of(), "/XYZ null 680 null]")
+    // Clamped link to page 1 (height 700) at y=30 -> pdf_y = 670
+    assert bytes_contains_ascii(pdf.view_of(), "/XYZ null 670 null]")
+}
+
+test "pdf type0 cidfonttype2 tounicode cmap chunking over 100 entries and widths" {
+    let entries: Vec<GlyphUnicodeEntry> = []
+    for i in 1..125u32 {
+        entries.push(GlyphUnicodeEntry { gid: i.to_u16(), codepoint: 0x0040u32 + i })
+    }
+    // Add supplementary emoji codepoint as 125th entry
+    entries.push(GlyphUnicodeEntry { gid: 200u16, codepoint: 0x1F600u32 })
+
+    let tt_font = PdfFontResource {
+        id: 0
+        name: "XYZABC+TestFont"
+        is_truetype: true
+        std14_name: ""
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: [0x00u8, 0x01u8, 0x00u8, 0x00u8]
+        // Intentionally unsorted with contiguous run (1,2,3) and sparse (200)
+        widths: [
+            GlyphWidthEntry { gid: 200, width: 900 }
+            GlyphWidthEntry { gid: 3, width: 520 }
+            GlyphWidthEntry { gid: 1, width: 500 }
+            GlyphWidthEntry { gid: 2, width: 510 }
+        ]
+        to_unicode_entries: move entries
+        to_unicode_cmap: ""
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0
+                    y: 80.0
+                    font_id: 0
+                    font_size: 10.0
+                    color: Color.black()
+                    text: "A B"
+                    gids: [1u16, 2u16, 3u16]
+                    letter_spacing: 0.0
+                    word_spacing: 2.0
+                    width: 30.0
+                }
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: [move tt_font]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // PDF spec caps beginbfchar at 100 entries per block: 125 -> 100 + 25
+    assert bytes_contains_ascii(pdf.view_of(), "100 beginbfchar\n")
+    assert bytes_contains_ascii(pdf.view_of(), "25 beginbfchar\n")
+    // Supplementary U+1F600 encoded as surrogate pair D83DDE00
+    assert bytes_contains_ascii(pdf.view_of(), "<00C8> <D83DDE00>")
+    // Sorted compact /W array: 1 [500 510 520] 200 [900]
+    assert bytes_contains_ascii(pdf.view_of(), "/W [1 [500 510 520] 200 [900] ]")
+    // Identity-H word-spacing uses TJ array adjustment (-2.0 * 1000 / 10 = -200)
+    assert bytes_contains_ascii(pdf.view_of(), "[<00010002> -200 <0003>] TJ")
+}
+
+test "pdf image xobjects png with smask png opaque jpeg and color spaces" {
+    let png_alpha = DecodedImage {
+        id: 0
+        format: ImageFormat.Png
+        width: 2
+        height: 1
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceRGB
+        data: [255u8, 0u8, 0u8, 0u8, 255u8, 0u8]
+        alpha: [255u8, 128u8]
+    }
+    let png_gray = DecodedImage {
+        id: 1
+        format: ImageFormat.Png
+        width: 2
+        height: 1
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceGray
+        data: [0u8, 255u8]
+        alpha: []
+    }
+    let jpeg_cmyk = DecodedImage {
+        id: 2
+        format: ImageFormat.Jpeg
+        width: 2
+        height: 2
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceCMYK
+        data: [0xFFu8, 0xD8u8, 0xFFu8, 0xD9u8]
+        alpha: []
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.DrawImage { image_id: 0, rect: Rect { x: 10.0, y: 10.0, w: 20.0, h: 10.0 } }
+            DrawCommand.DrawImage { image_id: 1, rect: Rect { x: 40.0, y: 10.0, w: 20.0, h: 10.0 } }
+            DrawCommand.DrawImage { image_id: 2, rect: Rect { x: 70.0, y: 10.0, w: 20.0, h: 20.0 } }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: [move png_alpha, move png_gray, move jpeg_cmyk]
+        outlines: []
+        compress: true
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/ColorSpace /DeviceRGB")
+    assert bytes_contains_ascii(pdf.view_of(), "/ColorSpace /DeviceGray")
+    assert bytes_contains_ascii(pdf.view_of(), "/ColorSpace /DeviceCMYK /BitsPerComponent 8 /Filter /DCTDecode")
+    assert bytes_contains_ascii(pdf.view_of(), "/SMask ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Im0 ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Im1 ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Im2 ")
+}
+
+test "pdf cmyk jpeg invert_cmyk emits decode array only when enabled" {
+    let normal_cmyk = DecodedImage {
+        id: 0
+        format: ImageFormat.Jpeg
+        width: 2
+        height: 2
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceCMYK
+        data: [0xFFu8, 0xD8u8, 0xFFu8, 0xD9u8]
+        alpha: []
+        invert_cmyk: false
+    }
+    let adobe_cmyk = DecodedImage {
+        id: 1
+        format: ImageFormat.Jpeg
+        width: 4
+        height: 4
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceCMYK
+        data: [0xFFu8, 0xD8u8, 0xFFu8, 0xD9u8]
+        alpha: []
+        invert_cmyk: true
+    }
+    let rgb_flag_ignored = DecodedImage {
+        id: 2
+        format: ImageFormat.Jpeg
+        width: 2
+        height: 2
+        bits_per_component: 8
+        color_space: ImageColorSpace.DeviceRGB
+        data: [0xFFu8, 0xD8u8, 0xFFu8, 0xD9u8]
+        alpha: []
+        invert_cmyk: true
+    }
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: [
+            DrawCommand.DrawImage { image_id: 0, rect: Rect { x: 10.0, y: 10.0, w: 20.0, h: 20.0 } }
+            DrawCommand.DrawImage { image_id: 1, rect: Rect { x: 40.0, y: 10.0, w: 20.0, h: 20.0 } }
+            DrawCommand.DrawImage { image_id: 2, rect: Rect { x: 70.0, y: 10.0, w: 20.0, h: 20.0 } }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: [move normal_cmyk, move adobe_cmyk, move rgb_flag_ignored]
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/Width 4 /Height 4 /ColorSpace /DeviceCMYK /BitsPerComponent 8 /Decode [1 0 1 0 1 0 1 0] /Filter /DCTDecode")
+    assert bytes_contains_ascii(pdf.view_of(), "/Width 2 /Height 2 /ColorSpace /DeviceCMYK /BitsPerComponent 8 /Filter /DCTDecode")
+    assert bytes_contains_ascii(pdf.view_of(), "/Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode")
+}
+
+test "pdf elliptical and percentage corner radii resolve against box dimensions" {
+    let ellip = CornerRadii.elliptical(20.0, 20.0, 20.0, 20.0, 10.0, 10.0, 10.0, 10.0)
+    // 50% on 200x100 box -> rx = 100, ry = 50 (pure ellipse!)
+    let pct_mask = RADII_PCT_TL_X | RADII_PCT_TR_X | RADII_PCT_BR_X | RADII_PCT_BL_X
+    let pct_r = CornerRadii.with_pct(50.0, 50.0, 50.0, 50.0, -1.0, -1.0, -1.0, -1.0, pct_mask)
+    assert pct_r.has_pct()
+    let resolved = pct_r.resolve(200.0, 100.0)
+    assert !resolved.has_pct()
+    assert std.f64.abs(resolved.tl - 100.0) < 0.001
+    assert std.f64.abs(resolved.tl_y.to_f64() - 50.0) < 0.01
+
+    let page = PageDisplayList {
+        width: 400.0
+        height: 400.0
+        commands: [
+            DrawCommand.FillRect {
+                rect: Rect { x: 20.0, y: 20.0, w: 100.0, h: 60.0 }
+                radii: ellip
+                color: Color.rgb(30, 64, 175)
+            }
+            DrawCommand.FillRect {
+                rect: Rect { x: 20.0, y: 120.0, w: 200.0, h: 100.0 }
+                radii: pct_r
+                color: Color.rgb(16, 185, 129)
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // First rect: x0=20, x1=120, y1=380, y0=320, rx=20, ry=10
+    // Top edge: (40, 380) m -> (100, 380) l; top-right curve ends at (120, 370)
+    assert bytes_contains_ascii(pdf.view_of(), "40 380 m\n100 380 l\n")
+    assert bytes_contains_ascii(pdf.view_of(), "120 370 c\n")
+    // Second rect: x0=20, x1=220, y1=280, y0=180, rx=100, ry=50
+    // Top edge: (120, 280) m -> (120, 280) l; top-right curve ends at (220, 230)
+    assert bytes_contains_ascii(pdf.view_of(), "120 280 m\n120 280 l\n")
+    assert bytes_contains_ascii(pdf.view_of(), "220 230 c\n")
+}
+
+test "pdf border styles double groove ridge inset outset in stroke rect and draw line" {
+    let page = PageDisplayList {
+        width: 500.0
+        height: 600.0
+        commands: [
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 20.0, y: 20.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgb(120, 120, 120)
+                width: 6.0
+                style: BorderStyle.Double
+            }
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 140.0, y: 20.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.uniform(4.0)
+                color: Color.rgb(100, 120, 160)
+                width: 4.0
+                style: BorderStyle.Groove
+            }
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 260.0, y: 20.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgb(100, 120, 160)
+                width: 4.0
+                style: BorderStyle.Ridge
+            }
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 20.0, y: 100.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgb(100, 120, 160)
+                width: 4.0
+                style: BorderStyle.Inset
+            }
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 140.0, y: 100.0, w: 100.0, h: 50.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgb(100, 120, 160)
+                width: 4.0
+                style: BorderStyle.Outset
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0, y1: 200.0, x2: 200.0, y2: 200.0
+                color: Color.rgb(80, 80, 80)
+                width: 6.0
+                style: BorderStyle.Double
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0, y1: 220.0, x2: 200.0, y2: 220.0
+                color: Color.rgb(128, 128, 128)
+                width: 4.0
+                style: BorderStyle.Groove
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0, y1: 240.0, x2: 200.0, y2: 240.0
+                color: Color.rgb(128, 128, 128)
+                width: 4.0
+                style: BorderStyle.Ridge
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0, y1: 260.0, x2: 200.0, y2: 260.0
+                color: Color.rgb(128, 128, 128)
+                width: 4.0
+                style: BorderStyle.Inset
+            }
+            DrawCommand.DrawLine {
+                x1: 20.0, y1: 280.0, x2: 200.0, y2: 280.0
+                color: Color.rgb(128, 128, 128)
+                width: 4.0
+                style: BorderStyle.Outset
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // Double StrokeRect width=6 (8px) -> Blink stripe=floor(8/3)=2px (1.5pt), delta=2.25pt
+    assert bytes_contains_ascii(pdf.view_of(), "1.5 w\n[] 0 d\n17.75 527.75 104.5 54.5 re\nS\n22.25 532.25 95.5 45.5 re\nS\n")
+    // Double DrawLine y=200 (pdf_y=400), width=6 -> stripe=1.5, delta=2.25, lines at pdf_y=402.25 and 397.75
+    assert bytes_contains_ascii(pdf.view_of(), "20 402.25 m 200 402.25 l S\n20 397.75 m 200 397.75 l S\n")
+    // Bevel clip triangles emitted for Groove/Ridge/Inset/Outset StrokeRects
+    assert bytes_contains_ascii(pdf.view_of(), "l h W n\n")
+    // Groove DrawLine y=220 (pdf_y=380), width=4 -> half=2, lines at pdf_y=381 and pdf_y=379
+    assert bytes_contains_ascii(pdf.view_of(), "20 381 m 200 381 l S\n")
+    assert bytes_contains_ascii(pdf.view_of(), "20 379 m 200 379 l S\n")
+}
+
+test "pdf radial gradient shading type 3 circular elliptical repeating and path fill" {
+    let circ_grad = RadialGradient {
+        cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.5, fx: 0.35, fy: 0.35, r0: 0.0
+        is_pct: true, repeating: false
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(255, 255, 255) }
+            GradientStop { offset: 1.0, color: Color.rgb(37, 99, 235) }
+        ]
+    }
+    let ellip_grad = RadialGradient {
+        cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.25, fx: 0.5, fy: 0.5, r0: 0.0
+        is_pct: true, repeating: false
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(239, 68, 68) }
+            GradientStop { offset: 0.5, color: Color.rgb(234, 179, 8) }
+            GradientStop { offset: 1.0, color: Color.rgb(34, 197, 94) }
+        ]
+    }
+    let rep_lin = LinearGradient {
+        angle_deg: 90.0
+        repeating: true
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(220, 38, 38) }
+            GradientStop { offset: 0.25, color: Color.rgb(255, 255, 255) }
+        ]
+    }
+    let rep_rad = RadialGradient {
+        cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.5, fx: 0.5, fy: 0.5, r0: 0.0
+        is_pct: true, repeating: true
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(15, 23, 42) }
+            GradientStop { offset: 0.2, color: Color.rgb(56, 189, 248) }
+        ]
+    }
+    let vp_rad = VectorPath {
+        ops: [
+            PathOp.MoveTo { x: 20.0, y: 260.0 }
+            PathOp.LineTo { x: 120.0, y: 260.0 }
+            PathOp.LineTo { x: 120.0, y: 360.0 }
+            PathOp.LineTo { x: 20.0, y: 360.0 }
+            PathOp.Close
+        ]
+        fill_color: .None
+        fill_gradient: .None
+        fill_rule: FillRule.NonZero
+        stroke_color: .None
+        stroke_width: 0.0
+        line_cap: LineCap.Butt
+        line_join: LineJoin.Miter
+        dash_array: []
+        dash_offset: 0.0
+        fill_opacity: 1.0
+        stroke_opacity: 1.0
+        fill_radial_gradient: .Some(RadialGradient {
+            cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.5, fx: 0.5, fy: 0.5, r0: 0.0
+            is_pct: true, repeating: false
+            stops: [
+                GradientStop { offset: 0.0, color: Color.rgb(255, 200, 0) }
+                GradientStop { offset: 1.0, color: Color.rgb(200, 0, 0) }
+            ]
+        })
+    }
+    let page = PageDisplayList {
+        width: 500.0
+        height: 500.0
+        commands: [
+            DrawCommand.FillRadialGradient {
+                rect: Rect { x: 20.0, y: 20.0, w: 100.0, h: 100.0 }
+                radii: CornerRadii.uniform(10.0)
+                gradient: move circ_grad
+            }
+            DrawCommand.FillRadialGradient {
+                rect: Rect { x: 140.0, y: 20.0, w: 200.0, h: 100.0 }
+                radii: CornerRadii.zero()
+                gradient: move ellip_grad
+            }
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 140.0, w: 200.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                gradient: move rep_lin
+            }
+            DrawCommand.FillRadialGradient {
+                rect: Rect { x: 240.0, y: 140.0, w: 100.0, h: 100.0 }
+                radii: CornerRadii.zero()
+                gradient: move rep_rad
+            }
+            DrawCommand.DrawPath { path: move vp_rad }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/ShadingType 3 /ColorSpace /DeviceRGB /Coords [55 445 0 70 430 50]")
+    // Elliptical radial gradient: rect 200x100 with rx=0.5*200=100, ry=0.25*100=25 -> sy = 0.25
+    assert bytes_contains_ascii(pdf.view_of(), "1 0 0 0.25 0 ")
+    // Repeating linear gradient (period 0.25) expanded into multi-stop FunctionType 3 with bounds at 0.25, 0.5, 0.75
+    assert bytes_contains_ascii(pdf.view_of(), "/FunctionType 3 /Domain [0 1]")
+    assert bytes_contains_ascii(pdf.view_of(), "/SH4 sh")
+}
+
+test "pdf gradient stop alpha uniform extgstate and varying luminosity smask" {
+    let uniform_alpha_grad = LinearGradient {
+        angle_deg: 90.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgba(255, 0, 0, 128) }
+            GradientStop { offset: 1.0, color: Color.rgba(0, 0, 255, 128) }
+        ]
+    }
+    let varying_alpha_lin = LinearGradient {
+        angle_deg: 180.0
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgba(0, 0, 0, 255) }
+            GradientStop { offset: 1.0, color: Color.rgba(0, 0, 0, 0) }
+        ]
+    }
+    let varying_alpha_rad = RadialGradient {
+        cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.5, fx: 0.5, fy: 0.5, r0: 0.0
+        is_pct: true, repeating: false
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgba(220, 38, 38, 255) }
+            GradientStop { offset: 1.0, color: Color.rgba(220, 38, 38, 0) }
+        ]
+    }
+    let page = PageDisplayList {
+        width: 400.0
+        height: 400.0
+        commands: [
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 20.0, w: 150.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                gradient: move uniform_alpha_grad
+            }
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 80.0, w: 150.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                gradient: move varying_alpha_lin
+            }
+            DrawCommand.FillRadialGradient {
+                rect: Rect { x: 20.0, y: 140.0, w: 100.0, h: 100.0 }
+                radii: CornerRadii.zero()
+                gradient: move varying_alpha_rad
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // Uniform alpha -> /ExtGState with /ca 0.502
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /ExtGState /ca 0.502 /CA 1")
+    // Varying alpha -> /SMask luminosity soft mask + transparency Form XObject + DeviceGray shading
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /ExtGState /SMask << /Type /Mask /S /Luminosity /G ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Type /XObject /Subtype /Form /BBox [")
+    assert bytes_contains_ascii(pdf.view_of(), "/Group << /Type /Group /S /Transparency /CS /DeviceGray >>")
+    assert bytes_contains_ascii(pdf.view_of(), "/ShadingType 2 /ColorSpace /DeviceGray")
+    assert bytes_contains_ascii(pdf.view_of(), "/ShadingType 3 /ColorSpace /DeviceGray")
+}
+
+test "pdf tj kerning emission for truetype with word spacing and standard 14" {
+    let tt_font = PdfFontResource {
+        id: 1
+        name: "KERNAB+TestFont"
+        is_truetype: true
+        std14_name: ""
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: [0x00u8, 0x01u8, 0x00u8, 0x00u8]
+        widths: [
+            GlyphWidthEntry { gid: 1, width: 600 }
+            GlyphWidthEntry { gid: 2, width: 600 }
+            GlyphWidthEntry { gid: 3, width: 300 }
+            GlyphWidthEntry { gid: 4, width: 600 }
+        ]
+        to_unicode_entries: [
+            GlyphUnicodeEntry { gid: 1, codepoint: 65u32 }
+            GlyphUnicodeEntry { gid: 2, codepoint: 86u32 }
+            GlyphUnicodeEntry { gid: 3, codepoint: 32u32 }
+            GlyphUnicodeEntry { gid: 4, codepoint: 65u32 }
+        ]
+        to_unicode_cmap: ""
+    }
+    let page = PageDisplayList {
+        width: 500.0
+        height: 500.0
+        commands: [
+            // TrueType kerns only: kern(A,V) = -80 -> PDF TJ emits +80
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0, y: 60.0
+                    font_id: 1, font_size: 12.0
+                    color: Color.black()
+                    text: "AV"
+                    gids: [1u16, 2u16]
+                    letter_spacing: 0.0
+                    word_spacing: 0.0
+                    width: 14.0
+                    kerns: [-80.0, 0.0]
+                }
+            }
+            // TrueType kerns + word_spacing combined: kern(A,V)=-50 (-> +50), space word_spacing=2pt at 10pt (-> -200)
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0, y: 90.0
+                    font_id: 1, font_size: 10.0
+                    color: Color.black()
+                    text: "AV A"
+                    gids: [1u16, 2u16, 3u16, 4u16]
+                    letter_spacing: 0.0
+                    word_spacing: 2.0
+                    width: 24.0
+                    kerns: [-50.0, 0.0, 0.0, 0.0]
+                }
+            }
+            // Standard 14 with kerns: [(A) 75 (V)] TJ
+            DrawCommand.DrawText {
+                run: TextRun {
+                    x: 40.0, y: 120.0
+                    font_id: 0, font_size: 12.0
+                    color: Color.black()
+                    text: "AV"
+                    gids: []
+                    letter_spacing: 0.0
+                    word_spacing: 0.0
+                    width: 14.0
+                    kerns: [-75.0, 0.0]
+                }
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: [make_std_font(0, "Helvetica"), move tt_font]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "[<0001> 80 <0002>] TJ\n")
+    assert bytes_contains_ascii(pdf.view_of(), "[<0001> 50 <00020003> -200 <0004>] TJ\n")
+    assert bytes_contains_ascii(pdf.view_of(), "[(A) 75 (V)] TJ\n")
+}
+
+test "pdf text decoration styles solid double dashed dotted and wavy" {
+    let page = PageDisplayList {
+        width: 400.0
+        height: 400.0
+        commands: [
+            DrawCommand.DrawTextDecoration {
+                x1: 20.0, y1: 50.0, x2: 120.0, y2: 50.0
+                color: Color.rgb(0, 0, 0), width: 1.0, style: TextDecorationStyle.Solid
+            }
+            DrawCommand.DrawTextDecoration {
+                x1: 20.0, y1: 80.0, x2: 120.0, y2: 80.0
+                color: Color.rgb(220, 38, 38), width: 1.0, style: TextDecorationStyle.Double
+            }
+            DrawCommand.DrawTextDecoration {
+                x1: 20.0, y1: 110.0, x2: 120.0, y2: 110.0
+                color: Color.rgb(37, 99, 235), width: 1.0, style: TextDecorationStyle.Dashed
+            }
+            DrawCommand.DrawTextDecoration {
+                x1: 20.0, y1: 140.0, x2: 120.0, y2: 140.0
+                color: Color.rgb(22, 163, 74), width: 1.0, style: TextDecorationStyle.Dotted
+            }
+            DrawCommand.DrawTextDecoration {
+                x1: 20.0, y1: 170.0, x2: 80.0, y2: 170.0
+                color: Color.rgba(220, 38, 38, 200), width: 1.0, style: TextDecorationStyle.Wavy
+            }
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    // Solid line at pdf_y = 350
+    assert bytes_contains_ascii(pdf.view_of(), "20 350 m 120 350 l S\n")
+    // Double decoration: two parallel lines around pdf_y = 320
+    assert bytes_contains_ascii(pdf.view_of(), "0.65 w\n[] 0 d\n")
+    // Dashed and Dotted decoration patterns
+    assert bytes_contains_ascii(pdf.view_of(), "0 J [3 2] 0 d\n20 290 m 120 290 l S\n")
+    assert bytes_contains_ascii(pdf.view_of(), "0 J [1 1] 0 d\n20 260 m 120 260 l S\n")
+    // Wavy decoration: round cap/join + cubic Bezier wave curves starting at (20, 230)
+    assert bytes_contains_ascii(pdf.view_of(), "1 J 1 j [] 0 d\n20 230 m\n")
+    assert bytes_contains_ascii(pdf.view_of(), "230 c\n")
+}
+
+priv fn build_wave2_edge_doc() -> PdfDocument {
+    let hard_striped = LinearGradient {
+        angle_deg: 45.0
+        repeating: true
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgb(255, 0, 0) }
+            GradientStop { offset: 0.2, color: Color.rgb(255, 0, 0) }
+            GradientStop { offset: 0.2, color: Color.rgb(0, 0, 255) }
+            GradientStop { offset: 0.4, color: Color.rgb(0, 0, 255) }
+        ]
+    }
+    let ellip_alpha_rad = RadialGradient {
+        cx: 0.5, cy: 0.5, rx: 0.5, ry: 0.25, fx: 0.5, fy: 0.5, r0: 0.0
+        is_pct: true, repeating: false
+        stops: [
+            GradientStop { offset: 0.0, color: Color.rgba(16, 185, 129, 255) }
+            GradientStop { offset: 1.0, color: Color.rgba(16, 185, 129, 0) }
+        ]
+    }
+    let page = PageDisplayList {
+        width: 500.0
+        height: 500.0
+        commands: [
+            DrawCommand.FillLinearGradient {
+                rect: Rect { x: 20.0, y: 20.0, w: 200.0, h: 60.0 }
+                radii: CornerRadii.zero()
+                gradient: move hard_striped
+            }
+            DrawCommand.FillRadialGradient {
+                rect: Rect { x: 20.0, y: 100.0, w: 200.0, h: 100.0 }
+                radii: CornerRadii.elliptical(12.0, 12.0, 12.0, 12.0, 6.0, 6.0, 6.0, 6.0)
+                gradient: move ellip_alpha_rad
+            }
+            // Vertical double line (offset along X normal: x=300 -> x=298 and x=302)
+            DrawCommand.DrawLine {
+                x1: 300.0, y1: 20.0, x2: 300.0, y2: 200.0
+                color: Color.rgb(30, 41, 59)
+                width: 6.0
+                style: BorderStyle.Double
+            }
+            // Narrow double border (< 1.5pt) gracefully falls back to single solid line
+            DrawCommand.StrokeRect {
+                rect: Rect { x: 340.0, y: 20.0, w: 60.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                color: Color.black()
+                width: 1.0
+                style: BorderStyle.Double
+            }
+        ]
+        links: []
+    }
+    PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+}
+
+test "pdf repeating hard stops vertical double lines elliptical alpha smask and determinism" {
+    let p1 = write_pdf(build_wave2_edge_doc())?
+    let p2 = write_pdf(build_wave2_edge_doc())?
+    assert p1.len() == p2.len()
+    for i in 0..p1.len() {
+        assert p1[i] == p2[i]
+    }
+    let _ = verify_all_xref_offsets(p1.view_of())
+    // Vertical double line splits horizontally at x=297.75 and x=302.25 (Blink stripe=1.5pt, delta=2.25pt)
+    assert bytes_contains_ascii(p1.view_of(), "297.75 480 m 297.75 300 l S\n302.25 480 m 302.25 300 l S\n")
+    // Narrow double falls back to 1pt single rect stroke
+    assert bytes_contains_ascii(p1.view_of(), "1 w\n[] 0 d\n340 440 60 40 re\nS\n")
+    // Elliptical radial gradient with varying stop alpha emits both scale cm and luminosity SMask
+    assert bytes_contains_ascii(p1.view_of(), "1 0 0 0.25 0 ")
+    assert bytes_contains_ascii(p1.view_of(), "/SMask << /Type /Mask /S /Luminosity /G ")
+}
+
+test "pdf isolated opacity transparency group and skpdf page-space ctm" {
+    let page = PageDisplayList {
+        width: 594.96
+        height: 841.92
+        commands: [
+            DrawCommand.BeginOpacityGroup { alpha: 0.5 }
+            DrawCommand.FillRect {
+                rect: Rect { x: 20.0, y: 20.0, w: 120.0, h: 40.0 }
+                radii: CornerRadii.zero()
+                color: Color.rgb(190u8, 18u8, 60u8)
+            }
+            DrawCommand.EndOpacityGroup
+        ]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: []
+        outlines: []
+        compress: false
+    }
+    let bytes = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(bytes.view_of())
+    assert bytes_contains_ascii(bytes.view_of(), "0.9999999583 0 0 0.9999999583 0 0.00003508 cm\n")
+    assert bytes_contains_ascii(bytes.view_of(), "/Type /XObject /Subtype /Form /BBox [0 0 594.96 841.92]")
+    assert bytes_contains_ascii(bytes.view_of(), "/Group << /Type /Group /S /Transparency /I true >>")
+    assert bytes_contains_ascii(bytes.view_of(), "/Fm0 Do\n")
+}
+
+test "pdf actualtext utf16be span and gpos vertical mark Ts rise" {
+    let run = TextRun {
+        font_id: 14u32
+        font_size: 12.0
+        color: Color.black()
+        x: 40.0
+        y: 60.0
+        text: "مرحبا"
+        gids: [1u16, 2u16, 3u16]
+        kerns: [0.0, -250.0, 250.0]
+        width: 30.0
+        letter_spacing: 0.0
+        word_spacing: 0.0
+        snap_y: true
+        actual_text: true
+        y_offsets: [0.0f32, 250.0f32, 0.0f32]
+    }
+    let tt_font = PdfFontResource {
+        id: 14u32
+        name: "TestArabic"
+        is_truetype: true
+        std14_name: ""
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: [0u8, 1u8, 0u8, 0u8]
+        widths: [
+            GlyphWidthEntry { gid: 1u16, width: 500u16 }
+            GlyphWidthEntry { gid: 2u16, width: 0u16 }
+            GlyphWidthEntry { gid: 3u16, width: 500u16 }
+        ]
+        to_unicode_entries: [
+            GlyphUnicodeEntry { gid: 1u16, codepoint: 0x0645u32 }
+            GlyphUnicodeEntry { gid: 2u16, codepoint: 0x064Eu32 }
+            GlyphUnicodeEntry { gid: 3u16, codepoint: 0x0631u32 }
+        ]
+        to_unicode_cmap: ""
+    }
+    let page = PageDisplayList {
+        width: 300.0
+        height: 200.0
+        commands: [DrawCommand.DrawText { run: move run }]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: [move tt_font]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let bytes = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(bytes.view_of())
+    // Logical UTF-16BE BOM ActualText for "مرحبا" (0645 0631 062D 0628 0627)
+    assert bytes_contains_ascii(bytes.view_of(), "/Span << /ActualText <FEFF06450631062D06280627> >> BDC\n")
+    assert bytes_contains_ascii(bytes.view_of(), "EMC\n")
+    // GPOS mark y_off = 250/1000 * 12pt = 3pt Ts rise, then restored to 0 Ts
+    assert bytes_contains_ascii(bytes.view_of(), "3 Ts\n")
+    assert bytes_contains_ascii(bytes.view_of(), "0 Ts\n")
+}
+
+test "pdf writer emits S1 two-pass baseline Tj plus silent positioned marks without Ts" {
+    let run = TextRun {
+        x: 50.0
+        y: 100.0
+        font_id: 14u32
+        font_size: 16.0
+        color: Color.black()
+        text: ""
+        gids: [2u16, 1u16, 3u16]
+        letter_spacing: 0.0
+        word_spacing: 0.0
+        width: 20.0
+        kerns: []
+        snap_y: true
+        actual_text: false
+        y_offsets: [4.5f32, 3.25f32, 4u16.to_f32()]
+        pos_marks: true
+    }
+    let tt_font = PdfFontResource {
+        id: 14u32
+        name: "TestQuranS1"
+        is_truetype: true
+        std14_name: ""
+        metrics: FontMetrics.default_sans()
+        ttf_bytes: [0u8, 1u8, 0u8, 0u8]
+        widths: [
+            GlyphWidthEntry { gid: 1u16, width: 500u16 }
+            GlyphWidthEntry { gid: 2u16, width: 0u16 }
+            GlyphWidthEntry { gid: 3u16, width: 500u16 }
+            GlyphWidthEntry { gid: 4u16, width: 0u16 }
+        ]
+        to_unicode_entries: [
+            GlyphUnicodeEntry { gid: 1u16, codepoint: 0x0633u32 }
+            GlyphUnicodeEntry { gid: 2u16, codepoint: 0x0653u32 }
+            GlyphUnicodeEntry { gid: 3u16, codepoint: 0x064Au32 }
+        ]
+        to_unicode_cmap: ""
+    }
+    let page = PageDisplayList {
+        width: 300.0
+        height: 200.0
+        commands: [DrawCommand.DrawText { run: move run }]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: [move tt_font]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let bytes = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(bytes.view_of())
+    // Pass 1 emits contiguous baseline hex string without any Ts operator
+    assert bytes_contains_ascii(bytes.view_of(), "<000200010003> Tj\n")
+    assert !bytes_contains_ascii(bytes.view_of(), " Ts\n")
+    // Pass 2 positions silent alias GID <0004> via relative Td (4.5, 3.25)
+    assert bytes_contains_ascii(bytes.view_of(), "4.5 3.25 Td<0004>Tj\n")
+
+    // Also verify zero-alloc PageStreamEncoder.emit_pool_run_fast emits identical Pass 1 + Pass 2
+    let pool = TextRunPool.new()
+    let ridx = pool.push_text_run(TextRun {
+        x: 50.0
+        y: 100.0
+        font_id: 14u32
+        font_size: 16.0
+        color: Color.black()
+        text: ""
+        gids: [2u16, 1u16, 3u16]
+        letter_spacing: 0.0
+        word_spacing: 0.0
+        width: 20.0
+        kerns: []
+        snap_y: true
+        actual_text: false
+        y_offsets: [4.5f32, 3.25f32, 4u16.to_f32()]
+        pos_marks: true
+    })
+    let enc = PageStreamEncoder.new()
+    enc.tt_end_id = 15u32
+    assert enc.emit_pool_run_fast(pool, ridx.to_u64(), 200.0, 100.0)
+    let cp = enc.finish_page(300.0, 200.0, [], false)
+    assert bytes_contains_ascii(cp.stream_bytes.view_of(), "<000200010003> Tj\n")
+    assert !bytes_contains_ascii(cp.stream_bytes.view_of(), " Ts\n")
+    assert bytes_contains_ascii(cp.stream_bytes.view_of(), "4.5 3.25 Td<0004>Tj\n")
+}
+
+test "streaming pdf writer flushes chunks incrementally with exact xref offsets and deferred overlays" {
+    let sw = StreamingPdfWriter.new(true)
+    let assembled = std.bytes.Bytes.new()
+    let body = zlib_compress(std.bytes.of_str("q 0 0 0 rg 10 10 100 20 re f Q\n").view_of())
+    let overlay = zlib_compress(std.bytes.of_str("q 0 0 0 rg 10 800 50 10 re f Q\n").view_of())
+
+    let empty_gs: Vec<(u16, u16)> = []
+    let ov_ids: Vec<u32> = []
+    for _ in 0..3u64 {
+        let (ov_id, _) = sw.write_streamed_page(
+            PAGE_A4_WIDTH,
+            PAGE_A4_HEIGHT,
+            body.view_of(),
+            empty_gs.view_of(),
+            StreamedPageFlags { compressed: true, reserve_overlay: true, reserve_annots: false },
+        )
+        ov_ids.push(ov_id)
+        // Drain incremental chunk into external sink and clear output buffer
+        assembled.push_bytes(sw.output_view())
+        sw.clear_output()
+    }
+    assert sw.page_count() == 3u32
+    for i in 0..ov_ids.len() {
+        sw.write_overlay_stream(ov_ids[i], overlay.view_of(), true)
+        assembled.push_bytes(sw.output_view())
+        sw.clear_output()
+    }
+    let empty_fonts: Vec<PdfFontResource> = []
+    let empty_imgs: Vec<DecodedImage> = []
+    let empty_outlines: Vec<OutlineEntry> = []
+    sw.write_trailer_and_eof(DocumentMeta.default(), empty_fonts.view_of(), empty_imgs.view_of(), empty_outlines.view_of())
+    assembled.push_bytes(sw.output_view())
+    sw.clear_output()
+
+    let final_bytes = std.bytes.Bytes.into_vec(move assembled)
+    let _ = verify_all_xref_offsets(final_bytes.view_of())
+    assert bytes_contains_ascii(final_bytes.view_of(), "/Count 3")
+    assert bytes_contains_ascii(final_bytes.view_of(), "/Resources 6 0 R")
+    assert bytes_contains_ascii(final_bytes.view_of(), "/Contents [")
+}
+
+test "pdf image xobject emits png predictor 15 passthrough indexed palette and precompressed smask" {
+    let raw_row: Vec<u8> = [0u8, 0u8, 1u8] // filter=None + 2 indexed pixels
+    let idat = zlib_compress(raw_row.view_of())
+    let alpha_raw: Vec<u8> = [255u8, 128u8]
+    let alpha_z = zlib_compress(alpha_raw.view_of())
+    let pal: Vec<u8> = [255u8, 0u8, 0u8, 0u8, 0u8, 255u8]
+    let img = DecodedImage {
+        id: 1u32
+        format: ImageFormat.Png
+        width: 2u32
+        height: 1u32
+        bits_per_component: 8u8
+        color_space: ImageColorSpace.DeviceRGB
+        data: move idat
+        alpha: move alpha_z
+        data_is_flate: true
+        alpha_is_flate: true
+        png_predictor: 15u8
+        png_colors: 1u8
+        palette: move pal
+    }
+    let page = PageDisplayList {
+        width: 200.0
+        height: 200.0
+        commands: [DrawCommand.DrawImage { image_id: 1u32, rect: Rect { x: 10.0, y: 10.0, w: 20.0, h: 10.0 } }]
+        links: []
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta.default()
+        pages: [move page]
+        fonts: []
+        images: [move img]
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    let _ = verify_all_xref_offsets(pdf.view_of())
+    assert bytes_contains_ascii(pdf.view_of(), "/ColorSpace [/Indexed /DeviceRGB 1 <FF00000000FF>]")
+    assert bytes_contains_ascii(pdf.view_of(), "/DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns 2 >>")
+    assert bytes_contains_ascii(pdf.view_of(), "/SMask ")
+    assert bytes_contains_ascii(pdf.view_of(), "/Filter /FlateDecode")
+}

@@ -1,0 +1,1447 @@
+namespace bloodpdf
+
+// ============================================================================
+// bloodpdf v1.0.0 — Dedicated Paged-Media Pagination Unit Tests
+// Verifies @page rules (:first/:left/:right/size/landscape), multi-page
+// fragmentation, break-before/after/inside, orphans/widows, repeating <thead>
+// & <tfoot>, @page margin boxes with counter(page)/counter(pages), external &
+// internal #anchor LinkAnnotations, h1..h6 Outlines, and position: fixed.
+// Pure Blood (caps: [], zero unsafe).
+// ============================================================================
+
+priv fn pt_approx(a: f64, b: f64, eps: f64) -> bool {
+    std.f64.abs(a - b) <= eps
+}
+
+priv fn pt_run_paginate(html: str, options: RenderOptions) -> PaginationOutput {
+    let dom = parse_html(html)
+    let init_vw = if options.landscape && options.page_width < options.page_height { options.page_height } else { options.page_width }
+    let init_vh = if options.landscape && options.page_width < options.page_height { options.page_width } else { options.page_height }
+    let sheets: Vec<Stylesheet> = []
+    let next_order: u32 = 1000u32
+    for i in 0..dom.styles.len() {
+        let (sh, ord) = parse_stylesheet_with_order_vp(dom.styles[i], next_order, init_vw, init_vh)
+        sheets.push(move sh)
+        next_order = ord
+    }
+    if !options.extra_css.is_empty() {
+        let (sh, ord) = parse_stylesheet_with_order_vp(options.extra_css, next_order, init_vw, init_vh)
+        sheets.push(move sh)
+        next_order = ord
+    }
+    let _ = next_order
+    let sheet = merge_stylesheets(sheets)
+    let page0 = resolve_page_geometry(sheet, options, 0u32)
+    let viewport_w = page0.width
+    let viewport_h = page0.height
+    let content_w = std.f64.max(36.0, page0.width - page0.margin_left - page0.margin_right)
+    let content_h = std.f64.max(36.0, page0.height - page0.margin_top - page0.margin_bottom)
+    let styled = compute_styles(dom, sheet, viewport_w, viewport_h)
+    let title = dom.meta.title.clone()
+    let fonts = FontRegistry.new()
+    let lo = layout_document_with_pages(
+        move dom,
+        move styled,
+        mut fonts,
+        content_w,
+        content_h,
+        viewport_w,
+        viewport_h,
+        sheet,
+        options,
+    )
+    paginate_document_with_images(
+        move lo.root,
+        lo.fixed_boxes.view_of(),
+        move lo.style_pool,
+        move lo.edge_pool,
+        move lo.run_pool,
+        move lo.extras,
+        sheet,
+        options,
+        title,
+        mut fonts,
+        lo.images.view_of(),
+    )
+}
+
+priv fn pt_page_contains_text(page: PageDisplayList, needle: str) -> bool {
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.DrawText { run } => {
+                if run.text.contains(needle) {
+                    return true
+                }
+            }
+            _ => ()
+        }
+    }
+    false
+}
+
+priv fn pt_page_find_text_run(page: PageDisplayList, needle: str) -> Option<TextRun> {
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.DrawText { run } => {
+                if run.text.contains(needle) {
+                    return .Some(run.clone())
+                }
+            }
+            _ => ()
+        }
+    }
+    .None
+}
+
+priv fn pt_page_count_text_runs(page: PageDisplayList) -> u32 {
+    let count: u32 = 0u32
+    for cmd in page.commands {
+        if cmd is DrawCommand.DrawText { .. } {
+            count = count + 1u32
+        }
+    }
+    count
+}
+
+priv fn pt_page_count_matching_runs(page: PageDisplayList, needle: str) -> u32 {
+    let count: u32 = 0u32
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.DrawText { run } => {
+                if run.text.contains(needle) {
+                    count = count + 1u32
+                }
+            }
+            _ => ()
+        }
+    }
+    count
+}
+
+// ============================================================================
+// 1. @page Sizes, Orientation, and :first / :left / :right Margins
+// ============================================================================
+
+test "paginate @page default A4 Letter Legal and landscape dimensions" {
+    let p_a4 = pt_run_paginate("<html><body><p>A4</p></body></html>", RenderOptions.default())
+    assert p_a4.pages.len() == 1u64
+    assert pt_approx(p_a4.pages[0].width, PAGE_A4_WIDTH, 0.1)
+    assert pt_approx(p_a4.pages[0].height, PAGE_A4_HEIGHT, 0.1)
+
+    let p_letter = pt_run_paginate(
+        "<html><head><style>@page { size: letter; }</style></head><body><p>Letter</p></body></html>",
+        RenderOptions.default(),
+    )
+    assert pt_approx(p_letter.pages[0].width, PAGE_LETTER_WIDTH, 0.1)
+    assert pt_approx(p_letter.pages[0].height, PAGE_LETTER_HEIGHT, 0.1)
+
+    let p_legal = pt_run_paginate(
+        "<html><head><style>@page { size: legal; }</style></head><body><p>Legal</p></body></html>",
+        RenderOptions.default(),
+    )
+    assert pt_approx(p_legal.pages[0].width, PAGE_LEGAL_WIDTH, 0.1)
+    assert pt_approx(p_legal.pages[0].height, PAGE_LEGAL_HEIGHT, 0.1)
+
+    let p_land_css = pt_run_paginate(
+        "<html><head><style>@page { size: A4 landscape; }</style></head><body><p>Landscape</p></body></html>",
+        RenderOptions.default(),
+    )
+    assert pt_approx(p_land_css.pages[0].width, PAGE_A4_HEIGHT, 0.5)
+    assert pt_approx(p_land_css.pages[0].height, PAGE_A4_WIDTH, 0.5)
+
+    let opts = RenderOptions.default()
+    opts.landscape = true
+    let p_land_opt = pt_run_paginate("<html><body><p>Opt Landscape</p></body></html>", opts)
+    assert pt_approx(p_land_opt.pages[0].width, PAGE_A4_HEIGHT, 0.1)
+    assert pt_approx(p_land_opt.pages[0].height, PAGE_A4_WIDTH, 0.1)
+}
+
+test "paginate @page :first :left :right apply distinct margins on pages 1 2 3 4" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 40pt; }
+      @page :right { margin-left: 30pt; margin-right: 60pt; margin-top: 40pt; }
+      @page :left  { margin-left: 70pt; margin-right: 25pt; margin-top: 45pt; }
+      @page :first { margin-left: 90pt; margin-top: 110pt; }
+      body { margin: 0; padding: 0; }
+      .pg { break-before: page; }
+    </style></head><body>
+      <div>PAGE-ONE</div>
+      <div class="pg">PAGE-TWO</div>
+      <div class="pg">PAGE-THREE</div>
+      <div class="pg">PAGE-FOUR</div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 4u64
+
+    let r1 = pt_page_find_text_run(out.pages[0], "PAGE-ONE")
+    let r2 = pt_page_find_text_run(out.pages[1], "PAGE-TWO")
+    let r3 = pt_page_find_text_run(out.pages[2], "PAGE-THREE")
+    let r4 = pt_page_find_text_run(out.pages[3], "PAGE-FOUR")
+
+    // Page 1 (idx 0, :first overrides :right): ml=90, mt=110
+    if r1 is .Some(t) {
+        assert pt_approx(t.x, 90.0, 0.5)
+        assert t.y >= 110.0 && t.y <= 135.0
+    } else {
+        assert false
+    }
+    // Page 2 (idx 1, :left): ml=70, mt=45
+    if r2 is .Some(t) {
+        assert pt_approx(t.x, 70.0, 0.5)
+        assert t.y >= 45.0 && t.y <= 70.0
+    } else {
+        assert false
+    }
+    // Page 3 (idx 2, :right): ml=30, mt=40
+    if r3 is .Some(t) {
+        assert pt_approx(t.x, 30.0, 0.5)
+        assert t.y >= 40.0 && t.y <= 65.0
+    } else {
+        assert false
+    }
+    // Page 4 (idx 3, :left): ml=70, mt=45
+    if r4 is .Some(t) {
+        assert pt_approx(t.x, 70.0, 0.5)
+        assert t.y >= 45.0 && t.y <= 70.0
+    } else {
+        assert false
+    }
+}
+
+// ============================================================================
+// 2. Multi-Page Fragmentation, Breaks, Orphans & Widows
+// ============================================================================
+
+test "paginate long text paragraph splits cleanly without slicing any line across page boundary" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<html><head><style>@page { size: 300pt 220pt; margin: 30pt; } body { margin: 0; font-family: Helvetica, sans-serif; font-size: 11pt; line-height: 16pt; }</style></head><body><p>")
+    for i in 1..45 {
+        sb.push_str("Sentence ")
+        sb.push_u64(i)
+        sb.push_str(" verifies clean line pagination without slicing glyphs. ")
+    }
+    sb.push_str("</p></body></html>")
+    let html = sb.to_str()?
+
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() >= 3u64
+
+    // Every single DrawText run on every page must sit completely inside [margin_top, page_h - margin_bottom]
+    let total_runs: u32 = 0u32
+    for pi in 0..out.pages.len() {
+        let pg = out.pages[pi]
+        let prev_y = 0.0
+        for cmd in pg.commands {
+            match cmd {
+                DrawCommand.DrawText { run } => {
+                    total_runs = total_runs + 1u32
+                    assert run.y >= 30.0
+                    assert run.y <= 220.0 - 30.0 + 1.0
+                    assert run.y >= prev_y - 0.1
+                    prev_y = run.y
+                }
+                _ => ()
+            }
+        }
+    }
+    assert total_runs >= 18u32
+    assert pt_page_contains_text(out.pages[0], "Sentence 1")
+    assert pt_page_contains_text(out.pages[out.pages.len() - 1u64], "Sentence 44")
+}
+
+test "paginate tall multi-child block splits cleanly across pages with chrome" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<html><head><style>@page { size: 320pt 220pt; margin: 25pt; } body { margin: 0; } .panel { background: #f1f5f9; border: 2pt solid #0f172a; padding: 6pt; } .item { height: 28pt; }</style></head><body><div class=\"panel\">")
+    for i in 1..11 {
+        sb.push_str("<div class=\"item\">ITEM-")
+        sb.push_u64(i)
+        sb.push_str("</div>")
+    }
+    sb.push_str("</div></body></html>")
+    let html = sb.to_str()?
+
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() >= 2u64
+    assert pt_page_contains_text(out.pages[0], "ITEM-1")
+    assert pt_page_contains_text(out.pages[out.pages.len() - 1u64], "ITEM-10")
+
+    // Both spanned pages receive the panel's background FillRect chrome
+    for pi in 0..out.pages.len() {
+        let saw_bg = false
+        for cmd in out.pages[pi].commands {
+            match cmd {
+                DrawCommand.FillRect { color, .. } => {
+                    if color == Color.rgb(241u8, 245u8, 249u8) {
+                        saw_bg = true
+                    }
+                }
+                _ => ()
+            }
+        }
+        assert saw_bg
+    }
+}
+
+test "paginate break-before page and page-break-before always" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      .b1 { break-before: page; }
+      .b2 { page-break-before: always; }
+    </style></head><body>
+      <p>Alpha</p>
+      <p class="b1">Beta</p>
+      <p class="b2">Gamma</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+    assert pt_page_contains_text(out.pages[0], "Alpha")
+    assert !pt_page_contains_text(out.pages[0], "Beta")
+    assert pt_page_contains_text(out.pages[1], "Beta")
+    assert pt_page_contains_text(out.pages[2], "Gamma")
+}
+
+test "paginate break-after page forces subsequent element onto next page" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      .after1 { break-after: page; }
+      .after2 { page-break-after: always; }
+    </style></head><body>
+      <p class="after1">First Page</p>
+      <p class="after2">Second Page</p>
+      <p>Third Page</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+    assert pt_page_contains_text(out.pages[0], "First Page")
+    assert !pt_page_contains_text(out.pages[0], "Second Page")
+    assert pt_page_contains_text(out.pages[1], "Second Page")
+    assert pt_page_contains_text(out.pages[2], "Third Page")
+}
+
+test "paginate break-after avoid keeps heading attached to following paragraph" {
+    // Content height = 240 - 40 = 200pt. Spacer = 162pt -> leaves 38pt.
+    // Heading (22pt) alone fits in 38pt, but heading + 2 orphan lines of paragraph (22 + 32 = 54pt) does NOT!
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 240pt; margin: 20pt; }
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 11pt; line-height: 16pt; }
+      .spacer { height: 162pt; }
+      h2 { margin: 0; font-size: 14pt; line-height: 22pt; break-after: avoid; }
+      p { margin: 0; }
+    </style></head><body>
+      <div class="spacer">Spacer Top</div>
+      <h2>KEEP-HEADING-TOGETHER</h2>
+      <p>FOLLOWING-PARA line one wraps cleanly across multiple lines so the paragraph is taller than remaining space on page one and must pull the heading along with it onto page two.</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    // Heading must NOT be orphaned on page 1 — both heading and paragraph start together on page 2!
+    assert !pt_page_contains_text(out.pages[0], "KEEP-HEADING-TOGETHER")
+    assert pt_page_contains_text(out.pages[1], "KEEP-HEADING-TOGETHER")
+    assert pt_page_contains_text(out.pages[1], "FOLLOWING-PARA")
+}
+
+test "paginate break-inside avoid keeps card intact on next page" {
+    // Content height = 240 - 40 = 200pt. Spacer = 140pt -> leaves 60pt.
+    // Card is 90pt tall with break-inside: avoid -> whole card moves intact to page 2!
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 240pt; margin: 20pt; }
+      body { margin: 0; }
+      .spacer { height: 140pt; }
+      .card { break-inside: avoid; border: 1pt solid #000; }
+      .row { height: 30pt; }
+    </style></head><body>
+      <div class="spacer">Top Block</div>
+      <div class="card">
+        <div class="row">CARD-LINE-1</div>
+        <div class="row">CARD-LINE-2</div>
+        <div class="row">CARD-LINE-3</div>
+      </div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert !pt_page_contains_text(out.pages[0], "CARD-LINE-1")
+    assert pt_page_contains_text(out.pages[1], "CARD-LINE-1")
+    assert pt_page_contains_text(out.pages[1], "CARD-LINE-2")
+    assert pt_page_contains_text(out.pages[1], "CARD-LINE-3")
+}
+
+test "paginate orphans enforcement moves paragraph to next page when too few lines fit" {
+    // Content height = 240 - 40 = 200pt. Spacer = 165pt -> leaves 35pt (only 2 lines of 16pt fit).
+    // Paragraph has orphans: 3 and 6+ lines -> cannot leave only 2 lines on page 1, moves wholly to page 2!
+    let html = """
+    <html><head><style>
+      @page { size: 240pt 240pt; margin: 20pt; }
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 11pt; line-height: 16pt; }
+      .spacer { height: 165pt; }
+      p { margin: 0; orphans: 3; widows: 2; }
+    </style></head><body>
+      <div class="spacer">Top</div>
+      <p>ORPHAN-START alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega.</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert !pt_page_contains_text(out.pages[0], "ORPHAN-START")
+    assert pt_page_contains_text(out.pages[1], "ORPHAN-START")
+}
+
+test "paginate widows enforcement pulls extra line to next page" {
+    // Content height = 240 - 40 = 200pt. Spacer = 132pt -> leaves 68pt (fits 4 lines of 16pt = 64pt).
+    // Paragraph has exactly 5 lines (forced with <br>) and orphans: 2, widows: 2.
+    // Leaving 4 on page 1 would leave 1 widow on page 2 -> must pull 1 line so page 1 gets 3, page 2 gets 2!
+    let html = """
+    <html><head><style>
+      @page { size: 300pt 240pt; margin: 20pt; }
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; line-height: 16pt; }
+      .spacer { height: 132pt; }
+      p { margin: 0; orphans: 2; widows: 2; }
+    </style></head><body>
+      <div class="spacer">Spacer</div>
+      <p>WLINE-1<br/>WLINE-2<br/>WLINE-3<br/>WLINE-4<br/>WLINE-5</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert pt_page_count_matching_runs(out.pages[0], "WLINE-") == 3u32
+    assert pt_page_count_matching_runs(out.pages[1], "WLINE-") == 2u32
+    assert pt_page_contains_text(out.pages[0], "WLINE-3")
+    assert pt_page_contains_text(out.pages[1], "WLINE-4")
+    assert pt_page_contains_text(out.pages[1], "WLINE-5")
+}
+
+// ============================================================================
+// 3. Multi-Page Table Pagination (Repeating <thead> & <tfoot>)
+// ============================================================================
+
+test "paginate multi-page table repeats thead on pages 1 2 3 with exact column alignment and borders" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<html><head><style>@page { size: 420pt 260pt; margin: 25pt; } body { margin: 0; font-family: Helvetica, sans-serif; font-size: 9pt; } table { width: 100%; table-layout: fixed; border-collapse: collapse; } th { background: #1e293b; color: #ffffff; border: 1pt solid #0f172a; padding: 4pt; text-align: left; } td { border: 1pt solid #cbd5e1; padding: 4pt; }</style></head><body><table><thead><tr><th>Col-Alpha</th><th>Col-Beta</th><th>Col-Gamma</th></tr></thead><tbody>")
+    for i in 1..37 {
+        sb.push_str("<tr><td>ID-")
+        sb.push_u64(i)
+        sb.push_str("</td><td>Item ")
+        sb.push_u64(i)
+        sb.push_str("</td><td>$100</td></tr>")
+    }
+    sb.push_str("</tbody></table></body></html>")
+    let html = sb.to_str()?
+
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() >= 3u64
+
+    // Record exact header column X positions from page 1
+    let .Some(h0_a) = pt_page_find_text_run(out.pages[0], "Col-Alpha") else { assert false; return }
+    let .Some(h0_b) = pt_page_find_text_run(out.pages[0], "Col-Beta") else { assert false; return }
+    let .Some(h0_g) = pt_page_find_text_run(out.pages[0], "Col-Gamma") else { assert false; return }
+
+    // Verify <thead> repeats at the top of pages 1, 2, AND 3 with identical X positions and border strokes!
+    for pi in 0..3u64 {
+        let pg = out.pages[pi]
+        let .Some(ha) = pt_page_find_text_run(pg, "Col-Alpha") else { assert false; return }
+        let .Some(hb) = pt_page_find_text_run(pg, "Col-Beta") else { assert false; return }
+        let .Some(hg) = pt_page_find_text_run(pg, "Col-Gamma") else { assert false; return }
+        assert pt_approx(ha.x, h0_a.x, 0.2)
+        assert pt_approx(hb.x, h0_b.x, 0.2)
+        assert pt_approx(hg.x, h0_g.x, 0.2)
+        // Header sits near top of content area (margin_top = 25pt)
+        assert ha.y >= 25.0 && ha.y <= 55.0
+        // Continuation pages retain header background fill & border strokes
+        let saw_hdr_bg = false
+        let saw_border = false
+        for cmd in pg.commands {
+            match cmd {
+                DrawCommand.FillRect { rect, color, .. } => {
+                    if color == Color.rgb(30u8, 41u8, 59u8) {
+                        saw_hdr_bg = true
+                    } else if rect.w <= 2.0 || rect.h <= 2.0 {
+                        saw_border = true
+                    }
+                }
+                DrawCommand.StrokeRect { .. } | DrawCommand.DrawLine { .. } => {
+                    saw_border = true
+                }
+                _ => ()
+            }
+        }
+        assert saw_hdr_bg
+        assert saw_border
+    }
+}
+
+test "paginate multi-page table repeats compact tfoot on each page like blink" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<html><head><style>@page { size: 400pt 220pt; margin: 20pt; } body { margin: 0; font-size: 9pt; } table { width: 100%; border-collapse: collapse; } th, td { padding: 4pt; }</style></head><body><table><thead><tr><th>HDR</th><th>VAL</th></tr></thead><tbody>")
+    for i in 1..25 {
+        sb.push_str("<tr><td>Row ")
+        sb.push_u64(i)
+        sb.push_str("</td><td>10</td></tr>")
+    }
+    sb.push_str("</tbody><tfoot><tr><td>SUMMARY-FOOT</td><td>240</td></tr></tfoot></table></body></html>")
+    let html = sb.to_str()?
+
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() >= 2u64
+    // Compact <tfoot> (< 24% of page height) repeats at bottom of EVERY paginated table page, matching Chrome!
+    for pi in 0..out.pages.len() {
+        assert pt_page_contains_text(out.pages[pi], "HDR")
+        assert pt_page_contains_text(out.pages[pi], "SUMMARY-FOOT")
+    }
+}
+
+// ============================================================================
+// 4. @page Margin Boxes (All 6 Boxes + counter(page) / counter(pages))
+// ============================================================================
+
+test "paginate @page all 6 margin boxes evaluate live counter(page) and counter(pages)" {
+    let html = """
+    <html><head><title>Spec Doc</title><style>
+      @page {
+        size: A4;
+        margin: 60pt 45pt;
+        @top-left     { content: "TL-HEADER"; font-size: 8pt; }
+        @top-center   { content: "TC-TITLE"; font-size: 8pt; }
+        @top-right    { content: "TR-CONF"; font-size: 8pt; }
+        @bottom-left  { content: "BL-CORP"; font-size: 8pt; }
+        @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; }
+        @bottom-right { content: "BR-END"; font-size: 8pt; }
+      }
+      .pb { break-before: page; }
+    </style></head><body>
+      <p>Body One</p>
+      <p class="pb">Body Two</p>
+      <p class="pb">Body Three</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+
+    let expected_counters: [str; 3] = ["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"]
+    for pi in 0..3u64 {
+        let pg = out.pages[pi]
+        let .Some(tl) = pt_page_find_text_run(pg, "TL-HEADER") else { assert false; return }
+        let .Some(tc) = pt_page_find_text_run(pg, "TC-TITLE") else { assert false; return }
+        let .Some(tr) = pt_page_find_text_run(pg, "TR-CONF") else { assert false; return }
+        let .Some(bl) = pt_page_find_text_run(pg, "BL-CORP") else { assert false; return }
+        let .Some(bc) = pt_page_find_text_run(pg, expected_counters[pi]) else { assert false; return }
+        let .Some(br) = pt_page_find_text_run(pg, "BR-END") else { assert false; return }
+
+        // Horizontal ordering: left < center < right in both header and footer bands
+        assert tl.x < tc.x && tc.x < tr.x
+        assert bl.x < bc.x && bc.x < br.x
+        // Vertical bands: top margin boxes inside [0, 60], bottom margin boxes inside [H-60, H]
+        assert tl.y < 60.0 && tc.y < 60.0 && tr.y < 60.0
+        assert bl.y > PAGE_A4_HEIGHT - 60.0 && bc.y > PAGE_A4_HEIGHT - 60.0 && br.y > PAGE_A4_HEIGHT - 60.0
+    }
+}
+
+// ============================================================================
+// 5. Links (External URI + Internal #anchor) & Outlines (h1..h6)
+// ============================================================================
+
+test "paginate external URI link produces LinkAnnotation on exact page and rect" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 40pt; }
+      .pb { break-before: page; }
+    </style></head><body>
+      <p>Intro page with no links.</p>
+      <p class="pb">Read the <a href="https://bloodpdf.dev/docs">BloodPDF Guide</a> now.</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert out.pages[0].links.is_empty()
+    assert out.pages[1].links.len() >= 1u64
+
+    let found_uri = false
+    for lnk in out.pages[1].links {
+        match lnk.target {
+            LinkTarget.Uri { url } => {
+                if url == "https://bloodpdf.dev/docs" {
+                    found_uri = true
+                    assert lnk.rect.w > 20.0
+                    assert lnk.rect.h > 6.0
+                    assert lnk.rect.x >= 40.0
+                    assert lnk.rect.y >= 40.0 && lnk.rect.y < 120.0
+                }
+            }
+            _ => ()
+        }
+    }
+    assert found_uri
+}
+
+test "paginate internal anchor link resolves to target page index and y coordinate" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 40pt; }
+      .pb { break-before: page; }
+      .push { height: 120pt; }
+    </style></head><body>
+      <p>Table of contents: <a href="#sec-3">Jump to Section 3</a></p>
+      <div class="pb"><p>Middle Page</p></div>
+      <div class="pb">
+        <div class="push">Spacer on Page 3</div>
+        <h2 id="sec-3">Section 3 Target</h2>
+      </div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+    assert out.pages[0].links.len() >= 1u64
+
+    let found_internal = false
+    for lnk in out.pages[0].links {
+        match lnk.target {
+            LinkTarget.Internal { page_index, y } => {
+                found_internal = true
+                // #sec-3 is on page 3 (0-based index 2), below margin(40) + push(120) = 160pt
+                assert page_index == 2u32
+                assert y >= 155.0 && y <= 210.0
+            }
+            _ => ()
+        }
+    }
+    assert found_internal
+}
+
+test "paginate h1 through h6 produce hierarchical outline entries with exact page indices" {
+    let html = """
+    <html><head><style>
+      .pb { break-before: page; }
+    </style></head><body>
+      <h1>Chapter One</h1>
+      <h2>Section 1.1</h2>
+      <div class="pb">
+        <h3>Subsection 1.1.1</h3>
+        <h4>Detail Level 4</h4>
+      </div>
+      <div class="pb">
+        <h5>Minor Level 5</h5>
+        <h6>Footnote Level 6</h6>
+      </div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+    assert out.outlines.len() == 6u64
+
+    assert out.outlines[0].level == 1u8 && out.outlines[0].title == "Chapter One" && out.outlines[0].page_index == 0u32
+    assert out.outlines[1].level == 2u8 && out.outlines[1].title == "Section 1.1" && out.outlines[1].page_index == 0u32
+    assert out.outlines[2].level == 3u8 && out.outlines[2].title == "Subsection 1.1.1" && out.outlines[2].page_index == 1u32
+    assert out.outlines[3].level == 4u8 && out.outlines[3].title == "Detail Level 4" && out.outlines[3].page_index == 1u32
+    assert out.outlines[4].level == 5u8 && out.outlines[4].title == "Minor Level 5" && out.outlines[4].page_index == 2u32
+    assert out.outlines[5].level == 6u8 && out.outlines[5].title == "Footnote Level 6" && out.outlines[5].page_index == 2u32
+}
+
+// ============================================================================
+// 6. position: fixed & Left/Right Page Parity Breaks
+// ============================================================================
+
+test "paginate position fixed element repeats on every page at consistent coordinates" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 40pt; }
+      .stamp { position: fixed; top: 10pt; left: 15pt; font-size: 9pt; }
+      .pb { break-before: page; }
+    </style></head><body>
+      <div class="stamp">FIXED-STAMP</div>
+      <p>Page 1 body</p>
+      <p class="pb">Page 2 body</p>
+      <p class="pb">Page 3 body</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 3u64
+
+    let .Some(s0) = pt_page_find_text_run(out.pages[0], "FIXED-STAMP") else { assert false; return }
+    let .Some(s1) = pt_page_find_text_run(out.pages[1], "FIXED-STAMP") else { assert false; return }
+    let .Some(s2) = pt_page_find_text_run(out.pages[2], "FIXED-STAMP") else { assert false; return }
+
+    assert pt_approx(s0.x, s1.x, 0.1) && pt_approx(s1.x, s2.x, 0.1)
+    assert pt_approx(s0.y, s1.y, 0.1) && pt_approx(s1.y, s2.y, 0.1)
+    assert pt_page_count_text_runs(out.pages[0]) >= 2u32
+}
+
+test "paginate break-before right and left enforce page parity" {
+    let html = """
+    <html><head><style>
+      .to-right { break-before: right; }
+      .to-left  { break-before: left; }
+    </style></head><body>
+      <p>Cover Right Page 1</p>
+      <p class="to-right">Chapter Right Page 3</p>
+      <p class="to-left">Verso Left Page 4</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    // Page 1 (idx 0, right) -> blank page 2 (idx 1, left) -> Chapter on page 3 (idx 2, right) -> Verso on page 4 (idx 3, left)
+    assert out.pages.len() == 4u64
+    assert pt_page_contains_text(out.pages[0], "Cover Right Page 1")
+    assert !pt_page_contains_text(out.pages[1], "Chapter Right Page 3")
+    assert pt_page_contains_text(out.pages[2], "Chapter Right Page 3")
+    assert pt_page_contains_text(out.pages[3], "Verso Left Page 4")
+}
+
+test "paginate table tfoot spills to next page with repeated thead when remaining height is insufficient" {
+    // Content height = 180 - 40 = 140pt.
+    // thead = 25pt, 4 body rows * 25pt = 100pt -> used = 125pt, rem = 15pt.
+    // tfoot = 35pt > 15pt -> must spill to page 2 AND repeat thead above tfoot!
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 180pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      th { height: 25pt; }
+      td { height: 25pt; }
+      tfoot td { height: 35pt; }
+    </style></head><body>
+      <table>
+        <thead><tr><th>SPILL-HDR</th><th>AMT</th></tr></thead>
+        <tbody>
+          <tr><td>R1</td><td>1</td></tr>
+          <tr><td>R2</td><td>2</td></tr>
+          <tr><td>R3</td><td>3</td></tr>
+          <tr><td>R4</td><td>4</td></tr>
+        </tbody>
+        <tfoot><tr><td>SPILL-FOOT</td><td>10</td></tr></tfoot>
+      </table>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert pt_page_contains_text(out.pages[0], "SPILL-HDR")
+    assert !pt_page_contains_text(out.pages[0], "SPILL-FOOT")
+    assert pt_page_contains_text(out.pages[1], "SPILL-HDR")
+    assert pt_page_contains_text(out.pages[1], "SPILL-FOOT")
+}
+
+test "paginate multi-page css grid keeps horizontal bands intact across page breaks" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<html><head><style>@page { size: 360pt 220pt; margin: 20pt; } body { margin: 0; } .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10pt; } .tile { height: 55pt; border: 1pt solid #000; }</style></head><body><div class=\"grid\">")
+    for i in 1..11 {
+        sb.push_str("<div class=\"tile\">TILE-")
+        sb.push_u64(i)
+        sb.push_str("</div>")
+    }
+    sb.push_str("</div></body></html>")
+    let html = sb.to_str()?
+
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() >= 2u64
+    // Pair (TILE-1, TILE-2) share the same row on page 1; pair (TILE-9, TILE-10) share the same row on final page
+    let .Some(t1) = pt_page_find_text_run(out.pages[0], "TILE-1") else { assert false; return }
+    let .Some(t2) = pt_page_find_text_run(out.pages[0], "TILE-2") else { assert false; return }
+    assert pt_approx(t1.y, t2.y, 0.5)
+    assert t2.x > t1.x + 100.0
+
+    let last = out.pages[out.pages.len() - 1u64]
+    let .Some(t9) = pt_page_find_text_run(last, "TILE-9") else { assert false; return }
+    let .Some(t10) = pt_page_find_text_run(last, "TILE-10") else { assert false; return }
+    assert pt_approx(t9.y, t10.y, 0.5)
+    assert t10.x > t9.x + 100.0
+}
+
+// ============================================================================
+// 7. Wave 2 Paged Media & Visuals Conformance Tests
+// ============================================================================
+
+test "paginate wave2 position fixed renders in page-box coordinates without margin shift" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 60pt; }
+      .wm { position: fixed; top: 10pt; left: 15pt; font-size: 9pt; }
+      .pb { break-before: page; }
+    </style></head><body>
+      <div class="wm">EDGE-FIXED</div>
+      <p>Page One</p>
+      <p class="pb">Page Two</p>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    let .Some(f0) = pt_page_find_text_run(out.pages[0], "EDGE-FIXED") else { assert false; return }
+    let .Some(f1) = pt_page_find_text_run(out.pages[1], "EDGE-FIXED") else { assert false; return }
+    // Fixed element MUST be at page-box x=15pt (NOT 60 + 15 = 75pt!) and y near 10+ascent (~17pt, NOT 77pt!)
+    assert pt_approx(f0.x, 15.0, 0.5)
+    assert f0.y >= 10.0 && f0.y <= 25.0
+    assert pt_approx(f0.x, f1.x, 0.1) && pt_approx(f0.y, f1.y, 0.1)
+}
+
+test "paginate wave2 named @page switching and @page :blank parity page" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 40pt; }
+      @page wide { size: A4 landscape; margin: 30pt; }
+      @page :blank { @top-center { content: "INTENTIONALLY BLANK"; font-size: 8pt; } }
+      .landscape-sec { page: wide; }
+      .right-chap { break-before: right; }
+    </style></head><body>
+      <p>Portrait Page 1</p>
+      <div class="right-chap"><p>Portrait Right Page 3</p></div>
+      <div class="landscape-sec"><p>Wide Landscape Page 4</p></div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    // Page 0: portrait right | Page 1: blank left (@page :blank!) | Page 2: portrait right | Page 3: named @page wide landscape
+    assert out.pages.len() == 4u64
+    assert pt_approx(out.pages[0].width, PAGE_A4_WIDTH, 0.5)
+    assert pt_page_contains_text(out.pages[1], "INTENTIONALLY BLANK")
+    assert pt_approx(out.pages[2].width, PAGE_A4_WIDTH, 0.5)
+    assert pt_approx(out.pages[3].width, PAGE_A4_HEIGHT, 0.5)
+    assert pt_approx(out.pages[3].height, PAGE_A4_WIDTH, 0.5)
+    assert pt_page_contains_text(out.pages[3], "Wide Landscape Page 4")
+}
+
+test "paginate wave2 all 16 margin boxes and string-set running headers" {
+    let html = """
+    <html><head><style>
+      @page {
+        size: A4;
+        margin: 50pt 50pt;
+        @top-left-corner { content: "TLC"; font-size: 7pt; }
+        @top-right-corner { content: "TRC"; font-size: 7pt; }
+        @bottom-left-corner { content: "BLC"; font-size: 7pt; }
+        @bottom-right-corner { content: "BRC"; font-size: 7pt; }
+        @left-middle { content: "LM"; font-size: 7pt; }
+        @right-bottom { content: "RB"; font-size: 7pt; }
+        @top-center { content: string(chap, first); font-size: 8pt; }
+        @bottom-center { content: string(chap, last); font-size: 8pt; }
+      }
+      h1 { string-set: chap content(); }
+      .pb { break-before: page; }
+    </style></head><body>
+      <h1>Chapter Alpha</h1>
+      <p>Intro</p>
+      <h1>Chapter Beta</h1>
+      <div class="pb"><p>Continuation page without new heading</p></div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    // Corner and side margin boxes rendered on page 1
+    assert pt_page_contains_text(out.pages[0], "TLC")
+    assert pt_page_contains_text(out.pages[0], "TRC")
+    assert pt_page_contains_text(out.pages[0], "BLC")
+    assert pt_page_contains_text(out.pages[0], "BRC")
+    assert pt_page_contains_text(out.pages[0], "LM")
+    assert pt_page_contains_text(out.pages[0], "RB")
+    // On page 1: @top-center string(chap, first) = "Chapter Alpha" (y < 50), @bottom-center string(chap, last) = "Chapter Beta" (y > H-50)
+    let saw_top_alpha = false
+    let saw_bot_beta = false
+    for cmd in out.pages[0].commands {
+        match cmd {
+            DrawCommand.DrawText { run } => {
+                if run.text == "Chapter Alpha" && run.y < 50.0 {
+                    saw_top_alpha = true
+                }
+                if run.text == "Chapter Beta" && run.y > PAGE_A4_HEIGHT - 50.0 {
+                    saw_bot_beta = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_top_alpha
+    assert saw_bot_beta
+    // On page 2: running string carries forward "Chapter Beta" into top & bottom margin boxes!
+    assert pt_page_contains_text(out.pages[1], "Chapter Beta")
+}
+
+test "paginate wave2 visuals outline inset-shadow clip-path radial-gradient transform-origin and elliptical radius" {
+    let html = """
+    <html><head><style>
+      @page { size: 400pt 400pt; margin: 20pt; }
+      body { margin: 0; }
+      #hero {
+        width: 160pt; height: 80pt;
+        border-radius: 20pt / 10pt;
+        outline: 2pt dashed #c8102e;
+        outline-offset: 4pt;
+        box-shadow: inset 0 2pt 4pt rgba(0,0,0,0.4);
+        background: radial-gradient(circle, #ffffff, #0f172a);
+        clip-path: polygon(0% 0%, 100% 0%, 90% 100%, 10% 100%);
+        transform-origin: 0% 0%;
+        transform: translate(50%, 0pt);
+      }
+    </style></head><body><div id="hero"></div></body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 1u64
+    let cmds = out.pages[0].commands
+
+    let saw_radial = false
+    let saw_elliptical = false
+    let saw_outline = false
+    let saw_clip_poly = false
+    let saw_pct_translate = false
+    let saw_inset_fill = false
+
+    for cmd in cmds {
+        match cmd {
+            DrawCommand.FillRadialGradient { radii, .. } => {
+                saw_radial = true
+                if pt_approx(radii.tl, 20.0, 0.2) && pt_approx(radii.tl_y.to_f64(), 10.0, 0.2) {
+                    saw_elliptical = true
+                }
+            }
+            DrawCommand.StrokeRect { rect, width, style, .. } => {
+                if style == BorderStyle.Dashed && pt_approx(width, 2.0, 0.1) && rect.w > 165.0 {
+                    saw_outline = true
+                }
+            }
+            DrawCommand.ClipPath { ops, .. } => {
+                if ops.len() >= 5u64 {
+                    saw_clip_poly = true
+                }
+            }
+            DrawCommand.Transform { matrix } => {
+                // translate(50%, 0) on 160pt box = +80pt in matrix.e
+                if pt_approx(matrix.e, 80.0, 0.5) {
+                    saw_pct_translate = true
+                }
+            }
+            DrawCommand.FillRect { color, .. } => {
+                if color.r == 0u8 && color.g == 0u8 && color.b == 0u8 && color.a > 0u8 {
+                    saw_inset_fill = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_radial
+    assert saw_elliptical
+    assert saw_outline
+    assert saw_clip_poly
+    assert saw_pct_translate
+    assert saw_inset_fill
+}
+
+test "paginate wave2 negative vertical margin preserved across sibling flow" {
+    let html = """
+    <html><head><style>
+      @page { size: 300pt 300pt; margin: 20pt; }
+      body { margin: 0; font-size: 10pt; line-height: 14pt; }
+      #top { height: 40pt; }
+      #pull { margin-top: -15pt; height: 20pt; }
+    </style></head><body>
+      <div id="top">TOP-BOX</div>
+      <div id="pull">PULLED-UP</div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 1u64
+    let .Some(t1) = pt_page_find_text_run(out.pages[0], "TOP-BOX") else { assert false; return }
+    let .Some(t2) = pt_page_find_text_run(out.pages[0], "PULLED-UP") else { assert false; return }
+    // Without negative margin preservation, dy would be 40pt; with -15pt margin, dy is ~25pt!
+    assert (t2.y - t1.y) < 30.0
+    assert (t2.y - t1.y) > 20.0
+}
+
+test "paginate wave2 table tbody background survives split and rowspan group stays together" {
+    // Content height = 160 - 40 = 120pt. thead=20pt, 3 normal rows=75pt -> used=95pt, rem=25pt.
+    // Row 4 has rowspan=2 (50pt total > 25pt) -> whole rowspan pair moves cleanly to page 2!
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 160pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      th { height: 20pt; }
+      tbody { background: #f8fafc; }
+      td { height: 25pt; }
+    </style></head><body>
+      <table>
+        <thead><tr><th>COL1</th><th>COL2</th></tr></thead>
+        <tbody>
+          <tr><td>R1</td><td>A</td></tr>
+          <tr><td>R2</td><td>B</td></tr>
+          <tr><td>R3</td><td>C</td></tr>
+          <tr><td rowspan="2">SPAN-GROUP</td><td>D1</td></tr>
+          <tr><td>D2</td></tr>
+        </tbody>
+      </table>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert !pt_page_contains_text(out.pages[0], "SPAN-GROUP")
+    assert pt_page_contains_text(out.pages[1], "SPAN-GROUP")
+    assert pt_page_contains_text(out.pages[1], "D1")
+    assert pt_page_contains_text(out.pages[1], "D2")
+    // tbody background #f8fafc propagated onto page 2 rows
+    let saw_tbody_bg = false
+    for cmd in out.pages[1].commands {
+        match cmd {
+            DrawCommand.FillRect { color, .. } => {
+                if color == Color.rgb(248u8, 250u8, 252u8) {
+                    saw_tbody_bg = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_tbody_bg
+}
+
+test "paginate wave2 multicol column-rule shifts with page margin into inter-column gap" {
+    // A4 width = 595.28pt, margin-left = 45pt, margin-right = 45pt -> content_w = 505.28pt
+    // 2 columns with 20pt gap -> col_w = 242.64pt, gap center in content coords = 252.64pt
+    // Shifted by page margin-left (45pt) -> DrawLine.x1 MUST be ~297.64pt (NOT 252.64pt inside Column 1!)
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 45pt; }
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; line-height: 14pt; }
+      .mc { column-count: 2; column-gap: 20pt; column-rule: 1pt solid #94a3b8; }
+    </style></head><body>
+      <div class="mc">
+        <p>Column one first paragraph.</p>
+        <p>Column one second paragraph.</p>
+        <p>Column two first paragraph.</p>
+        <p>Column two second paragraph.</p>
+      </div>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 1u64
+    let expected_rule_x = 45.0 + (595.28 - 90.0) * 0.5
+    let saw_rule = false
+    for cmd in out.pages[0].commands {
+        match cmd {
+            DrawCommand.DrawLine { x1, x2, color, .. } => {
+                if color == Color.rgb(148u8, 163u8, 184u8) && pt_approx(x1, x2, 0.1) {
+                    assert pt_approx(x1, expected_rule_x, 1.0)
+                    saw_rule = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_rule
+}
+
+test "paginate wave2 named landscape page expands section content width to full landscape" {
+    let html = """
+    <html><head><style>
+      @page { size: A4; margin: 45pt; }
+      @page wide-appendix { size: A4 landscape; margin: 35pt; }
+      body { margin: 0; font-size: 10pt; }
+      .wide { page: wide-appendix; }
+      .banner { width: 100%; height: 24pt; background: #1e293b; color: #ffffff; }
+    </style></head><body>
+      <div>Portrait Page One</div>
+      <section class="wide">
+        <div class="banner">LANDSCAPE-FULL-WIDTH</div>
+      </section>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert pt_approx(out.pages[0].width, PAGE_A4_WIDTH, 0.5)
+    assert pt_approx(out.pages[1].width, PAGE_A4_HEIGHT, 0.5)
+    assert pt_approx(out.pages[1].height, PAGE_A4_WIDTH, 0.5)
+    // Landscape content width = 841.89 - 70 = 771.89pt; banner FillRect must span full ~771.89pt, NOT portrait ~505pt!
+    let expected_w = PAGE_A4_HEIGHT - 70.0
+    let saw_wide_banner = false
+    for cmd in out.pages[1].commands {
+        match cmd {
+            DrawCommand.FillRect { rect, color, .. } => {
+                if color == Color.rgb(30u8, 41u8, 59u8) && pt_approx(rect.h, 24.0, 0.5) {
+                    assert pt_approx(rect.x, 35.0, 0.5)
+                    assert pt_approx(rect.w, expected_w, 1.0)
+                    saw_wide_banner = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_wide_banner
+}
+
+test "paginate p3 tr break-after avoid keeps section header row with following data row" {
+    // Page content_h = 160 - 40 = 120pt. thead = 20pt.
+    // 3 data rows * 25pt = 75pt -> used = 95pt, remaining = 25pt.
+    // Next row is section header (22pt, break-after: avoid) + data row (25pt) = 47pt > 25pt!
+    // Without tr break-after: avoid, header row (22pt <= 25pt) would be orphaned alone on page 1.
+    // With tr break-after: avoid, section header MUST move cleanly to page 2 with its first data row!
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 160pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      th { height: 20pt; }
+      td { height: 25pt; }
+      tr.sec-hdr { break-after: avoid; }
+      tr.sec-hdr td { height: 22pt; background: #e2e8f0; }
+    </style></head><body>
+      <table>
+        <thead><tr><th>COL1</th><th>COL2</th></tr></thead>
+        <tbody>
+          <tr><td>R1</td><td>A</td></tr>
+          <tr><td>R2</td><td>B</td></tr>
+          <tr><td>R3</td><td>C</td></tr>
+          <tr class="sec-hdr"><td colspan="2">Q2 2026 — North America</td></tr>
+          <tr><td>NA-001</td><td>First NA Row</td></tr>
+          <tr><td>NA-002</td><td>Second NA Row</td></tr>
+        </tbody>
+      </table>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert pt_page_contains_text(out.pages[0], "R3")
+    assert !pt_page_contains_text(out.pages[0], "Q2 2026")
+    assert pt_page_contains_text(out.pages[1], "Q2 2026")
+    assert pt_page_contains_text(out.pages[1], "NA-001")
+}
+
+test "paginate p3 tr page-break-after avoid chained headers stay together without looping" {
+    // Content height = 160 - 40 = 120pt, thead = 20pt -> 100pt for body rows.
+    // 2 rows (50pt) on page 1 -> 50pt left.
+    // Chain of 2 consecutive page-break-after: avoid rows (20pt + 20pt) + data row (25pt) = 65pt > 50pt!
+    // All 3 rows move together onto page 2.
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 160pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      th { height: 20pt; }
+      td { height: 25pt; }
+      tr.keep { page-break-after: avoid; }
+      tr.keep td { height: 20pt; }
+    </style></head><body>
+      <table>
+        <thead><tr><th>H</th></tr></thead>
+        <tbody>
+          <tr><td>ROW-A</td></tr>
+          <tr><td>ROW-B</td></tr>
+          <tr class="keep"><td>GROUP-TITLE</td></tr>
+          <tr class="keep"><td>GROUP-SUBTITLE</td></tr>
+          <tr><td>GROUP-FIRST-ITEM</td></tr>
+        </tbody>
+      </table>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 2u64
+    assert pt_page_contains_text(out.pages[0], "ROW-B")
+    assert !pt_page_contains_text(out.pages[0], "GROUP-TITLE")
+    assert !pt_page_contains_text(out.pages[0], "GROUP-SUBTITLE")
+    assert pt_page_contains_text(out.pages[1], "GROUP-TITLE")
+    assert pt_page_contains_text(out.pages[1], "GROUP-SUBTITLE")
+    assert pt_page_contains_text(out.pages[1], "GROUP-FIRST-ITEM")
+
+    // Oversized chain of 8 avoid rows (each 20pt = 160pt > page height 100pt) must terminate cleanly!
+    let html_long = """
+    <html><head><style>
+      @page { size: 360pt 160pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      tr.keep { break-after: avoid; }
+      tr.keep td { height: 25pt; }
+    </style></head><body>
+      <table><tbody>
+        <tr class="keep"><td>K1</td></tr>
+        <tr class="keep"><td>K2</td></tr>
+        <tr class="keep"><td>K3</td></tr>
+        <tr class="keep"><td>K4</td></tr>
+        <tr class="keep"><td>K5</td></tr>
+        <tr class="keep"><td>K6</td></tr>
+        <tr class="keep"><td>K7</td></tr>
+        <tr><td>K8</td></tr>
+      </tbody></table>
+    </body></html>
+    """
+    let out_long = pt_run_paginate(html_long, RenderOptions.default())
+    assert out_long.pages.len() >= 2u64
+    assert out_long.pages.len() <= 4u64
+    assert pt_page_contains_text(out_long.pages[0], "K1")
+}
+
+test "paginate chrome parity outset box-shadow uses even-odd clip excluding interior" {
+    let html = """
+    <html><head><style>
+      @page { size: 300pt 200pt; margin: 20pt; }
+      body { margin: 0; }
+      .card { width: 120pt; height: 60pt; box-shadow: 0 3pt 8pt rgba(0,0,0,0.25); border-radius: 6pt; }
+    </style></head><body><div class="card">Shadow Card</div></body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 1u64
+    let saw_eo_clip = false
+    for cmd in out.pages[0].commands {
+        match cmd {
+            DrawCommand.ClipPath { fill_rule, .. } => {
+                if fill_rule == FillRule.EvenOdd {
+                    saw_eo_clip = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_eo_clip
+}
+
+test "paginate table top caption paints above thead and bottom caption paints after tfoot" {
+    let html = """
+    <html><head><style>
+      @page { size: 360pt 300pt; margin: 20pt; }
+      body { margin: 0; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; }
+      caption { margin-bottom: 6pt; text-align: left; }
+      th, td { padding: 4pt; border: 1px solid #cbd5e1; }
+    </style></head><body>
+      <table>
+        <caption>TOP-CAPTION-MARKER</caption>
+        <thead><tr><th>THEAD-MARKER</th></tr></thead>
+        <tbody><tr><td>BODY-MARKER</td></tr></tbody>
+        <tfoot><tr><td>TFOOT-MARKER</td></tr></tfoot>
+      </table>
+    </body></html>
+    """
+    let out = pt_run_paginate(html, RenderOptions.default())
+    assert out.pages.len() == 1u64
+    let cap_y = -1.0
+    let thead_y = -1.0
+    let body_y = -1.0
+    let tfoot_y = -1.0
+    for cmd in out.pages[0].commands {
+        match cmd {
+            DrawCommand.DrawText { run } => {
+                if run.text.contains("TOP-CAPTION-MARKER") { cap_y = run.y }
+                if run.text.contains("THEAD-MARKER") { thead_y = run.y }
+                if run.text.contains("BODY-MARKER") { body_y = run.y }
+                if run.text.contains("TFOOT-MARKER") { tfoot_y = run.y }
+            }
+            _ => ()
+        }
+    }
+    assert cap_y > 0.0
+    assert thead_y > cap_y + 5.0
+    assert body_y > thead_y + 5.0
+    assert tfoot_y > body_y + 5.0
+}
+
+priv fn pt_bytes_contains(hay: [u8], needle_s: str) -> bool {
+    let needle = std.bytes.of_str(needle_s)
+    if needle.is_empty() || needle.len() > hay.len() {
+        return false
+    }
+    let lim = hay.len() - needle.len() + 1u64
+    for i in 0..lim {
+        let ok = true
+        for j in 0..needle.len() {
+            if hay[i + j] != needle[j] {
+                ok = false
+                break
+            }
+        }
+        if ok {
+            return true
+        }
+    }
+    false
+}
+
+test "lazy table streaming produces exact page count and single /Contents streams with margin boxes" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>")
+    b.push_str("@page { size: 400pt 260pt; margin: 30pt 20pt 30pt 20pt; @bottom-right { content: \"Page \" counter(page) \" of \" counter(pages); font-size: 7pt; } }")
+    b.push_str("body { margin: 0; font-size: 8pt; } table { width: 100%; border-collapse: collapse; }")
+    b.push_str("th { padding: 4pt; background: #1e293b; color: #fff; border-bottom: 1pt solid #c8102e; }")
+    b.push_str("td { padding: 3pt 4pt; border-bottom: 0.5pt solid #cbd5e1; }")
+    b.push_str("tbody tr:nth-child(even) td { background: #f8fafc; }")
+    b.push_str("</style></head><body><table><thead><tr><th>ID</th><th>Label</th></tr></thead><tbody>")
+    for i in 1..85u64 {
+        b.push_str("<tr><td>ROW-")
+        b.push_u64(i)
+        b.push_str("</td><td>Item ")
+        b.push_u64(i)
+        b.push_str("</td></tr>")
+    }
+    b.push_str("</tbody></table></body></html>")
+    let html_vec = std.bytes.Bytes.into_vec(move b)
+    let html = std.bytes.to_str(html_vec.view_of())?
+
+    let eager = pt_run_paginate(html, RenderOptions.default())
+    let rendered = render_html_to_pdf(html, RenderOptions.default())
+    assert rendered.page_count == eager.pages.len().to_u32()
+    assert rendered.page_count >= 4u32
+    assert !pt_bytes_contains(rendered.pdf_bytes.view_of(), "/Contents [")
+    assert pt_bytes_contains(rendered.pdf_bytes.view_of(), "/Contents ")
+}
+
+test "goldmine body background propagates to full page canvas area" {
+    let html = "<!doctype html><html><head><style>@page { size: 293px; margin: 5px; } body { margin: 0; background: yellow; } div { break-before: page; }</style></head><body><div>Page one</div><div>Page two</div></body></html>"
+    let po = pt_run_paginate(html, RenderOptions.default())
+    assert po.pages.len() == 2u64
+    for pi in 0..2u64 {
+        let saw_canvas = false
+        for ci in 0..po.pages[pi].commands.len() {
+            if po.pages[pi].commands[ci] is DrawCommand.FillRect { rect, color, .. } {
+                if color.r == 255u8 && color.g == 255u8 && color.b == 0u8 && rect.h > 200.0 && rect.w > 200.0 {
+                    saw_canvas = true
+                }
+            }
+        }
+        assert saw_canvas
+    }
+}
+
+test "goldmine wrapped flex container preserves outer border and item break-before:page" {
+    let html = "<style>@page { size: 5in 3in; margin: 0.5in; } body { margin: 0; font-size: 0.25in; } .fb { display: flex; flex-wrap: wrap; border: 0.25in solid black; } .fb > div { box-sizing: border-box; width: 50%; border: 4px solid purple; }</style><div>Before</div><div class=\"fb\"><div>1</div><div>2</div><div>3</div><div style=\"break-before: page\">4</div></div><div>After</div>"
+    let po = pt_run_paginate(html, RenderOptions.default())
+    assert po.pages.len() == 2u64
+    // Both pages must paint outer black border chrome for .fb
+    for pi in 0..2u64 {
+        let saw_black_border = false
+        for ci in 0..po.pages[pi].commands.len() {
+            match po.pages[pi].commands[ci] {
+                DrawCommand.FillRect { color, rect, .. } => {
+                    if color.r == 0u8 && color.g == 0u8 && color.b == 0u8 && (rect.w >= 17.0 || rect.h >= 17.0) {
+                        saw_black_border = true
+                    }
+                }
+                DrawCommand.DrawLine { color, width, .. } => {
+                    if color.r == 0u8 && color.g == 0u8 && color.b == 0u8 && width >= 17.0 {
+                        saw_black_border = true
+                    }
+                }
+                _ => ()
+            }
+        }
+        assert saw_black_border
+    }
+}
+
+test "goldmine tbody break-inside:avoid moves off non-empty page even with later forced break" {
+    let html = "<style>@page { size: 5in 3in; margin: 0; } body { margin: 0; } table { border-spacing: 0; } td { padding: 0; } div { width: 100px; height: 48px; background: blue; } .first { background: green; } tbody { break-inside: avoid; } .forced { break-before: page; }</style><div class=\"first\"></div><table><tbody><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr><td><div></div></td></tr><tr class=\"forced\"><td><div></div></td></tr><tr><td><div></div></td></tr></tbody></table>"
+    let po = pt_run_paginate(html, RenderOptions.default())
+    assert po.pages.len() == 4u64
+}
+
+test "goldmine named page transitions, auto reset, float exclusion, and start propagation" {
+    // 1. Sibling transition page:b -> page:auto breaks to page 2
+    let p1 = pt_run_paginate("<body><div style=\"page:b\">a</div><div style=\"page:b\">b</div><div>c</div></body>", RenderOptions.default())
+    assert p1.pages.len() == 2u64
+    // 2. Descendant transition page:foo -> page:bar breaks even inside fitting container
+    let p2 = pt_run_paginate("<body><div style=\"page:foo\"><div>first</div><div style=\"page:bar\">second</div></div></body>", RenderOptions.default())
+    assert p2.pages.len() == 2u64
+    // 3. Float does not trigger named page break; first in-flow box sets page 1 name
+    let p3 = pt_run_paginate("<body><div style=\"page:a;float:left;\">a</div><div style=\"page:b\">b</div></body>", RenderOptions.default())
+    assert p3.pages.len() == 1u64
+    // 4. Start page name propagation through empty wrappers skips bogus break
+    let p4 = pt_run_paginate("<body><div style=\"page:a\">a</div><div style=\"page:b\"><div style=\"page:c\"><div style=\"position:absolute;left:100px\">b</div><div style=\"page:a\">c</div></div></div></body>", RenderOptions.default())
+    assert p4.pages.len() == 1u64
+}
+
+test "gh12 tall 30-paragraph table cell fragments across 3 pages with all paragraphs visible" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>@page{size:A4;margin:20mm;}body{margin:0;font-size:10pt;line-height:1.4;}table{border-collapse:collapse;width:100%;}td{border:1pt solid #000;padding:6pt;vertical-align:top;}p{margin:0 0 8pt 0;}</style></head><body><table><tr><td>")
+    for i in 1..31u32 {
+        b.push_str("<p><b>P")
+        b.push_u64(i.to_u64())
+        b.push_str(":</b> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>")
+    }
+    b.push_str("</td></tr></table></body></html>")
+    let html_vec = std.bytes.Bytes.into_vec(move b)
+    let html = std.bytes.to_str(html_vec.view_of())?
+    let po = pt_run_paginate(html, RenderOptions.default())
+    assert po.pages.len() == 3u64
+    // Every single paragraph P1..P30 must appear on exactly one of pages 0..2
+    for i in 1..31u32 {
+        let tag = "P${i}:"
+        let hits: u32 = 0u32
+        for pi in 0..po.pages.len() {
+            if pt_page_contains_text(po.pages[pi], tag) {
+                hits = hits + 1u32
+            }
+        }
+        assert hits == 1u32
+    }
+    // Page 1 has P1:, Page 3 has P30:
+    assert pt_page_contains_text(po.pages[0], "P1:")
+    assert pt_page_contains_text(po.pages[2], "P30:")
+}
+
+test "gh12 multi-column tall row does not duplicate sibling cells and repeats thead with borders" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>@page{size:A4;margin:20mm;}body{margin:0;font-size:10pt;line-height:1.4;}table{border-collapse:collapse;width:100%;}th,td{border:1pt solid #000;padding:6pt;}th{background:#dbeafe;}p{margin:0 0 8pt 0;}</style></head><body><table><thead><tr><th>HDR-COL-1</th><th>HDR-COL-2</th></tr></thead><tbody><tr><td style=\"width:65%;background:#fef3c7;vertical-align:top\">")
+    for i in 1..31u32 {
+        b.push_str("<p>L")
+        b.push_u64(i.to_u64())
+        b.push_str(": Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>")
+    }
+    b.push_str("</td><td style=\"width:35%;background:#dcfce7;vertical-align:middle\"><p>SHORT-ONLY-ONCE-1</p><p>SHORT-ONLY-ONCE-2</p></td></tr></tbody></table></body></html>")
+    let html_vec = std.bytes.Bytes.into_vec(move b)
+    let html = std.bytes.to_str(html_vec.view_of())?
+    let po = pt_run_paginate(html, RenderOptions.default())
+    assert po.pages.len() >= 3u64
+    // Repeating <thead> appears on every page
+    for pi in 0..po.pages.len() {
+        assert pt_page_contains_text(po.pages[pi], "HDR-COL-1")
+        assert pt_page_contains_text(po.pages[pi], "HDR-COL-2")
+    }
+    // Sibling short cell content appears ONLY on Page 1 (never duplicated on Pages 2+)
+    assert pt_page_contains_text(po.pages[0], "SHORT-ONLY-ONCE-1")
+    assert pt_page_contains_text(po.pages[0], "SHORT-ONLY-ONCE-2")
+    for pi in 1..po.pages.len() {
+        assert !pt_page_contains_text(po.pages[pi], "SHORT-ONLY-ONCE-1")
+        assert !pt_page_contains_text(po.pages[pi], "SHORT-ONLY-ONCE-2")
+        // Continuation page still paints green background of finished col 2
+        let saw_green = false
+        for ci in 0..po.pages[pi].commands.len() {
+            if po.pages[pi].commands[ci] is DrawCommand.FillRect { color, rect, .. } {
+                if color.r == 220u8 && color.g == 252u8 && color.b == 231u8 && rect.h > 40.0 {
+                    saw_green = true
+                }
+            }
+        }
+        assert saw_green
+    }
+}
+
+test "gh12 break-inside avoid pushes tall row to fresh page before splitting and raw br lines split" {
+    // 1. Mid-page filler + tall row with break-inside:avoid -> 3 pages (P1 filler, P2+P3 split row)
+    let b1 = std.bytes.Bytes.new()
+    b1.push_str("<!doctype html><html><head><style>@page{size:A4;margin:20mm;}body{margin:0;font-size:10pt;line-height:1.4;}table{border-collapse:collapse;width:100%;}td{border:1pt solid #000;padding:6pt;}p{margin:0 0 8pt 0;}</style></head><body><div style=\"height:400pt\">FILLER-TOP</div><table><tr style=\"break-inside:avoid\"><td>")
+    for i in 1..22u32 {
+        b1.push_str("<p>AV-")
+        b1.push_u64(i.to_u64())
+        b1.push_str(": Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>")
+    }
+    b1.push_str("</td></tr></table></body></html>")
+    let h1_vec = std.bytes.Bytes.into_vec(move b1)
+    let h1 = std.bytes.to_str(h1_vec.view_of())?
+    let po1 = pt_run_paginate(h1, RenderOptions.default())
+    assert po1.pages.len() == 3u64
+    assert pt_page_contains_text(po1.pages[0], "FILLER-TOP")
+    assert !pt_page_contains_text(po1.pages[0], "AV-1:")
+    assert pt_page_contains_text(po1.pages[1], "AV-1:")
+    assert pt_page_contains_text(po1.pages[2], "AV-21:")
+
+    // 2. Raw <br> lines (70 lines, no <p> wrapper) inside <td> fragment cleanly across 2 pages
+    let b2 = std.bytes.Bytes.new()
+    b2.push_str("<!doctype html><html><head><style>@page{size:A4;margin:20mm;}body{margin:0;font-size:10pt;line-height:1.4;}table{border-collapse:collapse;width:100%;}td{border:1pt solid #000;padding:6pt;}</style></head><body><table><tr><td>")
+    for i in 1..71u32 {
+        if i > 1u32 { b2.push_str("<br>") }
+        b2.push_str("RAWLINE-")
+        b2.push_u64(i.to_u64())
+    }
+    b2.push_str("</td></tr></table></body></html>")
+    let h2_vec = std.bytes.Bytes.into_vec(move b2)
+    let h2 = std.bytes.to_str(h2_vec.view_of())?
+    let po2 = pt_run_paginate(h2, RenderOptions.default())
+    assert po2.pages.len() == 2u64
+    assert pt_page_contains_text(po2.pages[0], "RAWLINE-1")
+    assert pt_page_contains_text(po2.pages[1], "RAWLINE-70")
+}

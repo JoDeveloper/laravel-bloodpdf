@@ -1,0 +1,950 @@
+namespace bloodpdf
+
+// ============================================================================
+// bloodpdf v1.0.0 — Full Pipeline Integration & Adversarial Tests
+// Verifies HTML -> CSS -> Layout -> Pagination -> PDF 1.7 end-to-end:
+//   - Multi-page flow, break-before/after/inside, orphans/widows
+//   - Repeating <thead> on every continuation page + colspan/rowspan
+//   - Flexbox & CSS Grid layouts
+//   - Inline <svg>, PNG, and JPEG in a single document
+//   - Automatic h1..h6 PDF Outlines/Bookmarks & external/internal #anchor links
+//   - @page margin boxes with live counter(page) / counter(pages) & position: fixed
+//   - Adversarial & boundary cases (empty, deep nesting, cyclic vars, SSRF)
+//   - Turkish UTF-8 multi-page output, landscape/portrait, @page margin override
+//   - 50-page table stress test & strict byte-for-byte determinism
+// ============================================================================
+
+priv fn engine_test_bytes_contains_ascii(haystack: [u8], needle: str) -> bool {
+    let n = needle.len()
+    if n == 0u64 {
+        return true
+    }
+    if haystack.len() < n {
+        return false
+    }
+    let limit = haystack.len() - n + 1u64
+    for i in 0..limit {
+        let matched = true
+        for j in 0..n {
+            if haystack[i + j] != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            return true
+        }
+    }
+    false
+}
+
+priv fn engine_test_count_ascii(haystack: [u8], needle: str) -> u32 {
+    let n = needle.len()
+    if n == 0u64 || haystack.len() < n {
+        return 0u32
+    }
+    let count: u32 = 0u32
+    let limit = haystack.len() - n + 1u64
+    for i in 0..limit {
+        let ok = true
+        for j in 0..n {
+            if haystack[i + j] != needle.byte(j) {
+                ok = false
+                break
+            }
+        }
+        if ok {
+            count = count + 1u32
+        }
+    }
+    count
+}
+
+priv fn engine_test_bytes_equal(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    for i in 0..a.len() {
+        if a[i] != b[i] {
+            return false
+        }
+    }
+    true
+}
+
+priv fn engine_test_base64_encode(data: [u8]) -> str {
+    let table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    let out = std.bytes.Bytes.with_capacity(((data.len() + 2u64) / 3u64) * 4u64)
+    let i: u64 = 0
+    while i < data.len() {
+        let b0 = data[i].to_u32()
+        let has1 = i + 1u64 < data.len()
+        let has2 = i + 2u64 < data.len()
+        let b1 = if has1 { data[i + 1u64].to_u32() } else { 0u32 }
+        let b2 = if has2 { data[i + 2u64].to_u32() } else { 0u32 }
+        let triple = (b0 << 16u32) | (b1 << 8u32) | b2
+        out.push_byte(table.byte(((triple >> 18u32) & 0x3Fu32).to_u64()))
+        out.push_byte(table.byte(((triple >> 12u32) & 0x3Fu32).to_u64()))
+        if has1 {
+            out.push_byte(table.byte(((triple >> 6u32) & 0x3Fu32).to_u64()))
+        } else {
+            out.push_byte('=')
+        }
+        if has2 {
+            out.push_byte(table.byte((triple & 0x3Fu32).to_u64()))
+        } else {
+            out.push_byte('=')
+        }
+        i = i + 3u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn engine_test_push_png_chunk(mut out: std.bytes.Bytes, tag: str, data: [u8]) -> () {
+    out.push_u32_be(data.len().to_u32())
+    let crc_buf = std.bytes.Bytes.with_capacity(4u64 + data.len())
+    crc_buf.push_str(tag)
+    crc_buf.push_bytes(data)
+    let crc = crc32(crc_buf.view_of())
+    out.push_bytes(crc_buf.view_of())
+    out.push_u32_be(crc)
+}
+
+priv fn engine_test_make_png_uri() -> str {
+    let png = std.bytes.Bytes.new()
+    let sig: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
+    for i in 0u64..8u64 { png.push_byte(sig[i]) }
+    let ihdr = std.bytes.Bytes.new()
+    ihdr.push_u32_be(2u32)
+    ihdr.push_u32_be(2u32)
+    ihdr.push_byte(8u8)
+    ihdr.push_byte(6u8) // RGBA so /SMask is also exercised
+    ihdr.push_byte(0u8)
+    ihdr.push_byte(0u8)
+    ihdr.push_byte(0u8)
+    engine_test_push_png_chunk(mut png, "IHDR", ihdr.view_of())
+    let raw: Vec<u8> = [
+        0, 220, 38, 38, 255, 15, 23, 42, 180,
+        0, 34, 197, 94, 255, 59, 130, 246, 200,
+    ]
+    let zdata = zlib_compress(raw.view_of())
+    engine_test_push_png_chunk(mut png, "IDAT", zdata.view_of())
+    let empty: Vec<u8> = []
+    engine_test_push_png_chunk(mut png, "IEND", empty.view_of())
+    let b64 = engine_test_base64_encode(png.view_of())
+    "data:image/png;base64,$b64"
+}
+
+priv fn engine_test_make_jpeg_uri() -> str {
+    // Valid minimal JPEG: SOI + APP0 + SOF0 (8-bit, 16x16, 3-component RGB) + EOI
+    let jpg: Vec<u8> = [
+        0xFF, 0xD8,
+        0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00,
+        0xFF, 0xC0, 0x00, 0x11, 0x08, 0x00, 0x10, 0x00, 0x10, 0x03,
+        1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1,
+        0xFF, 0xD9,
+    ]
+    let b64 = engine_test_base64_encode(jpg.view_of())
+    "data:image/jpeg;base64,$b64"
+}
+
+// ============================================================================
+// Core Pipeline Integration Tests
+// ============================================================================
+
+test "engine renders valid PDF 1.7 with determinism" {
+    let html = "<!doctype html><html><head><title>Determinism Check</title><style>body { font-family: Helvetica, sans-serif; font-size: 11pt; } .card { background: linear-gradient(90deg, #111827, #c8102e); color: #ffffff; padding: 12pt; border-radius: 6pt; box-shadow: 0 2pt 6pt rgba(0,0,0,0.2); }</style></head><body><div class=\"card\"><h1>Hello bloodpdf</h1><p>Pure Blood deterministic PDF rendering.</p></div></body></html>"
+
+    let r1 = render_html_to_pdf_default(html)
+    let r2 = render_html_to_pdf_default(html)
+
+    assert r1.page_count == 1u32
+    assert r1.pdf_bytes.len() > 200u64
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "%%EOF")
+    assert engine_test_bytes_equal(r1.pdf_bytes.view_of(), r2.pdf_bytes.view_of())
+}
+
+test "engine flexbox and css grid layout" {
+    let html = "<!doctype html><html><head><style>* { box-sizing: border-box; } .row { display: flex; justify-content: space-between; align-items: center; gap: 10pt; margin-bottom: 12pt; } .grow { flex: 1; background: #f1f5f9; padding: 8pt; border: 1pt solid #cbd5e1; } .grid { display: grid; grid-template-columns: 1fr 2fr 80pt; gap: 8pt; } .span2 { grid-column: 1 / span 2; background: #fef2f2; padding: 6pt; } .cell { background: #f8fafc; padding: 6pt; border: 1pt solid #e2e8f0; }</style></head><body><div class=\"row\"><div class=\"grow\" style=\"order: 2;\">Second</div><div class=\"grow\" style=\"order: 1;\">First</div></div><div class=\"grid\"><div class=\"span2\">Spanning Header</div><div class=\"cell\">Right</div><div class=\"cell\">A</div><div class=\"cell\">B</div><div class=\"cell\">C</div></div></body></html>"
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "First")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Spanning Header")
+}
+
+test "engine multi-page table repeats thead and evaluates @page counters" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<!doctype html><html><head><title>Financial Ledger</title><style>")
+    sb.push_str("@page { size: A4; margin: 45pt; @top-left { content: \"Financial Ledger\"; font-size: 8pt; } @bottom-right { content: \"Page \" counter(page) \" of \" counter(pages); font-size: 8pt; } }")
+    sb.push_str("table { width: 100%; border-collapse: collapse; } th { background: #111827; color: #fff; padding: 6pt; text-align: left; } td { padding: 6pt; border-bottom: 1pt solid #e5e7eb; }")
+    sb.push_str("</style></head><body><table><thead><tr><th>Code</th><th>Description</th><th>Amount</th></tr></thead><tbody>")
+    for i in 1..65 {
+        sb.push_str("<tr><td>ROW-")
+        sb.push_u64(i)
+        sb.push_str("</td><td>Recurring cloud infrastructure line item #")
+        sb.push_u64(i)
+        sb.push_str("</td><td>$1,250.00</td></tr>")
+    }
+    sb.push_str("</tbody><tfoot><tr><td colspan=\"2\">Grand Total</td><td>$80,000.00</td></tr></tfoot></table></body></html>")
+    let html = sb.to_str()?
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+
+    assert res.page_count >= 2u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Page 1 of ")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Page 2 of ")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Grand Total")
+    assert engine_test_count_ascii(res.pdf_bytes.view_of(), "Description") >= 2u32
+}
+
+test "engine bookmarks internal anchor links external links and inline svg" {
+    let html = "<!doctype html><html><head><title>API Spec</title><style>.pb { break-before: page; } .fixed-badge { position: fixed; top: 0; right: 0; font-size: 8pt; }</style></head><body><div class=\"fixed-badge\">CONFIDENTIAL</div><h1 id=\"top\">1. Overview</h1><p>Jump to <a href=\"#details\">Section 2 Details</a> or visit <a href=\"https://example.com/docs\">External Docs</a>.</p><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\" viewBox=\"0 0 80 40\"><rect x=\"2\" y=\"2\" width=\"76\" height=\"36\" rx=\"6\" fill=\"#c8102e\"/><circle cx=\"40\" cy=\"20\" r=\"10\" fill=\"#ffffff\"/></svg><div class=\"pb\"><h2 id=\"details\">2. Architecture Details</h2><p>Detailed specification body text on page two.</p></div></body></html>"
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+
+    assert res.page_count == 2u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Outlines")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Annots")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "https://example.com/docs")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Dest")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "CONFIDENTIAL")
+}
+
+test "engine pseudo elements transforms opacity and clipping" {
+    let html = "<!doctype html><html><head><style>.tag::before { content: \"[NEW] \"; font-weight: 700; } .tag::after { content: \" !\"; } .box { width: 200pt; margin: 10pt auto; padding: 10pt; border: 2pt dashed #c8102e; border-radius: 8pt; overflow: hidden; opacity: 0.9; transform: rotate(2deg); }</style></head><body><div class=\"box\"><span class=\"tag\">Release</span></div></body></html>"
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "[NEW]")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Release")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/GS")
+}
+
+test "engine 50-page table stress test" {
+    let sb = std.bytes.Bytes.with_capacity(131072u64)
+    sb.push_str("<!doctype html><html><head><title>50-Page Stress</title><style>")
+    sb.push_str("@page { size: A4; margin: 36pt; @bottom-right { content: \"Page \" counter(page) \" / \" counter(pages); font-size: 8pt; } }")
+    sb.push_str("body { margin: 0; font-family: Helvetica, sans-serif; font-size: 8.5pt; }")
+    sb.push_str("table { width: 100%; border-collapse: collapse; }")
+    sb.push_str("th { background: #0f172a; color: #fff; padding: 5pt 6pt; text-align: left; }")
+    sb.push_str("td { padding: 4.5pt 6pt; border-bottom: 0.5pt solid #e2e8f0; }")
+    sb.push_str("</style></head><body><table><thead><tr><th>ID</th><th>Account</th><th>Region</th><th>Amount</th></tr></thead><tbody>")
+    for i in 1..1901 {
+        sb.push_str("<tr><td>TX-")
+        sb.push_u64(i)
+        sb.push_str("</td><td>Enterprise Node #")
+        sb.push_u64(i)
+        sb.push_str("</td><td>EU-CENTRAL</td><td>$4,820.50</td></tr>")
+    }
+    sb.push_str("</tbody></table></body></html>")
+    let html = sb.to_str()?
+
+    let res = render_html_to_pdf_default(html)
+    assert res.page_count >= 50u32
+    assert res.pdf_bytes.len() > 10000u64
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+// ============================================================================
+// Adversarial, Boundary, Multimedia, I18N & Options Tests
+// ============================================================================
+
+test "engine handles empty html whitespace only and plain text without tags" {
+    let r_empty = render_html_to_pdf_default("")
+    assert r_empty.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(r_empty.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(r_empty.pdf_bytes.view_of(), "%%EOF")
+
+    let r_ws = render_html_to_pdf_default("   \n\t\r\n   ")
+    assert r_ws.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(r_ws.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(r_ws.pdf_bytes.view_of(), "%%EOF")
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let r_plain = render_html_to_pdf("Plain text document without any HTML markup at all.", opts)
+    assert r_plain.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(r_plain.pdf_bytes.view_of(), "Plain text document")
+    assert engine_test_bytes_contains_ascii(r_plain.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine handles 150-level deeply nested divs safely" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<!doctype html><html><body>")
+    for _ in 0..150 {
+        sb.push_str("<div>")
+    }
+    sb.push_str("DEEP-CORE-150")
+    for _ in 0..150 {
+        sb.push_str("</div>")
+    }
+    sb.push_str("</body></html>")
+    let html = sb.to_str()?
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "DEEP-CORE-150")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine handles cyclic css variables without infinite loop" {
+    let html = """
+    <!doctype html><html><head><style>
+      :root {
+        --a: var(--b);
+        --b: var(--c);
+        --c: var(--a);
+        --self: var(--self);
+        --chain: var(--a, #1e293b);
+      }
+      .cyclic {
+        color: var(--a, #c8102e);
+        background: var(--self, #f8fafc);
+        padding: var(--b, 8pt);
+        font-size: var(--c, 12pt);
+      }
+    </style></head><body><div class="cyclic">Cyclic Variables Safe</div></body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Cyclic Variables Safe")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine handles zero-width and negative-margin edge cases" {
+    let html = """
+    <!doctype html><html><head><style>
+      .zero { width: 0pt; height: 0pt; padding: 0; border: 0; overflow: hidden; }
+      .neg  { width: 120pt; height: 30pt; margin: -25pt -15pt -20pt -10pt; background: #e2e8f0; }
+      .tiny { width: 1pt; font-size: 10pt; }
+    </style></head><body>
+      <div class="zero">ClippedZero</div>
+      <div class="neg">NegativeMargin</div>
+      <div class="tiny">WrapTiny</div>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count >= 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "NegativeMargin")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine neutralizes hostile SSRF links images and iframes with zero side effects" {
+    let html = """
+    <!doctype html><html><head>
+      <link rel="stylesheet" href="http://169.254.169.254/latest/meta-data/iam/security-credentials/" />
+      <script>fetch("http://127.0.0.1:8080/internal-admin");</script>
+    </head><body>
+      <h1>Sandboxed Render</h1>
+      <img src="http://169.254.169.254/latest/meta-data/" width="40" height="40" />
+      <img src="file:///etc/passwd" width="40" height="40" />
+      <img src="ftp://internal.corp/secret.png" />
+      <iframe src="http://127.0.0.1:9000/secret"></iframe>
+      <p>Safe output after hostile tags.</p>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Sandboxed Render")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Safe output after hostile tags.")
+    assert !engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "fetch(")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine renders inline PNG JPEG and SVG together in one document" {
+    let png_uri = engine_test_make_png_uri()
+    let jpg_uri = engine_test_make_jpeg_uri()
+    let html = """
+    <!doctype html><html><head><title>Multimedia</title></head><body>
+      <h1>Combined Media</h1>
+      <img src="$png_uri" style="width: 48pt; height: 48pt;" />
+      <img src="$jpg_uri" style="width: 48pt; height: 48pt;" />
+      <svg viewBox="0 0 100 50" width="100" height="50">
+        <rect x="4" y="4" width="92" height="42" fill="#c8102e" stroke="#0f172a" stroke-width="2" />
+      </svg>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert res.warnings.is_empty()
+    // JPEG uses DCTDecode passthrough, RGBA PNG emits /SMask, and both images + SVG are embedded
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Filter /DCTDecode")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/SMask")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Subtype /Image")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Im1")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Im2")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine renders multi-page Turkish UTF-8 document cleanly" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<!doctype html><html><head><title>İstanbul İşletme Raporu — 2026</title><style>@page { size: A4; margin: 45pt; } .pb { break-before: page; }</style></head><body>")
+    sb.push_str("<h1>1. Giriş — İstanbul &amp; Şişli Özeti</h1>")
+    sb.push_str("<p>Pijamalı hasta yağız şoföre çabucak güvendi. Ğğ Üü Şş İı Öö Çç — 12.500,00 ₺</p>")
+    sb.push_str("<div class=\"pb\"><h2>2. Değerlendirme ve Çözümleme</h2><p>Geliştirilmiş Türkçe karakter desteği ile çok sayfalı çıktı.</p></div>")
+    sb.push_str("<div class=\"pb\"><h2>3. Sonuç ve Öneriler</h2><p>Şeffaf, deterministik ve hızlı PDF üretimi tamamlandı.</p></div>")
+    sb.push_str("</body></html>")
+    let html = sb.to_str()?
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 3u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%PDF-1.7")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/Outlines")
+    // Non-ASCII Turkish metadata & outline titles encoded as UTF-16BE hex with BOM FEFF
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "<FEFF")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine landscape vs portrait MediaBox dimensions" {
+    let html = "<!doctype html><html><body><p>Orientation check</p></body></html>"
+
+    let opts_p = RenderOptions.default()
+    opts_p.compress = false
+    let res_p = render_html_to_pdf(html, opts_p)
+    assert engine_test_bytes_contains_ascii(res_p.pdf_bytes.view_of(), "/MediaBox [0 0 595.28 841.89]")
+
+    let opts_l = RenderOptions.default()
+    opts_l.landscape = true
+    opts_l.compress = false
+    let res_l = render_html_to_pdf(html, opts_l)
+    assert engine_test_bytes_contains_ascii(res_l.pdf_bytes.view_of(), "/MediaBox [0 0 841.89 595.28]")
+
+    let html_css_land = "<!doctype html><html><head><style>@page { size: A4 landscape; }</style></head><body><p>CSS Land</p></body></html>"
+    let res_cl = render_html_to_pdf(html_css_land, opts_p)
+    assert engine_test_bytes_contains_ascii(res_cl.pdf_bytes.view_of(), "/MediaBox [0 0 841.92 594.96]")
+}
+
+test "engine custom RenderOptions margins are applied and overridden by @page" {
+    // 1. Without @page, custom RenderOptions margins (100pt) govern content position
+    let opts = RenderOptions.default()
+    opts.margin_left = 100.0
+    opts.margin_top = 100.0
+    opts.margin_right = 100.0
+    opts.margin_bottom = 100.0
+    opts.compress = false
+
+    let html_no_at = "<!doctype html><html><head><style>body { margin: 0; } #box { width: 50pt; height: 20pt; background: #111111; }</style></head><body><div id=\"box\"></div></body></html>"
+    let r_opt = render_html_to_pdf(html_no_at, opts)
+    // Blink ToPixelSnappedRect snaps margins & box edges to integer CSS px:
+    // x=100pt->133px (99.75pt), x+w=149.75pt->200px (150pt, w=50.25pt); y=99.75pt, y+h=119.75pt->160px (120pt, h=20.25pt); PDF y = 841.89 - 120 = 721.89
+    assert engine_test_bytes_contains_ascii(r_opt.pdf_bytes.view_of(), "99.75 721.89 50.25 20.25 re")
+
+    // 2. With @page { margin: 20pt; }, @page overrides custom RenderOptions margins (300-DPI A4 H=841.92pt)!
+    let html_with_at = "<!doctype html><html><head><style>@page { margin: 20pt; } body { margin: 0; } #box { width: 50pt; height: 20pt; background: #111111; }</style></head><body><div id=\"box\"></div></body></html>"
+    let r_at = render_html_to_pdf(html_with_at, opts)
+    // Blink snaps 20pt->27px (20.25pt), x+w=70.25pt->94px (70.5pt, w=50.25pt), y+h=40.25pt->54px (40.5pt, h=20.25pt); PDF y = 841.92 - 40.5 = 801.42
+    assert engine_test_bytes_contains_ascii(r_at.pdf_bytes.view_of(), "20.25 801.42 50.25 20.25 re")
+}
+
+test "engine strict byte-for-byte determinism across 3 complex multi-page runs" {
+    let png_uri = engine_test_make_png_uri()
+    let jpg_uri = engine_test_make_jpeg_uri()
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<!doctype html><html><head><title>Determinism Suite</title><style>")
+    sb.push_str("@page { size: A4; margin: 40pt; @top-right { content: \"Page \" counter(page) \" of \" counter(pages); font-size: 8pt; } }")
+    sb.push_str(".flex { display: flex; justify-content: space-between; gap: 10pt; } .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6pt; }")
+    sb.push_str(".card { background: linear-gradient(45deg, #0f172a, #c8102e); color: #fff; padding: 8pt; border-radius: 6pt; box-shadow: 1pt 2pt 4pt rgba(0,0,0,0.3); }")
+    sb.push_str("table { width: 100%; border-collapse: collapse; } th, td { border: 0.5pt solid #cbd5e1; padding: 4pt; }")
+    sb.push_str("</style></head><body>")
+    sb.push_str("<div class=\"card\"><h1 id=\"top\">Report</h1><p><a href=\"#end\">Jump</a> | <a href=\"https://example.org\">Web</a></p></div>")
+    sb.push_str("<div class=\"flex\"><img src=\"")
+    sb.push_str(png_uri)
+    sb.push_str("\" width=\"30\" height=\"30\"/><img src=\"")
+    sb.push_str(jpg_uri)
+    sb.push_str("\" width=\"30\" height=\"30\"/><svg width=\"40\" height=\"20\" viewBox=\"0 0 40 20\"><circle cx=\"20\" cy=\"10\" r=\"8\" fill=\"#22c55e\"/></svg></div>")
+    sb.push_str("<div class=\"grid\"><div>G1</div><div>G2</div><div>G3</div></div>")
+    sb.push_str("<table><thead><tr><th>K</th><th>V</th></tr></thead><tbody>")
+    for i in 1..60 {
+        sb.push_str("<tr><td>K-")
+        sb.push_u64(i)
+        sb.push_str("</td><td>Val ")
+        sb.push_u64(i)
+        sb.push_str("</td></tr>")
+    }
+    sb.push_str("</tbody></table><h2 id=\"end\">Conclusion</h2></body></html>")
+    let html = sb.to_str()?
+
+    let r1 = render_html_to_pdf_default(html)
+    let r2 = render_html_to_pdf_default(html)
+    let r3 = render_html_to_pdf_default(html)
+
+    assert r1.page_count >= 2u32
+    assert r1.page_count == r2.page_count
+    assert r2.page_count == r3.page_count
+    assert engine_test_bytes_equal(r1.pdf_bytes.view_of(), r2.pdf_bytes.view_of())
+    assert engine_test_bytes_equal(r2.pdf_bytes.view_of(), r3.pdf_bytes.view_of())
+}
+
+test "engine render_html_with_css injects extra stylesheet overriding inline style rules" {
+    let html = "<!doctype html><html><head><style>@page { size: A4; }</style></head><body><p>Extra CSS Test</p></body></html>"
+    let extra = "@page { size: letter; }"
+    let res = render_html_with_css(html, extra)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/MediaBox [0 0 612 792]")
+}
+
+test "engine metadata options override html title and author" {
+    let html = "<!doctype html><html><head><title>Original HTML Title</title></head><body><p>Meta check</p></body></html>"
+    let opts = RenderOptions.default()
+    opts.title = "Overridden Title"
+    opts.author = "QA Engineer"
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Overridden Title")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "QA Engineer")
+}
+
+test "engine malformed html unclosed tags and entities render gracefully" {
+    let html = "<div><p><b>Unclosed bold <i>and italic <table><tr><td>Cell &amp; &lt;ok&gt; &quot;quoted&quot;<tr><td>Second row"
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Unclosed bold")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Second row")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine compressed pdf is smaller than uncompressed with FlateDecode" {
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<!doctype html><html><body>")
+    for i in 1..40 {
+        sb.push_str("<p>Repeated enterprise paragraph number ")
+        sb.push_u64(i)
+        sb.push_str(" with predictable prose for zlib compression verification.</p>")
+    }
+    sb.push_str("</body></html>")
+    let html = sb.to_str()?
+
+    let opts_c = RenderOptions.default()
+    opts_c.compress = true
+    let r_c = render_html_to_pdf(html, opts_c)
+
+    let opts_u = RenderOptions.default()
+    opts_u.compress = false
+    let r_u = render_html_to_pdf(html, opts_u)
+
+    assert r_c.page_count == r_u.page_count
+    assert r_c.pdf_bytes.len() < r_u.pdf_bytes.len()
+    assert engine_test_bytes_contains_ascii(r_c.pdf_bytes.view_of(), "/Filter /FlateDecode")
+}
+
+test "engine end-to-end 3-page document with margin box counters and fixed watermark" {
+    let html = """
+    <!doctype html><html><head><title>3-Page Counters</title><style>
+      @page {
+        size: A4;
+        margin: 50pt;
+        @bottom-center { content: "Page " counter(page) " of " counter(pages); font-size: 9pt; }
+      }
+      .wm { position: fixed; top: 5pt; right: 5pt; font-size: 8pt; }
+      .pb { break-before: page; }
+    </style></head><body>
+      <div class="wm">INTERNAL-ONLY</div>
+      <p>Page One</p>
+      <p class="pb">Page Two</p>
+      <p class="pb">Page Three</p>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 3u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Page 1 of 3")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Page 2 of 3")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Page 3 of 3")
+    assert engine_test_count_ascii(res.pdf_bytes.view_of(), "INTERNAL-ONLY") == 3u32
+}
+
+// ============================================================================
+// Wave 2 HTML5 + CSS3 Conformance End-to-End Integration Tests
+// ============================================================================
+
+test "engine wave2 viewport-aware @media queries respond to @page size and landscape" {
+    let html_land = """
+    <!doctype html><html><head><style>
+      @page { size: A4 landscape; }
+      .only-land { display: none; }
+      @media (orientation: landscape) and (min-width: 700pt) {
+        .only-land { display: block; }
+      }
+    </style></head><body><div class="only-land">LANDSCAPE-ACTIVE</div></body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res_l = render_html_to_pdf(html_land, opts)
+    assert engine_test_bytes_contains_ascii(res_l.pdf_bytes.view_of(), "LANDSCAPE-ACTIVE")
+
+    let html_port = """
+    <!doctype html><html><head><style>
+      @page { size: A4; }
+      .only-land { display: none; }
+      @media (orientation: landscape) and (min-width: 700pt) {
+        .only-land { display: block; }
+      }
+    </style></head><body><div class="only-land">LANDSCAPE-ACTIVE</div></body></html>
+    """
+    let res_p = render_html_to_pdf(html_port, opts)
+    assert !engine_test_bytes_contains_ascii(res_p.pdf_bytes.view_of(), "LANDSCAPE-ACTIVE")
+}
+
+test "engine wave2 ua cascade does not override author rules without important" {
+    let html = """
+    <!doctype html><html><head><style>
+      @page { size: A4; margin: 40pt; }
+      body { margin: 0; }
+      h1 { margin: 0; font-size: 10pt; background: #111111; height: 20pt; }
+    </style></head><body><h1>Author Wins</h1></body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    // Author h1 margin:0 beats UA h1 margin-top/bottom -> box starts at Blink-snapped 40pt (53px=39.75pt),
+    // height 20pt snaps bottom edge 59.75pt->80px (60pt); pdf y = 841.92 - 60 = 781.92
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "39.75 781.92 ")
+}
+
+test "engine wave2 text-decoration styles wavy double dashed dotted render cleanly" {
+    let html = """
+    <!doctype html><html><head><style>
+      .wavy { text-decoration: underline wavy #c8102e; }
+      .dbl  { text-decoration: underline double #0f172a; }
+      .dash { text-decoration: line-through dashed #2563eb; }
+      .dot  { text-decoration: overline dotted #16a34a; }
+    </style></head><body>
+      <p><span class="wavy">Wavy</span> <span class="dbl">Double</span> <span class="dash">Dashed</span> <span class="dot">Dotted</span></p>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Wavy")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Double")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine wave2 full html5 css3 conformance kitchen sink deterministic pdf" {
+    let png_uri = engine_test_make_png_uri()
+    let html = """
+    <!doctype html><html lang="tr"><head><title>HTML5 + CSS3 Conformance Suite</title><style>
+      @page {
+        size: A4; margin: 45pt;
+        @top-center { content: string(chap, first); font-size: 8pt; }
+        @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; }
+      }
+      @page wide { size: A4 landscape; margin: 35pt; }
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; counter-reset: sec; }
+      h1 { string-set: chap content(); counter-increment: sec; }
+      h1::before { content: counter(sec) ". "; }
+      .banner {
+        background: radial-gradient(circle, #c8102e, #0f172a);
+        color: #fff; padding: 10pt; border-radius: 12pt / 6pt;
+        outline: 1.5pt solid #94a3b8; outline-offset: 2pt;
+        box-shadow: inset 0 2pt 4pt rgba(0,0,0,0.3);
+      }
+      .stripe { background: repeating-linear-gradient(45deg, #f1f5f9 0%, #f1f5f9 25%, #e2e8f0 25%, #e2e8f0 50%); padding: 6pt; }
+      .bg-img { width: 80pt; height: 30pt; background-image: url("$png_uri"); background-size: contain; background-repeat: no-repeat; }
+      .clip { width: 60pt; height: 30pt; background: #2563eb; clip-path: polygon(0% 0%, 100% 0%, 85% 100%, 15% 100%); }
+      .cols { column-count: 2; column-gap: 14pt; column-rule: 0.75pt solid #cbd5e1; }
+      .bfc { display: flow-root; }
+      .fl { float: left; width: 60pt; height: 30pt; background: #fef3c7; margin-right: 8pt; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120pt, 1fr)); gap: 8pt; }
+      .sc { font-variant: small-caps; }
+      .ell { width: 90pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rtl { direction: rtl; }
+      .wide-page { page: wide; }
+      table { width: 100%; border-collapse: collapse; caption-side: bottom; }
+      td, th { border: 1pt solid #94a3b8; padding: 4pt; }
+    </style></head><body>
+      <div class="banner"><h1>istanbul Conformance</h1></div>
+      <div class="stripe"><mark>Highlighted</mark> <q>Quoted</q> <abbr title="HyperText">HTML5</abbr></div>
+      <div class="bg-img"></div><div class="clip"></div>
+      <fieldset><legend>Form Controls</legend>
+        <input type="text" value="Engineer" />
+        <input type="checkbox" checked />
+        <input type="radio" checked />
+        <select><option>One</option><option selected>Two</option></select>
+        <progress value="75" max="100"></progress>
+        <meter value="0.8" min="0" max="1"></meter>
+      </fieldset>
+      <details open><summary>Details Open</summary><p class="sc">Small Caps Sample</p></details>
+      <div class="bfc"><div class="fl">Float</div>Text flowing alongside float box cleanly.<div style="clear: both;"></div></div>
+      <div class="cols"><p>Column A text.</p><p>Column B text.</p></div>
+      <div class="grid"><div class="ell">OverflowingEllipsisSampleText</div><div class="rtl">RTL Sample</div></div>
+      <div class="wide-page">
+        <table><caption>Bottom Caption</caption><thead><tr><th>K</th><th>V</th></tr></thead><tbody><tr><td>A</td><td>1</td></tr></tbody></table>
+      </div>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let r1 = render_html_to_pdf(html, opts)
+    let r2 = render_html_to_pdf(html, opts)
+
+    assert r1.page_count == 2u32
+    assert engine_test_bytes_equal(r1.pdf_bytes.view_of(), r2.pdf_bytes.view_of())
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "/ShadingType 3")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "/MediaBox [0 0 841.92 594.96]")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "Form Controls")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "Bottom Caption")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine p0 deep nested divs depth 120 and depth 500 render cleanly" {
+    let html120 = "<!doctype html><html><body>"
+    for _ in 0..120 {
+        html120.push("<div>")
+    }
+    html120.push("<span>DEPTH-120-OK</span>")
+    for _ in 0..120 {
+        html120.push("</div>")
+    }
+    html120.push("</body></html>")
+
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let r120 = render_html_to_pdf(html120, opts)
+    assert r120.page_count >= 1u32
+    assert engine_test_bytes_contains_ascii(r120.pdf_bytes.view_of(), "DEPTH-120-OK")
+    assert engine_test_bytes_contains_ascii(r120.pdf_bytes.view_of(), "%%EOF")
+
+    let html500 = "<!doctype html><html><body>"
+    for _ in 0..500 {
+        html500.push("<div>")
+    }
+    html500.push("<span>DEPTH-500-OK</span>")
+    for _ in 0..500 {
+        html500.push("</div>")
+    }
+    html500.push("</body></html>")
+
+    let r500 = render_html_to_pdf(html500, opts)
+    assert r500.page_count >= 1u32
+    assert engine_test_bytes_contains_ascii(r500.pdf_bytes.view_of(), "DEPTH-500-OK")
+    assert engine_test_bytes_contains_ascii(r500.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "engine overflow-wrap break-word wraps 200-char unbroken URL onto multiple lines inside 320px box" {
+    let html = """
+    <!doctype html>
+    <html><head><style>
+      body { font-family: Helvetica, sans-serif; font-size: 9pt; }
+      .box { width: 320px; border: 1px solid #be123c; padding: 8px; overflow-wrap: break-word; }
+    </style></head><body>
+      <div class="box">https://api.example.invalid/v2/webhooks/delivery/a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6?sig=deadbeef</div>
+    </body></html>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "https://api.example.invalid")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "deadbeef")
+    // Verify the single unbroken URL produced at least 4 separate positioned text lines (` Tm\n` / ` Td\n`)
+    let pdf_str = res.pdf_bytes.view_of()
+    let pos_count: u64 = 0
+    let n = pdf_str.len()
+    for i in 0..n {
+        if i + 3u64 < n
+            && pdf_str[i] == 32u8
+            && pdf_str[i + 1u64] == 84u8
+            && (pdf_str[i + 2u64] == 109u8 || pdf_str[i + 2u64] == 100u8)
+            && pdf_str[i + 3u64] == 10u8
+        {
+            pos_count = pos_count + 1u64
+        }
+    }
+    assert pos_count >= 4u64
+}
+
+test "streaming renderer 300-row table produces bit-identical PDF across arbitrary chunk sizes" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>")
+    b.push_str("@page { size: A4; margin: 15mm 12mm; @bottom-right { content: \"Page \" counter(page) \" of \" counter(pages); font-size: 7pt; } }")
+    b.push_str("body { margin: 0; font-family: Helvetica, sans-serif; font-size: 8pt; }")
+    b.push_str("table { width: 100%; border-collapse: collapse; }")
+    b.push_str("thead th { background: #1e293b; color: #fff; padding: 4pt; text-align: left; }")
+    b.push_str("tbody td { padding: 3pt 4pt; border-bottom: 0.5pt solid #e2e8f0; }")
+    b.push_str("tbody tr:nth-child(even) td { background: #f8fafc; }")
+    b.push_str("</style></head><body><div>Header Banner</div><table><thead><tr><th style=\"width:30%\">ID</th><th style=\"width:70%\">Desc</th></tr></thead><tbody>")
+    for i in 1..301u64 {
+        b.push_str("<tr><td>TX-")
+        b.push_u64(i)
+        b.push_str("</td><td>Ledger Row ")
+        b.push_u64(i)
+        b.push_str("</td></tr>")
+    }
+    b.push_str("</tbody></table><p>Trailing Summary Footer</p></body></html>")
+    let raw = std.bytes.Bytes.into_vec(move b)
+    let html = std.bytes.to_str(raw.view_of())?
+
+    // 1. Render via render_html_to_pdf (Wasm path)
+    let res_wasm = render_html_to_pdf(html, RenderOptions.default())
+    assert res_wasm.page_count >= 6u32
+
+    // 2. Render via StreamingRenderer fed in tiny 1,000-byte chunks (CLI streaming path!)
+    let sr = StreamingRenderer.new(RenderOptions.default())
+    let streamed = std.bytes.Bytes.new()
+    let pos: u64 = 0
+    while pos < raw.len() {
+        let end = std.num.min(raw.len(), pos + 1000u64)
+        sr.push_html_chunk(raw.view_of()[pos..end])
+        if sr.output_len() > 0u64 {
+            let c = sr.take_output_chunk()
+            streamed.push_bytes(c.view_of())
+        }
+        pos = end
+    }
+    while sr.finish_step() {
+        if sr.output_len() > 0u64 {
+            let c = sr.take_output_chunk()
+            streamed.push_bytes(c.view_of())
+        }
+    }
+    if sr.output_len() > 0u64 {
+        let c = sr.take_output_chunk()
+        streamed.push_bytes(c.view_of())
+    }
+    let pdf_cli = std.bytes.Bytes.into_vec(move streamed)
+
+    assert sr.page_count() == res_wasm.page_count
+    assert engine_test_bytes_equal(res_wasm.pdf_bytes.view_of(), pdf_cli.view_of())
+    assert engine_test_bytes_contains_ascii(pdf_cli.view_of(), "/Resources 6 0 R")
+    assert engine_test_bytes_contains_ascii(pdf_cli.view_of(), "%%EOF")
+}
+
+test "engine render_html_to_pdf_with_registries resolves registered images and caches repeated renders" {
+    // 2x1 24-bit uncompressed BMP (tiny valid image without external fixtures)
+    let bmp: Vec<u8> = [
+        0x42u8, 0x4Du8, 62u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 54u8, 0u8, 0u8, 0u8,
+        40u8, 0u8, 0u8, 0u8, 2u8, 0u8, 0u8, 0u8, 1u8, 0u8, 0u8, 0u8,
+        1u8, 0u8, 24u8, 0u8, 0u8, 0u8, 0u8, 0u8, 8u8, 0u8, 0u8, 0u8,
+        0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8,
+        0u8, 0u8, 255u8, 255u8, 0u8, 0u8, 0u8, 0u8,
+    ]
+    let fonts = FontRegistry.new()
+    let imgs = ImageCache.new()
+    let cnt = imgs.register_named("logo.bmp", move bmp)
+    assert cnt == 1
+
+    let html = "<html><body><img src=\"logo.bmp\" width=\"20\" height=\"10\" /><img src=\"bloodpdf://logo.bmp\" width=\"20\" height=\"10\" /></body></html>"
+    let r1 = render_html_to_pdf_with_registries(html.clone(), RenderOptions.default(), mut fonts, mut imgs)
+    let r2 = render_html_to_pdf_with_registries(html, RenderOptions.default(), mut fonts, mut imgs)
+    assert r1.page_count == 1u32
+    assert r2.page_count == 1u32
+    assert engine_test_bytes_equal(r1.pdf_bytes.view_of(), r2.pdf_bytes.view_of())
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "/Subtype /Image")
+    assert engine_test_bytes_contains_ascii(r1.pdf_bytes.view_of(), "/Width 2 /Height 1")
+}
+
+test "engine gh5 missing glyph warnings deduplicated across wasm non-streaming and cli streaming paths" {
+    // 1. In-memory / Wasm registry path: registered TTF + repeated ★ -> single deduped warning
+    let fonts = FontRegistry.new()
+    let imgs = ImageCache.new()
+    let _ = try {
+        fonts.register_ttf_owned(FontInput {
+            family: "SynthWarn", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+
+    let res = render_html_to_pdf_with_registries(
+        "<p style=\"font-family: 'SynthWarn'\">AV ★ ★ ★</p>",
+        RenderOptions.default(),
+        mut fonts,
+        mut imgs,
+    )
+    assert res.page_count == 1u32
+    assert res.warnings.len() == 1u64
+    assert res.warnings[0] == "no glyph for U+2605"
+
+    // 2. Default-ignorable chars produce 0 warnings
+    fonts.reset_render_state()
+    let res_ign = render_html_to_pdf_with_registries(
+        "<p style=\"font-family: 'SynthWarn'\">AV\u{00AD}\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}</p>",
+        RenderOptions.default(),
+        mut fonts,
+        mut imgs,
+    )
+    assert res_ign.page_count == 1u32
+    assert res_ign.warnings.is_empty()
+
+    // 3. CLI StreamingRenderer path (300-row table activates streaming batch pipeline!)
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>body{margin:0;font-family:'SynthWarn';font-size:8pt}table{width:100%}</style></head><body><table><thead><tr><th>A</th></tr></thead><tbody>")
+    for _ in 0..300u64 {
+        b.push_str("<tr><td>AV ★</td></tr>")
+    }
+    b.push_str("</tbody></table></body></html>")
+    let raw = std.bytes.Bytes.into_vec(move b)
+
+    let opts = RenderOptions.default()
+    add_font_option(mut opts, "SynthWarn", 400u16, FontStyle.Normal, font_test_build_synthetic_ttf())
+    let sr = StreamingRenderer.new(move opts)
+    let pos: u64 = 0
+    while pos < raw.len() {
+        let end = std.num.min(raw.len(), pos + 2048u64)
+        sr.push_html_chunk(raw.view_of()[pos..end])
+        if sr.output_len() > 0u64 {
+            let _ = sr.take_output_chunk()
+        }
+        pos = end
+    }
+    while sr.finish_step() {
+        if sr.output_len() > 0u64 {
+            let _ = sr.take_output_chunk()
+        }
+    }
+    assert sr.page_count() >= 2u32
+    let sw = sr.warnings()
+    assert sw.len() == 1u64
+    assert sw[0] == "no glyph for U+2605"
+}
+
+test "engine gh6 soft hyphen pdf output unbroken vs narrow broken" {
+    let opts = RenderOptions.default()
+    opts.compress = false
+
+    let r_wide = render_html_to_pdf(
+        "<html><body style=\"font-family: Helvetica; font-size: 10pt\"><p>soft&shy;hyphen</p></body></html>",
+        opts,
+    )
+    assert r_wide.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(r_wide.pdf_bytes.view_of(), "(softhyphen)")
+    assert !engine_test_bytes_contains_ascii(r_wide.pdf_bytes.view_of(), "(soft-)")
+
+    let r_narrow = render_html_to_pdf(
+        "<html><body style=\"font-family: Helvetica; font-size: 10pt\"><div style=\"width: 32pt\">soft&shy;hyphen</div></body></html>",
+        opts,
+    )
+    assert r_narrow.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(r_narrow.pdf_bytes.view_of(), "(soft-)")
+    assert engine_test_bytes_contains_ascii(r_narrow.pdf_bytes.view_of(), "(hyphen)")
+}

@@ -1,0 +1,2559 @@
+namespace bloodpdf
+
+// ============================================================================
+// bloodpdf v1.0.0 — Dedicated Layout Engine Unit & Geometry Tests
+// Verifies exact computed box geometry (x, y, w, h), child coordinates,
+// intrinsic sizing, and painted display-list command order.
+// Pure Blood (caps: [], zero unsafe).
+// ============================================================================
+
+priv fn lt_approx(a: f64, b: f64, eps: f64) -> bool {
+    std.f64.abs(a - b) <= eps
+}
+
+priv fn lt_run_layout(html: str, cw: f64, ch: f64) -> LayoutOutput {
+    let dom = parse_html(html)
+    let sheets: Vec<Stylesheet> = []
+    let next_order: u32 = 1000u32
+    for i in 0..dom.styles.len() {
+        let (sh, ord) = parse_stylesheet_with_order_vp(dom.styles[i], next_order, cw, ch)
+        sheets.push(move sh)
+        next_order = ord
+    }
+    let _ = next_order
+    let sheet = merge_stylesheets(sheets)
+    let styled = compute_styles(dom, sheet, cw, ch)
+    let fonts = FontRegistry.new()
+    layout_document(move dom, move styled, mut fonts, cw, ch, cw, ch)
+}
+
+priv fn lt_paint_single_page(html: str, cw: f64, ch: f64) -> PageDisplayList {
+    let dom = parse_html(html)
+    let sheets: Vec<Stylesheet> = []
+    let next_order: u32 = 1000u32
+    for i in 0..dom.styles.len() {
+        let (sh, ord) = parse_stylesheet_with_order_vp(dom.styles[i], next_order, cw, ch)
+        sheets.push(move sh)
+        next_order = ord
+    }
+    let _ = next_order
+    let sheet = merge_stylesheets(sheets)
+    let styled = compute_styles(dom, sheet, cw, ch)
+    let fonts = FontRegistry.new()
+    let lo = layout_document(move dom, move styled, mut fonts, cw, ch, cw, ch)
+    let opts = RenderOptions.default()
+    opts.page_width = cw
+    opts.page_height = ch
+    opts.margin_top = 0.0
+    opts.margin_right = 0.0
+    opts.margin_bottom = 0.0
+    opts.margin_left = 0.0
+    let paged = paginate_document_with_images(
+        move lo.root,
+        lo.fixed_boxes.view_of(),
+        move lo.style_pool,
+        move lo.edge_pool,
+        move lo.run_pool,
+        move lo.extras,
+        sheet,
+        opts,
+        "",
+        mut fonts,
+        lo.images.view_of(),
+    )
+    assert !paged.pages.is_empty()
+    paged.pages[0].clone()
+}
+
+priv fn lt_find_by_id_box(b: LayoutBox, extras: [LayoutExtra], id: str) -> Option<LayoutBox> {
+    if b.extra_id != BOX_EXTRA_NONE && b.extra_id.to_u64() < extras.len() {
+        if extras[b.extra_id.to_u64()].anchor_id == id {
+            return .Some(b.clone())
+        }
+    }
+    for i in 0..b.children.len() {
+        if lt_find_by_id_box(b.children[i], extras, id) is .Some(found) {
+            return .Some(found)
+        }
+    }
+    .None
+}
+
+priv fn lt_find_by_id(lo: LayoutOutput, id: str) -> Option<LayoutBox> {
+    lt_find_by_id_box(lo.root, lo.extras.view_of(), id)
+}
+
+priv fn lt_must_id(lo: LayoutOutput, id: str) -> LayoutBox {
+    let .Some(found) = lt_find_by_id(lo, id) else {
+        assert false
+        return lo.root.clone()
+    }
+    found
+}
+
+priv fn lt_collect_texts(b: LayoutBox, lo: LayoutOutput, mut out: Vec<str>) -> () {
+    let rs = b.run_start.to_u64()
+    for ri in 0..b.run_len.to_u64() {
+        out.push(lo.run_pool.run_text_at(rs + ri))
+    }
+    for i in 0..b.children.len() {
+        lt_collect_texts(b.children[i], lo, mut out)
+    }
+}
+
+priv fn lt_runs(b: LayoutBox, lo: LayoutOutput) -> Vec<TextRun> {
+    let out: Vec<TextRun> = []
+    let rs = b.run_start.to_u64()
+    for ri in 0..b.run_len.to_u64() {
+        out.push(lo.run_pool.materialize(rs + ri))
+    }
+    out
+}
+
+priv fn lt_svg_len(b: LayoutBox, lo: LayoutOutput) -> u64 {
+    if b.extra_id != BOX_EXTRA_NONE && b.extra_id.to_u64() < lo.extras.len() {
+        lo.extras[b.extra_id.to_u64()].svg_commands.len()
+    } else {
+        0u64
+    }
+}
+
+priv fn lt_has_img(b: LayoutBox, lo: LayoutOutput) -> bool {
+    b.extra_id != BOX_EXTRA_NONE
+        && b.extra_id.to_u64() < lo.extras.len()
+        && lo.extras[b.extra_id.to_u64()].image_id.is_some()
+}
+
+priv fn lt_has_bg_img(b: LayoutBox, lo: LayoutOutput) -> bool {
+    b.extra_id != BOX_EXTRA_NONE
+        && b.extra_id.to_u64() < lo.extras.len()
+        && lo.extras[b.extra_id.to_u64()].background_image_id.is_some()
+}
+
+priv fn lt_col_rules(b: LayoutBox, lo: LayoutOutput) -> Vec<f64> {
+    if b.extra_id != BOX_EXTRA_NONE && b.extra_id.to_u64() < lo.extras.len() {
+        lo.extras[b.extra_id.to_u64()].column_rule_xs.clone()
+    } else {
+        []
+    }
+}
+
+priv fn lt_count_kind(b: LayoutBox, target: BoxKind) -> u32 {
+    let cnt: u32 = if b.kind == target { 1u32 } else { 0u32 }
+    for i in 0..b.children.len() {
+        cnt = cnt + lt_count_kind(b.children[i], target)
+    }
+    cnt
+}
+
+priv fn lt_base64_encode(data: [u8]) -> str {
+    let table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    let out = std.bytes.Bytes.with_capacity(((data.len() + 2u64) / 3u64) * 4u64)
+    let i: u64 = 0
+    while i < data.len() {
+        let b0 = data[i].to_u32()
+        let has1 = i + 1u64 < data.len()
+        let has2 = i + 2u64 < data.len()
+        let b1 = if has1 { data[i + 1u64].to_u32() } else { 0u32 }
+        let b2 = if has2 { data[i + 2u64].to_u32() } else { 0u32 }
+        let triple = (b0 << 16u32) | (b1 << 8u32) | b2
+        out.push_byte(table.byte(((triple >> 18u32) & 0x3Fu32).to_u64()))
+        out.push_byte(table.byte(((triple >> 12u32) & 0x3Fu32).to_u64()))
+        if has1 {
+            out.push_byte(table.byte(((triple >> 6u32) & 0x3Fu32).to_u64()))
+        } else {
+            out.push_byte('=')
+        }
+        if has2 {
+            out.push_byte(table.byte((triple & 0x3Fu32).to_u64()))
+        } else {
+            out.push_byte('=')
+        }
+        i = i + 3u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn lt_push_png_chunk(mut out: std.bytes.Bytes, tag: str, data: [u8]) -> () {
+    out.push_u32_be(data.len().to_u32())
+    let crc_buf = std.bytes.Bytes.with_capacity(4u64 + data.len())
+    crc_buf.push_str(tag)
+    crc_buf.push_bytes(data)
+    let crc = crc32(crc_buf.view_of())
+    out.push_bytes(crc_buf.view_of())
+    out.push_u32_be(crc)
+}
+
+priv fn lt_make_rgb_png_data_uri(width: u32, height: u32) -> str {
+    let png = std.bytes.Bytes.new()
+    let sig: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10]
+    for i in 0u64..8u64 { png.push_byte(sig[i]) }
+    let ihdr = std.bytes.Bytes.new()
+    ihdr.push_u32_be(width)
+    ihdr.push_u32_be(height)
+    ihdr.push_byte(8u8)
+    ihdr.push_byte(2u8) // RGB
+    ihdr.push_byte(0u8)
+    ihdr.push_byte(0u8)
+    ihdr.push_byte(0u8)
+    lt_push_png_chunk(mut png, "IHDR", ihdr.view_of())
+    let raw = std.bytes.Bytes.new()
+    for _ in 0..height {
+        raw.push_byte(0u8)
+        for _ in 0..width {
+            raw.push_byte(200u8)
+            raw.push_byte(30u8)
+            raw.push_byte(60u8)
+        }
+    }
+    let zdata = zlib_compress(raw.view_of())
+    lt_push_png_chunk(mut png, "IDAT", zdata.view_of())
+    let empty: Vec<u8> = []
+    lt_push_png_chunk(mut png, "IEND", empty.view_of())
+    let b64 = lt_base64_encode(png.view_of())
+    "data:image/png;base64,$b64"
+}
+
+// ============================================================================
+// 1. Block Formatting Tests
+// ============================================================================
+
+test "layout block vertical margin collapsing between siblings" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #a { height: 20pt; margin-top: 10pt; margin-bottom: 20pt; }
+      #b { height: 20pt; margin-top: 35pt; margin-bottom: 30pt; }
+      #c { height: 20pt; margin-top: -10pt; margin-bottom: -10pt; }
+      #d { height: 20pt; margin-top: -25pt; }
+    </style></head><body>
+      <div id="a"></div>
+      <div id="b"></div>
+      <div id="c"></div>
+      <div id="d"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let a = lt_must_id(lo, "a")
+    let b = lt_must_id(lo, "b")
+    let c = lt_must_id(lo, "c")
+    let d = lt_must_id(lo, "d")
+
+    // a starts at margin-top=10, ends at 30
+    assert lt_approx(a.rect.y, 10.0, 0.1)
+    assert lt_approx(a.rect.h, 20.0, 0.1)
+    // pos+pos collapse: max(20, 35) = 35 -> b.y = 30 + 35 = 65
+    assert lt_approx(b.rect.y, 65.0, 0.1)
+    // pos+neg collapse: 30 + (-10) = 20 -> c.y = (65 + 20) + 20 = 105
+    assert lt_approx(c.rect.y, 105.0, 0.1)
+    // neg+neg collapse: min(-10, -25) = -25 -> d.y = (105 + 20) - 25 = 100
+    assert lt_approx(d.rect.y, 100.0, 0.1)
+}
+
+test "layout block parent-child vertical margin collapsing vs padded boundary" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #wrap-collapse { margin-top: 20pt; margin-bottom: 10pt; }
+      #inner-collapse { margin-top: 30pt; margin-bottom: 25pt; height: 40pt; }
+      #after-collapse { margin-top: 15pt; height: 20pt; }
+      #wrap-padded { margin-top: 20pt; padding-top: 10pt; }
+      #inner-padded { margin-top: 30pt; height: 40pt; }
+    </style></head><body>
+      <div id="wrap-collapse"><div id="inner-collapse"></div></div>
+      <div id="after-collapse"></div>
+      <div id="wrap-padded"><div id="inner-padded"></div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let wc = lt_must_id(lo, "wrap-collapse")
+    let ic = lt_must_id(lo, "inner-collapse")
+    let ac = lt_must_id(lo, "after-collapse")
+    let wp = lt_must_id(lo, "wrap-padded")
+    let ip = lt_must_id(lo, "inner-padded")
+
+    // Unpadded parent collapses top margin with first child: max(20, 30) = 30, child flush with parent top
+    assert lt_approx(wc.rect.y, 30.0, 0.1)
+    assert lt_approx(ic.rect.y, 30.0, 0.1)
+    assert lt_approx(wc.rect.h, 40.0, 0.1)
+    // Unpadded parent collapses bottom margin (max(10, 25) = 25) with next sibling margin-top (15) -> max(25, 15) = 25
+    assert lt_approx(ac.rect.y, 30.0 + 40.0 + 25.0, 0.1)
+    // Padded parent blocks margin collapse: inner sits at parent.y + pad(10) + child.mt(30)
+    assert lt_approx(ip.rect.y, wp.rect.y + 40.0, 0.1)
+}
+
+test "layout block margin auto horizontal centering and right alignment" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #center { width: 120pt; height: 30pt; margin: 0 auto; }
+      #right { width: 100pt; height: 30pt; margin-left: auto; margin-right: 20pt; }
+    </style></head><body>
+      <div id="center"></div>
+      <div id="right"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let c = lt_must_id(lo, "center")
+    let r = lt_must_id(lo, "right")
+
+    assert lt_approx(c.rect.w, 120.0, 0.1)
+    assert lt_approx(c.rect.x, 140.0, 0.1)
+    assert lt_approx(r.rect.w, 100.0, 0.1)
+    assert lt_approx(r.rect.x, 280.0, 0.1)
+}
+
+test "layout block box-sizing border-box vs content-box" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #bb { box-sizing: border-box; width: 200pt; height: 100pt; padding: 15pt; border: 5pt solid #000; }
+      #cb { box-sizing: content-box; width: 200pt; height: 100pt; padding: 15pt; border: 5pt solid #000; }
+    </style></head><body>
+      <div id="bb"></div>
+      <div id="cb"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    let bb = lt_must_id(lo, "bb")
+    let cb = lt_must_id(lo, "cb")
+
+    // Blink ClampLineWidth floors 5pt (6.67px) -> 6px (4.5pt) per side
+    let bb_cr = box_content_rect(bb, lo.edge_pool, lo.extras.view_of())
+    let cb_cr = box_content_rect(cb, lo.edge_pool, lo.extras.view_of())
+    assert lt_approx(bb.rect.w, 200.0, 0.1)
+    assert lt_approx(bb.rect.h, 100.0, 0.1)
+    assert lt_approx(bb_cr.w, 161.0, 0.1)
+    assert lt_approx(bb_cr.h, 61.0, 0.1)
+
+    assert lt_approx(cb.rect.w, 239.0, 0.1)
+    assert lt_approx(cb.rect.h, 139.0, 0.1)
+    assert lt_approx(cb_cr.w, 200.0, 0.1)
+    assert lt_approx(cb_cr.h, 100.0, 0.1)
+}
+
+test "layout block min-width max-width min-height max-height clamping" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #maxw { width: 300pt; max-width: 180pt; height: 20pt; }
+      #minw { width: 50pt; min-width: 120pt; height: 20pt; }
+      #conflict { width: 100pt; min-width: 150pt; max-width: 90pt; height: 20pt; }
+      #minh { width: 100pt; height: 10pt; min-height: 60pt; }
+      #maxh { width: 100pt; height: 200pt; max-height: 85pt; }
+    </style></head><body>
+      <div id="maxw"></div>
+      <div id="minw"></div>
+      <div id="conflict"></div>
+      <div id="minh"></div>
+      <div id="maxh"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    assert lt_approx(lt_must_id(lo, "maxw").rect.w, 180.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "minw").rect.w, 120.0, 0.1)
+    // CSS spec: min-width wins over max-width when min > max
+    assert lt_approx(lt_must_id(lo, "conflict").rect.w, 150.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "minh").rect.h, 60.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "maxh").rect.h, 85.0, 0.1)
+}
+
+test "layout display none omitted vs visibility hidden reserves space and skips paint" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #first { height: 25pt; background: #111111; }
+      #gone { display: none; height: 100pt; background: #ff0000; }
+      #ghost { visibility: hidden; height: 40pt; background: #00ff00; }
+      #last { height: 25pt; background: #0000ff; }
+    </style></head><body>
+      <div id="first"></div>
+      <div id="gone">Hidden Display</div>
+      <div id="ghost">Invisible Ghost</div>
+      <div id="last"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    assert lt_find_by_id(lo, "gone").is_none()
+    let first = lt_must_id(lo, "first")
+    let ghost = lt_must_id(lo, "ghost")
+    let last = lt_must_id(lo, "last")
+
+    // #gone takes 0 space -> #ghost begins right at y = 25
+    assert lt_approx(ghost.rect.y, first.rect.y + 25.0, 0.1)
+    assert lt_approx(ghost.rect.h, 40.0, 0.1)
+    // #ghost reserves 40pt -> #last starts at y = 65
+    assert lt_approx(last.rect.y, 65.0, 0.1)
+
+    // Verify painted display list contains NO green fill and NO "Invisible Ghost" text!
+    let page = lt_paint_single_page(html, 400.0, 600.0)
+    let saw_green = false
+    let saw_ghost_text = false
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.FillRect { color, .. } => {
+                if color == Color.rgb(0u8, 255u8, 0u8) {
+                    saw_green = true
+                }
+            }
+            DrawCommand.DrawText { run } => {
+                if run.text.contains("Ghost") || run.text.contains("Hidden") {
+                    saw_ghost_text = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert !saw_green
+    assert !saw_ghost_text
+}
+
+// ============================================================================
+// 2. Inline & Inline-Block Formatting Tests
+// ============================================================================
+
+test "layout inline mixed text span inline-block before after and line wrapping" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #para { width: 140pt; }
+      .badge::before { content: "[PRE] "; }
+      .badge::after { content: " [POST]"; }
+      .badge { background: #e2e8f0; padding: 2pt 4pt; }
+      #pill { display: inline-block; width: 40pt; height: 14pt; background: #c8102e; }
+    </style></head><body>
+      <div id="para">Lead <span class="badge">Core</span> <span id="pill"></span> trailing words that definitely wrap onto a second line cleanly.</div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let para = lt_must_id(lo, "para")
+    let pill = lt_must_id(lo, "pill")
+
+    // Narrow 140pt container must wrap into multiple TextLines with strictly increasing y
+    let line_count = lt_count_kind(para, BoxKind.TextLine)
+    assert line_count >= 2u32
+    let prev_y = -1.0
+    for i in 0..para.children.len() {
+        let ch = para.children[i]
+        if ch.kind == BoxKind.TextLine {
+            assert ch.rect.y > prev_y
+            prev_y = ch.rect.y
+        }
+    }
+
+    // Inline-block has exact explicit dimensions and BoxKind.InlineBlock
+    assert pill.kind == BoxKind.InlineBlock
+    assert lt_approx(pill.rect.w, 40.0, 0.1)
+    assert lt_approx(pill.rect.h, 14.0, 0.1)
+
+    // Styled <span> generates BoxKind.Inline child box
+    assert lt_count_kind(para, BoxKind.Inline) >= 1u32
+
+    // Generated ::before and ::after text appear in order around "Core"
+    let texts: Vec<str> = []
+    lt_collect_texts(para, lo, mut texts)
+    let joined = ""
+    for i in 0..texts.len() {
+        joined.push(texts[i])
+        joined.push("|")
+    }
+    assert joined.contains("[PRE]")
+    assert joined.contains("Core")
+    assert joined.contains("[POST]")
+}
+
+// ============================================================================
+// 3. Flexbox Layout Tests
+// ============================================================================
+
+test "layout flexbox directions row row-reverse column column-reverse" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      .f { display: flex; width: 300pt; }
+      .item { width: 60pt; height: 25pt; }
+      #f-row { flex-direction: row; }
+      #f-rrev { flex-direction: row-reverse; }
+      #f-col { flex-direction: column; height: 120pt; }
+      #f-crev { flex-direction: column-reverse; height: 120pt; }
+      #f-crev-auto { flex-direction: column-reverse; }
+    </style></head><body>
+      <div id="f-row" class="f"><div id="r1" class="item"></div><div id="r2" class="item"></div></div>
+      <div id="f-rrev" class="f"><div id="rr1" class="item"></div><div id="rr2" class="item"></div></div>
+      <div id="f-col" class="f"><div id="c1" class="item"></div><div id="c2" class="item"></div></div>
+      <div id="f-crev" class="f"><div id="cr1" class="item"></div><div id="cr2" class="item"></div></div>
+      <div id="f-crev-auto" class="f"><div id="ca1" class="item"></div><div id="ca2" class="item"></div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 800.0)
+
+    // row: r1 at x=0, r2 at x=60
+    let r1 = lt_must_id(lo, "r1")
+    let r2 = lt_must_id(lo, "r2")
+    assert lt_approx(r1.rect.x, 0.0, 0.1)
+    assert lt_approx(r2.rect.x, 60.0, 0.1)
+    assert lt_approx(r1.rect.y, r2.rect.y, 0.1)
+
+    // row-reverse: main-start is right edge (300pt), so rr1 at x=240, rr2 at x=180
+    let rr1 = lt_must_id(lo, "rr1")
+    let rr2 = lt_must_id(lo, "rr2")
+    assert lt_approx(rr1.rect.x, 240.0, 0.1)
+    assert lt_approx(rr2.rect.x, 180.0, 0.1)
+
+    // column: c1 above c2
+    let f_col = lt_must_id(lo, "f-col")
+    let c1 = lt_must_id(lo, "c1")
+    let c2 = lt_must_id(lo, "c2")
+    assert lt_approx(c1.rect.y - f_col.rect.y, 0.0, 0.1)
+    assert lt_approx(c2.rect.y - f_col.rect.y, 25.0, 0.1)
+
+    // column-reverse with definite height 120pt: cr1 at bottom (120-25=95), cr2 above it (70)
+    let f_crev = lt_must_id(lo, "f-crev")
+    let cr1 = lt_must_id(lo, "cr1")
+    let cr2 = lt_must_id(lo, "cr2")
+    assert lt_approx(cr1.rect.y - f_crev.rect.y, 95.0, 0.1)
+    assert lt_approx(cr2.rect.y - f_crev.rect.y, 70.0, 0.1)
+
+    // column-reverse with auto height: packed tightly (height=50), ca2 at top (0), ca1 below (25)
+    let f_ca = lt_must_id(lo, "f-crev-auto")
+    let ca1 = lt_must_id(lo, "ca1")
+    let ca2 = lt_must_id(lo, "ca2")
+    assert lt_approx(f_ca.rect.h, 50.0, 0.1)
+    assert lt_approx(ca2.rect.y - f_ca.rect.y, 0.0, 0.1)
+    assert lt_approx(ca1.rect.y - f_ca.rect.y, 25.0, 0.1)
+}
+
+test "layout flexbox flex-wrap multi-line wrapping with row-gap and column-gap" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #wrap { display: flex; flex-wrap: wrap; width: 300pt; column-gap: 10pt; row-gap: 15pt; }
+      .box { width: 120pt; height: 30pt; }
+    </style></head><body>
+      <div id="wrap">
+        <div id="w0" class="box"></div>
+        <div id="w1" class="box"></div>
+        <div id="w2" class="box"></div>
+        <div id="w3" class="box"></div>
+        <div id="w4" class="box"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let wrap = lt_must_id(lo, "wrap")
+    let w0 = lt_must_id(lo, "w0")
+    let w1 = lt_must_id(lo, "w1")
+    let w2 = lt_must_id(lo, "w2")
+    let w3 = lt_must_id(lo, "w3")
+    let w4 = lt_must_id(lo, "w4")
+
+    // Line 1: w0(0,0), w1(130,0)
+    assert lt_approx(w0.rect.x, 0.0, 0.1) && lt_approx(w0.rect.y, 0.0, 0.1)
+    assert lt_approx(w1.rect.x, 130.0, 0.1) && lt_approx(w1.rect.y, 0.0, 0.1)
+    // Line 2: w2(0,45), w3(130,45)
+    assert lt_approx(w2.rect.x, 0.0, 0.1) && lt_approx(w2.rect.y, 45.0, 0.1)
+    assert lt_approx(w3.rect.x, 130.0, 0.1) && lt_approx(w3.rect.y, 45.0, 0.1)
+    // Line 3: w4(0,90)
+    assert lt_approx(w4.rect.x, 0.0, 0.1) && lt_approx(w4.rect.y, 90.0, 0.1)
+    // Total container height = 3*30 + 2*15 = 120
+    assert lt_approx(wrap.rect.h, 120.0, 0.1)
+}
+
+test "layout flexbox justify-content all 6 modes" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      .row { display: flex; width: 400pt; height: 20pt; }
+      .it { width: 80pt; height: 20pt; }
+    </style></head><body>
+      <div class="row" style="justify-content: flex-start;"><div id="fs0" class="it"></div><div id="fs1" class="it"></div></div>
+      <div class="row" style="justify-content: flex-end;"><div id="fe0" class="it"></div><div id="fe1" class="it"></div></div>
+      <div class="row" style="justify-content: center;"><div id="ct0" class="it"></div><div id="ct1" class="it"></div></div>
+      <div class="row" style="justify-content: space-between;"><div id="sb0" class="it"></div><div id="sb1" class="it"></div></div>
+      <div class="row" style="justify-content: space-around;"><div id="sa0" class="it"></div><div id="sa1" class="it"></div></div>
+      <div class="row" style="justify-content: space-evenly;"><div id="se0" class="it"></div><div id="se1" class="it"></div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    // Leftover = 400 - 160 = 240
+    assert lt_approx(lt_must_id(lo, "fs0").rect.x, 0.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "fs1").rect.x, 80.0, 0.1)
+
+    assert lt_approx(lt_must_id(lo, "fe0").rect.x, 240.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "fe1").rect.x, 320.0, 0.1)
+
+    assert lt_approx(lt_must_id(lo, "ct0").rect.x, 120.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "ct1").rect.x, 200.0, 0.1)
+
+    assert lt_approx(lt_must_id(lo, "sb0").rect.x, 0.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "sb1").rect.x, 320.0, 0.1)
+
+    // space-around: per = 120 -> start = 60, gap = 120 -> x = 60 and 60+80+120=260
+    assert lt_approx(lt_must_id(lo, "sa0").rect.x, 60.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "sa1").rect.x, 260.0, 0.1)
+
+    // space-evenly: per = 240/3 = 80 -> x = 80 and 80+80+80=240
+    assert lt_approx(lt_must_id(lo, "se0").rect.x, 80.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "se1").rect.x, 240.0, 0.1)
+}
+
+test "layout flexbox align-items and align-self overrides" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #flex { display: flex; width: 400pt; height: 120pt; align-items: flex-start; }
+      .cell { width: 80pt; height: 30pt; }
+      #stretch-cell { width: 80pt; align-self: stretch; }
+    </style></head><body>
+      <div id="flex">
+        <div id="a-start" class="cell"></div>
+        <div id="a-center" class="cell" style="align-self: center;"></div>
+        <div id="a-end" class="cell" style="align-self: flex-end;"></div>
+        <div id="stretch-cell"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    let st = lt_must_id(lo, "a-start")
+    let ct = lt_must_id(lo, "a-center")
+    let en = lt_must_id(lo, "a-end")
+    let sr = lt_must_id(lo, "stretch-cell")
+
+    assert lt_approx(st.rect.y, 0.0, 0.1)
+    assert lt_approx(ct.rect.y, 45.0, 0.1)
+    assert lt_approx(en.rect.y, 90.0, 0.1)
+    assert lt_approx(sr.rect.y, 0.0, 0.1)
+    assert lt_approx(sr.rect.h, 120.0, 0.1)
+}
+
+test "layout flexbox flex-grow flex-shrink flex-basis gap and order" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #grow-row { display: flex; width: 320pt; gap: 20pt; }
+      #g1 { flex-grow: 1; flex-basis: 0pt; height: 20pt; }
+      #g3 { flex-grow: 3; flex-basis: 0pt; height: 20pt; }
+      #shrink-row { display: flex; width: 200pt; flex-wrap: nowrap; }
+      #s1 { flex-basis: 150pt; flex-shrink: 1; height: 20pt; }
+      #s3 { flex-basis: 150pt; flex-shrink: 3; height: 20pt; }
+      #order-row { display: flex; width: 300pt; }
+      .ord { width: 50pt; height: 20pt; }
+    </style></head><body>
+      <div id="grow-row"><div id="g1"></div><div id="g3"></div></div>
+      <div id="shrink-row"><div id="s1"></div><div id="s3"></div></div>
+      <div id="order-row">
+        <div id="o3" class="ord" style="order: 3;"></div>
+        <div id="o1" class="ord" style="order: 1;"></div>
+        <div id="o2" class="ord" style="order: 2;"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+
+    // flex-grow 1:3 over (320 - 20 gap) = 300 -> 75 and 225
+    let g1 = lt_must_id(lo, "g1")
+    let g3 = lt_must_id(lo, "g3")
+    assert lt_approx(g1.rect.w, 75.0, 0.2)
+    assert lt_approx(g3.rect.w, 225.0, 0.2)
+    assert lt_approx(g3.rect.x, 95.0, 0.2)
+
+    // flex-shrink 1:3 on 150+150=300 in 200pt (deficit=100) -> 150-25=125 and 150-75=75
+    let s1 = lt_must_id(lo, "s1")
+    let s3 = lt_must_id(lo, "s3")
+    assert lt_approx(s1.rect.w, 125.0, 0.2)
+    assert lt_approx(s3.rect.w, 75.0, 0.2)
+    assert lt_approx(s1.rect.w + s3.rect.w, 200.0, 0.2)
+
+    // CSS order sorting: o1(x=0), o2(x=50), o3(x=100)
+    let o1 = lt_must_id(lo, "o1")
+    let o2 = lt_must_id(lo, "o2")
+    let o3 = lt_must_id(lo, "o3")
+    assert lt_approx(o1.rect.x, 0.0, 0.1)
+    assert lt_approx(o2.rect.x, 50.0, 0.1)
+    assert lt_approx(o3.rect.x, 100.0, 0.1)
+}
+
+// ============================================================================
+// 4. CSS Grid Layout Tests
+// ============================================================================
+
+test "layout css grid tracks fr px percent auto repeat and minmax" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #g-mix { display: grid; width: 430pt; grid-template-columns: 60pt 20% 1fr 2fr; column-gap: 10pt; }
+      #g-rep { display: grid; width: 330pt; grid-template-columns: repeat(3, 1fr); gap: 15pt; }
+      #g-mm  { display: grid; width: 180pt; grid-template-columns: minmax(120pt, 1fr) 1fr; }
+      #g-auto { display: grid; width: 300pt; grid-template-columns: auto 1fr; }
+      #g-rows { display: grid; width: 200pt; height: 190pt; grid-template-columns: 1fr; grid-template-rows: 40pt 1fr 2fr; }
+      .c { height: 20pt; }
+    </style></head><body>
+      <div id="g-mix">
+        <div id="m0" class="c"></div><div id="m1" class="c"></div><div id="m2" class="c"></div><div id="m3" class="c"></div>
+      </div>
+      <div id="g-rep">
+        <div id="rp0" class="c"></div><div id="rp1" class="c"></div><div id="rp2" class="c"></div>
+      </div>
+      <div id="g-mm">
+        <div id="mm0" class="c"></div><div id="mm1" class="c"></div>
+      </div>
+      <div id="g-auto">
+        <div id="au0" style="width: 70pt; height: 20pt;">Auto</div><div id="au1" class="c"></div>
+      </div>
+      <div id="g-rows">
+        <div id="gr0"></div><div id="gr1"></div><div id="gr2"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 800.0)
+
+    // Mixed tracks: avail_track_w = 430 - 30 = 400 -> 60, 80 (20% of 400), rem=260 -> 86.67, 173.33
+    assert lt_approx(lt_must_id(lo, "m0").rect.w, 60.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "m1").rect.w, 80.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "m2").rect.w, 260.0 / 3.0, 0.5)
+    assert lt_approx(lt_must_id(lo, "m3").rect.w, 520.0 / 3.0, 0.5)
+
+    // repeat(3, 1fr) with gap 15pt in 330pt -> 3 columns of 100pt at x=0, 115, 230
+    let rp0 = lt_must_id(lo, "rp0")
+    let rp1 = lt_must_id(lo, "rp1")
+    let rp2 = lt_must_id(lo, "rp2")
+    assert lt_approx(rp0.rect.x, 0.0, 0.1) && lt_approx(rp0.rect.w, 100.0, 0.1)
+    assert lt_approx(rp1.rect.x, 115.0, 0.1) && lt_approx(rp1.rect.w, 100.0, 0.1)
+    assert lt_approx(rp2.rect.x, 230.0, 0.1) && lt_approx(rp2.rect.w, 100.0, 0.1)
+
+    // minmax(120pt, 1fr) in 180pt: col0 >= 120pt
+    assert lt_must_id(lo, "mm0").rect.w >= 119.9
+
+    // auto + 1fr in 300pt: auto gets 70pt, 1fr gets 230pt
+    assert lt_approx(lt_must_id(lo, "au0").rect.w, 70.0, 0.5)
+    assert lt_approx(lt_must_id(lo, "au1").rect.w, 230.0, 0.5)
+
+    // grid-template-rows: 40pt 1fr 2fr in 190pt -> 40, 50, 100
+    assert lt_approx(lt_must_id(lo, "gr0").rect.h, 40.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "gr1").rect.h, 50.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "gr2").rect.h, 100.0, 0.2)
+}
+
+test "layout css grid explicit column and row spans with auto-placement" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #grid { display: grid; width: 320pt; grid-template-columns: repeat(3, 100pt); column-gap: 10pt; row-gap: 12pt; }
+      #hero { grid-column: 1 / span 2; grid-row: 1 / span 2; }
+      .tile { height: 30pt; }
+    </style></head><body>
+      <div id="grid">
+        <div id="hero"></div>
+        <div id="t1" class="tile"></div>
+        <div id="t2" class="tile"></div>
+        <div id="t3" class="tile"></div>
+        <div id="t4" class="tile"></div>
+        <div id="t5" class="tile"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let hero = lt_must_id(lo, "hero")
+    let t1 = lt_must_id(lo, "t1")
+    let t2 = lt_must_id(lo, "t2")
+    let t3 = lt_must_id(lo, "t3")
+    let t4 = lt_must_id(lo, "t4")
+    let t5 = lt_must_id(lo, "t5")
+
+    // hero spans cols 0..1 (100+10+100=210) and rows 0..1 (30+12+30=72)
+    assert lt_approx(hero.rect.x, 0.0, 0.1)
+    assert lt_approx(hero.rect.y, 0.0, 0.1)
+    assert lt_approx(hero.rect.w, 210.0, 0.1)
+    assert lt_approx(hero.rect.h, 72.0, 0.1)
+
+    // t1 auto-placed at col 2 row 0 (x=220, y=0)
+    assert lt_approx(t1.rect.x, 220.0, 0.1) && lt_approx(t1.rect.y, 0.0, 0.1)
+    // t2 auto-placed at col 2 row 1 (x=220, y=42)
+    assert lt_approx(t2.rect.x, 220.0, 0.1) && lt_approx(t2.rect.y, 42.0, 0.1)
+    // t3, t4, t5 auto-placed on row 2 (y=84) across cols 0, 1, 2
+    assert lt_approx(t3.rect.x, 0.0, 0.1) && lt_approx(t3.rect.y, 84.0, 0.1)
+    assert lt_approx(t4.rect.x, 110.0, 0.1) && lt_approx(t4.rect.y, 84.0, 0.1)
+    assert lt_approx(t5.rect.x, 220.0, 0.1) && lt_approx(t5.rect.y, 84.0, 0.1)
+}
+
+// ============================================================================
+// 5. HTML Table Layout Tests
+// ============================================================================
+
+test "layout table fixed vs auto intrinsic column sizing prevents overlap" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #t-fixed { width: 300pt; table-layout: fixed; border-collapse: collapse; }
+      #t-auto  { width: 360pt; table-layout: auto; border-collapse: collapse; }
+      td { padding: 4pt; }
+    </style></head><body>
+      <table id="t-fixed">
+        <tr><td id="f0">A</td><td id="f1">A very long cell text that would expand auto</td><td id="f2">B</td></tr>
+      </table>
+      <table id="t-auto">
+        <tr><td id="a0">#</td><td id="a1">Comprehensive quarterly enterprise cloud billing breakdown</td><td id="a2">$99</td></tr>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    let f0 = lt_must_id(lo, "f0")
+    let f1 = lt_must_id(lo, "f1")
+    let f2 = lt_must_id(lo, "f2")
+
+    // table-layout: fixed splits 300pt evenly into 3 x 100pt columns
+    assert lt_approx(f0.rect.w, 100.0, 0.2)
+    assert lt_approx(f1.rect.w, 100.0, 0.2)
+    assert lt_approx(f2.rect.w, 100.0, 0.2)
+    assert lt_approx(f1.rect.x, 100.0, 0.2)
+    assert lt_approx(f2.rect.x, 200.0, 0.2)
+
+    // table-layout: auto allocates much more width to wide middle column and never overlaps
+    let a0 = lt_must_id(lo, "a0")
+    let a1 = lt_must_id(lo, "a1")
+    let a2 = lt_must_id(lo, "a2")
+    assert a1.rect.w > a0.rect.w * 2.0
+    assert a1.rect.w > a2.rect.w * 2.0
+    assert a0.rect.x + a0.rect.w <= a1.rect.x + 0.05
+    assert a1.rect.x + a1.rect.w <= a2.rect.x + 0.05
+    assert lt_approx(a0.rect.w + a1.rect.w + a2.rect.w, 360.0, 0.5)
+}
+
+test "layout table colspan and rowspan geometry" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      table { width: 300pt; table-layout: fixed; border-collapse: collapse; }
+      th, td { padding: 4pt; }
+    </style></head><body>
+      <table>
+        <thead><tr><th id="cspan" colspan="2">Span 2</th><th id="h3">Col 3</th></tr></thead>
+        <tbody>
+          <tr><td id="rspan" rowspan="2">Tall</td><td id="r1c2" style="height: 25pt;">R1C2</td><td id="r1c3">R1C3</td></tr>
+          <tr><td id="r2c2" style="height: 35pt;">R2C2</td><td id="r2c3">R2C3</td></tr>
+        </tbody>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let cspan = lt_must_id(lo, "cspan")
+    let h3 = lt_must_id(lo, "h3")
+    let rspan = lt_must_id(lo, "rspan")
+    let r1c2 = lt_must_id(lo, "r1c2")
+    let r2c2 = lt_must_id(lo, "r2c2")
+
+    // colspan=2 spans 200pt, h3 sits at x=200 with w=100
+    assert lt_approx(cspan.rect.w, 200.0, 0.2)
+    assert lt_approx(h3.rect.x, 200.0, 0.2)
+    assert lt_approx(h3.rect.w, 100.0, 0.2)
+
+    // rowspan=2 spans exact sum of row 1 + row 2 heights, and r2c2 shifts to col 1 (x=100)
+    assert lt_approx(rspan.rect.x, 0.0, 0.2)
+    assert lt_approx(rspan.rect.h, r1c2.rect.h + r2c2.rect.h, 0.2)
+    assert lt_approx(r2c2.rect.x, 100.0, 0.2)
+    assert lt_approx(r2c2.rect.y, r1c2.rect.y + r1c2.rect.h, 0.2)
+}
+
+test "layout table border-collapse collapse vs separate with border-spacing" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #t-col { width: 200pt; table-layout: fixed; border-collapse: collapse; }
+      #t-col td { border: 2pt solid #000; height: 20pt; }
+      #t-sep { width: 224pt; table-layout: fixed; border-collapse: separate; border-spacing: 8pt 12pt; }
+      #t-sep td { border: 1pt solid #000; height: 20pt; }
+    </style></head><body>
+      <table id="t-col">
+        <tr><td id="cc0">A</td><td id="cc1">B</td></tr>
+      </table>
+      <table id="t-sep">
+        <tr><td id="s00">A</td><td id="s01">B</td></tr>
+        <tr><td id="s10">C</td><td id="s11">D</td></tr>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+
+    // Collapsed: adjacent cells touch directly, layout border inset is half of winning 2px (1.50pt -> 0.75pt), and shared seam paints once
+    let cc0 = lt_must_id(lo, "cc0")
+    let cc1 = lt_must_id(lo, "cc1")
+    assert lt_approx(cc1.rect.x, cc0.rect.x + cc0.rect.w, 0.1)
+    assert lt_approx(box_border(cc0, lo.edge_pool).right, 0.75, 0.01)
+    assert lo.style_pool.styles[cc1.style_id.to_u64()].border_left.style == BorderStyle.None
+
+    // Separate with border-spacing: 8pt 12pt -> 8pt horizontal gaps and 12pt vertical gap between rows
+    let s00 = lt_must_id(lo, "s00")
+    let s01 = lt_must_id(lo, "s01")
+    let s10 = lt_must_id(lo, "s10")
+    assert lt_approx(s00.rect.x, 8.0, 0.2)
+    assert lt_approx(s01.rect.x - (s00.rect.x + s00.rect.w), 8.0, 0.2)
+    assert lt_approx(s10.rect.y - (s00.rect.y + s00.rect.h), 12.0, 0.2)
+}
+
+test "layout table visual ordering places thead before tbody before tfoot regardless of dom order" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      table { width: 300pt; border-collapse: collapse; }
+      th, td { height: 20pt; }
+    </style></head><body>
+      <table>
+        <tfoot><tr><td id="ft-cell">Footer</td></tr></tfoot>
+        <thead><tr><th id="hd-cell">Header</th></tr></thead>
+        <tbody><tr><td id="bd-cell">Body</td></tr></tbody>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let hd = lt_must_id(lo, "hd-cell")
+    let bd = lt_must_id(lo, "bd-cell")
+    let ft = lt_must_id(lo, "ft-cell")
+
+    assert hd.rect.y < bd.rect.y
+    assert bd.rect.y < ft.rect.y
+}
+
+// ============================================================================
+// 6. Positioning, Visuals & Replaced Elements Tests
+// ============================================================================
+
+test "layout position relative offset and absolute against nearest positioned ancestor" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #rel { position: relative; top: 15pt; left: 25pt; width: 100pt; height: 30pt; }
+      #after-rel { width: 100pt; height: 20pt; }
+      #cb { position: relative; width: 300pt; height: 200pt; border: 4pt solid #000; margin-top: 20pt; }
+      #static-mid { margin-top: 50pt; padding-left: 40pt; }
+      #abs-tl { position: absolute; top: 12pt; left: 18pt; width: 50pt; height: 25pt; }
+      #abs-br { position: absolute; bottom: 10pt; right: 15pt; width: 40pt; height: 20pt; }
+    </style></head><body>
+      <div id="rel"></div>
+      <div id="after-rel"></div>
+      <div id="cb">
+        <div id="static-mid">
+          <div id="abs-tl"></div>
+          <div id="abs-br"></div>
+        </div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    let rel = lt_must_id(lo, "rel")
+    let after_rel = lt_must_id(lo, "after-rel")
+    let cb = lt_must_id(lo, "cb")
+    let abs_tl = lt_must_id(lo, "abs-tl")
+    let abs_br = lt_must_id(lo, "abs-br")
+
+    // Relative offset moves #rel visually by (+25, +15), leaving #after-rel at normal flow y=30
+    assert lt_approx(rel.rect.x, 25.0, 0.1)
+    assert lt_approx(rel.rect.y, 15.0, 0.1)
+    assert lt_approx(after_rel.rect.y, 30.0, 0.1)
+
+    // #abs-tl must be positioned against #cb's padding box (Blink floors 4pt = 5.33px -> 5px = 3.75pt), NOT #static-mid!
+    assert lt_approx(abs_tl.rect.x, cb.rect.x + 3.75 + 18.0, 0.2)
+    assert lt_approx(abs_tl.rect.y, cb.rect.y + 3.75 + 12.0, 0.2)
+    // #abs-br anchored to #cb's bottom-right padding edge
+    let cb_pad_right = cb.rect.x + cb.rect.w - 3.75
+    let cb_pad_bottom = cb.rect.y + cb.rect.h - 3.75
+    assert lt_approx(abs_br.rect.x + abs_br.rect.w, cb_pad_right - 15.0, 0.2)
+    assert lt_approx(abs_br.rect.y + abs_br.rect.h, cb_pad_bottom - 10.0, 0.2)
+}
+
+test "layout z-index paint ordering paints lower z-index before higher z-index" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #stage { position: relative; width: 200pt; height: 200pt; }
+      #high { position: absolute; top: 0; left: 0; width: 80pt; height: 80pt; background: #ff0000; z-index: 10; }
+      #low  { position: absolute; top: 10pt; left: 10pt; width: 80pt; height: 80pt; background: #0000ff; z-index: -1; }
+      #mid  { position: absolute; top: 20pt; left: 20pt; width: 80pt; height: 80pt; background: #00ff00; z-index: 2; }
+    </style></head><body>
+      <div id="stage">
+        <div id="high"></div>
+        <div id="low"></div>
+        <div id="mid"></div>
+      </div>
+    </body></html>
+    """
+    let page = lt_paint_single_page(html, 400.0, 400.0)
+    let order: Vec<u8> = []
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.FillRect { color, .. } => {
+                if color == Color.rgb(0u8, 0u8, 255u8) {
+                    order.push(1u8) // blue (-1)
+                } else if color == Color.rgb(0u8, 255u8, 0u8) {
+                    order.push(2u8) // green (2)
+                } else if color == Color.rgb(255u8, 0u8, 0u8) {
+                    order.push(3u8) // red (10)
+                }
+            }
+            _ => ()
+        }
+    }
+    assert order.len() == 3u64
+    assert order[0] == 1u8
+    assert order[1] == 2u8
+    assert order[2] == 3u8
+}
+
+test "layout overflow hidden emits ClipRect while overflow visible does not" {
+    let html_clip = """
+    <html><head><style>
+      body { margin: 0; }
+      #box { width: 120pt; height: 60pt; overflow: hidden; border-radius: 6pt; background: #f8fafc; }
+    </style></head><body><div id="box">Clipped content</div></body></html>
+    """
+    let page_clip = lt_paint_single_page(html_clip, 400.0, 400.0)
+    let clip_count: u32 = 0u32
+    let saw_radius_6 = false
+    for cmd in page_clip.commands {
+        match cmd {
+            DrawCommand.ClipRect { rect, radii } => {
+                clip_count = clip_count + 1u32
+                if lt_approx(rect.w, 120.0, 0.2) && lt_approx(rect.h, 60.0, 0.2) && lt_approx(radii.tl, 6.0, 0.1) {
+                    saw_radius_6 = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert clip_count >= 1u32
+    assert saw_radius_6
+
+    let html_vis = """
+    <html><head><style>
+      body { margin: 0; }
+      #box { width: 120pt; height: 60pt; overflow: visible; background: #f8fafc; }
+    </style></head><body><div id="box">Visible content</div></body></html>
+    """
+    let page_vis = lt_paint_single_page(html_vis, 400.0, 400.0)
+    let vis_clips: u32 = 0u32
+    for cmd in page_vis.commands {
+        if cmd is DrawCommand.ClipRect { .. } {
+            vis_clips = vis_clips + 1u32
+        }
+    }
+    assert vis_clips == 0u32
+}
+
+test "layout visuals border-radius box-shadow linear-gradient opacity and transforms" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #card {
+        width: 180pt; height: 80pt;
+        border-radius: 10pt;
+        box-shadow: 2pt 4pt 6pt rgba(0, 0, 0, 0.4);
+        background: linear-gradient(90deg, #ff0000, #0000ff);
+        opacity: 0.75;
+        transform: translate(12pt, 8pt) rotate(15deg) scale(1.2, 1.2);
+      }
+    </style></head><body><div id="card"></div></body></html>
+    """
+    let page = lt_paint_single_page(html, 400.0, 400.0)
+
+    let saw_opacity = false
+    let saw_transform = false
+    let saw_gradient = false
+    let shadow_fills: u32 = 0u32
+    let first_shadow_idx: i64 = -1
+    let gradient_idx: i64 = -1
+
+    for i in 0..page.commands.len() {
+        match page.commands[i] {
+            DrawCommand.SetOpacity { fill_alpha, stroke_alpha } => {
+                if lt_approx(fill_alpha, 0.75, 0.02) && lt_approx(stroke_alpha, 0.75, 0.02) {
+                    saw_opacity = true
+                }
+            }
+            DrawCommand.BeginOpacityGroup { alpha } => {
+                if lt_approx(alpha, 0.75, 0.02) {
+                    saw_opacity = true
+                }
+            }
+            DrawCommand.Transform { matrix } => {
+                // Combined translate+rotate+scale must not be identity
+                if !lt_approx(matrix.a, 1.0, 0.01) || !lt_approx(matrix.b, 0.0, 0.01) {
+                    saw_transform = true
+                }
+            }
+            DrawCommand.FillRect { radii, color, .. } => {
+                if color.r == 0u8 && color.g == 0u8 && color.b == 0u8 && color.a > 0u8 && radii.tl > 0.0 {
+                    shadow_fills = shadow_fills + 1u32
+                    if first_shadow_idx < 0 {
+                        first_shadow_idx = i.to_i64()
+                    }
+                }
+            }
+            DrawCommand.FillLinearGradient { radii, gradient, .. } => {
+                if lt_approx(radii.tl, 10.0, 0.1) && gradient.stops.len() == 2u64 {
+                    saw_gradient = true
+                    gradient_idx = i.to_i64()
+                }
+            }
+            _ => ()
+        }
+    }
+
+    assert saw_opacity
+    assert saw_transform
+    assert saw_gradient
+    assert shadow_fills >= 1u32
+    // Box shadow MUST be painted before the box background/gradient!
+    assert first_shadow_idx >= 0 && gradient_idx > first_shadow_idx
+}
+
+test "layout replaced svg and data-uri img preserve aspect ratio sizing" {
+    let png_uri = lt_make_rgb_png_data_uri(4u32, 2u32) // 2:1 aspect ratio
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #svg-w { display: block; width: 100pt; }
+      #svg-h { display: block; height: 40pt; }
+      #img-w { display: block; width: 60pt; }
+      #img-h { display: block; height: 25pt; }
+    </style></head><body>
+      <svg id="svg-w" viewBox="0 0 200 100"><rect x="0" y="0" width="200" height="100" fill="#c8102e"/></svg>
+      <svg id="svg-h" viewBox="0 0 200 100"><circle cx="100" cy="50" r="40" fill="#0f172a"/></svg>
+      <img id="img-w" src="$png_uri" />
+      <img id="img-h" src="$png_uri" />
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let svg_w = lt_must_id(lo, "svg-w")
+    let svg_h = lt_must_id(lo, "svg-h")
+    let img_w = lt_must_id(lo, "img-w")
+    let img_h = lt_must_id(lo, "img-h")
+
+    assert svg_w.kind == BoxKind.Svg
+    assert lt_svg_len(svg_w, lo) > 0u64
+    assert lt_approx(svg_w.rect.w, 100.0, 0.2)
+    assert lt_approx(svg_w.rect.h, 50.0, 0.2)
+
+    assert lt_approx(svg_h.rect.h, 40.0, 0.2)
+    assert lt_approx(svg_h.rect.w, 80.0, 0.2)
+
+    assert img_w.kind == BoxKind.Image
+    assert lt_has_img(img_w, lo)
+    assert lt_approx(img_w.rect.w, 60.0, 0.2)
+    assert lt_approx(img_w.rect.h, 30.0, 0.2)
+
+    assert img_h.kind == BoxKind.Image
+    assert lt_has_img(img_h, lo)
+    assert lt_approx(img_h.rect.h, 25.0, 0.2)
+    assert lt_approx(img_h.rect.w, 50.0, 0.2)
+    // Image cache deduplicates identical data URIs -> only 1 decoded image
+    assert lo.images.len() == 1u64
+}
+
+test "layout flex item img with auto width follows its height and natural ratio" {
+    let png_uri = lt_make_rgb_png_data_uri(4u32, 2u32) // 2:1 aspect ratio
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-size: 10pt; }
+      .row { display: flex; align-items: center; gap: 10pt; width: 400pt; }
+      #a { height: 26pt; }
+      #b { height: 26pt; width: auto; max-width: 113pt; object-fit: contain; }
+      #c { height: 26pt; max-width: 30pt; }
+    </style></head><body>
+      <div class="row"><img id="a" src="$png_uri"><div id="ta">Name</div></div>
+      <div class="row"><img id="b" src="$png_uri"><div id="tb">Name</div></div>
+      <div class="row"><img id="c" src="$png_uri"><div id="tc">Name</div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let a = lt_must_id(lo, "a")
+    let b = lt_must_id(lo, "b")
+    let c = lt_must_id(lo, "c")
+    assert lt_approx(a.rect.w, 52.0, 0.2)
+    assert lt_approx(a.rect.h, 26.0, 0.2)
+    assert lt_approx(b.rect.w, 52.0, 0.2)
+    assert lt_approx(c.rect.w, 30.0, 0.2)
+
+    // The text starts one gap after the picture, not after a placeholder width
+    assert lt_approx(lt_must_id(lo, "ta").rect.x, 62.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "tb").rect.x, 62.0, 0.2)
+    assert lt_approx(lt_must_id(lo, "tc").rect.x, 40.0, 0.2)
+}
+
+test "layout inline text-align left center right and inline-block vertical-align" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #tl { width: 300pt; text-align: left; }
+      #tc { width: 300pt; text-align: center; }
+      #tr { width: 300pt; text-align: right; }
+      #va { width: 300pt; }
+      #tall { display: inline-block; width: 20pt; height: 40pt; }
+      #vtop { display: inline-block; width: 20pt; height: 10pt; vertical-align: top; }
+      #vmid { display: inline-block; width: 20pt; height: 10pt; vertical-align: middle; }
+      #vbot { display: inline-block; width: 20pt; height: 10pt; vertical-align: bottom; }
+    </style></head><body>
+      <div id="tl">Align</div>
+      <div id="tc">Align</div>
+      <div id="tr">Align</div>
+      <div id="va"><span id="tall"></span><span id="vtop"></span><span id="vmid"></span><span id="vbot"></span></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let tl = lt_must_id(lo, "tl")
+    let tc = lt_must_id(lo, "tc")
+    let tr = lt_must_id(lo, "tr")
+
+    let tl_runs = lt_runs(tl, lo)
+    let tc_runs = lt_runs(tc, lo)
+    let tr_runs = lt_runs(tr, lo)
+    assert !tl_runs.is_empty() && !tc_runs.is_empty() && !tr_runs.is_empty()
+    let xl = tl_runs[0].x
+    let xc = tc_runs[0].x
+    let xr = tr_runs[0].x
+    assert lt_approx(xl, 0.0, 0.2)
+    assert xc > xl + 100.0
+    assert xr > xc + 100.0
+    assert lt_approx(xr + tr_runs[0].width, 300.0, 0.5)
+
+    // vertical-align top < middle < bottom within the 40pt-tall inline line
+    let vtop = lt_must_id(lo, "vtop")
+    let vmid = lt_must_id(lo, "vmid")
+    let vbot = lt_must_id(lo, "vbot")
+    assert vtop.rect.y < vmid.rect.y
+    assert vmid.rect.y < vbot.rect.y
+}
+
+test "layout flexbox column cross-axis align-items and justify-content space-between" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; padding: 0; }
+      #col { display: flex; flex-direction: column; width: 200pt; height: 140pt; justify-content: space-between; align-items: flex-start; }
+      #c-start { width: 60pt; height: 20pt; }
+      #c-center { width: 60pt; height: 20pt; align-self: center; }
+      #c-end { width: 60pt; height: 20pt; align-self: flex-end; }
+    </style></head><body>
+      <div id="col">
+        <div id="c-start"></div>
+        <div id="c-center"></div>
+        <div id="c-end"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let cs = lt_must_id(lo, "c-start")
+    let cc = lt_must_id(lo, "c-center")
+    let ce = lt_must_id(lo, "c-end")
+
+    // Main-axis space-between over 140pt with three 20pt items (leftover=80 -> gap=40): y = 0, 60, 120
+    assert lt_approx(cs.rect.y, 0.0, 0.1)
+    assert lt_approx(cc.rect.y, 60.0, 0.1)
+    assert lt_approx(ce.rect.y, 120.0, 0.1)
+    // Cross-axis alignment in 200pt container: start=0, center=70, end=140
+    assert lt_approx(cs.rect.x, 0.0, 0.1)
+    assert lt_approx(cc.rect.x, 70.0, 0.1)
+    assert lt_approx(ce.rect.x, 140.0, 0.1)
+}
+
+// ============================================================================
+// 7. Wave 2 HTML5 + CSS3 Conformance Tests
+// ============================================================================
+
+test "layout wave2 html5 form controls input textarea select progress meter" {
+    let html = """
+    <html><head><style>body { margin: 0; font-size: 10pt; }</style></head><body>
+      <input id="hid" type="hidden" value="secret" />
+      <input id="chk" type="checkbox" checked />
+      <input id="rad" type="radio" checked />
+      <input id="txt" type="text" value="Alice" />
+      <input id="pwd" type="password" value="abc" />
+      <input id="btn" type="submit" value="Send" />
+      <input id="rng" type="range" min="0" max="100" value="70" />
+      <input id="col" type="color" value="#c8102e" />
+      <textarea id="ta" cols="20" rows="2">Line one</textarea>
+      <select id="sel"><option>First</option><option selected>Chosen</option></select>
+      <progress id="prg" value="60" max="100"></progress>
+      <meter id="mtr" min="0" max="100" low="30" high="80" optimum="90" value="85"></meter>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 600.0)
+    // Hidden input omitted via UA CSS display:none
+    assert lt_find_by_id(lo, "hid").is_none()
+
+    let chk = lt_must_id(lo, "chk")
+    assert lt_approx(chk.rect.w, 10.0, 0.5) && lt_svg_len(chk, lo) > 0u64
+
+    let rad = lt_must_id(lo, "rad")
+    assert lt_approx(rad.rect.w, 10.0, 0.5) && lt_svg_len(rad, lo) > 0u64
+
+    let txt = lt_must_id(lo, "txt")
+    let txt_r = lt_runs(txt, lo)
+    assert txt.rect.w >= 80.0 && !txt_r.is_empty() && txt_r[0].text == "Alice"
+
+    let pwd = lt_must_id(lo, "pwd")
+    let pwd_r = lt_runs(pwd, lo)
+    assert !pwd_r.is_empty() && pwd_r[0].text == "•••"
+
+    let btn = lt_must_id(lo, "btn")
+    let btn_r = lt_runs(btn, lo)
+    assert !btn_r.is_empty() && btn_r[0].text == "Send"
+
+    let rng = lt_must_id(lo, "rng")
+    assert rng.rect.w >= 80.0 && lt_svg_len(rng, lo) == 3u64
+
+    let col = lt_must_id(lo, "col")
+    assert col.rect.w >= 20.0 && lt_svg_len(col, lo) == 3u64
+
+    let ta = lt_must_id(lo, "ta")
+    let ta_r = lt_runs(ta, lo)
+    assert ta.rect.h >= 24.0 && !ta_r.is_empty() && ta_r[0].text == "Line one"
+
+    let sel = lt_must_id(lo, "sel")
+    let sel_r = lt_runs(sel, lo)
+    assert !sel_r.is_empty() && sel_r[0].text == "Chosen" && lt_svg_len(sel, lo) > 0u64
+    // Chevron sits near right edge of <select>; right padding must guarantee zero collision with option text
+    assert (sel.rect.x + sel.rect.w) >= (sel_r[0].x + sel_r[0].width + 16.0)
+
+    let prg = lt_must_id(lo, "prg")
+    assert lt_approx(prg.rect.w, 100.0, 0.5) && lt_svg_len(prg, lo) >= 2u64
+
+    let mtr = lt_must_id(lo, "mtr")
+    assert lt_approx(mtr.rect.w, 100.0, 0.5) && lt_svg_len(mtr, lo) >= 2u64
+}
+
+test "layout wave2 details summary disclosure and fieldset legend" {
+    let html = """
+    <html><head><style>body { margin: 0; font-size: 10pt; }</style></head><body>
+      <details id="d-closed"><summary id="s-closed">Closed Summary</summary><p id="p-closed">Hidden Body</p></details>
+      <details id="d-open" open><summary id="s-open">Open Summary</summary><p id="p-open">Visible Body</p></details>
+      <fieldset id="fs"><legend id="leg">Account Info</legend><p>Field content</p></fieldset>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    assert lt_find_by_id(lo, "p-closed").is_none()
+    assert lt_find_by_id(lo, "p-open").is_some()
+
+    let sc = lt_must_id(lo, "s-closed")
+    assert lt_count_kind(sc, BoxKind.Svg) == 1u32
+    let sc_texts: Vec<str> = []
+    lt_collect_texts(sc, lo, mut sc_texts)
+    let sc_join = ""
+    for t in sc_texts { sc_join.push(t) }
+    assert !sc_join.contains("▸") && sc_join.contains("Closed Summary")
+
+    let so = lt_must_id(lo, "s-open")
+    assert lt_count_kind(so, BoxKind.Svg) == 1u32
+    let so_texts: Vec<str> = []
+    lt_collect_texts(so, lo, mut so_texts)
+    let so_join = ""
+    for t in so_texts { so_join.push(t) }
+    assert !so_join.contains("▾") && so_join.contains("Open Summary")
+
+    let fs = lt_must_id(lo, "fs")
+    let leg = lt_must_id(lo, "leg")
+    assert box_border(fs, lo.edge_pool).top > 0.0
+    assert leg.rect.w > 20.0 && leg.rect.y <= fs.rect.y + 8.0
+}
+
+test "layout wave2 float left right inline wrapping clear and flow-root bfc containment" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-size: 10pt; line-height: 14pt; }
+      #bfc { display: flow-root; width: 300pt; }
+      #fl { float: left; width: 80pt; height: 60pt; }
+      #fr { float: right; width: 70pt; height: 40pt; }
+      #cleared { clear: both; height: 20pt; }
+    </style></head><body>
+      <div id="bfc">
+        <div id="fl"></div>
+        <div id="fr"></div>
+        Wrapped text beside left and right floats narrows its available line width cleanly.
+        <div id="cleared"></div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let bfc = lt_must_id(lo, "bfc")
+    let fl = lt_must_id(lo, "fl")
+    let fr = lt_must_id(lo, "fr")
+    let cleared = lt_must_id(lo, "cleared")
+
+    assert lt_approx(fl.rect.x, 0.0, 0.2)
+    assert lt_approx(fr.rect.x, 230.0, 0.2)
+    // Inline TextLine next to floats starts at x=80 and has narrowed width (300 - 80 - 70 = 150)
+    let saw_narrow_line = false
+    for ch in bfc.children {
+        if ch.kind == BoxKind.TextLine && lt_approx(ch.rect.x, 80.0, 0.5) && ch.rect.w <= 151.0 {
+            saw_narrow_line = true
+            break
+        }
+    }
+    assert saw_narrow_line
+    // clear: both places #cleared below tallest float (height=60)
+    assert cleared.rect.y >= 59.9
+    // display: flow-root encloses floated & cleared children
+    assert bfc.rect.h >= 80.0
+}
+
+test "layout wave2 flexbox sum-grow-lt-1 freeze-redistribution align-content wrap-reverse and cross-auto-margin" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #lt1 { display: flex; width: 300pt; }
+      #lt1-a { flex-basis: 100pt; flex-grow: 0.5; height: 20pt; }
+      #frz { display: flex; width: 300pt; }
+      #frz-a { flex-basis: 0pt; flex-grow: 1; max-width: 80pt; height: 20pt; }
+      #frz-b { flex-basis: 0pt; flex-grow: 1; height: 20pt; }
+      #ac { display: flex; flex-wrap: wrap; width: 200pt; height: 120pt; align-content: space-between; }
+      .tile { width: 120pt; height: 25pt; }
+      #wrev { display: flex; flex-wrap: wrap-reverse; width: 200pt; }
+      #cam { display: flex; width: 200pt; height: 100pt; }
+      #cam-bot { width: 40pt; height: 20pt; margin-top: auto; }
+    </style></head><body>
+      <div id="lt1"><div id="lt1-a"></div></div>
+      <div id="frz"><div id="frz-a"></div><div id="frz-b"></div></div>
+      <div id="ac"><div id="ac1" class="tile"></div><div id="ac2" class="tile"></div></div>
+      <div id="wrev"><div id="wr1" class="tile"></div><div id="wr2" class="tile"></div></div>
+      <div id="cam"><div id="cam-bot"></div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 800.0)
+    // sum(grow)=0.5 < 1.0 -> grows by 0.5 * (300 - 100) = 100 -> final width 200pt!
+    assert lt_approx(lt_must_id(lo, "lt1-a").rect.w, 200.0, 0.5)
+
+    // Freeze-redistribution: frz-a freezes at max-width 80pt, frz-b gets remaining 220pt!
+    assert lt_approx(lt_must_id(lo, "frz-a").rect.w, 80.0, 0.5)
+    assert lt_approx(lt_must_id(lo, "frz-b").rect.w, 220.0, 0.5)
+
+    // align-content: space-between over 120pt with two 25pt lines -> line 1 at 0, line 2 at 95
+    let ac = lt_must_id(lo, "ac")
+    let ac1 = lt_must_id(lo, "ac1")
+    let ac2 = lt_must_id(lo, "ac2")
+    assert lt_approx(ac1.rect.y - ac.rect.y, 0.0, 0.5)
+    assert lt_approx(ac2.rect.y - ac.rect.y, 95.0, 0.5)
+
+    // wrap-reverse places second line (wr2) ABOVE first line (wr1)
+    let wr1 = lt_must_id(lo, "wr1")
+    let wr2 = lt_must_id(lo, "wr2")
+    assert wr2.rect.y < wr1.rect.y
+
+    // cross-axis margin-top: auto pushes item to bottom of 100pt row (y = 80)
+    let cam = lt_must_id(lo, "cam")
+    let cam_bot = lt_must_id(lo, "cam-bot")
+    assert lt_approx(cam_bot.rect.y - cam.rect.y, 80.0, 0.5)
+}
+
+test "layout wave2 css grid template-areas auto-fit negative-lines dense-flow and justify-items" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #areas { display: grid; width: 300pt; grid-template-columns: 100pt 1fr; grid-template-areas: "hdr hdr" "nav main"; }
+      #g-hdr { grid-area: hdr; height: 30pt; }
+      #g-nav { grid-area: nav; height: 50pt; }
+      #g-main { grid-area: main; height: 50pt; }
+      #autofit { display: grid; width: 400pt; grid-template-columns: repeat(auto-fit, minmax(100pt, 1fr)); }
+      #af1 { height: 20pt; }
+      #af2 { height: 20pt; }
+      #neg { display: grid; width: 300pt; grid-template-columns: repeat(3, 100pt); grid-auto-flow: dense; justify-items: center; }
+      #neg-span { grid-column: 1 / -1; height: 20pt; width: 300pt; }
+      #wide2 { grid-column: span 2; height: 20pt; width: 100pt; }
+      #small1 { height: 20pt; width: 40pt; }
+    </style></head><body>
+      <div id="areas"><div id="g-hdr"></div><div id="g-nav"></div><div id="g-main"></div></div>
+      <div id="autofit"><div id="af1"></div><div id="af2"></div></div>
+      <div id="neg"><div id="neg-span"></div><div id="pad1" style="grid-column: 2 / span 2; height: 20pt; width: 200pt;"></div><div id="wide2"></div><div id="small1"></div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 800.0)
+    let hdr = lt_must_id(lo, "g-hdr")
+    let nav = lt_must_id(lo, "g-nav")
+    let main = lt_must_id(lo, "g-main")
+    assert lt_approx(hdr.rect.w, 300.0, 0.5)
+    assert lt_approx(nav.rect.x, 0.0, 0.5) && lt_approx(nav.rect.w, 100.0, 0.5)
+    assert lt_approx(main.rect.x, 100.0, 0.5) && lt_approx(main.rect.w, 200.0, 0.5)
+
+    // auto-fit with 2 items collapses empty 3rd/4th tracks -> each item expands to 200pt!
+    assert lt_approx(lt_must_id(lo, "af1").rect.w, 200.0, 0.5)
+    assert lt_approx(lt_must_id(lo, "af2").rect.w, 200.0, 0.5)
+
+    // Negative end line 1 / -1 spans all 3 columns (300pt)
+    let nspan = lt_must_id(lo, "neg-span")
+    assert lt_approx(nspan.rect.w, 300.0, 0.5)
+
+    // Dense auto-flow backfills #small1 into col 0 of row 1 (next to #pad1 at col 1..2), centered via justify-items: center (x = (100 - 40)/2 = 30)!
+    let pad1 = lt_must_id(lo, "pad1")
+    let small1 = lt_must_id(lo, "small1")
+    assert lt_approx(small1.rect.y, pad1.rect.y, 0.5)
+    assert lt_approx(small1.rect.x, 30.0, 0.5)
+}
+
+test "layout wave2 table caption-side bottom rowspan-0 colgroup background and border-collapse conflict" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-size: 10pt; }
+      #tbl { width: 240pt; table-layout: fixed; border-collapse: collapse; caption-side: bottom; }
+      #c0 { border: 1pt solid #0000ff; }
+      #c1 { border: 4pt solid #ff0000; }
+      td { height: 20pt; }
+    </style></head><body>
+      <table id="tbl">
+        <caption id="cap">Table Caption</caption>
+        <colgroup><col style="background: #fef3c7;" /><col /></colgroup>
+        <tbody>
+          <tr><td id="c0" rowspan="0">SpanAll</td><td id="c1">R1</td></tr>
+          <tr><td id="c2">R2</td></tr>
+          <tr><td id="c3">R3</td></tr>
+        </tbody>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let cap = lt_must_id(lo, "cap")
+    let c0 = lt_must_id(lo, "c0")
+    let c1 = lt_must_id(lo, "c1")
+    let c3 = lt_must_id(lo, "c3")
+
+    // caption-side: bottom places caption below last row
+    assert cap.rect.y >= c3.rect.y + c3.rect.h - 0.5
+    // rowspan="0" spans all 3 rows (exact sum of row heights)
+    let c2 = lt_must_id(lo, "c2")
+    assert lt_approx(c0.rect.h, c1.rect.h + c2.rect.h + c3.rect.h, 0.5)
+    // <col> background propagated to transparent cell c0
+    assert lo.style_pool.styles[c0.style_id.to_u64()].background_color == Color.rgb(254u8, 243u8, 199u8)
+    // Border-collapse conflict: 4pt (Blink ClampLineWidth -> 5px = 3.75pt) red on c1 beats 1pt (0.75pt) blue on c0
+    assert lo.style_pool.styles[c0.style_id.to_u64()].border_right.style == BorderStyle.None
+    assert lt_approx(box_border(c0, lo.edge_pool).right, 1.875, 0.01)
+    assert lt_approx(lo.style_pool.styles[c1.style_id.to_u64()].border_left.width, 3.75, 0.01)
+}
+
+test "layout wave2 multi-column layout balances columns and paints column-rule lines" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #mc { width: 330pt; column-count: 3; column-gap: 15pt; column-rule: 1pt solid #94a3b8; }
+      .p { height: 25pt; margin: 0; }
+    </style></head><body>
+      <div id="mc">
+        <div id="m1" class="p">A</div>
+        <div id="m2" class="p">B</div>
+        <div id="m3" class="p">C</div>
+        <div id="m4" class="p">D</div>
+        <div id="m5" class="p">E</div>
+        <div id="m6" class="p">F</div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let mc = lt_must_id(lo, "mc")
+    let m1 = lt_must_id(lo, "m1")
+    let m3 = lt_must_id(lo, "m3")
+    let m5 = lt_must_id(lo, "m5")
+
+    // 3 columns of (330 - 30)/3 = 100pt at x = 0, 115, 230
+    assert lt_approx(m1.rect.x, 0.0, 0.5)
+    assert lt_approx(m3.rect.x, 115.0, 0.5)
+    assert lt_approx(m5.rect.x, 230.0, 0.5)
+    let mc_rules = lt_col_rules(mc, lo)
+    assert mc_rules.len() == 2u64
+    assert lt_approx(mc_rules[0], 107.5, 0.5)
+    assert lt_approx(mc_rules[1], 222.5, 0.5)
+
+    // Painting emits 2 vertical DrawLine column-rule dividers
+    let page = lt_paint_single_page(html, 400.0, 600.0)
+    let rules: u32 = 0u32
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.DrawLine { x1, x2, .. } => {
+                if lt_approx(x1, x2, 0.1) && (lt_approx(x1, 107.5, 0.5) || lt_approx(x1, 222.5, 0.5)) {
+                    rules = rules + 1u32
+                }
+            }
+            _ => ()
+        }
+    }
+    assert rules == 2u32
+}
+
+test "layout wave2 aspect-ratio object-fit contain cover and background-image url" {
+    let png_uri = lt_make_rgb_png_data_uri(4u32, 2u32) // 2:1 natural aspect ratio
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #ar { width: 120pt; aspect-ratio: 2 / 1; }
+      #fit-contain { display: block; width: 60pt; height: 60pt; object-fit: contain; }
+      #fit-cover { display: block; width: 60pt; height: 60pt; object-fit: cover; }
+      #bgimg { width: 80pt; height: 40pt; background-image: url("$png_uri"); background-size: contain; background-repeat: no-repeat; }
+    </style></head><body>
+      <div id="ar"></div>
+      <img id="fit-contain" src="$png_uri" />
+      <img id="fit-cover" src="$png_uri" />
+      <div id="bgimg"></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let ar = lt_must_id(lo, "ar")
+    assert lt_approx(ar.rect.w, 120.0, 0.2) && lt_approx(ar.rect.h, 60.0, 0.2)
+
+    // 2:1 image inside 60x60 box: contain -> 60x30 centered (y offset +15); cover -> 120x60 centered (x offset -30)
+    let fc = lt_must_id(lo, "fit-contain")
+    let fc_cr = box_content_rect(fc, lo.edge_pool, lo.extras.view_of())
+    assert lt_approx(fc_cr.w, 60.0, 0.2) && lt_approx(fc_cr.h, 30.0, 0.2)
+    assert lt_approx(fc_cr.y - fc.rect.y, 15.0, 0.2)
+
+    let fv = lt_must_id(lo, "fit-cover")
+    let fv_cr = box_content_rect(fv, lo.edge_pool, lo.extras.view_of())
+    assert lt_approx(fv_cr.w, 120.0, 0.2) && lt_approx(fv_cr.h, 60.0, 0.2)
+    assert lt_approx(fv_cr.x - fv.rect.x, -30.0, 0.2)
+
+    let bg = lt_must_id(lo, "bgimg")
+    assert lt_has_bg_img(bg, lo)
+
+    let page = lt_paint_single_page(html, 400.0, 600.0)
+    let draw_imgs: u32 = 0u32
+    for cmd in page.commands {
+        if cmd is DrawCommand.DrawImage { .. } {
+            draw_imgs = draw_imgs + 1u32
+        }
+    }
+    assert draw_imgs == 3u32
+}
+
+test "layout wave2 typography wbr small-caps text-overflow ellipsis text-align-last and turkic lang" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #wbr-box { width: 55pt; }
+      #sc-box { font-variant: small-caps; }
+      #ell-box { width: 65pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #tr-up { text-transform: uppercase; }
+      #tr-lo { text-transform: lowercase; }
+    </style></head><body>
+      <div id="wbr-box">super<wbr/>long<wbr/>token</div>
+      <div id="sc-box">AbC</div>
+      <div id="ell-box">VeryLongOverflowingHeadline</div>
+      <div id="tr-up" lang="tr">istanbul</div>
+      <div id="tr-lo" lang="tr">ISTANBUL</div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    // <wbr> splits long compound word across >= 2 lines
+    assert lt_count_kind(lt_must_id(lo, "wbr-box"), BoxKind.TextLine) >= 2u32
+
+    // small-caps splits "AbC" into full-size "A", Blink 0.7x (integer-px snapped = 6.75pt for 10pt) "B", full-size "C"
+    let sc = lt_must_id(lo, "sc-box")
+    let saw_scaled = false
+    for ch in sc.children {
+        for r in lt_runs(ch, lo) {
+            if r.text == "B" && lt_approx(r.font_size, 6.75, 0.1) {
+                saw_scaled = true
+            }
+        }
+    }
+    assert saw_scaled
+
+    // text-overflow: ellipsis truncates with "..."
+    let ell_texts: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "ell-box"), lo, mut ell_texts)
+    assert !ell_texts.is_empty() && ell_texts[0].ends_with("...")
+
+    // Turkish lang="tr" uppercase i->İ and lowercase I->ı
+    let up_texts: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "tr-up"), lo, mut up_texts)
+    assert !up_texts.is_empty() && up_texts[0].starts_with("İ")
+
+    let lo_texts: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "tr-lo"), lo, mut lo_texts)
+    assert !lo_texts.is_empty() && lo_texts[0].starts_with("ı")
+}
+
+test "layout wave2 ol reversed start negative value type and list-style-position inside" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-size: 10pt; }
+      #in-ul { list-style-position: inside; padding-left: 0; }
+    </style></head><body>
+      <ol id="rev" reversed start="3">
+        <li id="r1">First</li>
+        <li id="r2">Second</li>
+        <li id="r3" value="0">Zero</li>
+      </ol>
+      <ol id="rom" type="I"><li id="rom1">One</li><li id="rom2">Two</li></ol>
+      <ul id="in-ul"><li id="in-li">Inside Item</li></ul>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let r1_t: Vec<str> = []
+    let r2_t: Vec<str> = []
+    let r3_t: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "r1"), lo, mut r1_t)
+    lt_collect_texts(lt_must_id(lo, "r2"), lo, mut r2_t)
+    lt_collect_texts(lt_must_id(lo, "r3"), lo, mut r3_t)
+    assert r1_t.len() >= 2u64 && r1_t[r1_t.len() - 1u64].trim() == "3."
+    assert r2_t.len() >= 2u64 && r2_t[r2_t.len() - 1u64].trim() == "2."
+    assert r3_t.len() >= 2u64 && r3_t[r3_t.len() - 1u64].trim() == "0."
+
+    let rom2_t: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "rom2"), lo, mut rom2_t)
+    assert rom2_t.len() >= 2u64 && rom2_t[rom2_t.len() - 1u64].trim() == "II."
+
+    // list-style-position: inside places vector disc marker inside content_rect and shifts text right
+    let in_li = lt_must_id(lo, "in-li")
+    let in_li_r = lt_runs(in_li, lo)
+    assert lt_svg_len(in_li, lo) > 0u64
+    assert !in_li_r.is_empty()
+    assert in_li_r[0].x > box_content_rect(in_li, lo.edge_pool, lo.extras.view_of()).x + 2.0
+}
+
+test "layout wave2 css counters counter-reset counter-increment counter and counters" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; counter-reset: sec; }
+      .sec { counter-increment: sec; }
+      .sec::before { content: counter(sec) ". "; }
+      .nested { counter-reset: n; }
+      .ni { counter-increment: n; }
+      .ni::before { content: counters(n, ".") " "; }
+    </style></head><body>
+      <div id="s1" class="sec">Alpha</div>
+      <div id="s2" class="sec">Beta</div>
+      <div class="nested">
+        <div id="n1" class="ni">Outer
+          <div class="nested"><div id="n11" class="ni">Inner</div></div>
+        </div>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let t1: Vec<str> = []
+    let t2: Vec<str> = []
+    let tn: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "s1"), lo, mut t1)
+    lt_collect_texts(lt_must_id(lo, "s2"), lo, mut t2)
+    lt_collect_texts(lt_must_id(lo, "n11"), lo, mut tn)
+    let j1 = ""
+    for t in t1 { j1.push(t) }
+    let j2 = ""
+    for t in t2 { j2.push(t) }
+    let jn = ""
+    for t in tn { jn.push(t) }
+    assert j1.contains("1.") && j1.contains("Alpha")
+    assert j2.contains("2.") && j2.contains("Beta")
+    assert jn.contains("1.1") && jn.contains("Inner")
+}
+
+test "layout wave2 empty pseudo-element content generates styled visual box" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #dot::before { content: ""; display: inline-block; width: 12pt; height: 12pt; background: #c8102e; }
+    </style></head><body><div id="dot">Label</div></body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let dot = lt_must_id(lo, "dot")
+    assert lt_count_kind(dot, BoxKind.InlineBlock) == 1u32
+    let page = lt_paint_single_page(html, 400.0, 600.0)
+    let saw_dot = false
+    for cmd in page.commands {
+        match cmd {
+            DrawCommand.FillRect { rect, color, .. } => {
+                if color == Color.rgb(200u8, 16u8, 46u8) && lt_approx(rect.w, 12.0, 0.2) && lt_approx(rect.h, 12.0, 0.2) {
+                    saw_dot = true
+                }
+            }
+            _ => ()
+        }
+    }
+    assert saw_dot
+}
+
+test "layout wave2 float left propagates into sibling block paragraphs without overlap" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; line-height: 14pt; }
+      #fz { display: flow-root; width: 400pt; }
+      #fc { float: left; width: 115pt; height: 42pt; margin-right: 10pt; margin-bottom: 6pt; }
+      p { margin: 0 0 6pt 0; }
+    </style></head><body>
+      <div id="fz">
+        <div id="fc">Float Card</div>
+        <p id="p1">Short single-line intro beside float.</p>
+        <p id="p2">Second sibling paragraph wraps next to the left float card on its top lines and then expands back to the full four hundred point container width once its lines pass cleanly below the bottom edge of the floated box.</p>
+      </div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let fz = lt_must_id(lo, "fz")
+    let fc = lt_must_id(lo, "fc")
+    let p1 = lt_must_id(lo, "p1")
+    let p2 = lt_must_id(lo, "p2")
+
+    // Float occupies x=[0, 125) (115pt + 10pt margin-right), y=[0, 48) (42pt + 6pt margin-bottom)
+    assert lt_approx(fc.rect.x, 0.0, 0.2)
+    assert lt_approx(fc.rect.w, 115.0, 0.2)
+
+    // Single-line sibling <p id="p1"> must NOT take fast leaf text path into x=0; it starts at x >= 125pt!
+    assert !p1.children.is_empty()
+    assert p1.children[0].kind == BoxKind.TextLine
+    assert p1.children[0].rect.x >= 124.5
+
+    // Sibling <p id="p2"> top lines beside float start at x >= 125pt, and later lines below y=48 expand back to x == 0
+    assert p2.children.len() >= 3u64
+    let saw_indented = false
+    let saw_full_width_below = false
+    for ch in p2.children {
+        if ch.kind == BoxKind.TextLine {
+            if ch.rect.y < 47.5 {
+                assert ch.rect.x >= 124.5
+                saw_indented = true
+            } else {
+                assert ch.rect.x <= 0.5
+                saw_full_width_below = true
+            }
+        }
+    }
+    assert saw_indented
+    assert saw_full_width_below
+    assert fz.rect.h >= 48.0
+}
+
+test "layout float inside its own paragraph narrows the paragraphs after it" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; line-height: 14pt; }
+      #img { float: right; width: 90pt; height: 42pt; margin: 0 0 6pt 10pt; }
+      p { margin: 0 0 6pt 0; }
+    </style></head><body>
+      <p id="p0">Before.</p>
+      <p id="p1"><span id="img"></span></p>
+      <p id="p2">This paragraph follows a paragraph that holds nothing but the float, so its first lines are narrowed beside the float and the lines below the float use the full width of the page again, as they do in every browser that lays out this text. Once the float has ended there is nothing left to its side, so the remaining lines run from one margin to the other.</p>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let fl = lt_must_id(lo, "img")
+    let p2 = lt_must_id(lo, "p2")
+
+    // p0 is 14pt tall with a 6pt margin. p1 is empty in the flow, so p2 starts level with the float.
+    assert lt_approx(fl.rect.x, 310.0, 0.2)
+    assert lt_approx(fl.rect.y, 20.0, 0.2)
+    assert lt_approx(p2.rect.y, 20.0, 0.2)
+
+    // The float with its margins covers x = [300, 400) and y = [20, 68)
+    assert p2.children.len() >= 4u64
+    let beside: u64 = 0
+    let below: u64 = 0
+    for ch in p2.children {
+        if ch.kind == BoxKind.TextLine {
+            let right = 0.0
+            for r in lt_runs(ch, lo) { right = std.f64.max(right, r.x + r.width) }
+            if ch.rect.y < 67.5 {
+                assert right <= 300.5
+                beside = beside + 1u64
+            } else if right > 300.5 {
+                below = below + 1u64
+            }
+        }
+    }
+    assert beside >= 3u64
+    assert below >= 1u64
+}
+
+test "layout wave2 select with UA padding reserves right clearance for chevron" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      select { padding: 3pt 6pt; }
+    </style></head><body>
+      <select id="long-sel"><option selected>Turkish UTF-8 Production Option</option></select>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let sel = lt_must_id(lo, "long-sel")
+    let sel_r = lt_runs(sel, lo)
+    assert !sel_r.is_empty()
+    let run = sel_r[0]
+    let text_right = run.x + run.width
+    // Chevron center is at inner_w - 6.75, left tip at ~rect.x + rect.w - 10.5; require >= 12pt clearance after text (Chrome 159 exact)
+    assert (sel.rect.x + sel.rect.w) >= text_right + 12.0
+}
+
+test "layout chrome parity parent-child and empty block margin collapsing" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-size: 10pt; }
+      #a { height: 20pt; margin-bottom: 18pt; }
+      #empty { margin: 22pt 0; }
+      #b { height: 20pt; margin-top: 12pt; }
+      #pc { background: #fef08a; }
+      #pc-child { margin-top: 20pt; height: 16pt; }
+    </style></head><body>
+      <div id="a">A</div>
+      <div id="empty"></div>
+      <div id="b">B</div>
+      <div id="pc"><div id="pc-child">C</div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let a = lt_must_id(lo, "a")
+    let b = lt_must_id(lo, "b")
+    let pc = lt_must_id(lo, "pc")
+    let pc_child = lt_must_id(lo, "pc-child")
+
+    // Empty block collapses self (22pt) through siblings (18pt, 12pt) -> total gap = 22pt!
+    assert lt_approx(b.rect.y - (a.rect.y + a.rect.h), 22.0, 0.2)
+    // Parent with background but no border/padding collapses child's top margin outside parent!
+    assert lt_approx(pc.rect.y, pc_child.rect.y, 0.2)
+    assert lt_approx(pc.rect.h, 16.0, 0.2)
+}
+
+test "layout chrome parity hyphen break unbroken word intact and vector circle marker" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #hyph { width: 52pt; }
+      #unbrk { width: 30pt; }
+      ul ul { list-style-type: circle; }
+    </style></head><body>
+      <div id="hyph">alpha memory-safe</div>
+      <div id="unbrk">180000000000</div>
+      <ul><li>Outer<ul><li id="nested-li">Inner</li></ul></li></ul>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let hyph = lt_must_id(lo, "hyph")
+    // "alpha memory-" wraps "safe" onto next line instead of moving whole "memory-safe"
+    assert hyph.children.len() >= 2u64
+    let unbrk = lt_must_id(lo, "unbrk")
+    // Unbroken word with word-break: normal & overflow-wrap: normal stays on 1 line (not char-split!)
+    assert unbrk.children.len() <= 1u64
+    // Nested <ul> circle bullet emitted as crisp vector StrokePath (zero tofu glyph!)
+    let nested = lt_must_id(lo, "nested-li")
+    assert lt_svg_len(nested, lo) > 0u64
+}
+
+test "layout chrome parity negative half leading and unbreakable inline code period" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 12pt; }
+      #tight { font-size: 20pt; line-height: 20pt; }
+      #glue { width: 54pt; font-size: 10pt; }
+    </style></head><body>
+      <div id="tight">HEADING</div>
+      <div id="glue">alpha <code>code()</code>.</div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let tight = lt_must_id(lo, "tight")
+    // CSS 2.1 §10.8.1: explicit line-height: 20pt on 20pt font must NOT clamp up to ascent+descent (~26pt)!
+    assert lt_approx(tight.rect.h, 20.0, 0.2)
+
+    let glue = lt_must_id(lo, "glue")
+    // "alpha " (~27pt) + "code()" (~29pt) + "." (~3pt) = ~59pt > 54pt -> "code()." stays glued on line 2!
+    assert glue.children.len() == 2u64
+    let last_line = glue.children[1]
+    let last_texts: Vec<str> = []
+    lt_collect_texts(last_line, lo, mut last_texts)
+    assert last_texts.len() >= 2u64
+}
+
+test "layout overflow-wrap break-word and word-break break-all keep every line within container width" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 9pt; }
+      .box { width: 320px; border: 1px solid #be123c; padding: 8px; overflow-wrap: break-word; }
+      .prefixed { width: 180px; padding: 4px; overflow-wrap: break-word; }
+      .all { width: 120px; padding: 4px; word-break: break-all; }
+    </style></head><body>
+      <div id="url-box" class="box">https://api.example.invalid/v2/webhooks/delivery/a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6?sig=deadbeef</div>
+      <div id="prefixed-box" class="prefixed">Lead https://api.example.invalid/a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6</div>
+      <div id="all-box" class="all">Hello superlongtokenwithoutspaces1234567890</div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 500.0, 800.0)
+
+    // 1. 05-security-torture.html item 3: 200+ char URL inside 320px (240pt) content box
+    let ub = lt_must_id(lo, "url-box")
+    assert ub.children.len() >= 4u64
+    let ub_cr = box_content_rect(ub, lo.edge_pool, lo.extras.view_of())
+    let ub_cw = ub_cr.w
+    assert lt_approx(ub_cw, 240.0, 0.2)
+    let ub_right = ub_cr.x + ub_cw + 0.05
+    for line in ub.children {
+        for run in lt_runs(line, lo) {
+            assert run.width <= ub_cw + 0.05
+            assert (run.x + run.width) <= ub_right
+        }
+    }
+
+    // 2. Blink HandleOverflow: normal break opportunity ("Lead ") breaks BEFORE splitting the long URL
+    let pb = lt_must_id(lo, "prefixed-box")
+    assert pb.children.len() >= 3u64
+    let pb0_r = lt_runs(pb.children[0], lo)
+    assert !pb0_r.is_empty()
+    assert pb0_r[0].text == "Lead"
+    let pb_cw = box_content_rect(pb, lo.edge_pool, lo.extras.view_of()).w
+    for line in pb.children {
+        for run in lt_runs(line, lo) {
+            assert run.width <= pb_cw + 0.05
+        }
+    }
+
+    // 3. word-break: break-all breaks inside the word on line 1 right after "Hello "
+    let ab = lt_must_id(lo, "all-box")
+    assert ab.children.len() >= 2u64
+    let ab0_r = lt_runs(ab.children[0], lo)
+    assert !ab0_r.is_empty()
+    assert ab0_r[0].text.len() > 6u64
+    let ab_cw = box_content_rect(ab, lo.edge_pool, lo.extras.view_of()).w
+    for line in ab.children {
+        for run in lt_runs(line, lo) {
+            assert run.width <= ab_cw + 0.05
+        }
+    }
+}
+
+test "layout blink tablesng colspan collapsed borders content-box td width and sup/sub expansion" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #tbl { width: 300pt; border-collapse: collapse; }
+      #tbl td { border: 1px solid #cbd5e1; padding: 3pt 4pt; line-height: 12pt; }
+      #legacy td { padding: 4.5pt; }
+      #sup-p { font-size: 10pt; line-height: 12pt; }
+      #plain-p { font-size: 10pt; line-height: 12pt; }
+    </style></head><body>
+      <table id="tbl">
+        <tr><td id="grp" colspan="3">Group Header</td></tr>
+        <tr><td id="r1c0">A</td><td id="r1c1">B</td><td id="r1c2">C</td></tr>
+      </table>
+      <table id="legacy" cellspacing="0">
+        <tr><td id="w92" width="92">Col0</td><td id="wrest">Col1</td></tr>
+      </table>
+      <p id="plain-p">Plain line</p>
+      <p id="sup-p">H<sub>2</sub>O and x<sup>2</sup></p>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+
+    // 1. colspan="3" collapsed border must collapse across ALL 3 columns (identical top inset & height)
+    let r1c0 = lt_must_id(lo, "r1c0")
+    let r1c1 = lt_must_id(lo, "r1c1")
+    let r1c2 = lt_must_id(lo, "r1c2")
+    assert lt_approx(box_border(r1c0, lo.edge_pool).top, 0.375, 0.01)
+    assert lt_approx(box_border(r1c1, lo.edge_pool).top, 0.375, 0.01)
+    assert lt_approx(box_border(r1c2, lo.edge_pool).top, 0.375, 0.01)
+    assert lo.style_pool.styles[r1c0.style_id.to_u64()].border_top.style == BorderStyle.None
+    assert lo.style_pool.styles[r1c1.style_id.to_u64()].border_top.style == BorderStyle.None
+    assert lo.style_pool.styles[r1c2.style_id.to_u64()].border_top.style == BorderStyle.None
+    // Each collapsed row height = 0.375 + 3 + 12 + 3 + 0.375 = 18.75pt (exact Blink TableBorders)
+    assert lt_approx(r1c0.rect.h, 18.75, 0.05)
+
+    // 2. HTML <td width="92"> (69pt) + content-box padding 4.5pt*2 -> 78pt column width
+    let w92 = lt_must_id(lo, "w92")
+    assert lt_approx(w92.rect.w, 78.0, 0.5)
+
+    // 3. <sup>/<sub> expand line-box height above plain 12pt line
+    let plain_p = lt_must_id(lo, "plain-p")
+    let sup_p = lt_must_id(lo, "sup-p")
+    assert sup_p.rect.h > plain_p.rect.h + 2.0
+}
+
+test "layout multicol break truncates margin, block img auto-margin centers, and td vertical-align does not leak to text" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; line-height: 12pt; }
+      #mc { column-count: 2; column-gap: 18pt; width: 218pt; }
+      #mc p { margin: 0 0 12pt 0; }
+      #fc { width: 100pt; padding: 10pt; box-sizing: border-box; }
+      #fc img { display: block; width: 40pt; height: 40pt; margin: 0 auto 4pt auto; }
+      #fc svg { display: block; width: 40pt; height: 20pt; margin: 0 auto; }
+      #vt { width: 200pt; border-collapse: collapse; }
+      #vt td { padding: 4pt; border: 1px solid #ccc; vertical-align: middle; line-height: 12pt; }
+    </style></head><body>
+      <div id="mc">
+        <p id="p1" style="height: 60pt;">Col1 tall block</p>
+        <p id="p2" style="height: 36pt;">Col2 short block</p>
+      </div>
+      <div id="fc">
+        <img id="cimg" src="" alt="x">
+        <svg id="csvg" width="40" height="20"></svg>
+      </div>
+      <table id="vt">
+        <tr>
+          <td id="vt-single" style="width: 60pt;">Short</td>
+          <td id="vt-multi" style="width: 140pt;">First line of wrapped text that overflows onto second line here</td>
+        </tr>
+      </table>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+
+    // 1. Multicol column break truncates p1's 12pt bottom margin -> container height is 60pt (not 72pt!)
+    let mc = lt_must_id(lo, "mc")
+    assert lt_approx(mc.rect.h, 60.0, 0.5)
+
+    // 2. Block-level <img> and <svg> with margin: 0 auto center inside 80pt content box -> x = 10 + (80 - 40)/2 = 30pt
+    let cimg = lt_must_id(lo, "cimg")
+    let csvg = lt_must_id(lo, "csvg")
+    assert lt_approx(cimg.rect.x, 30.0, 0.2)
+    assert lt_approx(csvg.rect.x, 30.0, 0.2)
+
+    // 3. Multi-line <td> with vertical-align: middle must NOT shift wrapped line 1 baseline downward
+    let vtm = lt_must_id(lo, "vt-multi")
+    assert vtm.children.len() >= 2u64
+    let vtm0_r = lt_runs(vtm.children[0], lo)
+    assert !vtm0_r.is_empty()
+    let line1_y = vtm0_r[0].y
+    let expected_top = box_content_rect(vtm, lo.edge_pool, lo.extras.view_of()).y
+    // Line 1 baseline must sit strictly inside line 1 (below content top by <= ascent + half-leading ~10pt, NOT shifted down by vertical-align:middle)
+    assert (line1_y - expected_top) < 11.0
+}
+
+test "layout rtl flexbox row grid columns table columns and cjk uax14 wrapping" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #rf { display: flex; direction: rtl; width: 200pt; }
+      #rf1 { width: 60pt; height: 20pt; }
+      #rf2 { width: 60pt; height: 20pt; }
+      #rg { display: grid; direction: rtl; width: 200pt; grid-template-columns: 80pt 120pt; }
+      #rg1 { height: 20pt; }
+      #rg2 { height: 20pt; }
+      #rt { direction: rtl; width: 200pt; border-collapse: collapse; }
+      #rt td { height: 20pt; }
+      #cjk { width: 40pt; }
+    </style></head><body>
+      <div id="rf"><div id="rf1"></div><div id="rf2"></div></div>
+      <div id="rg"><div id="rg1"></div><div id="rg2"></div></div>
+      <table id="rt"><tr><td id="rt1" style="width:80pt">A</td><td id="rt2" style="width:120pt">B</td></tr></table>
+      <div id="cjk">日本語の段落テスト文章です。</div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    // RTL Flexbox row: item 1 starts at right edge (x = 140), item 2 sits to its left (x = 80)
+    let rf1 = lt_must_id(lo, "rf1")
+    let rf2 = lt_must_id(lo, "rf2")
+    assert lt_approx(rf1.rect.x, 140.0, 0.2)
+    assert lt_approx(rf2.rect.x, 80.0, 0.2)
+
+    // RTL Grid: col 0 (80pt) at x = 120, col 1 (120pt) at x = 0
+    let rg1 = lt_must_id(lo, "rg1")
+    let rg2 = lt_must_id(lo, "rg2")
+    assert lt_approx(rg1.rect.x, 120.0, 0.2)
+    assert lt_approx(rg2.rect.x, 0.0, 0.2)
+
+    // RTL Table: col 0 (80pt) sits to the right of col 1 (120pt)
+    let rt1 = lt_must_id(lo, "rt1")
+    let rt2 = lt_must_id(lo, "rt2")
+    assert rt1.rect.x > rt2.rect.x
+
+    // UAX #14 CJK line-breaking wraps continuous Japanese text into multiple lines
+    let cjk = lt_must_id(lo, "cjk")
+    assert cjk.children.len() >= 2u64
+}
+
+test "layout rtl physical text-align left right vs logical start end and multi-run bidi" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; direction: rtl; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #r-def { width: 300pt; }
+      #r-left { width: 300pt; text-align: left; }
+      #r-right { width: 300pt; text-align: right; }
+      #r-end { width: 300pt; text-align: end; }
+      #r-bidi { width: 300pt; }
+      .mono { font-family: Courier, monospace; }
+    </style></head><body>
+      <div id="r-def">Align</div>
+      <div id="r-left">Align</div>
+      <div id="r-right">Align</div>
+      <div id="r-end">Align</div>
+      <div id="r-bidi"><strong>IBAN:</strong> <span class="mono">SA44</span> · <span>2027-01-27</span></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    // Under dir="rtl": default (Start) aligns right; explicit left stays physical left; end aligns left
+    let r_def = lt_runs(lt_must_id(lo, "r-def").children[0], lo)
+    let r_left = lt_runs(lt_must_id(lo, "r-left").children[0], lo)
+    let r_right = lt_runs(lt_must_id(lo, "r-right").children[0], lo)
+    let r_end = lt_runs(lt_must_id(lo, "r-end").children[0], lo)
+    assert !r_def.is_empty() && !r_left.is_empty() && !r_right.is_empty() && !r_end.is_empty()
+    assert r_def[0].x > 200.0
+    assert lt_approx(r_left[0].x, 0.0, 0.5)
+    assert r_right[0].x > 200.0
+    assert lt_approx(r_end[0].x, 0.0, 0.5)
+
+    // Multi-run RTL line preserves UAX #9 visual ordering across spans/fonts
+    let r_bidi = lt_must_id(lo, "r-bidi")
+    assert r_bidi.children.len() == 1u64
+    let bidi_runs = lt_runs(r_bidi.children[0], lo)
+    assert bidi_runs.len() >= 3u64
+    // Runs must be monotonically ordered left-to-right visually
+    for i in 1..bidi_runs.len() {
+        assert bidi_runs[i].x >= bidi_runs[i - 1u64].x - 0.1
+    }
+}
+
+test "layout flex align-items baseline cross-size includes max_baseline plus max_under" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; line-height: 1.44; }
+      #row { display: flex; justify-content: space-between; align-items: baseline; width: 200pt; }
+      #big { font-size: 10pt; }
+      #tag { font-size: 6.5pt; padding: 1pt 4pt 4pt 4pt; }
+    </style></head><body>
+      <div id="row"><span id="big">Title</span><span id="tag">TAG</span></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let row = lt_must_id(lo, "row")
+    let big = lt_must_id(lo, "big")
+    let tag = lt_must_id(lo, "tag")
+    // Both items share a baseline, and the flex row height must cover the shifted tag's bottom!
+    assert row.rect.h >= (tag.rect.y - row.rect.y) + tag.rect.h - 0.05
+    assert row.rect.h > big.rect.h + 1.0
+}
+
+test "layout css grid column-only definite item stays in DOM order per Grid 8.5" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; }
+      #g { display: grid; grid-template-columns: 60pt 1fr 1fr; width: 200pt; }
+      #a, #b, #c, #d { height: 20pt; }
+      #d { grid-column: 1 / 3; }
+    </style></head><body>
+      <div id="g"><div id="a">A</div><div id="b">B</div><div id="c">C</div><div id="d">D</div></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    let a = lt_must_id(lo, "a")
+    let b = lt_must_id(lo, "b")
+    let c = lt_must_id(lo, "c")
+    let d = lt_must_id(lo, "d")
+    // Row 0: a, b, c; Row 1: d spanning cols 1..3 (must NOT steal Row 0 before a/b/c!)
+    assert lt_approx(a.rect.y, 0.0, 0.1)
+    assert lt_approx(b.rect.y, 0.0, 0.1)
+    assert lt_approx(c.rect.y, 0.0, 0.1)
+    assert lt_approx(d.rect.y, 20.0, 0.1)
+    assert lt_approx(d.rect.x, 0.0, 0.1)
+    assert lt_approx(d.rect.w, 130.0, 0.2)
+}
+
+test "layout gh6 soft hyphen unbroken narrow broken multi-shy mixed-span and intrinsic sizing" {
+    let html = """
+    <html><head><style>
+      body { margin: 0; font-family: Helvetica, sans-serif; font-size: 10pt; }
+      #wide { width: 200pt; }
+      #wide-span { width: 200pt; }
+      #narrow { width: 32pt; }
+      #narrow-span { width: 32pt; }
+      #multi { width: 46pt; }
+      #edge { width: 200pt; }
+      #fit-shy { display: inline-block; }
+      #fit-plain { display: inline-block; }
+      #min-box { width: 0pt; }
+    </style></head><body>
+      <p id="wide">soft&shy;hyphen</p>
+      <p id="wide-span">soft&shy;<b>hyphen</b></p>
+      <div id="narrow">soft&shy;hyphen</div>
+      <div id="narrow-span">soft&shy;<b>hyphen</b></div>
+      <div id="multi">su&shy;per&shy;ca&shy;li&shy;fra&shy;gi&shy;lis&shy;tic</div>
+      <p id="edge">&shy;soft&shy;<br>end&shy;</p>
+      <div><span id="fit-shy">soft&shy;hyphen</span></div>
+      <div><span id="fit-plain">softhyphen</span></div>
+    </body></html>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+
+    // 1. Unbroken single-line fast-leaf: strips U+00AD, no visible hyphen
+    let wide_txt: Vec<str> = []
+    lt_collect_texts(lt_must_id(lo, "wide"), lo, mut wide_txt)
+    assert wide_txt.len() == 1u64
+    assert wide_txt[0] == "softhyphen"
+
+    // 2. Unbroken mixed inline span: single line, flush with 0 gap, no visible hyphen
+    let ws_box = lt_must_id(lo, "wide-span")
+    assert ws_box.children.len() == 1u64
+    let ws_runs = lt_runs(ws_box.children[0], lo)
+    assert ws_runs.len() == 2u64
+    assert ws_runs[0].text == "soft"
+    assert ws_runs[1].text == "hyphen"
+    assert lt_approx(ws_runs[1].x, ws_runs[0].x + ws_runs[0].width, 0.2)
+
+    // 3. Narrow box breaks at &shy; and appends visible "-" on line 1 without overflowing
+    let nb = lt_must_id(lo, "narrow")
+    assert nb.children.len() == 2u64
+    let nr0 = lt_runs(nb.children[0], lo)
+    let nr1 = lt_runs(nb.children[1], lo)
+    assert nr0.len() == 1u64 && nr0[0].text == "soft-"
+    assert nr0[0].width <= 32.05
+    assert nr1.len() == 1u64 && nr1[0].text == "hyphen"
+
+    // 4. Narrow mixed inline span breaks cleanly at &shy; between spans
+    let nsb = lt_must_id(lo, "narrow-span")
+    assert nsb.children.len() == 2u64
+    let nsr0 = lt_runs(nsb.children[0], lo)
+    let nsr1 = lt_runs(nsb.children[1], lo)
+    assert nsr0.len() == 1u64 && nsr0[0].text == "soft-"
+    assert nsr1.len() == 1u64 && nsr1[0].text == "hyphen"
+
+    // 5. Multi-&shy; word: hyphen ONLY at actual line breaks, never mid-line, no overflow
+    let mb = lt_must_id(lo, "multi")
+    assert mb.children.len() >= 2u64
+    let joined = ""
+    for li in 0..mb.children.len() {
+        let lrs = lt_runs(mb.children[li], lo)
+        assert lrs.len() == 1u64
+        let t = lrs[0].text
+        assert lrs[0].width <= 46.05
+        let is_last = li + 1u64 == mb.children.len()
+        if is_last {
+            assert t.byte(t.len() - 1u64) != 45u8
+            joined.push(t)
+        } else {
+            assert t.byte(t.len() - 1u64) == 45u8
+            let body = t[0..t.len() - 1u64]
+            for bi in 0..body.len() {
+                assert body.byte(bi) != 45u8
+            }
+            joined.push(body)
+        }
+    }
+    assert joined == "supercalifragilistic"
+
+    // 6. Leading, trailing, and pre-<br> soft hyphens emit zero spurious hyphens
+    let eb = lt_must_id(lo, "edge")
+    assert eb.children.len() == 2u64
+    let er0 = lt_runs(eb.children[0], lo)
+    let er1 = lt_runs(eb.children[1], lo)
+    assert er0.len() == 1u64 && er0[0].text == "soft"
+    assert er1.len() == 1u64 && er1[0].text == "end"
+
+    // 7. Intrinsic max-content width matches stripped "softhyphen" identically
+    let fit_shy = lt_must_id(lo, "fit-shy")
+    let fit_plain = lt_must_id(lo, "fit-plain")
+    assert lt_approx(fit_shy.rect.w, fit_plain.rect.w, 0.05)
+
+    // 8. Intrinsic min-content width breaks at U+00AD (smaller than unbroken max-content)
+    let fonts = FontRegistry.new()
+    let s = ComputedStyle.default()
+    s.font_size = 10.0
+    let iw = measure_text_intrinsic(fonts, "soft\u{00AD}hyphen", s)
+    let iw_plain = measure_text_intrinsic(fonts, "softhyphen", s)
+    assert lt_approx(iw.max_w, iw_plain.max_w, 0.01)
+    assert iw.min_w > 0.0
+    assert iw.min_w < iw.max_w - 5.0
+    let fid = fonts.resolve(s.font_family, s.font_weight, s.font_style)
+    let soft_hyph_w = fonts.measure_text(fid, "soft-", 10.0, 0.0)
+    let hyph_w = fonts.measure_text(fid, "hyphen", 10.0, 0.0)
+    assert lt_approx(iw.min_w, std.f64.max(soft_hyph_w, hyph_w), 0.05)
+}
+
+test "goldmine inline line-breaking: ZWSP, em-dash, WJ, hyphens:none, word-break:keep-all" {
+    let html = "<div id=\"zwsp\" style=\"width:35pt;font-size:10pt;\">super&#x200B;cali&#x200B;fragilistic</div><div id=\"em\" style=\"width:45pt;font-size:10pt;\">hello&#x2014;world&#x2014;again</div><div id=\"emwj\" style=\"width:45pt;font-size:10pt;\">hello&#x2014;&#x2060;world</div><div id=\"wj\" style=\"width:30pt;font-size:10pt;\">AAAA-&#x2060;BBBB</div><div id=\"hnone\" style=\"width:40pt;font-size:10pt;hyphens:none;\">interna&shy;tional</div><div id=\"ka\" style=\"width:20pt;font-size:10pt;word-break:keep-all;\">한국어테스트</div>"
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    assert lt_must_id(lo, "zwsp").children.len() == 3u64
+    assert lt_must_id(lo, "em").children.len() == 3u64
+    assert lt_must_id(lo, "emwj").children.len() == 1u64
+    assert lt_must_id(lo, "wj").children.len() == 1u64
+    assert lt_must_id(lo, "hnone").children.len() == 1u64
+    assert lt_must_id(lo, "ka").children.len() == 1u64
+}
+
+test "goldmine inline BiDi: bdi isolate, bdo override, dir=auto" {
+    let html = "<div id=\"bdi\" style=\"width:300pt;font-size:10pt;\">User <bdi>إيان</bdi>: 90 points</div><div id=\"bdo\" style=\"width:300pt;font-size:10pt;\">Normal <bdo dir=\"rtl\">ABCD</bdo> end</div><div id=\"auto\" dir=\"auto\" style=\"width:300pt;font-size:10pt;\">مرحبا world 123</div>"
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    // bdo dir="rtl" reverses ABCD -> DCBA in visual order
+    let bdo_runs = lt_runs(lt_must_id(lo, "bdo").children[0], lo)
+    let saw_dcba = false
+    for i in 0..bdo_runs.len() {
+        if bdo_runs[i].text.contains("DCBA") {
+            saw_dcba = true
+        }
+    }
+    assert saw_dcba
+    // bdi isolates RTL so ": 90 points" stays to the right of User
+    let bdi_runs = lt_runs(lt_must_id(lo, "bdi").children[0], lo)
+    let x_user = -1.0
+    let x_pts = -1.0
+    for i in 0..bdi_runs.len() {
+        if bdi_runs[i].text.contains("User") { x_user = bdi_runs[i].x }
+        if bdi_runs[i].text.contains("90") { x_pts = bdi_runs[i].x }
+    }
+    assert x_user >= 0.0 && x_pts > x_user
+    // dir="auto" starting with Arabic resolves RTL -> right-aligned (x > 100pt in 300pt box)
+    let auto_runs = lt_runs(lt_must_id(lo, "auto").children[0], lo)
+    assert !auto_runs.is_empty()
+    assert auto_runs[0].x > 100.0
+}
+
+test "goldmine pre-wrap hanging trailing spaces justify & multicol orphans/widows" {
+    // 1. white-space: pre-wrap + text-align: justify matches white-space: normal line widths
+    let html_pw = "<div id=\"pw\" style=\"width:120pt;font-size:10pt;white-space:pre-wrap;text-align:justify;\">one two three four five six seven eight nine ten</div><div id=\"nm\" style=\"width:120pt;font-size:10pt;white-space:normal;text-align:justify;\">one two three four five six seven eight nine ten</div>"
+    let lo_pw = lt_run_layout(html_pw, 400.0, 600.0)
+    let b_pw = lt_must_id(lo_pw, "pw")
+    let b_nm = lt_must_id(lo_pw, "nm")
+    assert b_pw.children.len() == b_nm.children.len()
+    let r_pw = lt_runs(b_pw.children[0], lo_pw)
+    let r_nm = lt_runs(b_nm.children[0], lo_pw)
+    assert r_pw.len() == r_nm.len()
+    let last_pw = r_pw[r_pw.len() - 1u64]
+    let last_nm = r_nm[r_nm.len() - 1u64]
+    assert lt_approx(last_pw.x + last_pw.width, last_nm.x + last_nm.width, 0.5)
+
+    // 2. Multicol orphans/widows: 19 lines, height=8 lines, orphans:3, widows:7 -> col1=8, col2=4, col3=7
+    let html_mc = "<div id=\"mc\" style=\"width:400pt;height:120pt;font-size:10pt;line-height:15pt;column-count:4;column-gap:12pt;orphans:3;widows:7;\">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18<br>19</div>"
+    let lo_mc = lt_run_layout(html_mc, 500.0, 600.0)
+    let mc = lt_must_id(lo_mc, "mc")
+    assert mc.children.len() == 19u64
+    // Line 13 (index 12) must start in column 3 (x > col2 x of line 9 at index 8)
+    assert mc.children[12].rect.x > mc.children[8].rect.x + 50.0
+    assert lt_approx(mc.children[12].rect.y, mc.children[0].rect.y, 0.5)
+}
+
+test "gh13 table row and cell explicit height is a minimum height with vertical-align and rowspan" {
+    // 1. Explicit height:6pt on tr/td/th expands to fit 3 lines; next row starts strictly below
+    let html1 = "<table style=\"border-collapse:collapse;width:400pt;font-size:10pt;line-height:1.4\"><tr id=\"r1\" style=\"height:6pt\"><th id=\"c_th\" style=\"border:1pt solid black;height:6pt;vertical-align:top\">H1<br>H2<br>H3</th><td id=\"c_top\" style=\"border:1pt solid black;height:6pt;vertical-align:top\">Top</td><td id=\"c_mid\" style=\"border:1pt solid black;height:6pt;vertical-align:middle\">Mid</td><td id=\"c_bot\" style=\"border:1pt solid black;height:6pt;vertical-align:bottom\">Bot</td></tr><tr id=\"r2\"><td colspan=\"4\" style=\"border:1pt solid black\">Row below</td></tr></table>"
+    let lo1 = lt_run_layout(html1, 500.0, 800.0)
+    let r1 = lt_must_id(lo1, "r1")
+    let r2 = lt_must_id(lo1, "r2")
+    let c_top = lt_must_id(lo1, "c_top")
+    let c_mid = lt_must_id(lo1, "c_mid")
+    let c_bot = lt_must_id(lo1, "c_bot")
+    // 3 lines at 10pt * 1.4 = 42pt > 6pt!
+    assert r1.rect.h >= 40.0
+    assert lt_approx(c_top.rect.h, r1.rect.h, 0.5)
+    assert lt_approx(c_mid.rect.h, r1.rect.h, 0.5)
+    assert lt_approx(c_bot.rect.h, r1.rect.h, 0.5)
+    // Next row starts strictly at or below bottom of r1 (zero overlap!)
+    assert r2.rect.y >= r1.rect.y + r1.rect.h - 0.1
+    // Vertical alignment ordering: top < middle < bottom
+    let y_top = lt_runs(c_top, lo1)[0].y
+    let y_mid = lt_runs(c_mid, lo1)[0].y
+    let y_bot = lt_runs(c_bot, lo1)[0].y
+    assert y_top < y_mid - 5.0
+    assert y_mid < y_bot - 5.0
+
+    // 2. Explicit table height: small (10pt) never clips; large (120pt) expands rows & cells
+    let html2 = "<table id=\"t_small\" style=\"border-collapse:collapse;width:300pt;height:10pt;font-size:10pt;line-height:1.4\"><tr><td style=\"border:1pt solid black\">L1<br>L2<br>L3</td></tr></table><p id=\"after_small\" style=\"margin:0\">After small</p><table id=\"t_large\" style=\"border-collapse:collapse;width:300pt;height:120pt;font-size:10pt;line-height:1.4\"><tr id=\"lr1\"><td style=\"border:1pt solid black\">R1</td></tr><tr id=\"lr2\"><td style=\"border:1pt solid black\">R2</td></tr></table><p id=\"after_large\" style=\"margin:0\">After large</p>"
+    let lo2 = lt_run_layout(html2, 500.0, 800.0)
+    let t_small = lt_must_id(lo2, "t_small")
+    let after_small = lt_must_id(lo2, "after_small")
+    let t_large = lt_must_id(lo2, "t_large")
+    let lr1 = lt_must_id(lo2, "lr1")
+    let lr2 = lt_must_id(lo2, "lr2")
+    let after_large = lt_must_id(lo2, "after_large")
+    assert t_small.rect.h >= 40.0
+    assert after_small.rect.y >= t_small.rect.y + t_small.rect.h - 0.1
+    assert t_large.rect.h >= 119.0
+    assert lr1.rect.h >= 55.0
+    assert lr2.rect.h >= 55.0
+    assert after_large.rect.y >= t_large.rect.y + t_large.rect.h - 0.1
+
+    // 3. rowspan + explicit height:6pt expands spanned rows without overlapping subsequent row
+    let html3 = "<table style=\"border-collapse:collapse;width:300pt;font-size:10pt;line-height:1.4\"><tr id=\"rs_r1\" style=\"height:6pt\"><td id=\"rs_c\" rowspan=\"2\" style=\"border:1pt solid black;height:6pt\">RS1<br>RS2<br>RS3<br>RS4<br>RS5</td><td style=\"border:1pt solid black;height:6pt\">A</td></tr><tr id=\"rs_r2\" style=\"height:6pt\"><td style=\"border:1pt solid black;height:6pt\">B</td></tr><tr id=\"rs_r3\"><td colspan=\"2\" style=\"border:1pt solid black\">After rowspan</td></tr></table>"
+    let lo3 = lt_run_layout(html3, 500.0, 800.0)
+    let rs_c = lt_must_id(lo3, "rs_c")
+    let rs_r3 = lt_must_id(lo3, "rs_r3")
+    assert rs_c.rect.h >= 68.0
+    assert rs_r3.rect.y >= rs_c.rect.y + rs_c.rect.h - 0.1
+}
+
+test "gh15 block-in-inline splitting exact repro, nesting, links, tables, chrome, margins, and atomic inlines" {
+    // 1. Exact Issue #15 repro: <strong>Intro text: <br /><ol>...</ol></strong> + <span style="color:#b00">before <div>...</div><div>...</div> after</span>
+    let html1 = "<div id=\"w_br\" style=\"font-size:12pt;line-height:1.4\"><strong>Intro text: <br /><ol id=\"ol1\"><li id=\"li1\">First item</li><li id=\"li2\">Second item</li></ol></strong></div><div id=\"w_nobr\" style=\"font-size:12pt;line-height:1.4\"><strong>Intro text: <ol><li>First item</li><li>Second item</li></ol></strong></div><div id=\"w_span\" style=\"font-size:12pt;line-height:1.4\"><span style=\"color:#b00\">before <div id=\"d1\">block one</div><div id=\"d2\">block two</div> after</span></div>"
+    let lo1 = lt_run_layout(html1, 500.0, 800.0)
+    let w_br = lt_must_id(lo1, "w_br")
+    let w_nobr = lt_must_id(lo1, "w_nobr")
+    // Single <br /> immediately before <ol> must NOT emit an extra blank line (Chrome 159 parity)
+    assert lt_approx(w_br.rect.h, w_nobr.rect.h, 0.5)
+    let ol1 = lt_must_id(lo1, "ol1")
+    let li1 = lt_must_id(lo1, "li1")
+    let li2 = lt_must_id(lo1, "li2")
+    // List items inherit bold font-weight and have real list markers + stacked vertical geometry
+    assert lo1.style_pool.styles[li1.style_id.to_u64()].font_weight >= 700u16
+    assert li2.rect.y >= li1.rect.y + li1.rect.h - 0.1
+    assert ol1.rect.y > w_br.rect.y + 12.0
+    let ol_texts: Vec<str> = []
+    lt_collect_texts(ol1, lo1, mut ol_texts)
+    let joined_ol = ""
+    for t in ol_texts { joined_ol.push(t) }
+    assert joined_ol.contains("1.") && joined_ol.contains("First item")
+    assert joined_ol.contains("2.") && joined_ol.contains("Second item")
+    // Span around 2 divs produces 4 vertically ordered lines (before, block one, block two, after) all in #b00
+    let w_span = lt_must_id(lo1, "w_span")
+    let d1 = lt_must_id(lo1, "d1")
+    let d2 = lt_must_id(lo1, "d2")
+    assert w_span.children.len() == 4u64
+    assert w_span.children[0].kind == BoxKind.TextLine
+    assert d1.rect.y >= w_span.children[0].rect.y + w_span.children[0].rect.h - 0.1
+    assert d2.rect.y >= d1.rect.y + d1.rect.h - 0.1
+    assert w_span.children[3].kind == BoxKind.TextLine
+    assert w_span.children[3].rect.y >= d2.rect.y + d2.rect.h - 0.1
+    let d1_col = lo1.style_pool.styles[d1.style_id.to_u64()].color
+    assert d1_col.r == 187u8 && d1_col.g == 0u8 && d1_col.b == 0u8
+
+    // 2. Nested inlines: <span style="color:#06c"><em>outer <ol>...</ol> tail</em></span>
+    let html2 = "<div id=\"w_nest\" style=\"font-size:12pt;line-height:1.4\"><span style=\"color:#06c\"><em>outer <ol id=\"ol_n\"><li id=\"li_n1\">Item A</li><li id=\"li_n2\">Item B</li></ol> tail</em></span></div>"
+    let lo2 = lt_run_layout(html2, 500.0, 800.0)
+    let w_nest = lt_must_id(lo2, "w_nest")
+    let li_n1 = lt_must_id(lo2, "li_n1")
+    let li_n2 = lt_must_id(lo2, "li_n2")
+    assert w_nest.children.len() == 3u64
+    assert w_nest.children[0].kind == BoxKind.TextLine
+    assert w_nest.children[2].kind == BoxKind.TextLine
+    let nst = lo2.style_pool.styles[li_n1.style_id.to_u64()]
+    assert nst.font_style == FontStyle.Italic && nst.color.r == 0u8 && nst.color.g == 102u8 && nst.color.b == 204u8
+    assert li_n2.rect.y >= li_n1.rect.y + li_n1.rect.h - 0.1
+
+    // 3. Block inside <a href="..."> propagates link_href to before-text, block, and after-text
+    let html3 = "<div id=\"w_link\"><a href=\"https://example.com\">link before <div id=\"ldiv\" style=\"padding:4pt;border:1pt solid #999\">clickable block</div> link after</a></div>"
+    let lo3 = lt_run_layout(html3, 500.0, 800.0)
+    let w_link = lt_must_id(lo3, "w_link")
+    let ldiv = lt_must_id(lo3, "ldiv")
+    assert w_link.children.len() == 3u64
+    assert ldiv.extra_id != BOX_EXTRA_NONE && lo3.extras[ldiv.extra_id.to_u64()].link_href == "https://example.com"
+    assert !w_link.children[0].children.is_empty()
+    let pre_eid = w_link.children[0].children[0].extra_id
+    assert pre_eid != BOX_EXTRA_NONE && lo3.extras[pre_eid.to_u64()].link_href == "https://example.com"
+    let post_eid = w_link.children[2].children[0].extra_id
+    assert post_eid != BOX_EXTRA_NONE && lo3.extras[post_eid.to_u64()].link_href == "https://example.com"
+
+    // 4. <table> inside <span> splits into top line, BoxKind.Table, bottom line
+    let html4 = "<div id=\"w_tbl\"><span style=\"font-weight:bold\">top <table id=\"itbl\"><tr><td id=\"tc1\">C1</td><td id=\"tc2\">C2</td></tr></table> bottom</span></div>"
+    let lo4 = lt_run_layout(html4, 500.0, 800.0)
+    let w_tbl = lt_must_id(lo4, "w_tbl")
+    let itbl = lt_must_id(lo4, "itbl")
+    let tc1 = lt_must_id(lo4, "tc1")
+    let tc2 = lt_must_id(lo4, "tc2")
+    assert w_tbl.children.len() == 3u64
+    assert itbl.kind == BoxKind.Table
+    assert tc2.rect.x > tc1.rect.x + 5.0
+    assert lt_approx(tc1.rect.y, tc2.rect.y, 0.5)
+    assert lo4.style_pool.styles[tc1.style_id.to_u64()].font_weight >= 700u16
+
+    // 5. Split inline chrome slices right border before block and left border after block
+    let html5 = "<div id=\"w_chr\"><span style=\"background-color:#ffe;border:1pt solid #c90;padding:2pt 4pt\">before <div id=\"cdiv\">mid</div> after</span></div>"
+    let lo5 = lt_run_layout(html5, 500.0, 800.0)
+    let w_chr = lt_must_id(lo5, "w_chr")
+    let cdiv = lt_must_id(lo5, "cdiv")
+    assert w_chr.children.len() == 3u64
+    let pre_st = lo5.style_pool.styles[w_chr.children[0].children[0].style_id.to_u64()]
+    let post_st = lo5.style_pool.styles[w_chr.children[2].children[0].style_id.to_u64()]
+    assert pre_st.border_left.width > 0.5 && pre_st.border_right.width == 0.0
+    assert post_st.border_left.width == 0.0 && post_st.border_right.width > 0.5
+    assert lo5.style_pool.styles[cdiv.style_id.to_u64()].background_color.is_transparent()
+
+    // 6. Whitespace-only inline fragments emit ZERO blank lines and preserve margin collapsing
+    let html6 = "<div id=\"w_ws\" style=\"border-top:1pt solid #000\"><strong>\n  <div id=\"wa\" style=\"margin-top:10pt;margin-bottom:15pt\">A</div>\n  <div id=\"wb\" style=\"margin-top:25pt\">B</div>\n</strong></div>"
+    let lo6 = lt_run_layout(html6, 500.0, 800.0)
+    let w_ws = lt_must_id(lo6, "w_ws")
+    let wa = lt_must_id(lo6, "wa")
+    let wb = lt_must_id(lo6, "wb")
+    assert w_ws.children.len() == 2u64
+    // Collapsed margin between wa (mb:15) and wb (mt:25) must be exactly 25pt (not 40pt, no blank line!)
+    assert lt_approx(wb.rect.y - (wa.rect.y + wa.rect.h), 25.0, 0.5)
+
+    // 7. inline-block / inline-flex / inline-table MUST NOT split the enclosing inline
+    let html7 = "<div id=\"w_atom\"><span>pre <div style=\"display:inline-block\">IB</div> mid <div style=\"display:inline-flex\"><span>IF1</span><span>IF2</span></div> mid2 <div style=\"display:inline-table\"><div style=\"display:table-cell\">IT</div></div> post</span></div>"
+    let lo7 = lt_run_layout(html7, 500.0, 800.0)
+    let w_atom = lt_must_id(lo7, "w_atom")
+    assert w_atom.children.len() == 1u64
+    assert w_atom.children[0].kind == BoxKind.TextLine
+}

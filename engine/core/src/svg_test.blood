@@ -1,0 +1,831 @@
+namespace bloodpdf
+
+// ============================================================================
+// Unit Tests for core/src/svg.blood
+// ============================================================================
+
+priv fn svg_test_near(a: f64, b: f64) -> bool {
+    std.f64.abs(a - b) < 0.01
+}
+
+test "svg path parser covers all commands curves and elliptical arcs" {
+    // M, L, H, V, Q, T, C, S, A (packed flags 01!), Z
+    let ops = parse_svg_path_d("M10 20 L30 20 H50 V40 Q60 50 70 40 T90 40 C95 30 105 30 110 40 S125 50 130 40 A20 10 30 01170 40 Z")
+    assert ops.len() >= 10
+    match ops[0] {
+        PathOp.MoveTo { x, y } => {
+            assert std.f64.abs(x - 10.0) < 0.001
+            assert std.f64.abs(y - 20.0) < 0.001
+        }
+        _ => assert false
+    }
+    match ops[ops.len() - 1] {
+        PathOp.Close => {}
+        _ => assert false
+    }
+
+    // Verify exact quadratic -> cubic conversion: M0 0 Q30 60 60 0 => CP1=(20,40), CP2=(40,40), End=(60,0)
+    let qops = parse_svg_path_d("M0 0 Q30 60 60 0")
+    assert qops.len() == 2
+    match qops[1] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert std.f64.abs(x1 - 20.0) < 0.001
+            assert std.f64.abs(y1 - 40.0) < 0.001
+            assert std.f64.abs(x2 - 40.0) < 0.001
+            assert std.f64.abs(y2 - 40.0) < 0.001
+            assert std.f64.abs(x - 60.0) < 0.001
+            assert std.f64.abs(y - 0.0) < 0.001
+        }
+        _ => assert false
+    }
+
+    // Semicircle arc: M0 0 A50 50 0 0 1 100 0 -> splits into 2 cubic segments ending at (100, 0)
+    let aops = parse_svg_path_d("M0 0 A50 50 0 0 1 100 0")
+    assert aops.len() == 3
+    match aops[2] {
+        PathOp.CurveTo { x, y, .. } => {
+            assert std.f64.abs(x - 100.0) < 0.001
+            assert std.f64.abs(y - 0.0) < 0.001
+        }
+        _ => assert false
+    }
+}
+
+test "svg path absolute and relative m l h v z commands" {
+    let ops = parse_svg_path_d("M10 20 l15 -5 h10 v25 H5 V10 z l4 6")
+    assert ops.len() == 8
+    match ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 10.0) && svg_test_near(y, 20.0), _ => assert false }
+    match ops[1] { PathOp.LineTo { x, y } => assert svg_test_near(x, 25.0) && svg_test_near(y, 15.0), _ => assert false }
+    match ops[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 35.0) && svg_test_near(y, 15.0), _ => assert false }
+    match ops[3] { PathOp.LineTo { x, y } => assert svg_test_near(x, 35.0) && svg_test_near(y, 40.0), _ => assert false }
+    match ops[4] { PathOp.LineTo { x, y } => assert svg_test_near(x, 5.0) && svg_test_near(y, 40.0), _ => assert false }
+    match ops[5] { PathOp.LineTo { x, y } => assert svg_test_near(x, 5.0) && svg_test_near(y, 10.0), _ => assert false }
+    match ops[6] { PathOp.Close => {}, _ => assert false }
+    // After 'z', current point resets to subpath start (10, 20), so relative 'l4 6' lands at (14, 26)
+    match ops[7] { PathOp.LineTo { x, y } => assert svg_test_near(x, 14.0) && svg_test_near(y, 26.0), _ => assert false }
+}
+
+test "svg path cubic c s and quadratic q t smooth reflection" {
+    // C followed by S reflects CP2=(20,10) across end=(30,0) -> CP1=(40,-10)
+    let cs = parse_svg_path_d("M0 0 C10 10 20 10 30 0 S50 -10 60 0")
+    assert cs.len() == 3
+    match cs[2] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert svg_test_near(x1, 40.0) && svg_test_near(y1, -10.0)
+            assert svg_test_near(x2, 50.0) && svg_test_near(y2, -10.0)
+            assert svg_test_near(x, 60.0) && svg_test_near(y, 0.0)
+        }
+        _ => assert false
+    }
+
+    // Relative c cubic Bezier explicit coordinate check
+    let rc = parse_svg_path_d("M10 20 c5 10 15 10 20 0")
+    assert rc.len() == 2
+    match rc[1] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert svg_test_near(x1, 15.0) && svg_test_near(y1, 30.0)
+            assert svg_test_near(x2, 25.0) && svg_test_near(y2, 30.0)
+            assert svg_test_near(x, 30.0) && svg_test_near(y, 20.0)
+        }
+        _ => assert false
+    }
+
+    // Relative s after L (not C/S) uses current point (10, 10) as CP1
+    let ls = parse_svg_path_d("M0 0 L10 10 s10 5 20 0")
+    assert ls.len() == 3
+    match ls[2] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert svg_test_near(x1, 10.0) && svg_test_near(y1, 10.0)
+            assert svg_test_near(x2, 20.0) && svg_test_near(y2, 15.0)
+            assert svg_test_near(x, 30.0) && svg_test_near(y, 10.0)
+        }
+        _ => assert false
+    }
+
+    // Relative q followed by relative t chains reflected quadratic control points
+    // q 30 60 60 0 -> qctrl=(30,60), end=(60,0)
+    // t 60 0 -> reflected qctrl=(90,-60), end=(120,0) -> cubic CP1=(80,-40), CP2=(100,-40)
+    let qt = parse_svg_path_d("M0 0 q30 60 60 0 t60 0")
+    assert qt.len() == 3
+    match qt[2] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert svg_test_near(x1, 80.0) && svg_test_near(y1, -40.0)
+            assert svg_test_near(x2, 100.0) && svg_test_near(y2, -40.0)
+            assert svg_test_near(x, 120.0) && svg_test_near(y, 0.0)
+        }
+        _ => assert false
+    }
+
+    // T after L uses current point as quad control point -> straight cubic
+    let lt = parse_svg_path_d("M0 0 L10 0 T40 0")
+    assert lt.len() == 3
+    match lt[2] {
+        PathOp.CurveTo { x1, y1, x2, y2, x, y } => {
+            assert svg_test_near(x1, 10.0) && svg_test_near(y1, 0.0)
+            assert svg_test_near(x2, 20.0) && svg_test_near(y2, 0.0)
+            assert svg_test_near(x, 40.0) && svg_test_near(y, 0.0)
+        }
+        _ => assert false
+    }
+}
+
+test "svg path elliptical arcs flags rotation scaling and degenerate cases" {
+    // 1. All 4 combinations of (large_arc, sweep) on asymmetric chord produce exact endpoint (80, 20)
+    let a00 = parse_svg_path_d("M20 20 A40 30 0 0 0 80 20")
+    let a01 = parse_svg_path_d("M20 20 A40 30 0 0 1 80 20")
+    let a10 = parse_svg_path_d("M20 20 A40 30 0 1 0 80 20")
+    let a11 = parse_svg_path_d("M20 20 A40 30 0 1 1 80 20")
+    // Large-arc (>180 deg) requires more 90-deg cubic segments than small-arc (<180 deg)
+    assert a10.len() > a00.len()
+    assert a11.len() > a01.len()
+    // Opposite sweep flags curve to opposite sides of y=20
+    let y00: f64 = match a00[1] { PathOp.CurveTo { y1, .. } => y1, _ => 0.0 }
+    let y01: f64 = match a01[1] { PathOp.CurveTo { y1, .. } => y1, _ => 0.0 }
+    assert (y00 > 20.0 && y01 < 20.0) || (y00 < 20.0 && y01 > 20.0)
+
+    // 2. X-axis rotated ellipse (45 deg) + undersized radii (auto-scaled) lands on exact endpoint
+    let rot_arc = parse_svg_path_d("M0 0 A10 5 45 0 1 100 50")
+    assert rot_arc.len() >= 2
+    match rot_arc[rot_arc.len() - 1] {
+        PathOp.CurveTo { x, y, .. } => assert svg_test_near(x, 100.0) && svg_test_near(y, 50.0)
+        _ => assert false
+    }
+
+    // 3. Degenerate zero-radius arc -> straight LineTo
+    let zero_r = parse_svg_path_d("M10 10 A0 25 0 0 1 50 40")
+    assert zero_r.len() == 2
+    match zero_r[1] {
+        PathOp.LineTo { x, y } => assert svg_test_near(x, 50.0) && svg_test_near(y, 40.0)
+        _ => assert false
+    }
+
+    // 4. Identical start & end point emits no arc segment
+    let noop_arc = parse_svg_path_d("M15 25 A20 20 0 1 1 15 25")
+    assert noop_arc.len() == 1
+
+    // 5. Relative 'a' with tightly packed flags '01'
+    let rel_arc = parse_svg_path_d("M10 20 a25,25 0 0150,0")
+    assert rel_arc.len() == 3
+    match rel_arc[2] {
+        PathOp.CurveTo { x, y, .. } => assert svg_test_near(x, 60.0) && svg_test_near(y, 20.0)
+        _ => assert false
+    }
+}
+
+test "svg path implicit repeats scientific notation and tightly packed numbers" {
+    // Implicit L after M, implicit l after m
+    let imp_m = parse_svg_path_d("M 0 0 10 20 30 40")
+    assert imp_m.len() == 3
+    match imp_m[1] { PathOp.LineTo { x, y } => assert svg_test_near(x, 10.0) && svg_test_near(y, 20.0), _ => assert false }
+    match imp_m[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 30.0) && svg_test_near(y, 40.0), _ => assert false }
+
+    let imp_rel = parse_svg_path_d("m 5 5 10 0 0 10")
+    assert imp_rel.len() == 3
+    match imp_rel[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 15.0) && svg_test_near(y, 15.0), _ => assert false }
+
+    // Scientific notation (1e-3, 2.5E+2, -1.5e1)
+    let sci = parse_svg_path_d("M1e-3 2.5E+2 L-1.5e1 3e0")
+    assert sci.len() == 2
+    match sci[0] { PathOp.MoveTo { x, y } => assert std.f64.abs(x - 0.001) < 0.0001 && svg_test_near(y, 250.0), _ => assert false }
+    match sci[1] { PathOp.LineTo { x, y } => assert svg_test_near(x, -15.0) && svg_test_near(y, 3.0), _ => assert false }
+
+    // Tightly packed numbers: -5-5 and .5.5 and 10-20.5.25
+    let packed = parse_svg_path_d("M-5-5 L.5.5 L10-20.5 H.25")
+    assert packed.len() == 4
+    match packed[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, -5.0) && svg_test_near(y, -5.0), _ => assert false }
+    match packed[1] { PathOp.LineTo { x, y } => assert svg_test_near(x, 0.5) && svg_test_near(y, 0.5), _ => assert false }
+    match packed[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 10.0) && svg_test_near(y, -20.5), _ => assert false }
+    match packed[3] { PathOp.LineTo { x, y } => assert svg_test_near(x, 0.25) && svg_test_near(y, -20.5), _ => assert false }
+}
+
+test "svg transforms translate scale rotate matrix" {
+    let m1 = parse_svg_transform("translate(10, 20) scale(2)")
+    let p1 = Matrix2D.apply(m1, Point { x: 5.0, y: 3.0 })
+    assert std.f64.abs(p1.x - 20.0) < 0.001
+    assert std.f64.abs(p1.y - 26.0) < 0.001
+
+    // 90-degree rotation around (10, 10) maps (20, 10) -> (10, 20)
+    let m2 = parse_svg_transform("rotate(90 10 10)")
+    let p2 = Matrix2D.apply(m2, Point { x: 20.0, y: 10.0 })
+    assert std.f64.abs(p2.x - 10.0) < 0.001
+    assert std.f64.abs(p2.y - 20.0) < 0.001
+}
+
+test "svg transforms skewx skewy scale_xy matrix and malformed safety" {
+    // skewX(45): x' = x + tan(45)*y = x + y
+    let sx = parse_svg_transform("skewX(45)")
+    let psx = Matrix2D.apply(sx, Point { x: 10.0, y: 5.0 })
+    assert svg_test_near(psx.x, 15.0) && svg_test_near(psx.y, 5.0)
+
+    // skewY(45): y' = y + tan(45)*x = y + x
+    let sy = parse_svg_transform("skewY(45)")
+    let psy = Matrix2D.apply(sy, Point { x: 6.0, y: 2.0 })
+    assert svg_test_near(psy.x, 6.0) && svg_test_near(psy.y, 8.0)
+
+    // Non-uniform scale + matrix + translate chaining
+    let m = parse_svg_transform("matrix(1 0 0 1 5 10) scale(2, 3)")
+    let pm = Matrix2D.apply(m, Point { x: 4.0, y: 5.0 })
+    assert svg_test_near(pm.x, 13.0) && svg_test_near(pm.y, 25.0)
+
+    // Malformed transform strings return safely without panic
+    let bad = parse_svg_transform("translate(abc) unknown(1,2) rotate(90")
+    let pb = Matrix2D.apply(bad, Point { x: 1.0, y: 0.0 })
+    assert pb.x == pb.x && pb.y == pb.y // not NaN
+}
+
+test "svg render primitives gradients transforms and text" {
+    let markup = """
+    <svg viewBox="0 0 200 100" width="200" height="100">
+      <defs>
+        <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#111111" />
+          <stop offset="100%" stop-color="#dc143c" />
+        </linearGradient>
+      </defs>
+      <rect x="10" y="10" width="80" height="40" rx="8" fill="url(#g1)" stroke="#000" stroke-width="2" />
+      <g transform="translate(100, 0)" opacity="0.5">
+        <circle cx="40" cy="40" r="20" fill="crimson" />
+        <line x1="0" y1="80" x2="80" y2="80" stroke="currentColor" stroke-dasharray="4 2" />
+        <polygon points="10,70 20,90 0,90" fill="#22c55e" fill-rule="evenodd" />
+      </g>
+      <text x="100" y="95" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">BloodPDF</text>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let target = Rect { x: 50.0, y: 50.0, w: 200.0, h: 100.0 }
+    let cmds = render_svg_str(markup, target, mut reg, Color.rgb(30, 40, 50))
+
+    // Expect SaveState + ClipRect + 4 DrawPath (rect, circle, line, polygon) + 1 DrawText + RestoreState = 8
+    assert cmds.len() == 8
+
+    // Check gradient on rect (index 2)
+    match cmds[2] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_gradient.is_some()
+            assert path.stroke_color.is_some()
+        }
+        _ => assert false
+    }
+    // Check text command (index 6)
+    match cmds[6] {
+        DrawCommand.DrawText { run } => {
+            assert run.text == "BloodPDF"
+            assert run.font_id == 1 // Helvetica-Bold
+        }
+        _ => assert false
+    }
+}
+
+test "svg primitives rect sharp rounded circle ellipse line polygon polyline" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <rect x="10" y="20" width="30" height="20" fill="#111" />
+      <rect x="0" y="0" width="20" height="10" rx="50" fill="#222" />
+      <circle cx="50" cy="50" r="10" fill="#333" />
+      <ellipse cx="50" cy="50" rx="20" ry="10" fill="#444" />
+      <line x1="0" y1="0" x2="10" y2="10" stroke="#555" />
+      <polygon points="0,0 10,0 5,10" fill="#666" />
+      <polyline points="0,0 10,0 5,10" fill="none" stroke="#777" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    // overflow="visible" => no SaveState/ClipRect/RestoreState -> exactly 7 DrawPath commands
+    assert cmds.len() == 7
+
+    // Sharp rect: MoveTo + 3 LineTo + Close = 5 ops
+    match cmds[0] { DrawCommand.DrawPath { path } => assert path.ops.len() == 5, _ => assert false }
+    // Rounded rect with rx=50 clamped to w/2=10, ry=h/2=5: MoveTo + 4 LineTo + 4 CurveTo + Close = 10 ops
+    match cmds[1] { DrawCommand.DrawPath { path } => assert path.ops.len() == 10, _ => assert false }
+    // Circle: MoveTo(60,50) + 4 CurveTo + Close = 6 ops
+    match cmds[2] {
+        DrawCommand.DrawPath { path } => {
+            assert path.ops.len() == 6
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 60.0) && svg_test_near(y, 50.0), _ => assert false }
+        }
+        _ => assert false
+    }
+    // Ellipse: starts at (cx+rx, cy) = (70, 50)
+    match cmds[3] {
+        DrawCommand.DrawPath { path } => {
+            assert path.ops.len() == 6
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 70.0) && svg_test_near(y, 50.0), _ => assert false }
+        }
+        _ => assert false
+    }
+    // Line: 2 ops
+    match cmds[4] { DrawCommand.DrawPath { path } => assert path.ops.len() == 2, _ => assert false }
+    // Polygon: closed (4 ops, ends in Close) vs Polyline: open (3 ops, ends in LineTo)
+    match cmds[5] {
+        DrawCommand.DrawPath { path } => {
+            assert path.ops.len() == 4
+            match path.ops[3] { PathOp.Close => {}, _ => assert false }
+        }
+        _ => assert false
+    }
+    match cmds[6] {
+        DrawCommand.DrawPath { path } => {
+            assert path.ops.len() == 3
+            match path.ops[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 5.0) && svg_test_near(y, 10.0), _ => assert false }
+        }
+        _ => assert false
+    }
+}
+
+test "svg group inheritance nested transforms display none and visibility hidden" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <g transform="translate(10, 20)" fill="#ff0000" opacity="0.5">
+        <g transform="scale(2)" opacity="0.5">
+          <rect x="5" y="5" width="10" height="10" />
+        </g>
+        <g display="none"><rect x="0" y="0" width="10" height="10" /></g>
+        <g visibility="hidden"><circle cx="5" cy="5" r="5" /></g>
+      </g>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    // Only the visible nested rect is emitted; display="none" and visibility="hidden" skipped
+    assert cmds.len() == 1
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(255, 0, 0))
+            assert svg_test_near(path.fill_opacity, 0.25) // 0.5 * 0.5
+            // (5,5) -> scale(2) => (10,10) -> translate(10,20) => (20,30)
+            match path.ops[0] {
+                PathOp.MoveTo { x, y } => assert svg_test_near(x, 20.0) && svg_test_near(y, 30.0)
+                _ => assert false
+            }
+        }
+        _ => assert false
+    }
+}
+
+test "svg text anchors baselines dx dy entities and rotated text" {
+    let markup = """
+    <svg viewBox="0 0 200 100" overflow="visible">
+      <text x="100" y="30" text-anchor="start" font-family="monospace" font-size="10">AB</text>
+      <text x="100" y="50" text-anchor="middle" font-family="monospace" font-size="10">AB</text>
+      <text x="100" y="70" text-anchor="end" dx="5" dy="-2" dominant-baseline="middle" font-family="monospace" font-size="10">A&amp;B &#x20AC;</text>
+      <text x="50" y="80" transform="rotate(30 50 80)" font-size="10">Rot</text>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 200.0, h: 100.0 }, mut reg, Color.black())
+    // 3 non-rotated DrawText + (SaveState + Transform + DrawText + RestoreState) = 7
+    assert cmds.len() == 7
+
+    // Courier 10pt: "AB" width = 12pt -> start=100, middle=94
+    match cmds[0] { DrawCommand.DrawText { run } => assert svg_test_near(run.x, 100.0) && run.text == "AB", _ => assert false }
+    match cmds[1] { DrawCommand.DrawText { run } => assert svg_test_near(run.x, 94.0), _ => assert false }
+    // "A&B €" = 5 chars * 6pt = 30pt -> end at 100+5-30 = 75pt; y = 70 - 2 + 3.5 = 71.5
+    match cmds[2] {
+        DrawCommand.DrawText { run } => {
+            assert run.text == "A&B €"
+            assert svg_test_near(run.x, 75.0)
+            assert svg_test_near(run.y, 71.5)
+        }
+        _ => assert false
+    }
+    // Rotated text wrapped in SaveState + Transform + DrawText + RestoreState
+    match cmds[3] { DrawCommand.SaveState => {}, _ => assert false }
+    match cmds[4] { DrawCommand.Transform { .. } => {}, _ => assert false }
+    match cmds[5] { DrawCommand.DrawText { run } => assert run.text == "Rot", _ => assert false }
+    match cmds[6] { DrawCommand.RestoreState => {}, _ => assert false }
+}
+
+test "svg linear gradient directions stops opacity and url quoting" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <defs>
+        <linearGradient id="horiz" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0" stop-color="#000000" stop-opacity="0.5" />
+          <stop offset="100%" style="stop-color: #ffffff; stop-opacity: 1" />
+        </linearGradient>
+        <linearGradient id="vert" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="red" />
+          <stop offset="100%" stop-color="blue" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="50" height="50" fill="url('#horiz')" />
+      <rect x="50" y="0" width="50" height="50" fill="url(#vert)" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    assert cmds.len() == 2
+
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            let .Some(g) = path.fill_gradient else { assert false; return }
+            assert svg_test_near(g.angle_deg, 90.0)
+            assert g.stops.len() == 2
+            assert g.stops[0].color.a == 128
+            assert g.stops[1].color == Color.rgb(255, 255, 255)
+        }
+        _ => assert false
+    }
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            let .Some(g) = path.fill_gradient else { assert false; return }
+            assert svg_test_near(g.angle_deg, 180.0)
+            assert g.stops[0].color == Color.rgb(255, 0, 0)
+            assert g.stops[1].color == Color.rgb(0, 0, 255)
+        }
+        _ => assert false
+    }
+}
+
+test "svg viewbox intrinsic size and preserveaspectratio modes" {
+    // 1. Intrinsic size tests
+    let (dom1, r1) = svg_parse_mini_dom("<svg width=\"200px\" height=\"100pt\"></svg>")
+    let sz1 = svg_intrinsic_size(dom1, r1 ?? 0)
+    assert sz1.has_width && sz1.has_height
+    assert svg_test_near(sz1.width, 150.0) // 200px * 0.75
+    assert svg_test_near(sz1.height, 100.0)
+
+    let (dom2, r2) = svg_parse_mini_dom("<svg viewBox=\"0 0 400 200\" width=\"100pt\"></svg>")
+    let sz2 = svg_intrinsic_size(dom2, r2 ?? 0)
+    assert sz2.has_width && !sz2.has_height
+    assert svg_test_near(sz2.width, 100.0) && svg_test_near(sz2.height, 50.0)
+
+    let reg = FontRegistry.new()
+    // Target is 200x100 (2:1), viewBox is 10 20 50 50 (1:1)
+    let target = Rect { x: 0.0, y: 0.0, w: 200.0, h: 100.0 }
+
+    // 2. xMidYMid meet (default): scale = min(4, 2) = 2 -> centered at x=[50, 150], y=[0, 100]
+    let c_meet = render_svg_str("<svg viewBox=\"10 20 50 50\" overflow=\"visible\"><rect x=\"10\" y=\"20\" width=\"50\" height=\"50\" fill=\"#000\"/></svg>", target, mut reg, Color.black())
+    match c_meet[0] {
+        DrawCommand.DrawPath { path } => {
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 50.0) && svg_test_near(y, 0.0), _ => assert false }
+        }
+        _ => assert false
+    }
+
+    // 3. preserveAspectRatio="none": stretches non-uniformly sx=4, sy=2 -> origin (0,0), far corner (200,100)
+    let c_none = render_svg_str("<svg viewBox=\"10 20 50 50\" preserveAspectRatio=\"none\" overflow=\"visible\"><rect x=\"10\" y=\"20\" width=\"50\" height=\"50\" fill=\"#000\"/></svg>", target, mut reg, Color.black())
+    match c_none[0] {
+        DrawCommand.DrawPath { path } => {
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 0.0) && svg_test_near(y, 0.0), _ => assert false }
+            match path.ops[2] { PathOp.LineTo { x, y } => assert svg_test_near(x, 200.0) && svg_test_near(y, 100.0), _ => assert false }
+        }
+        _ => assert false
+    }
+
+    // 4. xMaxYMin meet: aligns right -> x starts at 100
+    let c_max = render_svg_str("<svg viewBox=\"0 0 50 50\" preserveAspectRatio=\"xMaxYMin meet\" overflow=\"visible\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"50\" fill=\"#000\"/></svg>", target, mut reg, Color.black())
+    match c_max[0] {
+        DrawCommand.DrawPath { path } => {
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 100.0) && svg_test_near(y, 0.0), _ => assert false }
+        }
+        _ => assert false
+    }
+
+    // 5. xMidYMid slice: scale = max(4, 2) = 4 -> scaled 200x200 centered vertically -> y starts at -50
+    let c_slice = render_svg_str("<svg viewBox=\"0 0 50 50\" preserveAspectRatio=\"xMidYMid slice\" overflow=\"visible\"><rect x=\"0\" y=\"0\" width=\"50\" height=\"50\" fill=\"#000\"/></svg>", target, mut reg, Color.black())
+    match c_slice[0] {
+        DrawCommand.DrawPath { path } => {
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 0.0) && svg_test_near(y, -50.0), _ => assert false }
+        }
+        _ => assert false
+    }
+}
+
+test "svg uses the CSS oklch parser for paint attributes" {
+    let reg = FontRegistry.new()
+    let markup = """
+    <svg viewBox="0 0 10 10" overflow="visible">
+      <rect width="10" height="10" fill="oklch(58% 0.19 35)" stroke="oklch(50% 0.1 90 / 50%)"/>
+    </svg>
+    """
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 10.0, h: 10.0 }, mut reg, Color.black())
+    assert cmds.len() == 1
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(210, 63, 24))
+            assert path.stroke_color == .Some(Color.rgba(121, 96, 6, 128))
+        }
+        _ => assert false
+    }
+}
+
+test "svg paint colors stroke styles dasharray opacities and fill rule" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <rect x="0" y="0" width="20" height="20"
+            fill="rgba(10, 20, 30, 0.5)"
+            stroke="hsl(120, 100%, 50%)"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="bevel"
+            stroke-dasharray="5 2.5"
+            stroke-dashoffset="1"
+            opacity="0.8"
+            fill-opacity="0.5"
+            stroke-opacity="0.25"
+            fill-rule="evenodd" />
+      <rect x="30" y="0" width="20" height="20" rx="4" ry="2"
+            fill="#000"
+            stroke-dasharray="5 5"
+            style="fill: #f0a; stroke: currentColor; stroke-linecap: square; stroke-linejoin: round; stroke-dasharray: none" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    // Scale 2x via target 200x200 on 100x100 viewBox -> stroke-width & dasharray scale by 2x
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 200.0, h: 200.0 }, mut reg, Color.rgb(7, 8, 9))
+    assert cmds.len() == 2
+
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgba(10, 20, 30, 128))
+            assert path.stroke_color == .Some(Color.rgb(0, 255, 0))
+            assert svg_test_near(path.stroke_width, 6.0)
+            assert path.line_cap == LineCap.Round
+            assert path.line_join == LineJoin.Bevel
+            assert path.fill_rule == FillRule.EvenOdd
+            assert path.dash_array.len() == 2
+            assert svg_test_near(path.dash_array[0], 10.0) && svg_test_near(path.dash_array[1], 5.0)
+            assert svg_test_near(path.dash_offset, 2.0)
+            assert svg_test_near(path.fill_opacity, 0.4)   // 0.8 * 0.5
+            assert svg_test_near(path.stroke_opacity, 0.2) // 0.8 * 0.25
+        }
+        _ => assert false
+    }
+
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            // Inline style overrides presentation fill="#000" -> #ff00aa
+            assert path.fill_color == .Some(Color.rgb(255, 0, 170))
+            assert path.stroke_color == .Some(Color.rgb(7, 8, 9)) // currentColor
+            assert path.line_cap == LineCap.Square
+            assert path.line_join == LineJoin.Round
+            assert path.fill_rule == FillRule.NonZero
+            assert path.dash_array.is_empty() // stroke-dasharray: none clears inherited/attr dashes
+            assert path.ops.len() == 10       // rx=4, ry=2 rounded rect
+        }
+        _ => assert false
+    }
+}
+
+test "svg malformed markup empty viewbox zero target and junk path resilience" {
+    let reg = FontRegistry.new()
+    let target = Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }
+
+    // Empty & non-SVG strings
+    assert render_svg_str("", target, mut reg, Color.black()).is_empty()
+    assert render_svg_str("<div>not svg</div>", target, mut reg, Color.black()).is_empty()
+
+    // Zero target rect
+    assert render_svg_str("<svg><rect width='10' height='10'/></svg>", Rect.zero(), mut reg, Color.black()).is_empty()
+
+    // Empty/zero viewBox="0 0 0 0" and negative viewBox must not panic or emit NaN
+    let c_vb0 = render_svg_str("<svg viewBox=\"0 0 0 0\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"#000\"/></svg>", target, mut reg, Color.black())
+    assert c_vb0.len() >= 1
+    let c_vbneg = render_svg_str("<svg viewBox=\"0 0 -10 -20\"><circle cx=\"5\" cy=\"5\" r=\"3\"/></svg>", target, mut reg, Color.black())
+    assert c_vbneg.len() >= 1
+
+    // Junk path d="..." strings
+    assert parse_svg_path_d("").is_empty()
+    assert parse_svg_path_d("??? !!! @@@").is_empty()
+    assert parse_svg_path_d("M 10").is_empty()
+    let partial = parse_svg_path_d("M10 20 X 99 99")
+    assert partial.len() == 1
+
+    // Unclosed tags, truncated comments, missing gradient url, zero-size primitives
+    let ugly = "<!-- unterminated <svg> --> <svg viewBox='0 0 50 50'><g><rect width='0' height='10'/><circle r='-5'/><path d='!!!' fill='url(#missing)'/><rect x='1' y='1' width='5' height='5' fill='none' stroke='none'/><!-- unclosed"
+    let c_ugly = render_svg_str(ugly, target, mut reg, Color.black())
+    // Should produce at most SaveState + ClipRect + RestoreState and zero panics
+    assert c_ugly.len() <= 3
+}
+
+test "svg w3c 148 named colors delegated to css parse_color" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <rect x="0" y="0" width="10" height="10" fill="rebeccapurple" stroke="cornflowerblue" />
+      <rect x="10" y="0" width="10" height="10" fill="papayawhip" stroke="chartreuse" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    assert cmds.len() == 2
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(102, 51, 153))     // rebeccapurple
+            assert path.stroke_color == .Some(Color.rgb(100, 149, 237)) // cornflowerblue
+        }
+        _ => assert false
+    }
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(255, 239, 213))  // papayawhip
+            assert path.stroke_color == .Some(Color.rgb(127, 255, 0))  // chartreuse
+        }
+        _ => assert false
+    }
+}
+
+test "svg radialGradient focal point repeat and href stop inheritance" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <defs>
+        <radialGradient id="rg1" cx="40%" cy="60%" r="50%" fx="30%" fy="35%" spreadMethod="repeat">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="100%" stop-color="#2563eb" />
+        </radialGradient>
+        <radialGradient id="rg2" cx="50%" cy="50%" r="45%" href="#rg1" />
+      </defs>
+      <circle cx="50" cy="50" r="40" fill="url(#rg1)" />
+      <rect x="0" y="0" width="20" height="20" fill="url(#rg2)" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    assert cmds.len() == 2
+
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_gradient.is_none()
+            let .Some(rg) = path.fill_radial_gradient else { assert false; return }
+            assert svg_test_near(rg.cx, 0.4) && svg_test_near(rg.cy, 0.6) && svg_test_near(rg.rx, 0.5)
+            assert svg_test_near(rg.fx, 0.3) && svg_test_near(rg.fy, 0.35)
+            assert rg.is_pct && rg.repeating
+            assert rg.stops.len() == 2
+        }
+        _ => assert false
+    }
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            let .Some(rg) = path.fill_radial_gradient else { assert false; return }
+            assert svg_test_near(rg.cx, 0.5) && svg_test_near(rg.rx, 0.45)
+            assert !rg.repeating
+            assert rg.stops.len() == 2
+        }
+        _ => assert false
+    }
+}
+
+test "svg clipPath url reference evenodd and group clipping" {
+    let markup = """
+    <svg viewBox="0 0 100 100" overflow="visible">
+      <defs>
+        <clipPath id="cp1">
+          <circle cx="50" cy="50" r="30" clip-rule="evenodd" />
+        </clipPath>
+      </defs>
+      <rect x="0" y="0" width="100" height="100" fill="#dc143c" clip-path="url(#cp1)" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
+    // Expect SaveState + ClipPath + DrawPath + RestoreState = 4
+    assert cmds.len() == 4
+    match cmds[0] { DrawCommand.SaveState => {}, _ => assert false }
+    match cmds[1] {
+        DrawCommand.ClipPath { ops, fill_rule } => {
+            assert ops.len() == 6 // circle clip path
+            assert fill_rule == FillRule.EvenOdd
+        }
+        _ => assert false
+    }
+    match cmds[2] { DrawCommand.DrawPath { .. } => {}, _ => assert false }
+    match cmds[3] { DrawCommand.RestoreState => {}, _ => assert false }
+}
+
+test "svg use href xlink:href symbol viewBox and cycle protection" {
+    let markup = """
+    <svg viewBox="0 0 200 100" overflow="visible">
+      <defs>
+        <rect id="box" x="0" y="0" width="10" height="10" />
+        <symbol id="icon" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="10" />
+        </symbol>
+      </defs>
+      <use href="#box" x="20" y="30" fill="#ff0000" />
+      <use xlink:href="#icon" x="50" y="10" width="40" height="40" fill="#0000ff" />
+      <use id="loop" href="#loop" />
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 200.0, h: 100.0 }, mut reg, Color.black())
+    // Expect 2 DrawPath commands (box + symbol circle); <symbol> not drawn directly & cyclic <use> terminates cleanly!
+    assert cmds.len() == 2
+
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(255, 0, 0))
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 20.0) && svg_test_near(y, 30.0), _ => assert false }
+        }
+        _ => assert false
+    }
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color == .Some(Color.rgb(0, 0, 255))
+            // Symbol viewBox 20x20 mapped to (50,10,40,40) (scale 2x): circle(10,10,r=10) starts at (cx+r, cy)=(20,10) -> (90, 30)
+            match path.ops[0] { PathOp.MoveTo { x, y } => assert svg_test_near(x, 90.0) && svg_test_near(y, 30.0), _ => assert false }
+        }
+        _ => assert false
+    }
+}
+
+test "svg text tspan positioning dx dy styling and mixed text" {
+    let markup = """
+    <svg viewBox="0 0 200 100" overflow="visible">
+      <text x="10" y="40" font-family="monospace" font-size="10" fill="#000000">Hi<tspan fill="#ff0000" font-weight="bold" dx="4">Bold</tspan><tspan x="10" dy="15" fill="#0000ff">Next</tspan></text>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 200.0, h: 100.0 }, mut reg, Color.black())
+    assert cmds.len() == 3
+
+    // 1. "Hi" at x=10, y=40 (Courier 10pt = 12pt wide)
+    match cmds[0] {
+        DrawCommand.DrawText { run } => {
+            assert run.text == "Hi"
+            assert svg_test_near(run.x, 10.0) && svg_test_near(run.y, 40.0)
+            assert run.color == Color.rgb(0, 0, 0)
+        }
+        _ => assert false
+    }
+    // 2. "Bold" at x=10+12+4=26, y=40, red, Courier-Bold (id 9)
+    match cmds[1] {
+        DrawCommand.DrawText { run } => {
+            assert run.text == "Bold"
+            assert svg_test_near(run.x, 26.0) && svg_test_near(run.y, 40.0)
+            assert run.color == Color.rgb(255, 0, 0)
+            assert run.font_id == 9
+        }
+        _ => assert false
+    }
+    // 3. "Next" reset to x=10, dy=+15 -> y=55, blue
+    match cmds[2] {
+        DrawCommand.DrawText { run } => {
+            assert run.text == "Next"
+            assert svg_test_near(run.x, 10.0) && svg_test_near(run.y, 55.0)
+            assert run.color == Color.rgb(0, 0, 255)
+        }
+        _ => assert false
+    }
+}
+
+test "svg text tspan preserves collapsed boundary whitespace between spans" {
+    let markup = """
+    <svg viewBox="0 0 300 100" overflow="visible">
+      <text x="10" y="20" font-family="monospace" font-size="10">SVG <tspan fill="#dc143c">radialGradient</tspan></text>
+      <text x="10" y="50" font-family="monospace" font-size="10"><tspan>clipPath</tspan> · <tspan>&lt;use&gt;</tspan> · &lt;tspan&gt;</text>
+      <text x="10" y="80" font-family="monospace" font-size="10"><tspan>A</tspan><tspan>B</tspan></text>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 300.0, h: 100.0 }, mut reg, Color.black())
+    // Line 1: 2 runs ("SVG" + " radialGradient")
+    // Line 2: 4 runs ("clipPath" + " ·" + " <use>" + " · <tspan>")
+    // Line 3: 2 runs ("A" + "B") -> total 8 runs
+    assert cmds.len() == 8
+
+    let line1 = std.bytes.Bytes.new()
+    for i in 0u64..2u64 {
+        match cmds[i] { DrawCommand.DrawText { run } => line1.push_str(run.text), _ => assert false }
+    }
+    assert line1.into_str_lossy() == "SVG radialGradient"
+
+    let line2 = std.bytes.Bytes.new()
+    for i in 2u64..6u64 {
+        match cmds[i] { DrawCommand.DrawText { run } => line2.push_str(run.text), _ => assert false }
+    }
+    assert line2.into_str_lossy() == "clipPath · <use> · <tspan>"
+
+    let line3 = std.bytes.Bytes.new()
+    for i in 6u64..8u64 {
+        match cmds[i] { DrawCommand.DrawText { run } => line3.push_str(run.text), _ => assert false }
+    }
+    assert line3.into_str_lossy() == "AB"
+}
+
+test "svg line never fills even without fill none attribute" {
+    let markup = """
+    <svg viewBox="0 0 200 100" overflow="visible">
+      <line x1="10" y1="20" x2="90" y2="20" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>
+      <circle cx="140" cy="50" r="20" fill="#be123c" fill-opacity="0.85" stroke="#0f172a" stroke-width="2"/>
+    </svg>
+    """
+    let reg = FontRegistry.new()
+    let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 200.0, h: 100.0 }, mut reg, Color.black())
+    assert cmds.len() == 2
+    match cmds[0] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color.is_none()
+            assert path.stroke_color.is_some()
+        }
+        _ => assert false
+    }
+    match cmds[1] {
+        DrawCommand.DrawPath { path } => {
+            assert path.fill_color.is_some()
+            assert path.stroke_color.is_some()
+            assert svg_test_near(path.fill_opacity, 0.85)
+            assert svg_test_near(path.stroke_opacity, 1.0)
+        }
+        _ => assert false
+    }
+}

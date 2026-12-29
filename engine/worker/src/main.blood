@@ -1,0 +1,328 @@
+namespace bloodpdf.worker
+
+// The package passes render settings as arguments and streams HTML and PDF over pipes.
+priv struct FontSpec {
+    family: str
+    weight: u16
+    style: bloodpdf.FontStyle
+    path: str
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let render_opts = bloodpdf.RenderOptions.default()
+        let font_specs: Vec<FontSpec> = []
+        let i: u64 = 0
+        while i < args.len() {
+            let key = args[i]
+            i += 1
+            if key == "--stdin" {
+                continue
+            }
+            if key == "--landscape" {
+                render_opts.landscape = true
+                continue
+            }
+            if i >= args.len() {
+                std.sys.Stdio.eprintln("missing value for $key")
+                return 2
+            }
+            let value = args[i]
+            i += 1
+            if key == "--output" && value == "-" {
+                continue
+            } else if key == "--font" {
+                font_specs.push(parse_font_spec(value))
+            } else if key == "--page-size" {
+                match parse_page_size(value) {
+                    .Ok((w, h)) => {
+                        render_opts.page_width = w
+                        render_opts.page_height = h
+                    }
+                    .Err(msg) => {
+                        std.sys.Stdio.eprintln(msg)
+                        return 2
+                    }
+                }
+            } else if key == "--margin" {
+                match parse_margin_arg(value) {
+                    .Ok((top, right, bottom, left)) => {
+                        render_opts.margin_top = top
+                        render_opts.margin_right = right
+                        render_opts.margin_bottom = bottom
+                        render_opts.margin_left = left
+                    }
+                    .Err(msg) => {
+                        std.sys.Stdio.eprintln(msg)
+                        return 2
+                    }
+                }
+            } else {
+                std.sys.Stdio.eprintln("unsupported render option $key")
+                return 2
+            }
+        }
+
+        let fonts: Vec<bloodpdf.FontInput> = []
+        for fs in font_specs {
+            let ttf_bytes = try {
+                std.sys.Fs.read(fs.path)?
+            } catch {
+                std.sys.IoError { path, .. } => {
+                    std.sys.Stdio.eprintln("bloodpdf: error: failed to read font '$path'")
+                    return 1
+                }
+            }
+            if ttf_bytes.is_empty() {
+                std.sys.Stdio.eprintln("bloodpdf: error: font file '${fs.path}' is empty")
+                return 1
+            }
+            fonts.push(bloodpdf.FontInput {
+                family: fs.family.clone()
+                weight: fs.weight
+                style: fs.style
+                data: move ttf_bytes
+            })
+        }
+
+        render_opts.fonts = move fonts
+        let renderer = bloodpdf.StreamingRenderer.new(move render_opts)
+        let input = std.bytes.Bytes.with_capacity(65536u64)
+        while true {
+            input.clear()
+            if std.sys.Stdio.read_in_max(mut input, 65536u64)? == 0u64 {
+                break
+            }
+            renderer.push_html_chunk(input.view_of())
+            if renderer.output_len() >= 65536u64 {
+                let chunk = renderer.take_output_chunk()
+                std.sys.Stdio.write_out(chunk.view_of())?
+            }
+        }
+
+        while renderer.finish_step() {
+            if renderer.output_len() > 0u64 {
+                let chunk = renderer.take_output_chunk()
+                std.sys.Stdio.write_out(chunk.view_of())?
+            }
+        }
+        if renderer.output_len() > 0u64 {
+            let chunk = renderer.take_output_chunk()
+            std.sys.Stdio.write_out(chunk.view_of())?
+        }
+        0
+    }
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let buf = std.bytes.Bytes.with_capacity(s.len())
+    let i: u64 = 0
+    while i < s.len() {
+        let b = s.byte(i)
+        if b >= 'A' && b <= 'Z' {
+            buf.push_byte(b + 32)
+        } else {
+            buf.push_byte(b)
+        }
+        i += 1
+    }
+    std.text.from_utf8_lossy(buf.view_of())
+}
+
+priv fn str_contains(haystack: str, needle: str) -> bool {
+    if needle.is_empty() {
+        return true
+    }
+    if needle.len() > haystack.len() {
+        return false
+    }
+    let limit = haystack.len() - needle.len()
+    let i: u64 = 0
+    while i <= limit {
+        let matched = true
+        let j: u64 = 0
+        while j < needle.len() {
+            if haystack.byte(i + j) != needle.byte(j) {
+                matched = false
+                break
+            }
+            j += 1
+        }
+        if matched {
+            return true
+        }
+        i += 1
+    }
+    false
+}
+
+priv fn parse_page_size(raw: str) -> Result<(f64, f64), str> {
+    let lower = ascii_lower(raw.trim())
+    if lower == "a4" {
+        .Ok((bloodpdf.PAGE_A4_WIDTH, bloodpdf.PAGE_A4_HEIGHT))
+    } else if lower == "letter" {
+        .Ok((bloodpdf.PAGE_LETTER_WIDTH, bloodpdf.PAGE_LETTER_HEIGHT))
+    } else if lower == "legal" {
+        .Ok((bloodpdf.PAGE_LEGAL_WIDTH, bloodpdf.PAGE_LEGAL_HEIGHT))
+    } else if lower == "a3" {
+        .Ok((841.89, 1190.55))
+    } else if lower == "a5" {
+        .Ok((419.53, 595.28))
+    } else {
+        .Err("unsupported --page-size '$raw' (expected A4, Letter, Legal, A3, or A5)")
+    }
+}
+
+priv fn parse_length_pt(raw: str) -> Result<f64, str> {
+    let s = ascii_lower(raw.trim())
+    if s.is_empty() {
+        return .Err("empty length value")
+    }
+    let scale: f64 = 1.0
+    let num_str = s.clone()
+    if s.len() > 2 && s[s.len() - 2..s.len()] == "mm" {
+        scale = 72.0 / 25.4
+        num_str = s[0..s.len() - 2].trim().clone()
+    } else if s.len() > 2 && s[s.len() - 2..s.len()] == "cm" {
+        scale = 72.0 / 2.54
+        num_str = s[0..s.len() - 2].trim().clone()
+    } else if s.len() > 2 && s[s.len() - 2..s.len()] == "in" {
+        scale = 72.0
+        num_str = s[0..s.len() - 2].trim().clone()
+    } else if s.len() > 2 && s[s.len() - 2..s.len()] == "pt" {
+        scale = 1.0
+        num_str = s[0..s.len() - 2].trim().clone()
+    } else if s.len() > 2 && s[s.len() - 2..s.len()] == "px" {
+        scale = 0.75
+        num_str = s[0..s.len() - 2].trim().clone()
+    }
+    let v = try {
+        std.num.parse_f64(num_str)?
+    } catch {
+        std.Malformed { .. } => return .Err("invalid length value '$raw'")
+    }
+    if v < 0.0 {
+        return .Err("margin length cannot be negative: '$raw'")
+    }
+    .Ok(v * scale)
+}
+
+priv fn parse_margin_arg(raw: str) -> Result<(f64, f64, f64, f64), str> {
+    // Support comma-separated ("20mm,15mm") or whitespace-separated ("20mm 15mm") CSS shorthands
+    let tokens: Vec<str> = []
+    let comma_parts = raw.split(",")
+    for cp in comma_parts {
+        let space_parts = cp.trim().split(" ")
+        for sp in space_parts {
+            let t = sp.trim()
+            if !t.is_empty() {
+                tokens.push(t.clone())
+            }
+        }
+    }
+    if tokens.is_empty() || tokens.len() > 4 {
+        return .Err("invalid --margin '$raw' (expected 1 to 4 lengths)")
+    }
+    let vals: Vec<f64> = []
+    for tok in tokens {
+        vals.push(parse_length_pt(tok)?)
+    }
+    if vals.len() == 1 {
+        .Ok((vals[0], vals[0], vals[0], vals[0]))
+    } else if vals.len() == 2 {
+        .Ok((vals[0], vals[1], vals[0], vals[1]))
+    } else if vals.len() == 3 {
+        .Ok((vals[0], vals[1], vals[2], vals[1]))
+    } else {
+        .Ok((vals[0], vals[1], vals[2], vals[3]))
+    }
+}
+
+priv fn parse_font_spec(raw: str) -> FontSpec {
+    // Allow optional `Family=path/to/font.ttf` override; otherwise infer family/weight/style from filename.
+    let explicit_family = ""
+    let path = raw.clone()
+    let eq_idx: i64 = -1
+    let i: u64 = 0
+    while i < raw.len() {
+        if raw.byte(i) == '=' {
+            eq_idx = i.to_i64()
+            break
+        }
+        i += 1
+    }
+    if eq_idx > 0 {
+        let idx = eq_idx.to_u64()
+        explicit_family = raw[0..idx].trim().clone()
+        path = raw[idx + 1..raw.len()].trim().clone()
+    }
+
+    // Extract basename without directory or extension
+    let slash_idx: i64 = -1
+    let j: u64 = 0
+    while j < path.len() {
+        let b = path.byte(j)
+        if b == '/' || b == '\\' {
+            slash_idx = j.to_i64()
+        }
+        j += 1
+    }
+    let base = if slash_idx >= 0 {
+        path[(slash_idx.to_u64() + 1)..path.len()].clone()
+    } else {
+        path.clone()
+    }
+    let dot_idx: i64 = -1
+    let k: u64 = 0
+    while k < base.len() {
+        if base.byte(k) == '.' {
+            dot_idx = k.to_i64()
+        }
+        k += 1
+    }
+    let stem = if dot_idx > 0 {
+        base[0..dot_idx.to_u64()].clone()
+    } else {
+        base.clone()
+    }
+
+    let lower = ascii_lower(stem)
+    let has_explicit_family = !explicit_family.is_empty()
+    let weight: u16 = if str_contains(lower, "extrabold") || str_contains(lower, "black") {
+        800
+    } else if str_contains(lower, "semibold") || str_contains(lower, "demibold") {
+        600
+    } else if str_contains(lower, "bold") {
+        700
+    } else if str_contains(lower, "medium") {
+        500
+    } else if str_contains(lower, "light") {
+        300
+    } else if has_explicit_family {
+        400
+    } else {
+        // Leave weight unset (0) when no explicit family override was supplied so
+        // FontRegistry.register_ttf reads OS/2 usWeightClass directly from the TTF.
+        0
+    }
+    let style = if str_contains(lower, "italic") {
+        bloodpdf.FontStyle.Italic
+    } else if str_contains(lower, "oblique") {
+        bloodpdf.FontStyle.Oblique
+    } else {
+        bloodpdf.FontStyle.Normal
+    }
+
+    // When `--font path/to/font.ttf` is passed without `Family=`, leave `family` empty
+    // so FontRegistry.register_ttf reads the authoritative TrueType `name` table family
+    // (e.g. "IBM Plex Sans" / "IBM Plex Mono") identically to explicit SDK registration.
+    let family = explicit_family
+
+    FontSpec {
+        family
+        weight
+        style
+        path
+    }
+}
