@@ -5,30 +5,14 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Tests;
 
 use Illuminate\Http\Client\Factory;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Charts\ChartInstaller;
-use JoDeveloper\LaravelPdf\Charts\ECharts;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
 final class ChartInstallerTest extends TestCase
 {
-    private string $storagePath;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->storagePath = sys_get_temp_dir().'/bloodpdf-chart-test-'.bin2hex(random_bytes(6));
-        self::assertTrue(mkdir($this->storagePath, 0755, true));
-        $this->app->useStoragePath($this->storagePath);
-        $this->beforeApplicationDestroyed(function (): void {
-            File::deleteDirectory($this->storagePath);
-        });
-    }
-
     #[DataProvider('supportedPlatforms')]
     public function test_resolves_supported_platform_assets(string $family, string $machine, string $asset): void
     {
@@ -62,96 +46,63 @@ final class ChartInstallerTest extends TestCase
         ];
     }
 
-    public function test_installs_verified_binary_from_release_asset(): void
+    public function test_all_shipped_workers_match_their_checksums(): void
     {
-        $fixture = "chart-renderer test fixture\0\xFF";
-        $asset = ChartInstaller::assetFor(PHP_OS_FAMILY, php_uname('m'));
-        $installer = $this->installerFor($asset, $fixture);
-        $url = $this->releaseUrl($asset);
-        $this->app->instance(ChartInstaller::class, $installer);
-        Http::fake([$url => Http::response($fixture, 200)]);
-
-        $this->artisan('bloodpdf:install-charts')->assertSuccessful();
-        self::assertSame($fixture, file_get_contents(ECharts::defaultBinary()));
-        if (PHP_OS_FAMILY !== 'Windows') {
-            self::assertSame(0755, fileperms(ECharts::defaultBinary()) & 0777);
-        }
-        Http::assertSent(fn (Request $request): bool => $request->url() === $url);
-    }
-
-    public function test_release_pins_every_supported_platform(): void
-    {
-        $manifest = file_get_contents(__DIR__.'/../resources/charts/SHA256SUMS');
-        foreach (self::supportedPlatforms() as [, , $asset]) {
-            self::assertMatchesRegularExpression('/^[a-f0-9]{64}  '.preg_quote($asset, '/').'$/m', $manifest);
+        $resources = __DIR__.'/../resources';
+        $charts = file_get_contents($resources.'/charts/SHA256SUMS');
+        $workers = file_get_contents($resources.'/SHA256SUMS');
+        foreach (self::supportedPlatforms() as [, , $chart]) {
+            $worker = str_replace('bloodpdf-echarts-', 'bloodpdf-', $chart);
+            foreach ([$chart => $charts, $worker => $workers] as $file => $manifest) {
+                $path = $resources.'/bin/'.$file;
+                self::assertFileExists($path);
+                self::assertStringContainsString(hash_file('sha256', $path).'  '.$file."\n", $manifest);
+            }
         }
     }
 
-    public function test_skips_download_when_existing_default_binary_matches_pinned_checksum(): void
+    public function test_artisan_command_verifies_the_bundled_renderer_without_network_access(): void
     {
-        $fixture = 'verified chart binary fixture';
-        $asset = ChartInstaller::assetFor(PHP_OS_FAMILY, php_uname('m'));
-        $this->writeDefaultBinary($fixture);
-        $installer = $this->installerFor($asset, $fixture);
-        Http::fake();
+        if (BundledBinaries::charts() === null) {
+            self::markTestSkipped('No chart renderer is bundled for this platform.');
+        }
 
-        self::assertFalse($installer->install());
-        Http::assertNothingSent();
+        $this->artisan('bloodpdf:install-charts')->expectsOutput('BloodPDF chart renderer is ready.')->assertSuccessful();
     }
 
-    public function test_checksum_failure_preserves_existing_binary(): void
+    public function test_previous_installer_method_now_verifies_offline(): void
     {
-        $existing = 'existing chart binary';
+        if (BundledBinaries::charts() !== null) {
+            Http::fake();
+            self::assertFalse(app(ChartInstaller::class)->install());
+            Http::assertNothingSent();
+
+            return;
+        }
+
+        $this->expectException(RuntimeException::class);
+        app(ChartInstaller::class)->install();
+    }
+
+    public function test_invalid_checksum_manifest_reports_corrupt_packaged_renderer(): void
+    {
+        $binary = BundledBinaries::charts();
+        if ($binary === null) {
+            self::markTestSkipped('No chart renderer is bundled for this platform.');
+        }
+
         $asset = ChartInstaller::assetFor(PHP_OS_FAMILY, php_uname('m'));
-        $this->writeDefaultBinary($existing);
-        $installer = $this->installerFor($asset, 'expected fixture bytes');
-        Http::fake([$this->releaseUrl($asset) => Http::response('tampered bytes', 200)]);
+        $manifest = tempnam(sys_get_temp_dir(), 'bloodpdf-checksum-');
+        self::assertNotFalse($manifest);
+        file_put_contents($manifest, str_repeat('0', 64).'  '.$asset."\n");
+        $this->beforeApplicationDestroyed(static fn () => @unlink($manifest));
 
         try {
-            $installer->install();
+            (new ChartInstaller(app(Factory::class), $manifest))->verify();
             self::fail('Expected a checksum error.');
         } catch (RuntimeException $exception) {
             self::assertStringContainsString('SHA-256', $exception->getMessage());
+            self::assertStringContainsString('BLOODPDF_CHARTS_BINARY', $exception->getMessage());
         }
-
-        self::assertSame($existing, file_get_contents(ECharts::defaultBinary()));
-    }
-
-    public function test_http_failure_preserves_existing_binary(): void
-    {
-        $existing = 'existing chart binary';
-        $asset = ChartInstaller::assetFor(PHP_OS_FAMILY, php_uname('m'));
-        $this->writeDefaultBinary($existing);
-        $installer = $this->installerFor($asset, 'expected fixture bytes');
-        Http::fake([$this->releaseUrl($asset) => Http::response('', 404)]);
-
-        try {
-            $installer->install();
-            self::fail('Expected an HTTP error.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('HTTP status 404', $exception->getMessage());
-        }
-
-        self::assertSame($existing, file_get_contents(ECharts::defaultBinary()));
-    }
-
-    private function installerFor(string $asset, string $fixture): ChartInstaller
-    {
-        $manifest = $this->storagePath.'/SHA256SUMS';
-        file_put_contents($manifest, hash('sha256', $fixture).'  '.$asset."\n");
-
-        return new ChartInstaller(app(Factory::class), $manifest);
-    }
-
-    private function writeDefaultBinary(string $contents): void
-    {
-        $path = ECharts::defaultBinary();
-        self::assertTrue(mkdir(dirname($path), 0755, true) || is_dir(dirname($path)));
-        file_put_contents($path, $contents);
-    }
-
-    private function releaseUrl(string $asset): string
-    {
-        return 'https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.1.0/'.$asset;
     }
 }

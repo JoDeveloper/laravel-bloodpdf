@@ -11,15 +11,12 @@ final class InstallChartsCommand extends Command
 {
     protected $signature = 'bloodpdf:install-charts';
 
-    protected $description = 'Install the BloodPDF native chart renderer for this platform';
+    protected $description = 'Verify the bundled BloodPDF chart renderer for this platform';
 
     public function handle(ChartInstaller $installer): int
     {
-        if ($installer->install()) {
-            $this->info('BloodPDF chart renderer installed.');
-        } else {
-            $this->line('BloodPDF chart renderer is already installed.');
-        }
+        $installer->verify();
+        $this->info('BloodPDF chart renderer is ready.');
 
         return self::SUCCESS;
     }

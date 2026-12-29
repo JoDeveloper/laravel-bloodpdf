@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Tests;
 
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Mode;
 use JoDeveloper\LaravelPdf\Renderer;
 use JoDeveloper\LaravelPdf\RenderOptions;
@@ -72,9 +73,10 @@ final class SpatieTest extends TestCase
 
     public function test_spatie_generates_native_blade_pdf_and_resolves_the_driver_in_a_queue_job(): void
     {
-        if (! getenv('BLOODPDF_BINARY')) {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
+        config(['bloodpdf.binary' => null]);
 
         $pdf = Pdf::view('invoice', ['number' => 42])->driver('bloodpdf')
             ->paperSize(960, 600, 'px')->margins()->generatePdfContent();
@@ -94,8 +96,8 @@ final class SpatieTest extends TestCase
 
     public function test_spatie_can_run_both_chromium_modes_with_a_delayed_chart(): void
     {
-        if (! getenv('BLOODPDF_BINARY') || ! getenv('BLOODPDF_CHROME_PATH')) {
-            self::markTestSkipped('Set BLOODPDF_BINARY and BLOODPDF_CHROME_PATH to run integration tests.');
+        if (! getenv('BLOODPDF_CHROME_PATH')) {
+            self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
         }
 
         $html = <<<'HTML'

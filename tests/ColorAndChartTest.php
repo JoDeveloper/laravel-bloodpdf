@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Tests;
 
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 use Spatie\LaravelPdf\Facades\Pdf as SpatiePdf;
 use Symfony\Component\Process\ExecutableFinder;
@@ -14,11 +15,12 @@ final class ColorAndChartTest extends TestCase
     // oklch(58% 0.19 35) in sRGB
     private const ORANGE = "\xd2\x3f\x18";
 
-    public function test_native_converts_oklch_in_css(): void
+    public function test_bundled_native_engine_renders_oklch_in_css(): void
     {
-        if (! getenv('BLOODPDF_BINARY')) {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
+        config(['bloodpdf.binary' => null]);
 
         $html = '<style>body{margin:0}div{height:80px;background:oklch(58% 0.19 35)}</style><div></div>';
         $pdf = Pdf::html($html)->native()->paperSize(320, 160, 'px')->margin(0)->output();
@@ -27,9 +29,10 @@ final class ColorAndChartTest extends TestCase
 
     public function test_native_and_spatie_render_blade_colors_like_their_hex_equivalents(): void
     {
-        if (! getenv('BLOODPDF_BINARY')) {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
+        config(['bloodpdf.binary' => null]);
 
         $colors = ['brand' => 'oklch(58% .19 35)', 'shade' => 'oklch(.5 0 none / 50%)'];
         $reference = Pdf::view('colors', ['brand' => '#d23f18', 'shade' => '#63636380'])
@@ -52,11 +55,12 @@ final class ColorAndChartTest extends TestCase
 
     public function test_native_and_spatie_draw_echarts_from_blade_without_a_browser(): void
     {
-        if (! getenv('BLOODPDF_BINARY') || ! getenv('BLOODPDF_CHARTS_BINARY')) {
-            self::markTestSkipped('Configure BloodPDF and the ECharts binary to verify chart pixels.');
+        if (BundledBinaries::bloodpdf() === null || BundledBinaries::charts() === null) {
+            self::markTestSkipped('No BloodPDF or ECharts binary is bundled for this platform.');
         }
 
-        config(['bloodpdf.browser.node_binary' => '/missing/node', 'bloodpdf.browser.chrome_path' => '/missing/chrome']);
+        config(['bloodpdf.binary' => null, 'bloodpdf.charts.binary' => null,
+            'bloodpdf.browser.node_binary' => '/missing/node', 'bloodpdf.browser.chrome_path' => '/missing/chrome']);
         $data = ['option' => [
             'color' => ['#d23f18', '#077c71'],
             'series' => [[
@@ -78,8 +82,8 @@ final class ColorAndChartTest extends TestCase
 
     public function test_browser_and_exact_wait_for_the_last_chart_frame(): void
     {
-        if (! getenv('BLOODPDF_BINARY') || ! getenv('BLOODPDF_CHROME_PATH')) {
-            self::markTestSkipped('Configure Chromium and BloodPDF to verify chart pixels.');
+        if (! getenv('BLOODPDF_CHROME_PATH')) {
+            self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
         }
 
         $html = <<<'HTML'

@@ -7,13 +7,14 @@ namespace JoDeveloper\LaravelPdf\Charts;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\RenderException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Throwable;
 
-/** Renders trusted, data-only ECharts options through the optional helper. */
+/** Renders trusted, data-only ECharts options with the bundled helper. */
 final class ECharts
 {
     private const MAX_PAYLOAD_BYTES = 1_048_576;
@@ -22,9 +23,8 @@ final class ECharts
 
     public static function defaultBinary(): string
     {
-        $suffix = PHP_OS_FAMILY === 'Windows' ? '.exe' : '';
-
-        return storage_path('app/bloodpdf/bin/bloodpdf-echarts'.$suffix);
+        return BundledBinaries::charts()
+            ?? throw new RenderException('No bundled chart renderer is available for this platform. Set BLOODPDF_CHARTS_BINARY to a compatible executable.');
     }
 
     public function render(array $option, int $width, int $height): HtmlString
@@ -54,7 +54,7 @@ final class ECharts
         $binary = is_string($binary) && trim($binary) !== '' ? $binary : self::defaultBinary();
         $resolvedBinary = is_file($binary) ? $binary : (new ExecutableFinder)->find($binary);
         if ($resolvedBinary === null || ! is_executable($resolvedBinary)) {
-            throw new RenderException('The chart renderer is not installed. Run php artisan bloodpdf:install-charts.');
+            throw new RenderException('The chart renderer is unavailable. Set BLOODPDF_CHARTS_BINARY to a compatible executable.');
         }
         $timeout = $this->config->get('bloodpdf.charts.timeout', 5);
         $timeout = is_numeric($timeout) && (float) $timeout > 0 ? (float) $timeout : 5.0;

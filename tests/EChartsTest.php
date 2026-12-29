@@ -6,6 +6,7 @@ namespace JoDeveloper\LaravelPdf\Tests;
 
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 use JoDeveloper\LaravelPdf\RenderException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +28,19 @@ final class EChartsTest extends TestCase
         self::assertInstanceOf(HtmlString::class, $chart);
         self::assertStringStartsWith('<svg ', $chart->toHtml());
         self::assertStringContainsString('<circle', $chart->toHtml());
+    }
+
+    public function test_bundled_chart_binary_renders_without_environment_overrides(): void
+    {
+        if (BundledBinaries::charts() === null) {
+            self::markTestSkipped('No chart renderer is bundled for this platform.');
+        }
+
+        config(['bloodpdf.charts.binary' => null]);
+        $chart = Pdf::chart(['series' => [['type' => 'pie', 'data' => [['value' => 1], ['value' => 2]]]]], 320, 180);
+
+        self::assertStringStartsWith('<svg', $chart->toHtml());
+        self::assertStringContainsString('width="320"', $chart->toHtml());
     }
 
     #[DataProvider('supportedSeries')]
@@ -140,7 +154,7 @@ final class EChartsTest extends TestCase
             Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
             self::fail('Expected missing binary failure.');
         } catch (RenderException $exception) {
-            self::assertStringContainsString('php artisan bloodpdf:install-charts', $exception->getMessage());
+            self::assertStringContainsString('BLOODPDF_CHARTS_BINARY', $exception->getMessage());
             self::assertStringNotContainsString('/no/such/private/path', $exception->getMessage());
         }
     }

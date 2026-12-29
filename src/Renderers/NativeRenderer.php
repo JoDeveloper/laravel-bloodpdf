@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Renderers;
 
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
@@ -17,7 +18,7 @@ final class NativeRenderer
      * @param  list<array{family: string, path: string}>  $fonts
      */
     public function __construct(
-        private readonly string $binary,
+        private readonly ?string $binary = null,
         private readonly int $timeout = 60,
         private readonly array $fonts = [],
     ) {
@@ -36,12 +37,14 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        return $this->renderHtml(NativeColors::convert($html), $options, true);
+        $html = $this->usesBundledBinary() ? $html : NativeColors::convert($html);
+
+        return $this->renderHtml($html, $options, true);
     }
 
     private function renderHtml(string $html, RenderOptions $options, bool $includeConfiguredFonts): string
     {
-        $arguments = [$this->binary, '--stdin', '--output', '-'];
+        $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
         $html = $this->applyPageSize($html, $options, $arguments);
 
         if ($options->landscape && $options->paperSize === null) {
@@ -121,6 +124,25 @@ final class NativeRenderer
         }
 
         return $pdf;
+    }
+
+    private function usesBundledBinary(): bool
+    {
+        // Published config files from 1.0 and 1.1 default to the bare command name.
+        return $this->binary === null || $this->binary === 'bloodpdf';
+    }
+
+    private function resolveBinary(): string
+    {
+        $binary = $this->binary;
+        if ($this->usesBundledBinary()) {
+            $binary = BundledBinaries::bloodpdf();
+            if ($binary === null || ! is_executable($binary)) {
+                throw new RenderException('The bundled BloodPDF renderer is missing or not executable for this platform. Reinstall the package or set BLOODPDF_BINARY to a compatible executable.');
+            }
+        }
+
+        return $binary;
     }
 
     /**

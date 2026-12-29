@@ -6,7 +6,7 @@ return [
     // The default for Blade and raw HTML. URLs always start in browser mode.
     'default' => env('BLOODPDF_MODE', 'native'),
 
-    'binary' => env('BLOODPDF_BINARY', 'bloodpdf'),
+    'binary' => env('BLOODPDF_BINARY'),
     'timeout' => (int) env('BLOODPDF_TIMEOUT', 60),
 
     'charts' => [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Tests;
 
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
@@ -12,6 +13,18 @@ use PHPUnit\Framework\TestCase;
 
 final class NativeRendererTest extends TestCase
 {
+    public function test_legacy_config_and_default_renderer_use_the_same_packaged_worker(): void
+    {
+        if (BundledBinaries::platform() === null) {
+            self::markTestSkipped('No packaged build for this platform.');
+        }
+
+        $html = '<h1 style="color:oklch(58% .19 35)">Monthly report</h1>';
+        $options = new RenderOptions;
+        $bundled = (new NativeRenderer)->render($html, $options);
+        self::assertSame($bundled, (new NativeRenderer('bloodpdf'))->render($html, $options));
+    }
+
     public function test_it_rejects_invalid_constructor_arguments(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -75,32 +88,30 @@ final class NativeRendererTest extends TestCase
         (new NativeRenderer('/missing/bloodpdf-binary'))->render('<p>test</p>', new RenderOptions);
     }
 
-    public function test_it_renders_html_with_the_native_cli_when_configured(): void
+    public function test_it_renders_html_with_the_bundled_worker(): void
     {
-        $binary = getenv('BLOODPDF_BINARY');
-        if (! is_string($binary) || $binary === '') {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
 
         $options = new RenderOptions;
         $options->format = 'A4';
         $options->margins = ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0, 'unit' => 'mm'];
 
-        $pdf = (new NativeRenderer($binary))->render('<!doctype html><h1>BloodPDF native</h1>', $options);
+        $pdf = (new NativeRenderer(null))->render('<!doctype html><h1>BloodPDF native</h1>', $options);
 
         self::assertStringStartsWith('%PDF-', $pdf);
         self::assertStringContainsString('%%EOF', $pdf);
         self::assertStringContainsString('/MediaBox [0 0 595.28 841.89]', $pdf);
     }
 
-    public function test_it_embeds_browser_png_as_one_page_at_96dpi_when_configured(): void
+    public function test_it_embeds_browser_png_as_one_page_at_96dpi(): void
     {
-        $binary = getenv('BLOODPDF_BINARY');
-        if (! is_string($binary) || $binary === '') {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
 
-        $pdf = (new NativeRenderer($binary, 60, [['family' => 'Missing', 'path' => '/missing/font.ttf']]))
+        $pdf = (new NativeRenderer(null, 60, [['family' => 'Missing', 'path' => '/missing/font.ttf']]))
             ->renderScreenshot($this->png(960, 600));
 
         self::assertStringStartsWith('%PDF-', $pdf);
@@ -109,18 +120,17 @@ final class NativeRendererTest extends TestCase
         self::assertSame(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
     }
 
-    public function test_it_rejects_a_png_that_bloodpdf_cannot_decode_when_configured(): void
+    public function test_it_rejects_a_png_that_bloodpdf_cannot_decode(): void
     {
-        $binary = getenv('BLOODPDF_BINARY');
-        if (! is_string($binary) || $binary === '') {
-            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
 
         $png = $this->png(96, 96);
         $png[41] = chr(ord($png[41]) ^ 0xFF);
 
         $this->expectException(RenderException::class);
-        (new NativeRenderer($binary))->renderScreenshot($png);
+        (new NativeRenderer(null))->renderScreenshot($png);
     }
 
     private function png(int $width, int $height): string
