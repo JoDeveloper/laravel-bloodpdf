@@ -14,7 +14,7 @@ npm install puppeteer@24
 
 Puppeteer normally downloads its own Chrome. If you use an installed Chromium browser, set `BLOODPDF_CHROME_PATH` to its executable. The web and queue workers need access to the same binaries, fonts and Node modules.
 
-Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and the two process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
+Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
 
 ## Use the standalone facade
 
@@ -59,13 +59,48 @@ Native converts literal `oklch()` colors to sRGB in PHP before sending the HTML 
 
 The converter clips out-of-range channels to sRGB and preserves opacity at 8-bit precision. Embed your CSS in the HTML. Use Browser or Exact for computed channels such as `oklch(var(--lightness) .19 35)`, `calc()` or relative colors.
 
+### Native charts
+
+Install the BloodPDF CLI as above and enable the PHP DOM extension. The optional chart helper bundles Apache ECharts 6.0.0 and QuickJS. Install it at deployment time on every machine that generates chart reports.
+
+```sh
+php artisan bloodpdf:install-charts
+```
+
+| Platform | Chart helper | BloodPDF CLI 1.2.3 prebuilt |
+| --- | --- | --- |
+| Linux | x64, ARM64 | x64, ARM64 |
+| macOS | Apple Silicon, Intel | Apple Silicon |
+| Windows | x64 | x64 |
+
+Intel Mac users need a compatible BloodPDF CLI build. The command installs only the helper in `storage/app/bloodpdf/bin/bloodpdf-echarts` (with `.exe` on Windows). It checks SHA-256 against the manifest shipped in the Composer package, skips a matching installation and leaves the previous binary in place if verification fails. Rendering requires no downloads. Regular HTML and SVG reports need only the CLI.
+
+For offline deployments, copy the matching [v1.1.0 binary](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.1.0) to an executable location on the worker. Verify its hash against [SHA256SUMS](../resources/charts/SHA256SUMS), give it execute permission on Unix, and set `BLOODPDF_CHARTS_BINARY` to its absolute path. Use an application-controlled path outside public uploads. To build from source, see the [build script](https://github.com/JoDeveloper/laravel-bloodpdf/blob/v1.1.0/charts/build.sh) and [third-party licenses](../resources/charts/licenses).
+
+Copy [charts.blade.php](../examples/charts.blade.php) to `resources/views/charts.blade.php`. The sample uses Arial regular and bold. Register these fonts or change the font family in the CSS and ECharts options to one you have.
+
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+return Pdf::view('charts')->native()
+    ->paperSize(1000, 600, 'px')->margin(0)
+    ->download('charts.pdf');
+```
+
+In Blade, `{{ \JoDeveloper\LaravelPdf\Facades\Pdf::chart($option, 480, 240) }}` inserts inline SVG. In a Spatie application, use the same Blade call and select `->driver('bloodpdf')` on Spatie's PDF builder. Each chart runs in its own process.
+
+- Pass trusted, JSON-compatible arrays. Use a non-empty `series` list with `bar`, `line` or `pie`. For a doughnut, set `'radius' => ['50%', '80%']` on a pie series.
+- Width and height are integers from 1 to 4096 pixels. The JSON request is limited to 1 MiB. The default timeout is five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
+- The helper produces static SVG. JavaScript callbacks, remote images, DOM access and page scripts are unsupported. Build the options in your app and validate incoming values. Never pass a raw request as the options array.
+- Use Browser or Exact to capture an existing browser chart or a page that loads data asynchronously.
+
 ### Charts and fonts
 
 Only call `waitUntilReady()` on pages that signal completion. Set `window.pdfReady = true` in the chart's final animation callback, after asynchronous data and images have loaded. A custom condition such as `->waitUntilReady('window.reportReady === true', 15000)` uses milliseconds. The default is 30 seconds. A timeout raises a rendering error. Set the browser process timeout high enough for navigation and capture as well.
 
 Both Chromium modes wait for loaded fonts. Use CSS `@font-face` with accessible URLs or embedded data. Browser printing enables backgrounds and screen media. For color-sensitive designs, use `print-color-adjust: exact` and `-webkit-print-color-adjust: exact` in the page CSS.
 
-Native mode accepts local TrueType fonts through `->font('My Family', resource_path('fonts/Regular.ttf'))` or the published `fonts` array. Register the weights and scripts your document needs and use the same family in CSS. Embed styles and images in the HTML. Supply an SVG or image for charts.
+Native mode accepts local TrueType fonts through `->font('My Family', resource_path('fonts/Regular.ttf'))` or the published `fonts` array. Register the weights and scripts your document needs and use the same family in CSS. Embed styles and images in the HTML. Use the chart helper above or supply an SVG or image.
 
 ### Paper and screen sizes
 
@@ -124,6 +159,6 @@ Browser and Exact execute page scripts and can reach services available to the w
 
 From a Git checkout, run `composer install` and `composer test` inside the package directory. The portable tests cover the API, validation, responses, storage and Spatie driver bindings. Engine tests skip when their executables are unavailable.
 
-For the full suite, install Puppeteer 24 and Poppler (`pdftoppm`), then export `BLOODPDF_BINARY`, `BLOODPDF_CHROME_PATH` and `BLOODPDF_NODE_MODULES_PATH` as absolute paths before running `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
+For the full suite, install Puppeteer 24 and Poppler (`pdftoppm`), then export `BLOODPDF_BINARY`, `BLOODPDF_CHARTS_BINARY`, `BLOODPDF_CHROME_PATH` and `BLOODPDF_NODE_MODULES_PATH` as absolute paths before running `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
 
 [MIT license](../LICENSE)
