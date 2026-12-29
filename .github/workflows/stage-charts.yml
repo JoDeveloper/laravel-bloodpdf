@@ -35,6 +35,7 @@ jobs:
 
   test:
     needs: verify
+    name: Export on ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
@@ -59,11 +60,12 @@ jobs:
         run: |
           curl -fsSL --retry 3 "https://github.com/ilyasakin/bloodpdf/releases/download/v1.2.3/bloodpdf-v1.2.3-$CLI" -o "$CLI"
           echo "$SHA  $CLI" | sha256sum -c -
-          if [[ "$CLI" == *.zip ]]; then unzip "$CLI"; else tar -xf "$CLI"; fi
           chmod +x "$BINARY"
           if [[ "$RUNNER_OS" == Windows ]]; then
+            python -m zipfile -e "$CLI" .
             python charts/smoke.py "$BINARY"
           else
+            tar -xf "$CLI"
             python3 charts/smoke.py "$BINARY"
           fi
           echo '{"width":320,"height":160,"option":{"series":[{"type":"pie","data":[1,2,3]}]}}' |
