@@ -20,15 +20,57 @@ PHP must allow `proc_open`. The worker account needs permission to execute the f
 
 For a custom build or a read-only deployment with a no-exec vendor directory, set those environment variables to absolute paths on an executable filesystem. Use trusted, application-controlled locations. See the [build instructions](../engine/README.md), [engine checksums](../resources/SHA256SUMS) and [chart checksums](../resources/charts/SHA256SUMS).
 
-**Browser and Exact** use an installed Chrome or Chromium. Composer includes [Chrome PHP](https://github.com/chrome-php/chrome) to control it directly. No BloodPDF mode needs Node.js, npm or Puppeteer. If PHP cannot find the browser, set the path to its executable. For example, on Linux you might use the following setting.
+### Browser and Exact
+
+Browser prints the page. Exact captures the screen and passes the screenshot to the bundled PDF engine. Both run Chromium locally through [Chrome PHP](https://github.com/chrome-php/chrome). Neither needs Node.js, npm or Puppeteer. Native never starts or downloads a browser.
+
+Starting with v1.5.0, BloodPDF looks for a browser in this order.
+
+1. An explicit executable path in `BLOODPDF_CHROME_PATH` or Chrome PHP's `CHROME_PATH`. Fix or remove an invalid path before retrying.
+2. A local Chrome or Chromium installation detected by Chrome PHP.
+3. A private copy of [Chrome Headless Shell](https://googlechromelabs.github.io/chrome-for-testing/) in `storage/framework/bloodpdf`. If it's missing, BloodPDF downloads it from Google and verifies the archive size and SHA-256 against the [pinned version and checksums](../resources/browser.json) before extraction.
+
+| System | Private browser builds |
+| --- | --- |
+| Linux | x64 and ARM64 |
+| macOS | Apple Silicon (ARM64) and Intel (x64) |
+| Windows | x64 |
+
+The first download needs PHP `zip`, write access to the cache and HTTPS access to `storage.googleapis.com` (101–126 MiB). Workers sharing a cache download each version once. The browser stays pinned until a package update changes the version. Keep the package up to date and prepare the new version when deploying updates.
+
+PHP needs `proc_open`, permission to run the browser and access to the document's fonts. Minimal Linux images may need Chromium's shared libraries and sandbox support. Use embedded assets or absolute URLs in HTML and Blade. Use `Pdf::url()` for pages with relative asset paths.
+
+#### Prepare the browser before deployment
+
+To keep downloads out of web requests, run this on the target platform as the account that generates PDFs.
+
+```sh
+php artisan bloodpdf:prepare-browser
+```
+
+This command prepares the private copy even if a system browser is installed or automatic downloads are disabled. It prints the executable path. Point `BLOODPDF_CHROME_PATH` at that path to use the same version on every worker.
+
+The download has its own 180-second timeout. On slow connections, raise `BLOODPDF_BROWSER_DOWNLOAD_TIMEOUT` in seconds and rerun the command. This leaves the page rendering timeout unchanged.
+
+For offline workers, prepare the cache while online and keep it available at runtime. To prevent downloads during rendering, set the following in `.env`.
+
+```dotenv
+BLOODPDF_BROWSER_AUTO_DOWNLOAD=false
+```
+
+Set `BLOODPDF_BROWSER_CACHE` to an absolute path to move the cache. Keep it private, outside the web root and upload directories. Only trusted accounts should be able to modify the executable and its supporting files.
+
+#### Use an existing browser
+
+To choose a specific browser, set the full path to its executable in `.env`. For example, a Linux deployment might use this path.
 
 ```dotenv
 BLOODPDF_CHROME_PATH=/usr/bin/chromium
 ```
 
-The web and queue workers need permission to launch the browser and access its fonts. Browser and Exact never download Chromium. Use embedded assets or absolute URLs in HTML and Blade. Use `Pdf::url()` for pages with relative asset paths.
+### Configuration and upgrades
 
-**Upgrading from 1.3 or earlier** If Puppeteer provided your only Chrome installation, install Chrome or Chromium and check the executable path before removing Puppeteer. Older published config files still work. BloodPDF ignores `BLOODPDF_NODE_BINARY` and `BLOODPDF_NODE_MODULES_PATH`. Refresh cached config and restart queue workers. If your app uses Spatie's own Browsershot driver elsewhere, keep its dependencies or select a BloodPDF driver for those exports.
+Older published config files still work. BloodPDF ignores `BLOODPDF_NODE_BINARY` and `BLOODPDF_NODE_MODULES_PATH`. When removing Puppeteer, clear any browser path pointing to its installation. Refresh cached config and restart queue workers. If your app uses Spatie's own Browsershot driver elsewhere, keep its dependencies or select a BloodPDF driver for those exports.
 
 Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
 
@@ -136,7 +178,7 @@ Native and Browser default to A4. Use `format('Letter')`, `landscape()`, `paperS
 
 Exact uses a 1280 × 800 viewport and captures the full page by default. Use `viewport($width, $height)->fullPage(false)` for a fixed crop. The equivalent `paperSize($width, $height, 'px')` also works through Spatie. Use whole pixels, at least 96 × 96. Print formats, landscape and nonzero margins are rejected. Large pages require more memory and can exceed Chromium or PDF viewer limits.
 
-A screenshot preserves the browser's output at capture time. Compare at 96 dpi with the same browser, fonts, viewport and content. Different machines, zoom levels, PDF viewers and animations can change what you see.
+A screenshot preserves the browser's output at capture time. Compare at 96 dpi with the same browser version, fonts, viewport and content. A desktop browser and the private browser can draw slightly different pixels. Zoom levels, PDF viewers and animations can also change what you see.
 
 ## Use Spatie Laravel PDF
 
@@ -187,6 +229,6 @@ Browser and Exact execute page scripts and can reach services available to the w
 
 From a Git checkout, run `composer install` and `composer test` inside the package directory. The portable tests cover the API, validation, responses, storage and Spatie driver bindings. Native tests run against this package’s own builds on supported platforms.
 
-For the full suite, install Chrome or Chromium and Poppler (`pdftoppm`), then export `BLOODPDF_CHROME_PATH` with the browser's absolute path before running `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
+For the full suite, install Poppler (`pdftoppm`) and export `BLOODPDF_CHROME_PATH` with the path printed by `php artisan bloodpdf:prepare-browser` in your Laravel app or the absolute path of an installed Chrome or Chromium. Run `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
 
 [MIT license](../LICENSE)

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.0
+
+- Browser and Exact automatically download and verify Chrome Headless Shell when no local browser is available. Both modes reuse the same private copy.
+- The first download requires PHP `zip` and internet access. Native stays offline.
+- [Prepare the browser during deployment](docs/rendering.md#browser-and-exact) with `php artisan bloodpdf:prepare-browser`. Set `BLOODPDF_BROWSER_AUTO_DOWNLOAD=false` to disable downloads during rendering.
+
 ## v1.4.0
 
 - Browser and Exact now control Chrome or Chromium directly from PHP. All three BloodPDF modes work without Node.js, Puppeteer or Browsershot.
