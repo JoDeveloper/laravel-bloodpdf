@@ -10,6 +10,7 @@
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
+        "symfony/filesystem": "^6.4|^7.0|^8.0",
         "symfony/process": "^7.2|^8.0"
     },
     "require-dev": {
@@ -20,6 +21,7 @@
     },
     "suggest": {
         "ext-dom": "Validate inline SVG when using the optional ECharts helper.",
+        "ext-zip": "Extract the private browser on first use when no system Chrome is available.",
         "spatie/laravel-pdf": "Use the optional bloodpdf, bloodpdf-browser and bloodpdf-exact drivers (^2.14)."
     },
     "autoload": {

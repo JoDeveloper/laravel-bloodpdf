@@ -21,6 +21,9 @@ return [
 
     'browser' => [
         'chrome_path' => env('BLOODPDF_CHROME_PATH'),
+        'cache_path' => env('BLOODPDF_BROWSER_CACHE'),
+        'auto_download' => env('BLOODPDF_BROWSER_AUTO_DOWNLOAD', true),
+        'download_timeout' => (int) env('BLOODPDF_BROWSER_DOWNLOAD_TIMEOUT', 180),
         'timeout' => (int) env('BLOODPDF_BROWSER_TIMEOUT', 60),
     ],
 ];

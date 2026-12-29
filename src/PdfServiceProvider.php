@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf;
 
 use Illuminate\Support\ServiceProvider;
+use JoDeveloper\LaravelPdf\Browser\BrowserRuntime;
 use JoDeveloper\LaravelPdf\Commands\InstallChartsCommand;
+use JoDeveloper\LaravelPdf\Commands\PrepareBrowserCommand;
 use JoDeveloper\LaravelPdf\Renderers\BrowserRenderer;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
@@ -23,7 +25,7 @@ final class PdfServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/bloodpdf.php', 'bloodpdf');
+        $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/bloodpdf.php', 'bloodpdf');
 
         $this->app->bind(NativeRenderer::class, fn ($app) => new NativeRenderer(
             $app['config']->get('bloodpdf.binary'),
@@ -31,8 +33,14 @@ final class PdfServiceProvider extends ServiceProvider
             $app['config']->get('bloodpdf.fonts'),
         ));
 
+        $this->app->bind(BrowserRuntime::class, fn ($app) => new BrowserRuntime(
+            $app['config']->get('bloodpdf.browser.cache_path') ?? $app->storagePath('framework/bloodpdf'),
+            downloadTimeout: $app['config']->get('bloodpdf.browser.download_timeout', 180),
+        ));
+
         $this->app->bind(BrowserRenderer::class, fn ($app) => new BrowserRenderer(
             $app['config']->get('bloodpdf.browser'),
+            $app->make(BrowserRuntime::class),
         ));
 
         if (! interface_exists(PdfDriver::class) || ! interface_exists(SupportsReadiness::class)) {
@@ -48,7 +56,7 @@ final class PdfServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallChartsCommand::class]);
+            $this->commands([InstallChartsCommand::class, PrepareBrowserCommand::class]);
         }
 
         $this->publishes([__DIR__.'/../config/bloodpdf.php' => config_path('bloodpdf.php')], 'bloodpdf-config');

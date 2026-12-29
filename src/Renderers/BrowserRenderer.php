@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Renderers;
 
-use HeadlessChromium\AutoDiscover;
 use HeadlessChromium\Browser\BrowserProcess;
 use HeadlessChromium\Communication\Message;
 use HeadlessChromium\Communication\Response;
 use HeadlessChromium\Page;
+use JoDeveloper\LaravelPdf\Browser\BrowserRuntime;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use RuntimeException;
@@ -18,9 +18,11 @@ final class BrowserRenderer
 {
     private readonly int $timeout;
 
-    /** @param array{chrome_path?: ?string, timeout?: int} $config */
-    public function __construct(private readonly array $config = [])
-    {
+    /** @param array{chrome_path?: ?string, timeout?: int, cache_path?: ?string, auto_download?: bool, download_timeout?: int} $config */
+    public function __construct(
+        private readonly array $config = [],
+        private readonly ?BrowserRuntime $runtime = null,
+    ) {
         $timeout = $config['timeout'] ?? 60;
         if (! is_int($timeout) || $timeout < 1) {
             throw new RenderException('Browser timeout must be a positive number of seconds.');
@@ -55,20 +57,28 @@ final class BrowserRenderer
 
     private function capture(string $source, bool $isUrl, RenderOptions $options, bool $screenshot): string
     {
-        $deadline = hrtime(true) + $this->timeout * 1_000_000_000;
         try {
             if ($isUrl) {
                 RenderOptions::validateUrl($source);
             }
             if ($options->width < 1 || $options->height < 1) {
-                throw new RenderException('Browser viewport dimensions must be positive.');
+                throw new RuntimeException('Browser viewport dimensions must be positive.');
             }
 
             $command = $screenshot
                 ? new Message('Page.captureScreenshot', ['format' => 'png', 'captureBeyondViewport' => $options->fullPage])
                 : new Message('Page.printToPDF', $this->printOptions($options));
 
-            return $this->capturePage($source, $isUrl, $options, $command, $deadline);
+            // A first-use download has its own timeout, separate from page rendering.
+            $runtime = $this->runtime ?? new BrowserRuntime(
+                $this->config['cache_path'] ?? null,
+                downloadTimeout: $this->config['download_timeout'] ?? 180,
+            );
+            $binary = $runtime->resolve($this->config['chrome_path'] ?? null, $this->config['auto_download'] ?? true);
+
+            return $this->capturePage($source, $isUrl, $options, $command, $binary);
+        } catch (RenderException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             // Driver messages and previous exceptions may include submitted HTML or private URLs.
             $operation = $screenshot ? 'screenshot' : 'PDF';
@@ -78,12 +88,13 @@ final class BrowserRenderer
         }
     }
 
-    private function capturePage(string $source, bool $isUrl, RenderOptions $options, Message $command, int $deadline): string
+    private function capturePage(string $source, bool $isUrl, RenderOptions $options, Message $command, string $binary): string
     {
+        $deadline = hrtime(true) + $this->timeout * 1_000_000_000;
+
         // Own the process lifetime so queue workers do not retain one shutdown handler per render.
         $process = new BrowserProcess;
         try {
-            $binary = ($this->config['chrome_path'] ?? '') ?: (new AutoDiscover)->guessChromeBinaryPath();
             $process->start($binary, [
                 'windowSize' => [$options->width, $options->height],
                 'customFlags' => ['--force-color-profile=srgb', '--force-device-scale-factor=1'],
