@@ -36,6 +36,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Install musl for standalone Linux binaries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-dev musl-tools lld
       - name: Compile the local engine with Blood 0.0.25
         shell: bash
         env:
@@ -55,7 +60,9 @@ jobs:
           fi
           blood="$(find "$PWD/toolchain" -name "$compiler" -type f | head -1)"
           cd engine
-          "$blood" build bloodpdf.worker.main --release --opt 2 --lto full -o "../bloodpdf-$TARGET"
+          options=()
+          if [[ "$RUNNER_OS" == Linux ]]; then options=(--target "$(uname -m)-unknown-linux-musl"); fi
+          "$blood" build bloodpdf.worker.main --release --opt 2 --lto full "${options[@]}" -o "../bloodpdf-$TARGET"
           if [[ "$TARGET" == linux-x64 ]]; then "$blood" test; fi
       - name: Test the worker and bundled chart renderer
         shell: bash
@@ -64,7 +71,8 @@ jobs:
             python engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
           else
             python3 engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
-            ldd "bloodpdf-$TARGET"
+            file "bloodpdf-$TARGET"
+            if readelf -l "bloodpdf-$TARGET" | grep -q INTERP; then exit 1; fi
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -90,6 +98,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --chmod=+x resources/bin/bloodpdf-linux-{arm64,x64} resources/bin/bloodpdf-windows-x64.exe
+          (cd resources/bin && sha256sum bloodpdf-{linux-*,macos-*,windows-*}) > resources/SHA256SUMS
+          git add resources/SHA256SUMS
           if ! git diff --cached --quiet; then
             git commit -m 'Bundle the Linux and Windows renderers'
             git push origin "HEAD:$GITHUB_REF"

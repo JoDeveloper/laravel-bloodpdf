@@ -6,15 +6,15 @@ Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. The source
 
 ## Rebuild after editing
 
-Install the [Blood 0.0.25 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.25) and the platform linker on a development machine. From this directory, for example on Linux x64, run
+Install the [Blood 0.0.25 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.25) and the platform linker on a development machine. From this directory, on Linux x64 with musl-dev and lld installed, run
 
 ```sh
 blood test
-BLOOD_CPU=generic blood build bloodpdf.worker.main --release --opt 2 --lto full -o ../resources/bin/bloodpdf-linux-x64
+BLOOD_CPU=generic blood build bloodpdf.worker.main --release --opt 2 --lto full --target x86_64-unknown-linux-musl -o ../resources/bin/bloodpdf-linux-x64
 python3 smoke.py ../resources/bin/bloodpdf-linux-x64 ../resources/bin/bloodpdf-echarts-linux-x64
 ```
 
-Use the suffix for your host. On Apple Silicon, add `--target x86_64-apple-darwin` to build the Intel Mac version. On Windows, use `$env:BLOOD_CPU = 'generic'` in PowerShell before running the build with the `windows-x64.exe` suffix. Run the PHP suite from the project root after replacing the worker.
+On Linux ARM64, use `--target aarch64-unknown-linux-musl` and the `linux-arm64` suffix. For macOS, export `MACOSX_DEPLOYMENT_TARGET=14.4` and use `--target macos-arm64` or `--target macos-x64` with the matching filename. On Windows, use `$env:BLOOD_CPU = 'generic'` in PowerShell before running the build without the Linux target and with the `windows-x64.exe` suffix. Run the PHP suite from the project root after replacing the worker.
 
 The [engine workflow](../.github/workflows/engine.yml) builds Linux and Windows workers on their target systems. A push to a `build/engine-*` branch also commits the tested binaries back to that branch for review. Build both macOS workers on Apple Silicon. Refresh the checksums before shipping.
 
