@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0
+
+- Export keyed HTML strings as separate PDFs with `Pdf::nativeBatch()`. Pass a lazy collection to process large exports in groups.
+- Reuse the Native worker and configured fonts across up to 32 documents on Linux, macOS and Windows. Each PDF keeps its own styles, pages and font subsets.
+
 ## v1.2.0
 
 - Bundle our editable BloodPDF engine and prebuilt PDF and ECharts workers for Linux, macOS and Windows. Native works offline after Composer installation.

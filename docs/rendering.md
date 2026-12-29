@@ -62,7 +62,7 @@ Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path
 
 ### Export invoices in batches
 
-**Unreleased.** The macOS workers in this checkout support batching. The current Linux and Windows workers and custom executables render one document at a time through the same API.
+Available since v1.3.0 on Linux, macOS and Windows. Use the bundled worker to render multiple PDFs in one process. Custom executables and older workers render one document at a time through the same API.
 
 Pass HTML strings keyed by invoice ID to the standalone facade. Each result has the original key and its own PDF bytes. Use a lazy collection to keep a large export out of memory.
 
