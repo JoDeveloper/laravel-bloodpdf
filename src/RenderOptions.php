@@ -43,6 +43,17 @@ final class RenderOptions
     /** @var list<array{family: string, path: string}> */
     public array $fonts = [];
 
+    public static function validateUrl(string $url): void
+    {
+        $parts = parse_url($url);
+
+        if (! filter_var($url, FILTER_VALIDATE_URL) || ! isset($parts['host'])
+            || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['pass'])) {
+            throw new InvalidArgumentException('Expected an HTTP(S) URL without embedded credentials.');
+        }
+    }
+
     public function validateDimensions(): void
     {
         foreach (['paperSize' => ['width', 'height'], 'margins' => ['top', 'right', 'bottom', 'left']] as $key => $sides) {

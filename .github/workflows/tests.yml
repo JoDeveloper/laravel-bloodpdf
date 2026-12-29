@@ -44,4 +44,12 @@ jobs:
           fi
       - run: composer validate --strict
       - run: composer update --with "orchestra/testbench:${{ matrix.testbench }}" --prefer-dist --no-interaction --no-progress
+      - name: Enable Chromium tests without Browsershot or npm packages
+        if: runner.os == 'Linux'
+        run: |
+          test ! -d vendor/spatie/browsershot
+          test ! -d node_modules
+          browser="$(command -v google-chrome || command -v chromium)"
+          test -x "$browser"
+          echo "BLOODPDF_CHROME_PATH=$browser" >> "$GITHUB_ENV"
       - run: php vendor/bin/phpunit --display-skipped

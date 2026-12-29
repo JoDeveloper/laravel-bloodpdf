@@ -21,8 +21,6 @@ return [
 
     'browser' => [
         'chrome_path' => env('BLOODPDF_CHROME_PATH'),
-        'node_binary' => env('BLOODPDF_NODE_BINARY'),
-        'node_modules_path' => env('BLOODPDF_NODE_MODULES_PATH', base_path('node_modules')),
         'timeout' => (int) env('BLOODPDF_BROWSER_TIMEOUT', 60),
     ],
 ];

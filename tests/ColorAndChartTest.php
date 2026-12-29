@@ -60,7 +60,7 @@ final class ColorAndChartTest extends TestCase
         }
 
         config(['bloodpdf.binary' => null, 'bloodpdf.charts.binary' => null,
-            'bloodpdf.browser.node_binary' => '/missing/node', 'bloodpdf.browser.chrome_path' => '/missing/chrome']);
+            'bloodpdf.browser.chrome_path' => '/missing/chrome']);
         $data = ['option' => [
             'color' => ['#d23f18', '#077c71'],
             'series' => [[

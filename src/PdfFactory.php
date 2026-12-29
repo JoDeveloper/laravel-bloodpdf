@@ -7,7 +7,6 @@ namespace JoDeveloper\LaravelPdf;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Support\HtmlString;
-use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\Charts\ECharts;
 
 final class PdfFactory
@@ -52,13 +51,7 @@ final class PdfFactory
     /** Only pass trusted application URLs to the browser. */
     public function url(string $url): PdfDocument
     {
-        $parts = parse_url($url);
-
-        if (! filter_var($url, FILTER_VALIDATE_URL) || ! isset($parts['host'])
-            || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
-            || isset($parts['user']) || isset($parts['pass'])) {
-            throw new InvalidArgumentException('Expected an HTTP(S) URL without embedded credentials.');
-        }
+        RenderOptions::validateUrl($url);
 
         return new PdfDocument($this->renderer, $url, true, Mode::Browser, new RenderOptions);
     }

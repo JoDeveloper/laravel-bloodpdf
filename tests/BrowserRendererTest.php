@@ -23,13 +23,13 @@ final class BrowserRendererTest extends TestCase
     {
         $secret = 'private-html-token-'.bin2hex(random_bytes(8));
         $renderer = new BrowserRenderer([
-            'node_binary' => '/path/that/does/not/exist/node',
+            'chrome_path' => '/path/that/does/not/exist/chrome',
             'timeout' => 1,
         ]);
 
         try {
             $renderer->render('<p>'.$secret.'</p>', false, new RenderOptions);
-            self::fail('Expected browser rendering to fail with a missing Node binary.');
+            self::fail('Expected browser rendering to fail with a missing Chromium binary.');
         } catch (RenderException $exception) {
             self::assertStringStartsWith('Browser PDF rendering failed (', $exception->getMessage());
             self::assertStringNotContainsString($secret, $exception->getMessage());
@@ -39,17 +39,14 @@ final class BrowserRendererTest extends TestCase
 
     public function test_browser_errors_do_not_expose_url_credentials(): void
     {
-        $renderer = new BrowserRenderer([
-            'node_binary' => '/path/that/does/not/exist/node',
-            'timeout' => 1,
-        ]);
+        $renderer = new BrowserRenderer;
         $url = 'https://user:private-token@example.invalid/report';
 
         try {
             $renderer->screenshot($url, true, new RenderOptions);
-            self::fail('Expected browser rendering to fail with a missing Node binary.');
+            self::fail('Expected the URL to be rejected before launching Chromium.');
         } catch (RenderException $exception) {
-            self::assertStringStartsWith('Browser screenshot rendering failed (', $exception->getMessage());
+            self::assertStringStartsWith('Browser screenshot rendering failed (InvalidArgumentException)', $exception->getMessage());
             self::assertStringNotContainsString('private-token', $exception->getMessage());
             self::assertNull($exception->getPrevious());
         }
@@ -76,7 +73,7 @@ final class BrowserRendererTest extends TestCase
             self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
         }
 
-        $renderer = new BrowserRenderer($this->browserConfig($chromePath));
+        $renderer = new BrowserRenderer(['chrome_path' => $chromePath]);
         $options = new RenderOptions;
         $options->waitForReady = 'window.reportReady === true';
 
@@ -103,7 +100,7 @@ final class BrowserRendererTest extends TestCase
 
         $this->expectException(RenderException::class);
         $this->expectExceptionMessage('Browser PDF rendering failed');
-        (new BrowserRenderer($this->browserConfig($chromePath)))->render('<canvas></canvas>', false, $options);
+        (new BrowserRenderer(['chrome_path' => $chromePath]))->render('<canvas></canvas>', false, $options);
     }
 
     public function test_it_captures_png_at_device_scale_factor_one_when_chromium_is_configured(): void
@@ -114,7 +111,7 @@ final class BrowserRendererTest extends TestCase
             self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
         }
 
-        $renderer = new BrowserRenderer($this->browserConfig($chromePath));
+        $renderer = new BrowserRenderer(['chrome_path' => $chromePath]);
         $options = new RenderOptions;
         $options->width = 160;
         $options->height = 120;
@@ -140,7 +137,7 @@ final class BrowserRendererTest extends TestCase
             self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
         }
 
-        $renderer = new BrowserRenderer($this->browserConfig($chromePath));
+        $renderer = new BrowserRenderer(['chrome_path' => $chromePath]);
         $options = new RenderOptions;
         $options->width = 160;
         $options->height = 120;
@@ -155,18 +152,5 @@ final class BrowserRendererTest extends TestCase
         self::assertStringStartsWith("\x89PNG\r\n\x1a\n", $png);
         self::assertSame(160, unpack('N', substr($png, 16, 4))[1]);
         self::assertGreaterThanOrEqual(240, unpack('N', substr($png, 20, 4))[1]);
-    }
-
-    /** @return array{chrome_path: string, node_modules_path?: string} */
-    private function browserConfig(string $chromePath): array
-    {
-        $config = ['chrome_path' => $chromePath];
-        $nodeModulesPath = getenv('BLOODPDF_NODE_MODULES_PATH');
-
-        if (is_string($nodeModulesPath) && $nodeModulesPath !== '') {
-            $config['node_modules_path'] = $nodeModulesPath;
-        }
-
-        return $config;
     }
 }

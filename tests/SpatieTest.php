@@ -10,7 +10,7 @@ use JoDeveloper\LaravelPdf\Mode;
 use JoDeveloper\LaravelPdf\Renderer;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
-use Spatie\LaravelPdf\Drivers\BrowsershotDriver;
+use Spatie\LaravelPdf\Drivers\ChromeDriver;
 use Spatie\LaravelPdf\Drivers\PdfDriver;
 use Spatie\LaravelPdf\Drivers\SupportsReadiness;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
@@ -22,7 +22,9 @@ final class SpatieTest extends TestCase
 {
     public function test_spatie_still_owns_the_default_driver(): void
     {
-        self::assertInstanceOf(BrowsershotDriver::class, app(PdfDriver::class));
+        self::assertSame('browsershot', config('laravel-pdf.driver'));
+        config(['laravel-pdf.driver' => 'chrome']);
+        self::assertInstanceOf(ChromeDriver::class, app(PdfDriver::class));
         self::assertInstanceOf(BloodPdfDriver::class, app('laravel-pdf.driver.bloodpdf'));
         self::assertNotInstanceOf(SupportsReadiness::class, app('laravel-pdf.driver.bloodpdf'));
         self::assertInstanceOf(SupportsReadiness::class, app('laravel-pdf.driver.bloodpdf-browser'));

@@ -4,30 +4,30 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Renderers;
 
+use HeadlessChromium\AutoDiscover;
+use HeadlessChromium\Browser\BrowserProcess;
+use HeadlessChromium\Communication\Message;
+use HeadlessChromium\Communication\Response;
+use HeadlessChromium\Page;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
-use Spatie\Browsershot\Browsershot;
+use RuntimeException;
 use Throwable;
 
 final class BrowserRenderer
 {
     private readonly int $timeout;
 
-    /**
-     * @param  array{chrome_path?: string, node_binary?: string, node_modules_path?: string, timeout?: int}  $config
-     */
+    /** @param array{chrome_path?: ?string, timeout?: int} $config */
     public function __construct(private readonly array $config = [])
     {
         $timeout = $config['timeout'] ?? 60;
-
         if (! is_int($timeout) || $timeout < 1) {
             throw new RenderException('Browser timeout must be a positive number of seconds.');
         }
 
-        foreach (['chrome_path', 'node_binary', 'node_modules_path'] as $key) {
-            if (isset($config[$key]) && ! is_string($config[$key])) {
-                throw new RenderException('Browser configuration paths must be strings.');
-            }
+        if (isset($config['chrome_path']) && ! is_string($config['chrome_path'])) {
+            throw new RenderException('Browser configuration paths must be strings.');
         }
 
         $this->timeout = $timeout;
@@ -35,15 +35,7 @@ final class BrowserRenderer
 
     public function render(string $source, bool $isUrl, RenderOptions $options): string
     {
-        try {
-            $browser = $this->newBrowser($source, $isUrl, $options);
-            $this->applyPdfOptions($browser, $options);
-
-            $pdf = $browser->pdf();
-        } catch (Throwable $exception) {
-            throw new RenderException($this->failureMessage('PDF rendering', $exception));
-        }
-
+        $pdf = $this->capture($source, $isUrl, $options, false);
         if (! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
             throw new RenderException('Chromium returned an incomplete PDF.');
         }
@@ -53,116 +45,175 @@ final class BrowserRenderer
 
     public function screenshot(string $source, bool $isUrl, RenderOptions $options): string
     {
+        $png = $this->capture($source, $isUrl, $options, true);
+        if (! str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
+            throw new RenderException('Chromium returned an invalid screenshot.');
+        }
+
+        return $png;
+    }
+
+    private function capture(string $source, bool $isUrl, RenderOptions $options, bool $screenshot): string
+    {
+        $deadline = hrtime(true) + $this->timeout * 1_000_000_000;
         try {
-            $browser = $this->newBrowser($source, $isUrl, $options);
-            $browser->deviceScaleFactor(1)
-                ->setScreenshotType('png');
-
-            if ($options->fullPage) {
-                $browser->fullPage();
+            if ($isUrl) {
+                RenderOptions::validateUrl($source);
+            }
+            if ($options->width < 1 || $options->height < 1) {
+                throw new RenderException('Browser viewport dimensions must be positive.');
             }
 
-            return $browser->screenshot();
+            $command = $screenshot
+                ? new Message('Page.captureScreenshot', ['format' => 'png', 'captureBeyondViewport' => $options->fullPage])
+                : new Message('Page.printToPDF', $this->printOptions($options));
+
+            return $this->capturePage($source, $isUrl, $options, $command, $deadline);
         } catch (Throwable $exception) {
-            throw new RenderException($this->failureMessage('screenshot rendering', $exception));
+            // Driver messages and previous exceptions may include submitted HTML or private URLs.
+            $operation = $screenshot ? 'screenshot' : 'PDF';
+            $type = (new \ReflectionClass($exception))->getShortName();
+
+            throw new RenderException("Browser {$operation} rendering failed ({$type}). Check BLOODPDF_CHROME_PATH and the input page.");
         }
     }
 
-    private function newBrowser(string $source, bool $isUrl, RenderOptions $options): Browsershot
+    private function capturePage(string $source, bool $isUrl, RenderOptions $options, Message $command, int $deadline): string
     {
-        if ($options->width < 1 || $options->height < 1) {
-            throw new RenderException('Browser viewport dimensions must be positive.');
-        }
+        // Own the process lifetime so queue workers do not retain one shutdown handler per render.
+        $process = new BrowserProcess;
+        try {
+            $binary = ($this->config['chrome_path'] ?? '') ?: (new AutoDiscover)->guessChromeBinaryPath();
+            $process->start($binary, [
+                'windowSize' => [$options->width, $options->height],
+                'customFlags' => ['--force-color-profile=srgb', '--force-device-scale-factor=1'],
+                'excludedSwitches' => ['--disable-gpu', '--font-render-hinting=none'],
+                'startupTimeout' => $this->timeout,
+                'sendSyncDefaultTimeout' => $this->timeout * 1000,
+            ]);
+            $page = $process->getBrowser()->createPage();
+            $this->send($page, new Message('Emulation.setEmulatedMedia', ['media' => 'screen']), $deadline);
 
-        $browser = $isUrl ? Browsershot::url($source) : Browsershot::html($source);
-        $browser->windowSize($options->width, $options->height)
-            ->timeout($this->timeout)
-            ->emulateMedia('screen')
-            ->showBackground()
-            ->addChromiumArguments(['force-color-profile' => 'srgb']);
-
-        if ($isUrl) {
-            $browser->preventUnsuccessfulResponse();
-        }
-
-        if (isset($this->config['chrome_path']) && $this->config['chrome_path'] !== '') {
-            $browser->setChromePath($this->config['chrome_path']);
-        }
-
-        if (isset($this->config['node_binary']) && $this->config['node_binary'] !== '') {
-            $browser->setNodeBinary($this->config['node_binary']);
-        }
-
-        if (isset($this->config['node_modules_path']) && $this->config['node_modules_path'] !== '') {
-            $browser->setNodeModulePath($this->config['node_modules_path']);
-        }
-
-        $ready = 'document.fonts.status === "loaded"';
-
-        if ($options->waitForReady !== null && trim($options->waitForReady) !== '') {
-            $ready .= ' && ('.$options->waitForReady.')';
-        }
-
-        $browser->waitForFunction($ready, null, max(1, $options->waitTimeout));
-
-        return $browser;
-    }
-
-    private function failureMessage(string $operation, Throwable $exception): string
-    {
-        // Browser exception messages can include submitted HTML, URL credentials,
-        // or request details. The class name keeps a useful diagnostic without them.
-        $exceptionClass = (new \ReflectionClass($exception))->getShortName();
-
-        return "Browser {$operation} failed ({$exceptionClass}). Check the browser configuration and input page.";
-    }
-
-    private function applyPdfOptions(Browsershot $browser, RenderOptions $options): void
-    {
-        if ($options->headerHtml !== null || $options->footerHtml !== null) {
-            $browser->showBrowserHeaderAndFooter();
-
-            if ($options->headerHtml !== null) {
-                $browser->headerHtml($options->headerHtml);
+            if ($isUrl) {
+                $this->navigate($page, $source, $deadline);
             } else {
-                $browser->hideHeader();
+                // Avoid the browser theme on about:blank. Keep the actual HTML out of the URL.
+                $page->navigate('data:text/html;charset=utf-8,')->waitForNavigation(Page::LOAD, $this->remaining($deadline));
+                $page->setHtml($source, $this->remaining($deadline));
             }
 
-            if ($options->footerHtml !== null) {
-                $browser->footerHtml($options->footerHtml);
-            } else {
-                $browser->hideFooter();
+            $this->waitUntilReady($page, $options, $deadline);
+            $data = $this->send($page, $command, $deadline)->getResultData('data');
+            if (! is_string($data) || ($bytes = base64_decode($data, true)) === false) {
+                throw new RuntimeException('Invalid Chromium response.');
             }
+
+            return $bytes;
+        } finally {
+            $process->kill();
+        }
+    }
+
+    private function send(Page $page, Message $message, int $deadline): Response
+    {
+        $result = $page->getSession()->sendMessageSync($message, $this->remaining($deadline));
+        if (! $result->isSuccessful()) {
+            throw new RuntimeException('Chromium rejected the command.');
         }
 
-        if ($options->margins !== null) {
-            $browser->margins(...$options->margins);
+        return $result;
+    }
+
+    private function navigate(Page $page, string $url, int $deadline): void
+    {
+        $frame = $page->getFrameManager()->getMainFrame()->getFrameId();
+        $status = null;
+        $page->getSession()->on('method:Network.responseReceived', static function (array $event) use ($frame, &$status): void {
+            if (($event['type'] ?? '') === 'Document' && ($event['frameId'] ?? '') === $frame) {
+                $status = $event['response']['status'] ?? null;
+            }
+        });
+
+        $page->navigate($url)->waitForNavigation(Page::LOAD, $this->remaining($deadline));
+        if ($status === null || $status < 200 || $status >= 300) {
+            throw new RuntimeException('Unsuccessful HTTP response.');
+        }
+    }
+
+    private function waitUntilReady(Page $page, RenderOptions $options, int $deadline): void
+    {
+        $ready = $options->waitForReady ?? 'true';
+        $script = <<<JS
+            (async () => {
+                while (!await ($ready)) {
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+                }
+                await document.fonts.ready;
+                return true;
+            })()
+            JS;
+
+        $timeout = min($this->remaining($deadline), max(1, $options->waitTimeout));
+        if ($page->evaluate($script)->getReturnValue($timeout) !== true) {
+            throw new RuntimeException('The page was not ready.');
+        }
+    }
+
+    private function remaining(int $deadline): int
+    {
+        $milliseconds = intdiv($deadline - hrtime(true), 1_000_000);
+        if ($milliseconds < 1) {
+            throw new RuntimeException('Browser timeout exceeded.');
         }
 
-        if ($options->paperSize !== null) {
-            $browser->paperSize(...$options->paperSize);
+        return $milliseconds;
+    }
+
+    /** @return array<string, bool|float|string> */
+    private function printOptions(RenderOptions $options): array
+    {
+        $options->validateDimensions();
+        $unitsPerInch = ['px' => 96, 'mm' => 25.4, 'cm' => 2.54, 'in' => 1];
+        if ($paper = $options->paperSize) {
+            $width = $paper['width'] / $unitsPerInch[$paper['unit']];
+            $height = $paper['height'] / $unitsPerInch[$paper['unit']];
         } else {
-            $browser->format($options->format ?? 'A4');
+            [$width, $height] = match (strtolower(trim($options->format ?? 'A4'))) {
+                'letter' => [8.5, 11],
+                'legal' => [8.5, 14],
+                'tabloid' => [11, 17],
+                'ledger' => [17, 11],
+                'a0' => [841 / 25.4, 1189 / 25.4],
+                'a1' => [594 / 25.4, 841 / 25.4],
+                'a2' => [420 / 25.4, 594 / 25.4],
+                'a3' => [297 / 25.4, 420 / 25.4],
+                'a4' => [210 / 25.4, 297 / 25.4],
+                'a5' => [148 / 25.4, 210 / 25.4],
+                'a6' => [105 / 25.4, 148 / 25.4],
+                default => throw new RenderException('Unsupported browser paper format.'),
+            };
         }
 
-        if ($options->landscape) {
-            $browser->landscape();
-        }
+        $margins = $options->margins;
+        $unit = $unitsPerInch[$margins['unit'] ?? 'in'];
 
-        if ($options->scale !== null) {
-            $browser->scale($options->scale);
-        }
-
-        if ($options->pageRanges !== null) {
-            $browser->pages($options->pageRanges);
-        }
-
-        if ($options->tagged) {
-            $browser->taggedPdf();
-        }
-
-        if ($options->documentOutline) {
-            $browser->setOption('outline', true);
-        }
+        return [
+            'printBackground' => true,
+            'paperWidth' => $width,
+            'paperHeight' => $height,
+            'landscape' => $options->landscape,
+            'scale' => $options->scale ?? 1,
+            'pageRanges' => $options->pageRanges ?? '',
+            'marginTop' => ($margins['top'] ?? 0) / $unit,
+            'marginRight' => ($margins['right'] ?? 0) / $unit,
+            'marginBottom' => ($margins['bottom'] ?? 0) / $unit,
+            'marginLeft' => ($margins['left'] ?? 0) / $unit,
+            'displayHeaderFooter' => $options->headerHtml !== null || $options->footerHtml !== null,
+            'headerTemplate' => $options->headerHtml ?? '<span></span>',
+            'footerTemplate' => $options->footerHtml ?? '<span></span>',
+            // Preserve the previous browser driver's tagged output by default.
+            'generateTaggedPDF' => true,
+            'generateDocumentOutline' => $options->documentOutline,
+        ];
     }
 }
