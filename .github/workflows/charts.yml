@@ -1,0 +1,57 @@
+name: Chart binaries
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - charts/**
+      - .github/workflows/charts.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-15, target: macos-arm64 }
+          - { os: macos-15-intel, target: macos-x64 }
+          - { os: ubuntu-24.04, target: windows-x64.exe }
+    runs-on: ${{ matrix.os }}
+    env:
+      BINARY: bloodpdf-echarts-${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-compile for Windows
+        if: matrix.target == 'windows-x64.exe'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y gcc-mingw-w64-x86-64
+          charts/build.sh "$BINARY" windows
+          x86_64-w64-mingw32-objdump -p "$BINARY" | grep 'DLL Name'
+      - name: Build and test on host
+        if: matrix.target != 'windows-x64.exe'
+        run: |
+          charts/build.sh "$BINARY"
+          python3 charts/smoke.py "$BINARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BINARY }}
+          path: ${{ env.BINARY }}
+          if-no-files-found: error
+
+  windows:
+    name: Test Windows x64
+    runs-on: windows-2025
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bloodpdf-echarts-windows-x64.exe
+      - run: python charts/smoke.py bloodpdf-echarts-windows-x64.exe
