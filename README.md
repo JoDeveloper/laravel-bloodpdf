@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade views, HTML or trusted URLs. Use it on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf).
+Generate PDFs from Blade views, HTML or trusted URLs. Use it on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf). **No mode requires Node.js, npm or Puppeteer.**
 
 ## Why Laravel BloodPDF?
 
@@ -20,7 +20,7 @@ We gave three [Spatie Laravel PDF](https://spatie.be/docs/laravel-pdf/v2/introdu
 
 We ran this comparison on v1.0.1 with a static SVG. These timings exclude ECharts rendering. We measured 15 local exports per driver after warm-up. Browsershot launched Chromium for each PDF. Your results will depend on your template and setup. [Compare the rendered pages and rerun the test](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
 
-**Already using Spatie?** Keep your `Pdf` facade and add `->driver('bloodpdf')` only where you need it. For pages that run their own JavaScript, use Browsershot or our `browser()` mode.
+**Already using Spatie?** Keep your `Pdf` facade. Use `->driver('bloodpdf')` for offline reports or `->driver('bloodpdf-browser')` for pages that run JavaScript.
 
 ## Try Native
 
@@ -45,8 +45,8 @@ The example uses an SVG chart in Native mode. [Register an Arabic font](docs/ren
 | Mode | Use it for | What you get |
 | --- | --- | --- |
 | `native()` | Invoices and reports with SVG or ECharts | Selectable text without Node.js or Chrome. Page scripts stay off. |
-| `browser()` | Multi-page reports with modern CSS and JavaScript charts | Browsershot prints the page with selectable HTML text. Paper size can change the layout. |
-| `exact()` | Dashboards that shift or split when printed | A lossless Browsershot screenshot on a single PDF page sized to fit. Text isn't selectable and links aren't clickable. |
+| `browser()` | Multi-page reports with modern CSS and JavaScript charts | Chromium prints the page with selectable HTML text. Paper size can change the layout. |
+| `exact()` | Dashboards that shift or split when printed | A lossless Chromium screenshot on a single PDF page sized to fit. Text isn't selectable and links aren't clickable. |
 
 The Browser and Exact samples use a JavaScript canvas. For asynchronous charts, call `->waitUntilReady()` and set `window.pdfReady = true` after drawing the last frame.
 
@@ -56,15 +56,17 @@ On this 960 × 600 example, Exact matched all 576,000 screen pixels when rendere
 
 ## Install
 
-Requires PHP 8.2+ and Laravel 12 or 13.
+Requires PHP 8.2+ and Laravel 12 or 13. The command below installs the latest stable release.
 
 ```sh
 composer require "jodeveloper/laravel-bloodpdf:^1.3"
 ```
 
+**Version note** The PHP browser driver is currently available on this branch. The published v1.3.0 still uses Puppeteer for Browser and Exact.
+
 - **Native** is ready on Linux and macOS (x64 and ARM64) and Windows (x64). PHP must be able to [start the bundled executables](docs/rendering.md#set-up-the-engines).
-- **Browser** needs Node.js, Puppeteer and Chromium. Run `npm install puppeteer@24` in your Laravel project.
-- **Exact** uses the browser setup above and the included PDF engine. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
+- **Browser and Exact** use an installed Chrome or Chromium. PHP starts it directly. If auto-detection fails, [set `BLOODPDF_CHROME_PATH`](docs/rendering.md#set-up-the-engines).
+- **Exact** also uses the included PDF engine. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
 
 Only render [trusted HTML and URLs](docs/rendering.md#trusted-input).
 
@@ -86,7 +88,7 @@ Use trusted ECharts options for bar, line, pie and doughnut charts. Native does 
 
 ## Already using Spatie Laravel PDF?
 
-Keep your Spatie facade and select `bloodpdf`, `bloodpdf-browser` or `bloodpdf-exact` per document. The integration supports Spatie Laravel PDF 2.x starting with 2.14.
+Keep your Spatie facade and select `bloodpdf`, `bloodpdf-browser` or `bloodpdf-exact` per document. Set `LARAVEL_PDF_DRIVER=bloodpdf` to use Native by default. Spatie's own Browsershot driver has separate requirements. The integration supports Spatie Laravel PDF 2.x starting with 2.14.
 
 ```php
 use Spatie\LaravelPdf\Facades\Pdf;

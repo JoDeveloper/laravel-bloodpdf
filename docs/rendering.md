@@ -18,13 +18,15 @@ PHP must allow `proc_open`. The worker account needs permission to execute the f
 
 For a custom build or a read-only deployment with a no-exec vendor directory, set those environment variables to absolute paths on an executable filesystem. Use trusted, application-controlled locations. See the [build instructions](../engine/README.md), [engine checksums](../resources/SHA256SUMS) and [chart checksums](../resources/charts/SHA256SUMS).
 
-**Browser and Exact** use Node.js, Puppeteer and Chromium. Use Node.js 22 or later and install Puppeteer in the Laravel project.
+**Browser and Exact** use an installed Chrome or Chromium. Composer includes [Chrome PHP](https://github.com/chrome-php/chrome) to control it directly. No BloodPDF mode needs Node.js, npm or Puppeteer. If PHP cannot find the browser, set the path to its executable. For example, on Linux you might use the following setting.
 
-```sh
-npm install puppeteer@24
+```dotenv
+BLOODPDF_CHROME_PATH=/usr/bin/chromium
 ```
 
-Puppeteer normally downloads its own Chrome. If you use an installed Chromium browser, set `BLOODPDF_CHROME_PATH` to its executable. The web and queue workers need access to the same binaries, fonts and Node modules.
+The web and queue workers need permission to launch the browser and access its fonts. Browser and Exact never download Chromium. Use embedded assets or absolute URLs in HTML and Blade. Use `Pdf::url()` for pages with relative asset paths.
+
+**Upgrading from 1.3 or earlier** If Puppeteer provided your only Chrome installation, install Chrome or Chromium and check the executable path before removing Puppeteer. Older published config files still work. BloodPDF ignores `BLOODPDF_NODE_BINARY` and `BLOODPDF_NODE_MODULES_PATH`. Refresh cached config and restart queue workers. If your app uses Spatie's own Browsershot driver elsewhere, keep its dependencies or select a BloodPDF driver for those exports.
 
 Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
 
@@ -183,6 +185,6 @@ Browser and Exact execute page scripts and can reach services available to the w
 
 From a Git checkout, run `composer install` and `composer test` inside the package directory. The portable tests cover the API, validation, responses, storage and Spatie driver bindings. Native tests run against this package’s own builds on supported platforms.
 
-For the full suite, install Puppeteer 24 and Poppler (`pdftoppm`), then export `BLOODPDF_CHROME_PATH` and `BLOODPDF_NODE_MODULES_PATH` as absolute paths before running `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
+For the full suite, install Chrome or Chromium and Poppler (`pdftoppm`), then export `BLOODPDF_CHROME_PATH` with the browser's absolute path before running `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
 
 [MIT license](../LICENSE)

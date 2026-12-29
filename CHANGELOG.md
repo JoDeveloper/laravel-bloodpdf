@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Browser and Exact now control Chrome or Chromium directly from PHP. All three BloodPDF modes work without Node.js, Puppeteer or Browsershot.
+- If Puppeteer supplied your browser, [check the Chrome path](docs/rendering.md#set-up-the-engines) before upgrading. Native still works without a browser.
+
 ## v1.3.0
 
 - Export keyed HTML strings as separate PDFs with `Pdf::nativeBatch()`. Pass a lazy collection to process large exports in groups.
