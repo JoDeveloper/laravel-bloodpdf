@@ -4,6 +4,8 @@ Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. The source
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
 
+With `--batch 1`, each HTML input and each PDF output starts with a four-byte unsigned big-endian byte count. EOF between documents ends the batch. An incomplete header or document exits with code 2. The worker parses configured fonts once, then starts a fresh renderer and resets document fonts and glyph subsets for each PDF.
+
 ## Rebuild after editing
 
 Install the [Blood 0.0.25 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.25) and the platform linker on a development machine. From this directory, on Linux x64 with musl-dev and lld installed, run

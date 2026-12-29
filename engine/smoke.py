@@ -1,6 +1,7 @@
 """Test the actual worker protocol, including a chart and a multi-chunk HTML input."""
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
@@ -15,4 +16,19 @@ pdf = subprocess.run(args, input=html, stdout=subprocess.PIPE, check=True, timeo
 assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
 assert b"/MediaBox [0 0 792 612]" in pdf and b"/Subtype /Image" not in pdf
 assert subprocess.run([worker, "--page-size", "invalid"], input=b"", capture_output=True, timeout=5).returncode != 0
+
+
+def frame(data):
+    return struct.pack(">I", len(data)) + data
+
+
+batch = [*args, "--batch", "1"]
+small = "<h1>Invoice № 5</h1>".encode()
+documents = [small, html, b"", small]
+expected = b"".join(frame(subprocess.run(args, input=doc, capture_output=True, check=True, timeout=15).stdout)
+                    for doc in documents)
+result = subprocess.run(batch, input=b"".join(map(frame, documents)), capture_output=True, check=True, timeout=15)
+assert result.stdout == expected, "batch differs from single-document rendering"
+for broken in [b"\x00\x00", frame(small)[:-1]]:
+    assert subprocess.run(batch, input=broken, capture_output=True, timeout=5).returncode == 2
 print(f"{worker.name} rendered a {len(pdf)} byte PDF with a vector chart")
