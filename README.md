@@ -1,12 +1,14 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade views, HTML or trusted URLs. Use the package on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf).
+Generate PDFs from Blade views, HTML or trusted URLs. Use it on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf).
 
 ## Why Laravel BloodPDF?
 
-**Generate reports with CSS Grid, Flexbox and Apache ECharts on workers without Node.js or Chrome.** Native keeps text selectable and supports [literal `oklch()` colors](docs/rendering.md#native-colors). Pass [chart options](#native-charts) from Laravel to draw vector charts locally.
+**One Composer install gives you a PDF engine and vector charts.** Export Blade reports with Grid, Flexbox, [`oklch()` colors](docs/rendering.md#native-colors) and [Apache ECharts](#native-charts). Text stays selectable. Native runs offline without a separate BloodPDF installation, Node.js or Chrome.
 
-[See the chart report (PDF)](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.1.0/charts.pdf) · [View its Blade template](examples/charts.blade.php)
+We maintain the [renderer source](engine/) in this repository, so we can change layout, color handling and SVG rendering directly.
+
+[See the chart report (PDF)](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf) · [View its Blade template](examples/charts.blade.php)
 
 We gave three [Spatie Laravel PDF](https://spatie.be/docs/laravel-pdf/v2/introduction) drivers the same [Blade dashboard](examples/dashboard.blade.php), page size and fonts.
 
@@ -16,9 +18,9 @@ We gave three [Spatie Laravel PDF](https://spatie.be/docs/laravel-pdf/v2/introdu
 | [DOMPDF](https://spatie.be/docs/laravel-pdf/v2/drivers/using-the-dompdf-driver) | Two pages with stacked cards and chart labels but no bars | 61.5 ms |
 | [Browsershot](https://spatie.be/docs/browsershot/v4/introduction) | One page with all three cards in a row and the chart intact | 1,013 ms |
 
-This benchmark used a static SVG, with no ECharts rendering time. We measured 15 local exports per driver after warm-up. Browsershot launched Chromium for each PDF. Your results will depend on your template and setup. [Compare the rendered pages and rerun the test](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
+We ran this comparison on v1.0.1 with a static SVG. These timings exclude ECharts rendering. We measured 15 local exports per driver after warm-up. Browsershot launched Chromium for each PDF. Your results will depend on your template and setup. [Compare the rendered pages and rerun the test](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
 
-**Already using Spatie?** Keep your `Pdf` facade and add `->driver('bloodpdf')` only where you need it. If DOMPDF already handles your layout, you can skip the extra binary. For pages that run their own JavaScript, use Browsershot or our `browser()` mode.
+**Already using Spatie?** Keep your `Pdf` facade and add `->driver('bloodpdf')` only where you need it. For pages that run their own JavaScript, use Browsershot or our `browser()` mode.
 
 ## Try Native
 
@@ -55,26 +57,18 @@ On this 960 × 600 example, Exact matched all 576,000 screen pixels when rendere
 Requires PHP 8.2+ and Laravel 12 or 13.
 
 ```sh
-composer require jodeveloper/laravel-bloodpdf
+composer require "jodeveloper/laravel-bloodpdf:^1.2"
 ```
 
-- **Native** needs the [BloodPDF CLI](https://github.com/ilyasakin/bloodpdf/releases) on your PATH or in `BLOODPDF_BINARY`.
+- **Native** is ready on Linux and macOS (x64 and ARM64) and Windows (x64). PHP must be able to [start the bundled executables](docs/rendering.md#set-up-the-engines).
 - **Browser** needs Node.js, Puppeteer and Chromium. Run `npm install puppeteer@24` in your Laravel project.
-- **Exact** needs both engines. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
+- **Exact** uses the browser setup above and the included PDF engine. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
 
 Only render [trusted HTML and URLs](docs/rendering.md#trusted-input).
 
 ## Native charts
 
-With the BloodPDF CLI installed, run this once on each worker that renders charts.
-
-```sh
-php artisan bloodpdf:install-charts
-```
-
-The command downloads a helper for Linux or macOS (x64 and ARM64) or Windows (x64) and verifies its SHA-256 checksum. QuickJS runs Apache ECharts locally. PHP's DOM extension validates the SVG before Blade inserts it into the page.
-
-Use the BloodPDF facade in Blade, including when Spatie generates the PDF.
+Pass ECharts options to the BloodPDF facade in Blade, even when Spatie generates the PDF. The included QuickJS helper draws the chart locally. Enable PHP DOM for SVG validation.
 
 ```blade
 {{ \JoDeveloper\LaravelPdf\Facades\Pdf::chart([
@@ -86,7 +80,7 @@ Use the BloodPDF facade in Blade, including when Spatie generates the PDF.
 
 Use trusted ECharts options for bar, line, pie and doughnut charts. Native does not execute page scripts or JavaScript callbacks. For existing Chart.js, ApexCharts or canvas pages, choose Browser or Exact.
 
-[Platform requirements, manual installation and examples](docs/rendering.md#native-charts)
+[Chart options and examples](docs/rendering.md#native-charts)
 
 ## Already using Spatie Laravel PDF?
 

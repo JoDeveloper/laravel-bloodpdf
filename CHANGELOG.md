@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.0
+
+- Bundle our editable BloodPDF engine and prebuilt PDF and ECharts workers for Linux, macOS and Windows. Native works offline after Composer installation.
+- Handle `oklch()` in the engine. Keep custom executable paths and support for older published config files.
+- Use `bloodpdf:install-charts` as an optional offline check. Existing deployments can drop the command.
+
 ## v1.1.0
 
 - Render Apache ECharts bar, line, pie and doughnut charts as vector SVG in Blade with `Pdf::chart()`. Works with Native and Spatie's `bloodpdf` driver.
