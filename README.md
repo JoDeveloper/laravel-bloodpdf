@@ -56,17 +56,17 @@ On this 960 × 600 example, Exact matched all 576,000 screen pixels when rendere
 
 ## Install
 
-Requires PHP 8.2+ and Laravel 12 or 13. The command below installs the latest stable release.
+Requires PHP 8.2+ and Laravel 12 or 13.
 
 ```sh
-composer require "jodeveloper/laravel-bloodpdf:^1.3"
+composer require "jodeveloper/laravel-bloodpdf:^1.4"
 ```
-
-**Version note** The PHP browser driver is currently available on this branch. The published v1.3.0 still uses Puppeteer for Browser and Exact.
 
 - **Native** is ready on Linux and macOS (x64 and ARM64) and Windows (x64). PHP must be able to [start the bundled executables](docs/rendering.md#set-up-the-engines).
 - **Browser and Exact** use an installed Chrome or Chromium. PHP starts it directly. If auto-detection fails, [set `BLOODPDF_CHROME_PATH`](docs/rendering.md#set-up-the-engines).
 - **Exact** also uses the included PDF engine. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
+
+**Upgrading to v1.4?** If Puppeteer installed your copy of Chrome, [check the browser path](docs/rendering.md#set-up-the-engines) before removing it.
 
 Only render [trusted HTML and URLs](docs/rendering.md#trusted-input).
 

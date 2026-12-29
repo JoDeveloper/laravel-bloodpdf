@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.0
 
 - Browser and Exact now control Chrome or Chromium directly from PHP. All three BloodPDF modes work without Node.js, Puppeteer or Browsershot.
 - If Puppeteer supplied your browser, [check the Chrome path](docs/rendering.md#set-up-the-engines) before upgrading. Native still works without a browser.
