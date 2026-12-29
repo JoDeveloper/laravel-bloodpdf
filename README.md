@@ -56,7 +56,7 @@ On this 960 × 600 example, Exact matched all 576,000 screen pixels when rendere
 
 ## Install
 
-Requires PHP 8.2+ and Laravel 12 or 13.
+Requires PHP 8.2+ with the [sockets extension](docs/rendering.md#set-up-the-engines) and Laravel 12 or 13.
 
 ```sh
 composer require "jodeveloper/laravel-bloodpdf:^1.4"

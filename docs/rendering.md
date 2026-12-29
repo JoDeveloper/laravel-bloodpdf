@@ -4,6 +4,8 @@
 
 ## Set up the engines
 
+Composer requires PHP's `sockets` extension because the included Chromium driver uses it. Check with `php --ri sockets`. On Windows, use `php --ini` to find the active `php.ini` and enable `extension=sockets` before installing the package.
+
 **Native and Exact** use the PDF engine bundled by Composer. The package includes the [editable engine](../engine/) and prebuilt workers for these systems.
 
 | System | PDF and chart workers |
