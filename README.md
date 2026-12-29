@@ -62,13 +62,36 @@ Requires PHP 8.2+ with the [sockets extension](docs/rendering.md#set-up-the-engi
 composer require "jodeveloper/laravel-bloodpdf:^1.4"
 ```
 
-- **Native** is ready on Linux and macOS (x64 and ARM64) and Windows (x64). PHP must be able to [start the bundled executables](docs/rendering.md#set-up-the-engines).
-- **Browser and Exact** use an installed Chrome or Chromium. PHP starts it directly. If auto-detection fails, [set `BLOODPDF_CHROME_PATH`](docs/rendering.md#set-up-the-engines).
-- **Exact** also uses the included PDF engine. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
-
-**Upgrading to v1.4?** If Puppeteer installed your copy of Chrome, [check the browser path](docs/rendering.md#set-up-the-engines) before removing it.
-
 Only render [trusted HTML and URLs](docs/rendering.md#trusted-input).
+
+### Native
+
+Composer includes the PDF engine. You can generate PDFs offline without installing a browser.
+
+| Operating system | Supported processors | Requirements |
+| --- | --- | --- |
+| Linux | x64 and ARM64 | No extra software |
+| macOS | Apple Silicon (ARM64) and Intel (x64) | macOS 14.4 or later. ECharts on Intel requires macOS 15 or later. |
+| Windows | x64 | Microsoft Visual C++ runtime |
+
+On all three systems, PHP needs [permission to run the bundled engine](docs/rendering.md#set-up-the-engines) through `proc_open`.
+
+### Browser
+
+Install Chrome or Chromium on the machine that generates the PDF. PHP starts the browser, runs the page's JavaScript and prints a PDF with selectable text.
+
+If PHP can't find the browser, set `BLOODPDF_CHROME_PATH` in `.env` to the full path of the executable. [See a Linux example](docs/rendering.md#set-up-the-engines).
+
+### Exact
+
+Exact needs both [Chrome or Chromium](#browser) and the [bundled PDF engine](#native). The browser takes a screenshot and the engine saves it as a single-page PDF. Text in the screenshot isn't selectable.
+
+- `->exact()` captures the entire page, including content you would scroll to see.
+- `->exact()->viewport(1280, 800)->fullPage(false)` captures only the first 1280 × 800 pixels.
+
+### Upgrading from v1.3 or earlier
+
+If Puppeteer installed your only copy of Chrome, [check the browser path](docs/rendering.md#set-up-the-engines) before removing Puppeteer.
 
 ## Native charts
 
