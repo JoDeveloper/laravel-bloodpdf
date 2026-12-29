@@ -32,6 +32,17 @@ final class PdfFactory
         return $this->html($this->views->make($view, $data)->render());
     }
 
+    /**
+     * Render a collection of HTML strings as separate PDFs, preserving the input keys.
+     *
+     * @param  iterable<array-key, string>  $documents
+     * @return \Generator<array-key, string>
+     */
+    public function nativeBatch(iterable $documents, ?RenderOptions $options = null): \Generator
+    {
+        return $this->renderer->nativeBatch($documents, $options ?? new RenderOptions);
+    }
+
     /** Render trusted ECharts options as inline SVG for Blade. */
     public function chart(array $option, int $width, int $height): HtmlString
     {

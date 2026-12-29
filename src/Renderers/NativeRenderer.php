@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Renderers;
 
+use Generator;
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
@@ -14,6 +15,10 @@ use Throwable;
 
 final class NativeRenderer
 {
+    private const BATCH_DOCUMENTS = 32;
+
+    private const BATCH_BYTES = 2_097_152;
+
     /**
      * @param  list<array{family: string, path: string}>  $fonts
      */
@@ -42,10 +47,102 @@ final class NativeRenderer
         return $this->renderHtml($html, $options, true);
     }
 
+    /**
+     * @param  iterable<array-key, string>  $documents
+     * @return Generator<array-key, string>
+     */
+    public function renderBatch(iterable $documents, RenderOptions $options): Generator
+    {
+        $options->validateDimensions();
+        $this->validateFonts($options->fonts);
+
+        $batch = $this->usesBundledBinary();
+        foreach ($this->groups($documents) as $group) {
+            if ($batch && count($group) > 1) {
+                $output = $this->renderGroup($group, $options);
+                if ($output !== null) {
+                    foreach ($output->frames(count($group)) as $index => $pdf) {
+                        yield $group[$index][0] => $this->validatePdf($pdf);
+                    }
+
+                    continue;
+                }
+                $batch = false;
+            }
+
+            foreach ($group as [$key, $html]) {
+                yield $key => $this->render($html, $options);
+            }
+        }
+    }
+
+    /**
+     * @param  iterable<array-key, string>  $documents
+     * @return Generator<int, list<array{array-key, string}>>
+     */
+    private function groups(iterable $documents): Generator
+    {
+        $pending = [];
+        $bytes = 0;
+        foreach ($documents as $key => $html) {
+            if (! is_string($html)) {
+                throw new InvalidArgumentException('Each native batch document must be an HTML string.');
+            }
+            if ($pending !== [] && $bytes + strlen($html) > self::BATCH_BYTES) {
+                yield $pending;
+                $pending = [];
+                $bytes = 0;
+            }
+            $pending[] = [$key, $html];
+            $bytes += strlen($html);
+            if (count($pending) === self::BATCH_DOCUMENTS || $bytes >= self::BATCH_BYTES) {
+                yield $pending;
+                $pending = [];
+                $bytes = 0;
+            }
+        }
+        if ($pending !== []) {
+            yield $pending;
+        }
+    }
+
+    /** @param list<array{array-key, string}> $documents */
+    private function renderGroup(array $documents, RenderOptions $options): ?NativeBatchOutput
+    {
+        [$arguments, $css] = $this->command($options, true);
+        $input = '';
+        foreach ($documents as [, $html]) {
+            if ($css !== null) {
+                $html = $this->injectCss($html, $css);
+            }
+            $input .= pack('N', strlen($html)).$html;
+        }
+
+        $output = new NativeBatchOutput;
+        $process = $this->run([...$arguments, '--batch', '1'], $input, $output);
+        // Older bundled workers only accept one HTML document per process.
+        if ($process->getExitCode() === 2 && $output->error() === 'unsupported render option --batch') {
+            return null;
+        }
+        $this->checkExit($process, $output->error());
+
+        return $output;
+    }
+
     private function renderHtml(string $html, RenderOptions $options, bool $includeConfiguredFonts): string
     {
+        [$arguments, $css] = $this->command($options, $includeConfiguredFonts);
+        $process = $this->run($arguments, $css === null ? $html : $this->injectCss($html, $css));
+        $this->checkExit($process);
+
+        return $this->validatePdf($process->getOutput());
+    }
+
+    /** @return array{list<string>, ?string} */
+    private function command(RenderOptions $options, bool $includeConfiguredFonts): array
+    {
         $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
-        $html = $this->applyPageSize($html, $options, $arguments);
+        $css = $this->pageSizeCss($options, $arguments);
 
         if ($options->landscape && $options->paperSize === null) {
             $arguments[] = '--landscape';
@@ -63,7 +160,7 @@ final class NativeRenderer
             $arguments[] = $font['family'].'='.$font['path'];
         }
 
-        return $this->run($arguments, $html);
+        return [$arguments, $css];
     }
 
     public function renderScreenshot(string $png): string
@@ -98,27 +195,39 @@ final class NativeRenderer
     /**
      * @param  list<string>  $arguments
      */
-    private function run(array $arguments, string $input): string
+    private function run(array $arguments, string $input, ?NativeBatchOutput $batch = null): Process
     {
         try {
             $process = new Process($arguments);
             $process->setInput($input);
             $process->setTimeout($this->timeout);
-            $process->run();
+            if ($batch !== null) {
+                $process->disableOutput();
+            }
+            $process->run($batch);
+        } catch (RenderException $exception) {
+            throw $exception;
         } catch (Throwable $exception) {
             throw new RenderException('Unable to start the BloodPDF process: '.$exception->getMessage(), 0, $exception);
         }
 
+        return $process;
+    }
+
+    private function checkExit(Process $process, ?string $error = null): void
+    {
         if (! $process->isSuccessful()) {
-            $details = trim($process->getErrorOutput());
+            $details = $error ?? trim($process->getErrorOutput());
             if ($details === '') {
                 $details = 'process exited with code '.($process->getExitCode() ?? 'unknown');
             }
 
             throw new RenderException('BloodPDF rendering failed: '.$details);
         }
+    }
 
-        $pdf = $process->getOutput();
+    private function validatePdf(string $pdf): string
+    {
         if (! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
             throw new RenderException('BloodPDF returned an invalid or incomplete PDF document.');
         }
@@ -148,7 +257,7 @@ final class NativeRenderer
     /**
      * @param  list<string>  $arguments
      */
-    private function applyPageSize(string $html, RenderOptions $options, array &$arguments): string
+    private function pageSizeCss(RenderOptions $options, array &$arguments): ?string
     {
         if ($options->paperSize !== null) {
             ['width' => $width, 'height' => $height, 'unit' => $unit] = $options->paperSize;
@@ -160,7 +269,7 @@ final class NativeRenderer
                 [$width, $height] = [$height, $width];
             }
 
-            return $this->injectCss($html, '@page{size:'.$this->formatNumber($width).$unit.' '.$this->formatNumber($height).$unit.'}');
+            return '@page{size:'.$this->formatNumber($width).$unit.' '.$this->formatNumber($height).$unit.'}';
         }
 
         if ($options->format !== null) {
@@ -173,7 +282,7 @@ final class NativeRenderer
             $arguments[] = $format;
         }
 
-        return $html;
+        return null;
     }
 
     private function marginArgument(RenderOptions $options): ?string

@@ -29,6 +29,15 @@ class Renderer
         };
     }
 
+    /** @param iterable<array-key, string> $documents */
+    public function nativeBatch(iterable $documents, RenderOptions $options): \Generator
+    {
+        $options = clone $options;
+        $this->validate(Mode::Native, false, $options);
+
+        return $this->native->renderBatch($documents, $options);
+    }
+
     private function validate(Mode $mode, bool $isUrl, RenderOptions $options): void
     {
         if ($mode !== Mode::Native) {
