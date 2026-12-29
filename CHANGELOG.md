@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.0.1
 
 - Render literal `oklch()` colors with the standard BloodPDF CLI in Native mode and Spatie's `bloodpdf` driver.
 
