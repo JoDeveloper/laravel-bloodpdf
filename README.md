@@ -38,6 +38,8 @@ return Pdf::view('dashboard', ['staticChart' => true])
 
 The example uses an SVG chart in Native mode. [Register an Arabic font](docs/rendering.md#charts-and-fonts) for the bilingual heading.
 
+**Exporting many invoices?** The [unreleased batch API](docs/rendering.md#export-invoices-in-batches) reuses one Native worker for up to 32 separate PDFs. In our [macOS benchmark](benchmarks/README.md), 32 short invoices took 21 ms together versus 247 ms individually.
+
 ## Choose a mode
 
 | Mode | Use it for | What you get |

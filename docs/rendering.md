@@ -60,6 +60,32 @@ return Pdf::url(route('public.dashboard'))
 
 Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path)` for a local file. Returning the document directly from a controller serves it inline. The builder is mutable. Clone a document before changing options if you need two variants.
 
+### Export invoices in batches
+
+**Unreleased.** The macOS workers in this checkout support batching. The current Linux and Windows workers and custom executables render one document at a time through the same API.
+
+Pass HTML strings keyed by invoice ID to the standalone facade. Each result has the original key and its own PDF bytes. Use a lazy collection to keep a large export out of memory.
+
+```php
+use App\Models\Invoice;
+use Illuminate\Support\Facades\Storage;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+$documents = Invoice::query()->lazyById()->mapWithKeys(fn ($invoice) => [
+    $invoice->id => view('invoices.show', ['invoice' => $invoice])->render(),
+]);
+
+foreach (Pdf::nativeBatch($documents) as $id => $pdf) {
+    Storage::disk('local')->put("invoices/{$id}.pdf", $pdf);
+}
+```
+
+Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptions` instance for the whole export. Native mode keeps page scripts off. Any calls to `Pdf::chart()` in a view still run separately.
+
+Each group shares a worker, configured fonts and one process timeout. A group contains up to 32 documents or 2 MiB of source HTML. A single document or a larger input runs on its own. The output buffer spills to temporary storage above 1 MiB. If a later document fails, files you already saved remain in place.
+
+For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
+
 ### Native colors
 
 The bundled renderer converts literal `oklch()` colors to sRGB directly. A PHP conversion step preserves compatibility with older external builds selected through `BLOODPDF_BINARY`. This works automatically with the standalone API and Spatie's `bloodpdf` driver. You can use colors in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.
