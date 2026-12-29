@@ -1,43 +1,48 @@
 # Laravel BloodPDF
 
-Export Blade views, HTML or trusted URLs as PDFs. Use Laravel BloodPDF on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf).
+Generate PDFs from Blade views, HTML or trusted URLs. Use the package on its own or [with Spatie Laravel PDF](#already-using-spatie-laravel-pdf).
 
 ## Why Laravel BloodPDF?
 
-Printing a dashboard can move cards or split a chart across pages. **`exact()` keeps the screen layout on one PDF page.** It captures a lossless screenshot and sizes the page to match. The result is an image, so text isn't selectable and links aren't clickable.
+**Keep CSS Grid and SVG charts in your PDFs without running Chrome on your queue workers.** Native uses the BloodPDF CLI, supports Flexbox and [literal `oklch()` colors](docs/rendering.md#native-colors), and keeps text searchable and selectable.
 
-For invoices, **`native()` keeps text selectable without running Node.js or Chrome**. It uses the BloodPDF CLI and automatically converts [literal `oklch()` colors](docs/rendering.md#native-colors) to sRGB.
+We gave three [Spatie Laravel PDF](https://spatie.be/docs/laravel-pdf/v2/introduction) drivers the same [Blade dashboard](examples/dashboard.blade.php), page size and fonts.
 
-| If you use | What you already get | What Laravel BloodPDF adds |
-| --- | --- | --- |
-| [Spatie Laravel PDF](https://spatie.be/docs/laravel-pdf/v2/introduction) | Blade views, queues, caching and several drivers, including DOMPDF for browser-free PDFs. | Three drivers for your existing `Pdf` facade, including `bloodpdf` for the native CLI and `bloodpdf-exact` for dashboard snapshots. |
-| [Browsershot](https://spatie.be/docs/browsershot/v4/introduction) | Chromium PDF printing and screenshots as separate outputs. | `exact()` turns a Browsershot screenshot into a PDF in one call. `native()` skips Chromium entirely. |
+| Driver | PDF layout | Median time |
+| --- | --- | ---: |
+| **BloodPDF Native** | One page with all three cards in a row and the chart intact | **6.3 ms** |
+| [DOMPDF](https://spatie.be/docs/laravel-pdf/v2/drivers/using-the-dompdf-driver) | Two pages with stacked cards and chart labels but no bars | 61.5 ms |
+| [Browsershot](https://spatie.be/docs/browsershot/v4/introduction) | One page with all three cards in a row and the chart intact | 1,013 ms |
 
-## Export a dashboard
+We measured 15 local exports per driver after warm-up. Browsershot launched Chromium for each PDF. Your results will depend on your template and setup. [Compare the rendered pages and rerun the test](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
+
+**Already using Spatie?** Keep your `Pdf` facade and add `->driver('bloodpdf')` only where you need it. If DOMPDF already handles your layout, you can skip the extra binary. If your charts need JavaScript, keep Browsershot. Our `browser()` mode uses it too.
+
+## Try Native
 
 After [installation](#install), copy the [example dashboard](examples/dashboard.blade.php) to `resources/views/dashboard.blade.php`.
 
 ```php
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
-return Pdf::view('dashboard')
-    ->exact()
-    ->viewport(960, 600)
-    ->waitUntilReady()
+return Pdf::view('dashboard', ['staticChart' => true])
+    ->native()
+    ->paperSize(960, 600, 'px')
+    ->margin(0)
     ->download('dashboard.pdf');
 ```
 
-The example sets `window.pdfReady = true` after drawing its chart. Omit `waitUntilReady()` if your page doesn't send this signal.
+The example uses an SVG chart in Native mode. [Register an Arabic font](docs/rendering.md#charts-and-fonts) for the bilingual heading.
 
 ## Choose a mode
 
 | Mode | Use it for | What you get |
 | --- | --- | --- |
-| `native()` | Invoices, receipts and static reports | Selectable text and inline SVG. JavaScript does not run. |
+| `native()` | Invoices, receipts and static reports | Selectable text without Node.js or Chrome. JavaScript does not run. |
 | `browser()` | Multi-page reports with modern CSS and JavaScript charts | Browsershot prints the page with selectable HTML text. Paper size can change the layout. |
-| `exact()` | Dashboards that shift or split when printed | One image of the full page or just the viewport. |
+| `exact()` | Dashboards that shift or split when printed | A lossless Browsershot screenshot on a single PDF page sized to fit. Text isn't selectable and links aren't clickable. |
 
-Compare the same dashboard with Arabic text, an `oklch()` color and a chart. Native uses SVG. Browser and Exact render a JavaScript canvas.
+The Browser and Exact samples use a JavaScript canvas. For asynchronous charts, call `->waitUntilReady()` and set `window.pdfReady = true` after drawing the last frame.
 
 [Original screen](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/reference.png) · [Native PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/native.pdf) · [Browser PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/browser.pdf) · [Exact PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/exact.pdf)
 
