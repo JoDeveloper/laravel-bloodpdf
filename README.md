@@ -42,7 +42,7 @@ Requires PHP 8.2+ and Laravel 12 or 13.
 composer require jodeveloper/laravel-bloodpdf
 ```
 
-- **Native** needs the [BloodPDF CLI](https://github.com/ilyasakin/bloodpdf/releases) on your PATH or in `BLOODPDF_BINARY`. For native `oklch()`, use the [tested build](docs/rendering.md#set-up-the-engines).
+- **Native** needs the [BloodPDF CLI](https://github.com/ilyasakin/bloodpdf/releases) on your PATH or in `BLOODPDF_BINARY`. [Literal `oklch()` colors](docs/rendering.md#native-colors) work with the standard CLI.
 - **Browser** needs Node.js, Puppeteer and Chromium. Run `npm install puppeteer@24` in your Laravel project.
 - **Exact** needs both engines. It captures the full page by default. Add `->fullPage(false)` to capture only the viewport.
 

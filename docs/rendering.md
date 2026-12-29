@@ -4,17 +4,7 @@
 
 ## Set up the engines
 
-**Native and Exact** need a BloodPDF executable. Set `BLOODPDF_BINARY` to an absolute path or put `bloodpdf` on the worker's PATH. You can use the [upstream CLI releases](https://github.com/ilyasakin/bloodpdf/releases) for standard HTML and PNG rendering.
-
-Native CSS `oklch()` and improved RGB precision require the changes in [BloodPDF pull request 20](https://github.com/ilyasakin/bloodpdf/pull/20). The version string alone does not identify those changes. To reproduce the tested build, install [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25) and a native linker, then build this revision.
-
-```sh
-git clone https://github.com/JoDeveloper/bloodpdf.git
-cd bloodpdf
-git checkout ea49e76cacf9232914ae1953f7a0394689a0c284
-sh scripts/build.sh --release --cli-only
-./dist/bloodpdf --version
-```
+**Native and Exact** need the [BloodPDF CLI](https://github.com/ilyasakin/bloodpdf/releases). Set `BLOODPDF_BINARY` to an absolute path or put `bloodpdf` on the worker's PATH. We tested the unmodified 1.2.3 release.
 
 **Browser and Exact** use Node.js, Puppeteer and Chromium. Use Node.js 22 or later and install Puppeteer in the Laravel project.
 
@@ -57,6 +47,17 @@ return Pdf::url(route('public.dashboard'))
 ```
 
 Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path)` for a local file. Returning the document directly from a controller serves it inline. The builder is mutable. Clone a document before changing options if you need two variants.
+
+### Native colors
+
+Native converts literal `oklch()` colors to sRGB in PHP before sending the HTML to BloodPDF. This works automatically with the standalone API and Spatie's `bloodpdf` driver. You can use colors in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.
+
+```css
+:root { --brand: oklch(58% 0.19 35); }
+.total { color: var(--brand); background: oklch(58% 0.19 35 / 10%); }
+```
+
+The converter clips out-of-range channels to sRGB and preserves opacity at 8-bit precision. Embed your CSS in the HTML. Use Browser or Exact for computed channels such as `oklch(var(--lightness) .19 35)`, `calc()` or relative colors.
 
 ### Charts and fonts
 

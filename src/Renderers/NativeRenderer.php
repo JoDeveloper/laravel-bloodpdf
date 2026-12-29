@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Renderers;
 
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use Symfony\Component\Process\Process;
@@ -35,7 +36,7 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        return $this->renderHtml($html, $options, true);
+        return $this->renderHtml(NativeColors::convert($html), $options, true);
     }
 
     private function renderHtml(string $html, RenderOptions $options, bool $includeConfiguredFonts): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Tests;
 
 use JoDeveloper\LaravelPdf\Facades\Pdf;
+use Spatie\LaravelPdf\Facades\Pdf as SpatiePdf;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -16,12 +17,37 @@ final class ColorAndChartTest extends TestCase
     public function test_native_converts_oklch_in_css(): void
     {
         if (! getenv('BLOODPDF_BINARY')) {
-            self::markTestSkipped('Set BLOODPDF_BINARY to an OKLCH-capable build of BloodPDF.');
+            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
         }
 
         $html = '<style>body{margin:0}div{height:80px;background:oklch(58% 0.19 35)}</style><div></div>';
         $pdf = Pdf::html($html)->native()->paperSize(320, 160, 'px')->margin(0)->output();
         self::assertSame(self::ORANGE, $this->pixel($this->rasterize($pdf), 60, 30));
+    }
+
+    public function test_native_and_spatie_render_blade_colors_like_their_hex_equivalents(): void
+    {
+        if (! getenv('BLOODPDF_BINARY')) {
+            self::markTestSkipped('Set BLOODPDF_BINARY to run native CLI integration tests.');
+        }
+
+        $colors = ['brand' => 'oklch(58% .19 35)', 'shade' => 'oklch(.5 0 none / 50%)'];
+        $reference = Pdf::view('colors', ['brand' => '#d23f18', 'shade' => '#63636380'])
+            ->native()->paperSize(320, 160, 'px')->margin(0)->output();
+        $expected = $this->rasterize($reference);
+
+        // Check every swatch so an unsupported declaration cannot pass as a blank page.
+        self::assertSame(self::ORANGE, $this->pixel($expected, 40, 40));
+        self::assertNotSame("\xff\xff\xff", $this->pixel($expected, 120, 40));
+        self::assertSame(self::ORANGE, $this->pixel($expected, 200, 40));
+        self::assertSame(self::ORANGE, $this->pixel($expected, 280, 40));
+
+        $native = Pdf::view('colors', $colors)->native()->paperSize(320, 160, 'px')->margin(0)->output();
+        $spatie = SpatiePdf::view('colors', $colors)->driver('bloodpdf')
+            ->paperSize(320, 160, 'px')->margins()->generatePdfContent();
+        foreach ([$native, $spatie] as $pdf) {
+            self::assertSame(hash('sha256', $expected), hash('sha256', $this->rasterize($pdf)));
+        }
     }
 
     public function test_browser_and_exact_wait_for_the_last_chart_frame(): void
