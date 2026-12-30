@@ -2,6 +2,8 @@
 
 Generate selectable, searchable PDFs from Blade or trusted HTML with CSS, SVG and the bundled BloodPDF engine. Native rendering runs from PHP and the prebuilt Blood executable included in the Composer package. It does not require Chromium, Node.js, npm, Python, Puppeteer or network access at render time.
 
+[Compare render times, PDF sizes and dependencies](#laravel-pdf-package-comparison)
+
 ## Install
 
 Use Laravel 12 or 13 and PHP 8.2+. PHP must allow `proc_open` to execute the bundled worker.
@@ -155,6 +157,29 @@ return Pdf::view('invoice', [
 ```
 
 [See the Spatie Native driver](docs/rendering.md#use-spatie-laravel-pdf)
+
+## Laravel PDF package comparison
+
+We rendered the same Blade invoice with **8 items** and **160 items**. Laravel BloodPDF had the lowest median render time in both tests. Dompdf produced the smallest one-page PDF, **58 bytes smaller** than BloodPDF. On the longer invoice, BloodPDF produced a **21% smaller PDF** than Dompdf.
+
+| Package and driver | Time (8 items) | PDF (8 items) | Time (160 items) | PDF (160 items) | Rendering requirements |
+| --- | ---: | ---: | ---: | ---: | --- |
+| **Laravel BloodPDF** | **5.04 ms** | 1.80 KiB | **6.11 ms** | **5.87 KiB** | Bundled Blood worker, PHP `proc_open` |
+| [Barryvdh Laravel Dompdf](https://github.com/barryvdh/laravel-dompdf) | 25.74 ms | **1.74 KiB** | 334.04 ms | 7.44 KiB | PHP with DOM and mbstring |
+| [Laravel mPDF](https://packagist.org/packages/carlos-meneses/laravel-mpdf) | 50.98 ms | 28.87 KiB | 299.90 ms | 35.58 KiB | PHP with GD and mbstring, writable temp directory |
+| [Barryvdh Laravel Snappy](https://github.com/barryvdh/laravel-snappy) | 534.42 ms | 12.09 KiB | 594.26 ms | 20.48 KiB | External wkhtmltopdf executable |
+| Spatie with [BloodPDF](#already-using-spatie-laravel-pdf) | 6.11 ms | 1.80 KiB | 6.38 ms | **5.87 KiB** | This package and its bundled worker |
+| Spatie with [Dompdf](https://spatie.be/docs/laravel-pdf/v2/drivers/using-the-dompdf-driver) | 23.10 ms | **1.74 KiB** | 384.52 ms | 7.44 KiB | Dompdf, PHP DOM and mbstring |
+| Spatie with [Chrome PHP](https://spatie.be/docs/laravel-pdf/v2/drivers/using-the-chrome-driver) | 315.11 ms | 49.67 KiB | 337.52 ms | 159.46 KiB | Chrome or Chromium, PHP sockets |
+| Spatie with [Browsershot](https://spatie.be/docs/laravel-pdf/v2/requirements) | 687.62 ms | 49.68 KiB | 820.14 ms | 159.50 KiB | Chrome or Chromium, Node.js and Puppeteer |
+
+Each value is the median of 15 single-PDF exports on an Apple M4 with PHP 8.4.29, Laravel 13.50.0 and BloodPDF 1.7.0. A KiB is 1,024 bytes. Timing includes process startup and excludes Laravel boot, Blade rendering and file storage. Both Chrome drivers started a fresh browser per PDF. Browser reuse or [native batching](benchmarks/README.md) can change the results.
+
+All short invoices fit on one A4 page. Snappy ran under Rosetta and used four pages for the long invoice. The others used five. We checked every product, price and total. File size varies with font embedding, images and layout. BloodPDF and Dompdf used standard Helvetica for these text-only invoices.
+
+**Check the results** in the [240 individual measurements](.github/comparison/invoice-results.csv) or [open the 16 first-round PDFs](.github/comparison/README.md#inspect-the-original-pdfs). Each saved file represents one export, so its size can differ from the median above.
+
+Run `php .github/comparison/verify.php` from a source checkout to recalculate the table and check the files. [Verify a calculation by hand](.github/comparison/README.md#verify-the-numbers) · [Benchmark method and versions](.github/comparison/README.md#what-we-measured) · [Raw JSON](.github/comparison/invoice-results.json) · [Run the comparison](.github/comparison/README.md#reproduce-the-invoice-comparison)
 
 ## Supported systems
 
