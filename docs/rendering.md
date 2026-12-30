@@ -106,6 +106,51 @@ return Pdf::url(route('public.dashboard'))
 
 Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path)` for a local file. Returning the document directly from a controller serves it inline. The builder is mutable. Clone a document before changing options if you need two variants.
 
+### Headers, footers and page numbers
+
+Native and Browser repeat a header or footer on every page. Native does this offline with the bundled renderer. Exact captures one image and rejects print templates.
+
+Create `resources/views/pdf/header.blade.php` with your company name.
+
+```blade
+<div style="font-size: 12px; padding-left: 15mm">{{ $company }}</div>
+```
+
+Create `resources/views/pdf/footer.blade.php` with the page count.
+
+```blade
+<div style="font-size: 12px; width: 100%; text-align: center">
+    Page @pageNumber of @totalPages
+</div>
+```
+
+Pass the data each view needs. Leave enough space in the top and bottom margins for the templates.
+
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+return Pdf::view('invoice', ['number' => 1001, 'total' => '49.00'])
+    ->native()
+    ->margins(20, 15, 20, 15)
+    ->headerView('pdf.header', ['company' => 'Acme'])
+    ->footerView('pdf.footer')
+    ->download('invoice.pdf');
+```
+
+With **Spatie Laravel PDF**, import `Spatie\LaravelPdf\Facades\Pdf` and replace `->native()` with `->driver('bloodpdf')`. The views and Blade directives stay the same.
+
+For plain HTML, use `->headerHtml($html)` or `->footerHtml($html)`. This footer uses the same page markers.
+
+```html
+<div style="font-size: 12px; width: 100%; text-align: center">
+    Page <span class="pageNumber"></span> of <span class="totalPages"></span>
+</div>
+```
+
+Set a font size in each template. The header and footer share styles with each other and start at 1px. They do not inherit the invoice stylesheet. Native supports `position: fixed` and `position: absolute` in templates. Page markers only work inside the header and footer. Pass dates and URLs as view data.
+
+If you set `BLOODPDF_BINARY` to an older worker, remove the override to use the renderer bundled with v1.8 or later.
+
 ### Export invoices in batches
 
 Available since v1.3.0 on Linux, macOS and Windows. Use the bundled worker to render multiple PDFs in one process. Custom executables and older workers render one document at a time through the same API.
@@ -128,6 +173,8 @@ foreach (Pdf::nativeBatch($documents) as $id => $pdf) {
 
 Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptions` instance for the whole export. Native mode keeps page scripts off. Any calls to `Pdf::chart()` in a view still run separately.
 
+To repeat the same footer across a batch, set `$options->footerHtml = view('pdf.footer')->render();` and pass `$options` to `Pdf::nativeBatch($documents, $options)`. Each PDF starts at page 1 and has its own total. Use `$options->headerHtml` for a shared header.
+
 Each group shares a worker, configured fonts and one process timeout. A group contains up to 32 documents or 2 MiB of source HTML. A single document or a larger input runs on its own. The output buffer spills to temporary storage above 1 MiB. If a later document fails, files you already saved remain in place.
 
 Consecutive documents with the same embedded stylesheets can share compiled CSS. This includes long tables from v1.6.1 onward. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Stylesheets with `@font-face` or container queries skip reuse. Each PDF has its own layout and font subsets.
@@ -143,6 +190,8 @@ To start each invoice group on a new page, put each group in a separate `<tbody>
 ```css
 tbody + tbody { break-before: page; }
 ```
+
+From v1.8, you can also put `break-before: page` on the first `<tr>` of a new `<tbody>`, even if the row is empty. A break at the start of the table keeps the first row with its `<thead>` and avoids an empty first page.
 
 ### Native CSS effects
 
@@ -236,7 +285,7 @@ Pdf::view('reports.monthly', $data)
 
 | Spatie driver | Options |
 | --- | --- |
-| `bloodpdf` | Native pages, paper size, orientation and margins |
+| `bloodpdf` | Native pages, paper size, orientation, margins, [headers, footers and page numbers](#headers-footers-and-page-numbers) |
 | `bloodpdf-browser` | Browser printing, readiness, headers, footers, scaling, page ranges, tagging and outlines |
 | `bloodpdf-exact` | Screenshot readiness and optional fixed pixel dimensions |
 

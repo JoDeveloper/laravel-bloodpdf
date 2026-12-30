@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.0
+
+- Repeat [Blade or HTML headers and footers](docs/rendering.md#headers-footers-and-page-numbers) in Native without Chrome. Use `@pageNumber` and `@totalPages` with either Laravel facade. Page counts restart for each PDF in a batch.
+- Upgrade to [BloodPDF 1.5.1](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.1) for fixed and absolute positioning in templates and page breaks on the first row of a table body.
+- Rebuild the Native renderers for Linux and macOS on x64 and ARM64, and Windows on x64.
+
 ## v1.7.0
 
 - Fix Tailwind v4 gradient directions, color interpolation, rings and print media variants in Native.

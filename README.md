@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade or HTML with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text and no browser. All three modes render PDFs without Node.js, npm or Puppeteer.
+Generate PDFs from Blade or HTML with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text, repeating headers and [page numbers](#add-page-numbers). All three modes work without Node.js, npm or Puppeteer.
 
 Need to run JavaScript or capture a dashboard? [Choose a mode](#choose-a-mode). Already using Spatie? [Keep your existing facade](#already-using-spatie-laravel-pdf).
 
@@ -39,6 +39,20 @@ Route::get('/invoice.pdf', function () {
 
 To preview the PDF in the browser, change `download()` to `inline()`.
 
+## Add page numbers
+
+To number pages without Chrome, create `resources/views/footer.blade.php`.
+
+```blade
+<div style="font-size:12px;margin:auto">
+    Page @pageNumber of @totalPages
+</div>
+```
+
+In your route, call `footerView('footer')` before `download()`. The sample invoice now shows **Page 1 of 1**. For longer invoices, BloodPDF updates the page number and total automatically.
+
+You can also [repeat a header, use plain HTML or add page numbers with Spatie](docs/rendering.md#headers-footers-and-page-numbers).
+
 ## Choose a mode
 
 Blade and HTML use Native by default. To switch modes, add `->browser()` or `->exact()` before `->download()`.
@@ -69,7 +83,7 @@ To style the invoice with Tailwind, replace the Blade view above with this examp
 
 `Vite::content()` embeds your stylesheet in the PDF template. The example uses Tailwind v4 to draw a blue gradient and a ring around the invoice header.
 
-**New in v1.7** · Native also renders text shadows, gradient masks, balanced headings and vertical labels. [See which effects work](docs/rendering.md#native-css-effects).
+Native also renders text shadows, gradient masks, balanced headings and vertical labels. [See which effects work](docs/rendering.md#native-css-effects).
 
 For Tailwind's browser script, complex backdrops or 3D perspective, use `->browser()` for selectable text or `->exact()` for a screenshot.
 
