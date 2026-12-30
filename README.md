@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade or HTML. Composer installs the PDF engine, so you can export invoices offline with selectable text and no browser. All three modes work without Node.js, npm or Puppeteer.
+Generate PDFs from Blade or HTML with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text and no browser. All three modes render PDFs without Node.js, npm or Puppeteer.
 
 Need to run JavaScript or capture a dashboard? [Choose a mode](#choose-a-mode). Already using Spatie? [Keep your existing facade](#already-using-spatie-laravel-pdf).
 
@@ -43,13 +43,30 @@ To preview the PDF in the browser, change `download()` to `inline()`.
 
 Blade and HTML use Native by default. To switch modes, add `->browser()` or `->exact()` before `->download()`.
 
-- **Native** for invoices and reports. Supports Grid, Flexbox, `oklch()` and SVG. Page scripts stay off.
+- **Native** for invoices and reports with embedded CSS and SVG. Works offline and keeps page scripts off.
 - **Browser** for pages with JavaScript, including Chart.js and ApexCharts. Prints selectable HTML text and can split content across pages.
 - **Exact** for dashboards that change when printed. Captures the full page as one image. You can't select text or click links.
 
 **Browser and Exact** use an installed Chrome or Chromium. If neither is available, BloodPDF downloads a private browser on first use. The download needs internet access and PHP `zip`. [Prepare it during deployment](docs/rendering.md#prepare-the-browser-before-deployment) to avoid a delay on the first request.
 
 Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts that load data after the page opens, [wait for the chart to finish](docs/rendering.md#charts-and-fonts).
+
+## Tailwind CSS and CSS3
+
+**Native** supports Flexbox, Grid, gradients, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
+
+To style the invoice with Tailwind, replace the Blade view above with this example and rebuild your Vite assets. Use your CSS entry point if it differs from `resources/css/app.css`.
+
+```blade
+<style>{!! Vite::content('resources/css/app.css') !!}</style>
+
+<div class="flex justify-between bg-blue-600 p-4 text-white">
+    <span>Invoice #{{ $number }}</span>
+    <span>Total due: ${{ $total }}</span>
+</div>
+```
+
+`Vite::content()` embeds the compiled CSS so Native can render the invoice offline. If you use Tailwind's browser script or a CSS feature Native doesn't support, choose `->browser()` for selectable text or `->exact()` for a screenshot.
 
 ## Already using Spatie Laravel PDF?
 
