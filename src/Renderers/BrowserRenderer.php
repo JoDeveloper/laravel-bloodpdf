@@ -9,6 +9,7 @@ use HeadlessChromium\Communication\Message;
 use HeadlessChromium\Communication\Response;
 use HeadlessChromium\Page;
 use JoDeveloper\LaravelPdf\Browser\BrowserRuntime;
+use JoDeveloper\LaravelPdf\Browser\ChromiumPdf;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use RuntimeException;
@@ -16,6 +17,8 @@ use Throwable;
 
 final class BrowserRenderer
 {
+    private const MAX_TRAILING_SPACE_PX = 24;
+
     private readonly int $timeout;
 
     /** @param array{chrome_path?: ?string, timeout?: int, cache_path?: ?string, auto_download?: bool, download_timeout?: int} $config */
@@ -114,15 +117,58 @@ final class BrowserRenderer
             }
 
             $this->waitUntilReady($page, $options, $deadline);
-            $data = $this->send($page, $command, $deadline)->getResultData('data');
-            if (! is_string($data) || ($bytes = base64_decode($data, true)) === false) {
-                throw new RuntimeException('Invalid Chromium response.');
+            $bytes = $this->captureBytes($page, $command, $deadline);
+            if ($command->getMethod() !== 'Page.printToPDF' || $options->paperSize === null
+                || $options->pageRanges !== null || $options->headerHtml !== null || $options->footerHtml !== null) {
+                return $bytes;
             }
 
-            return $bytes;
+            $keep = (new ChromiumPdf($bytes))->pagesBeforeBlankTail();
+            if ($keep === null || ! $this->hasSmallOverflow($page, $command, $keep, $deadline)) {
+                return $bytes;
+            }
+
+            // Let Chromium rebuild the tagged PDF at the original size without the empty sheet.
+            $print = new Message('Page.printToPDF', ['pageRanges' => "1-$keep"] + $command->getParams());
+
+            return $this->captureBytes($page, $print, $deadline);
         } finally {
             $process->kill();
         }
+    }
+
+    private function captureBytes(Page $page, Message $command, int $deadline): string
+    {
+        $data = $this->send($page, $command, $deadline)->getResultData('data');
+        if (! is_string($data) || ($bytes = base64_decode($data, true)) === false) {
+            throw new RuntimeException('Invalid Chromium response.');
+        }
+
+        return $bytes;
+    }
+
+    private function hasSmallOverflow(Page $page, Message $command, int $pages, int $deadline): bool
+    {
+        $params = $command->getParams();
+        $height = $params['landscape'] ? $params['paperWidth'] : $params['paperHeight'];
+        $printable = ($height - $params['marginTop'] - $params['marginBottom']) * 96 / $params['scale'];
+        $bottom = $page->evaluate(<<<'JS'
+            (() => {
+                if (!document.body || window.onbeforeprint || window.onafterprint) return null;
+                const forced = new Set(['page', 'always', 'left', 'right', 'recto', 'verso']);
+                for (const element of document.body.getElementsByTagName('*')) {
+                    const style = getComputedStyle(element);
+                    if (forced.has(style.breakBefore) || forced.has(style.breakAfter)) return null;
+                }
+                const box = document.body.getBoundingClientRect();
+                return Math.max(box.bottom, box.top + document.body.scrollHeight) + window.scrollY;
+            })()
+            JS)->getReturnValue($this->remaining($deadline));
+
+        // Limit the correction to small layout spills, leaving full blank sheets alone.
+        $overflow = is_numeric($bottom) ? $bottom - $pages * $printable : 0;
+
+        return $overflow > 0 && $overflow <= self::MAX_TRAILING_SPACE_PX;
     }
 
     private function send(Page $page, Message $message, int $deadline): Response

@@ -89,6 +89,107 @@ final class ChromiumIntegrationTest extends TestCase
         self::assertMatchesRegularExpression('~/MediaBox\s*\[0 0 28[34](?:\.\d+)? 42[56](?:\.\d+)?\]~', $pdf);
     }
 
+    public function test_it_omits_a_white_page_caused_by_padding_below_a_chart(): void
+    {
+        $pdf = $this->browserRenderer()->render(<<<'HTML'
+            <!doctype html>
+            <body style="margin:0;background:white">
+            <main style="display:flex;padding:10px">
+                <div style="min-height:246px">
+                    Sales
+                    <svg width="380" height="190"><rect width="80" height="150" fill="teal"/></svg>
+                </div>
+            </main>
+            HTML, false, $this->shortPaper());
+
+        self::assertSame(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+        self::assertMatchesRegularExpression('~/MediaBox\s*\[0 0 600 19[45](?:\.\d+)?\]~', $pdf);
+        self::assertStringContainsString('/StructTreeRoot', $pdf);
+    }
+
+    public function test_it_keeps_both_printed_pages_when_only_trailing_whitespace_reaches_a_third(): void
+    {
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0"><div style="height:260px">First</div>'
+                .'<div style="height:266px">Second</div>',
+            false,
+            $this->shortPaper(),
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+    }
+
+    public function test_it_keeps_one_pixel_of_color_on_the_next_sheet(): void
+    {
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0"><div style="height:261px;background:teal">Sales</div>',
+            false,
+            $this->shortPaper(),
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+    }
+
+    public function test_it_keeps_an_unpainted_link_on_the_next_sheet(): void
+    {
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0"><div style="height:260px">Sales</div>'
+                .'<a href="https://example.org/" style="display:block;height:6px"></a>',
+            false,
+            $this->shortPaper(),
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+        self::assertStringContainsString('/Annots', $pdf);
+    }
+
+    public function test_it_preserves_an_explicit_blank_page_break(): void
+    {
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0"><div style="height:260px">Sales</div>'
+                .'<div style="break-before:page;height:6px"></div>',
+            false,
+            $this->shortPaper(),
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+    }
+
+    public function test_it_preserves_a_positioned_element_beyond_the_body(): void
+    {
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0;height:266px">Sales'
+                .'<div style="position:absolute;top:262px;width:10px;height:1px;background:teal"></div>',
+            false,
+            $this->shortPaper(),
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+    }
+
+    public function test_it_honors_an_explicit_range_including_a_blank_last_page(): void
+    {
+        $options = $this->shortPaper();
+        $options->pageRanges = '1-2';
+        $pdf = $this->browserRenderer()->render(
+            '<!doctype html><body style="margin:0"><div style="height:266px">Sales</div>',
+            false,
+            $options,
+        );
+
+        self::assertSame(2, preg_match_all('~/Type\s*/Page\b~', $pdf));
+    }
+
+    private function shortPaper(): RenderOptions
+    {
+        $options = new RenderOptions;
+        $options->width = 800;
+        $options->height = 260;
+        $options->paperSize = ['width' => 800, 'height' => 260, 'unit' => 'px'];
+
+        return $options;
+    }
+
     private function browserRenderer(): BrowserRenderer
     {
         $path = getenv('BLOODPDF_CHROME_PATH');
