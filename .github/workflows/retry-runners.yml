@@ -1,0 +1,70 @@
+name: Retry unavailable runners
+
+on:
+  workflow_run:
+    workflows: [Tests, Chart binaries, Build native workers, Review BloodPDF releases]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Preview the first attempt of a run without retrying it
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: retry-runners-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      target: ${{ steps.inspect.outputs.target }}
+    steps:
+      # Never check out code or download artifacts from the failed run.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Identify jobs that never acquired a hosted runner
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: python3 -I .github/scripts/retry_runners.py
+
+  retry:
+    needs: inspect
+    if: github.event_name == 'workflow_run' && needs.inspect.outputs.target != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Retry once if the original attempt is still the latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          TARGET: ${{ needs.inspect.outputs.target }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          current=$(gh api "$api/runs/$RUN_ID" --jq '[.run_attempt, .status, .conclusion] | @tsv')
+          if [[ "$current" != $'1\tcompleted\tfailure' ]]; then
+            echo "The run has already changed. Skipping the retry."
+            exit 0
+          fi
+          gh api --method POST "$api/$TARGET"
+          echo "Retried $TARGET for run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
