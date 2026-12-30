@@ -32,6 +32,7 @@ final class PdfServiceProvider extends ServiceProvider
             $app['config']->get('bloodpdf.binary'),
             $app['config']->get('bloodpdf.timeout'),
             $app['config']->get('bloodpdf.fonts'),
+            $app['events'],
         ));
 
         $this->app->bind(BrowserRuntime::class, fn ($app) => new BrowserRuntime(

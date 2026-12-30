@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf\Renderers;
 
 use Generator;
+use Illuminate\Contracts\Events\Dispatcher;
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
+use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use Symfony\Component\Process\Process;
@@ -26,6 +28,7 @@ final class NativeRenderer
         private readonly ?string $binary = null,
         private readonly int $timeout = 60,
         private readonly array $fonts = [],
+        private readonly ?Dispatcher $events = null,
     ) {
         if ($binary === '') {
             throw new InvalidArgumentException('The BloodPDF binary path cannot be empty.');
@@ -42,9 +45,7 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        $html = $this->usesBundledBinary() ? $html : NativeColors::convert($html);
-
-        return $this->renderHtml($html, $options, true);
+        return $this->renderHtml($html, $options);
     }
 
     /**
@@ -57,12 +58,16 @@ final class NativeRenderer
         $this->validateFonts($options->fonts);
 
         $batch = $this->usesBundledBinary();
+        $documentOffset = 0;
         foreach ($this->groups($documents) as $group) {
             if ($batch && count($group) > 1) {
                 $output = $this->renderGroup($group, $options);
                 if ($output !== null) {
+                    $warnings = $this->imageWarnings($output->error());
                     foreach ($output->frames(count($group)) as $index => $pdf) {
-                        yield $group[$index][0] => $this->validatePdf($pdf);
+                        $key = $group[$index][0];
+                        yield $key => $this->completeDocument($pdf, $warnings[$index] ?? [], $documentOffset, $key);
+                        $documentOffset++;
                     }
 
                     continue;
@@ -71,7 +76,8 @@ final class NativeRenderer
             }
 
             foreach ($group as [$key, $html]) {
-                yield $key => $this->render($html, $options);
+                yield $key => $this->renderHtml($html, $options, $documentOffset, $key);
+                $documentOffset++;
             }
         }
     }
@@ -128,16 +134,43 @@ final class NativeRenderer
         return $output;
     }
 
-    private function renderHtml(string $html, RenderOptions $options, bool $includeConfiguredFonts): string
-    {
-        [$arguments, $css, $prefix] = $this->command($options, $includeConfiguredFonts);
+    private function renderHtml(
+        string $html,
+        RenderOptions $options,
+        int $documentIndex = 0,
+        int|string|null $documentKey = null,
+        bool $screenshot = false,
+    ): string {
+        if (! $screenshot && ! $this->usesBundledBinary()) {
+            $html = NativeColors::convert($html);
+        }
+        [$arguments, $css, $prefix] = $this->command($options, ! $screenshot);
         if ($css !== null) {
             $html = $this->injectCss($html, $css);
         }
         $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html);
         $this->checkExit($process);
 
-        return $this->validatePdf($process->getOutput());
+        $warnings = $screenshot ? [] : $this->imageWarnings($process->getErrorOutput());
+
+        return $this->completeDocument($process->getOutput(), $warnings[0] ?? [], $documentIndex, $documentKey);
+    }
+
+    /** @return array<int, list<string>> */
+    private function imageWarnings(string $stderr): array
+    {
+        if ($stderr === '' || $this->events === null) {
+            return [];
+        }
+
+        $warnings = [];
+        foreach (explode("\n", $stderr) as $line) {
+            if (preg_match('/^bloodpdf: warning: ([0-9]+) (image-unresolved|background-unresolved|image-decode)\r?$/D', $line, $match)) {
+                $warnings[(int) $match[1]][] = $match[2];
+            }
+        }
+
+        return $warnings;
     }
 
     /** @return array{list<string>, ?string, string} */
@@ -193,7 +226,7 @@ final class NativeRenderer
 
         $options = new RenderOptions;
         $options->margins = ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0, 'unit' => 'px'];
-        $pdf = $this->renderHtml($html, $options, false);
+        $pdf = $this->renderHtml($html, $options, screenshot: true);
 
         if (! str_contains($pdf, '/Subtype /Image')) {
             throw new RenderException('BloodPDF completed screenshot rendering without embedding a PNG image.');
@@ -244,10 +277,15 @@ final class NativeRenderer
         }
     }
 
-    private function validatePdf(string $pdf): string
+    /** @param list<string> $warnings */
+    private function completeDocument(string $pdf, array $warnings, int $documentIndex, int|string|null $documentKey): string
     {
         if (! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
             throw new RenderException('BloodPDF returned an invalid or incomplete PDF document.');
+        }
+
+        foreach ($warnings as $reason) {
+            $this->events?->dispatch(new NativeImageWarning($documentIndex, $reason, $documentKey));
         }
 
         return $pdf;

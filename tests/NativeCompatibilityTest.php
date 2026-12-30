@@ -74,6 +74,46 @@ final class NativeCompatibilityTest extends TestCase
         }
     }
 
+    public function test_print_margins_and_css_page_margins_round_separately(): void
+    {
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
+        }
+
+        $html = '<style>body{margin:0}</style><div style="height:20px;background:black"></div>';
+        foreach (['' => 56, '<style>@page{margin:15mm}</style>' => 57] as $css => $edge) {
+            $pdf = Pdf::html($css.$html)->native()->paperSize(320, 160, 'px')->margin(15)->output();
+            $pixels = $this->rasterize($pdf);
+
+            self::assertSame("\xff\xff\xff", $this->pixel($pixels, $edge - 1, $edge));
+            self::assertSame("\xff\xff\xff", $this->pixel($pixels, $edge, $edge - 1));
+            self::assertSame("\x00\x00\x00", $this->pixel($pixels, $edge, $edge));
+        }
+    }
+
+    public function test_missing_logos_use_the_alt_text_and_respect_explicit_dimensions(): void
+    {
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
+        }
+
+        $html = <<<'HTML'
+        <style>body{margin:0;font:16px/24px sans-serif}img{display:block}div{height:8px;background:black}</style>
+        <img src="missing.png" alt=""><div></div>
+        <img src="missing.png"><div></div>
+        <img src="missing.png" height="32" width="100" alt=""><div></div>
+        <img src="missing.png" alt="Acme invoice"><div></div>
+        HTML;
+
+        $pdf = Pdf::html($html)->native()->paperSize(320, 160, 'px')->margin(0)->output();
+        self::assertSame(['Acme invoice'], $this->pageTexts($pdf));
+        $pixels = $this->rasterize($pdf);
+        foreach ([0, 24, 64, 96] as $edge) {
+            self::assertSame("\x00\x00\x00", $this->pixel($pixels, 200, $edge));
+            self::assertSame("\xff\xff\xff", $this->pixel($pixels, 200, $edge + 8));
+        }
+    }
+
     public function test_native_mode_honors_page_breaks_between_invoice_table_bodies(): void
     {
         if (BundledBinaries::bloodpdf() === null) {
