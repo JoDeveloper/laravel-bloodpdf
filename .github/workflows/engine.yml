@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['build/engine-*']
-    paths: ['engine/**', '.github/workflows/engine.yml', 'resources/bin/bloodpdf-echarts-*']
+    paths: ['engine/**', '.github/workflows/engine.yml']
 
 permissions:
   contents: read
@@ -36,6 +36,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Install PHP for native smoke tests
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom
+          coverage: none
       - name: Install musl for standalone Linux binaries
         if: runner.os == 'Linux'
         run: |
@@ -52,7 +58,7 @@ jobs:
           echo "$SHA  $ARCHIVE" | sha256sum -c -
           mkdir toolchain
           if [[ "$RUNNER_OS" == Windows ]]; then
-            python -m zipfile -e "$ARCHIVE" toolchain
+            powershell -NoProfile -Command "Expand-Archive -LiteralPath '$ARCHIVE' -DestinationPath 'toolchain' -Force"
             compiler=blood.exe
           else
             tar -xzf "$ARCHIVE" -C toolchain
@@ -64,17 +70,14 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then options=(--target "$(uname -m)-unknown-linux-musl"); fi
           "$blood" build bloodpdf.worker.main --release --opt 2 --lto full "${options[@]}" -o "../bloodpdf-$TARGET"
           if [[ "$TARGET" == linux-x64 ]]; then "$blood" test; fi
-      - name: Test the worker and bundled chart renderer
+      - name: Test the worker and native chart renderer
         shell: bash
         run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            python charts/smoke.py "resources/bin/bloodpdf-echarts-$TARGET"
-            python engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
-          else
-            python3 charts/smoke.py "resources/bin/bloodpdf-echarts-$TARGET"
-            python3 engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
+          php engine/smoke.php "bloodpdf-$TARGET"
+          if [[ "$RUNNER_OS" == Linux ]]; then
             file "bloodpdf-$TARGET"
-            if readelf -l "bloodpdf-$TARGET" | grep -q INTERP; then exit 1; fi
+            headers=$(readelf -l "bloodpdf-$TARGET")
+            if [[ "$headers" == *INTERP* ]]; then exit 1; fi
           fi
       - uses: actions/upload-artifact@v7
         with:

@@ -1,0 +1,208 @@
+namespace bloodpdf.worker
+
+priv fn cart_line_path(mut out: std.bytes.Bytes, p: ChartPlot, path: std.bytes.Bytes,
+        first: f64, last: f64, line: std.json.Value, area: std.json.Value, color: str) {
+    if path.is_empty() { return }
+    if !area.is_null() {
+        let fill = chart_xml(chart_str(chart_get(area, "color"), color))
+        let alpha = chart_numstr(chart_num(chart_get(area, "opacity"), 0.3))
+        let zero = cart_axis_value(p, 0.0)
+        let (x1, y1) = chart_xy(p, first, zero)
+        let (x2, y2) = chart_xy(p, last, zero)
+        out.push_str("<path d=\"")
+        out.push_bytes(path.view_of())
+        out.push_str(" L${chart_numstr(x2)} ${chart_numstr(y2)} L${chart_numstr(x1)} ${chart_numstr(y1)} Z\" fill=\"$fill\" fill-opacity=\"$alpha\"/>")
+    }
+    let stroke = chart_xml(chart_str(chart_get(line, "color"), color))
+    let width = chart_numstr(chart_num(chart_get(line, "width"), 2.0))
+    let alpha = chart_numstr(chart_num(chart_get(line, "opacity"), 1.0))
+    let kind = chart_str(chart_get(line, "type"), "solid")
+    out.push_str("<path d=\"")
+    out.push_bytes(path.view_of())
+    out.push_str("\" fill=\"none\" stroke=\"$stroke\" stroke-width=\"$width\" stroke-linejoin=\"round\" stroke-opacity=\"$alpha\"")
+    if kind == "dashed" { out.push_str(" stroke-dasharray=\"6 4\"") }
+    if kind == "dotted" { out.push_str(" stroke-dasharray=\"2 3\"") }
+    out.push_str("/>")
+}
+
+priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, groups: u64,
+        categories: Vec<str>, theme: std.json.Value, palette: str) {
+    let data = chart_get(entry.spec, "data")
+    let name = chart_str(chart_get(entry.spec, "name"), "")
+    let base = chart_get(entry.spec, "itemStyle")
+    let labels = chart_get(entry.spec, "label")
+    let line = chart_get(entry.spec, "lineStyle")
+    let area = chart_get(entry.spec, "areaStyle")
+    let color = chart_str(chart_get(base, "color"), chart_str(chart_get(line, "color"), palette))
+    let smooth = chart_get(entry.spec, "smooth")
+    let curve = std.f64.clamp(chart_num(smooth, if chart_bool(smooth, false) { 0.5 } else { 0.0 }), 0.0, 1.0)
+    let connect = chart_bool(chart_get(entry.spec, "connectNulls"), false)
+    let symbol = chart_str(chart_get(entry.spec, "symbol"), "circle")
+    let symbol_size = chart_num(chart_get(entry.spec, "symbolSize"), 6.0)
+    let slot = cart_slot(p)
+    let step = slot * 0.8 / std.num.max(1u64, groups).to_f64()
+    let band = std.num.min(step, chart_size(chart_get(entry.spec, "barWidth"), slot, step * 0.86))
+    let offset = if entry.bars { (entry.group.to_f64() + 0.5 - groups.to_f64() * 0.5) * step } else { 0.0 }
+    let path = std.bytes.Bytes.new()
+    let overlay = std.bytes.Bytes.new()
+    let first = 0.0
+    let prev = 0.0
+    let prev_val = 0.0
+    let i = 0u64
+    while i < data.len() {
+        let item = chart_at(data, i)
+        let raw = chart_value(item)
+        if raw.is_null() || (raw.is_str() && chart_str(raw, "") == "-") {
+            if !entry.bars && !connect {
+                cart_line_path(mut out, p, path, first, prev, line, area, color)
+                path.clear()
+            }
+            i += 1
+            continue
+        }
+        let value = chart_num(raw, 0.0)
+        let start = entry.offsets[i]
+        let axis = cart_position(p, i) + offset
+        let pos = cart_axis_value(p, start + value)
+        let style = chart_merge(base, chart_get(item, "itemStyle"))
+        let label = chart_merge(labels, chart_get(item, "label"))
+        if entry.bars {
+            let origin = cart_axis_value(p, start)
+            let (x, y) = chart_xy(p, axis - band * 0.5, std.num.min(origin, pos))
+            let (w, h) = chart_xy(p, band, std.f64.abs(pos - origin))
+            cart_bar(mut out, x, y, w, h, style, color)
+            cart_label(mut overlay, label, theme, name, categories[i], value, x, y, w, h)
+        } else {
+            let (x, y) = chart_xy(p, axis, pos)
+            if path.is_empty() {
+                first = axis
+                path.push_str("M")
+            } else if curve > 0.0 {
+                let k = (axis - prev) * curve
+                let (x1, y1) = chart_xy(p, prev + k, prev_val)
+                let (x2, y2) = chart_xy(p, axis - k, pos)
+                path.push_str(" C${chart_numstr(x1)} ${chart_numstr(y1)} ${chart_numstr(x2)} ${chart_numstr(y2)} ")
+            } else { path.push_str(" L") }
+            path.push_str("${chart_numstr(x)} ${chart_numstr(y)}")
+            if symbol != "none" && symbol_size > 0.0 {
+                overlay.push_str("<circle cx=\"${chart_numstr(x)}\" cy=\"${chart_numstr(y)}\" r=\"${chart_numstr(symbol_size * 0.5)}\"")
+                cart_shape_style(mut overlay, style, color)
+            }
+            cart_label(mut overlay, label, theme, name, categories[i], value, x, y, 0.0, 0.0)
+            prev = axis
+            prev_val = pos
+        }
+        if out.len() + overlay.len() + path.len() > 16777216u64 { break }
+        i += 1
+    }
+    if !entry.bars { cart_line_path(mut out, p, path, first, prev, line, area, color) }
+    out.push_bytes(overlay.view_of())
+}
+
+// Each named stack shares a band. Opposite signs grow separately from zero.
+priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
+    let x_axis = chart_get(opt, "xAxis")
+    let y_axis = chart_get(opt, "yAxis")
+    let horizontal = chart_str(chart_get(y_axis, "type"), "") == "category"
+    let category = if horizontal { y_axis.clone() } else { x_axis.clone() }
+    let axis = if horizontal { x_axis.clone() } else { y_axis.clone() }
+    let names = chart_get(category, "data")
+    let series = chart_get(opt, "series")
+    let count = names.len()
+    let entries: Vec<ChartSeries> = []
+    let stacks: Vec<ChartStack> = []
+    let lo = 0.0
+    let hi = 0.0
+    let i = 0u64
+    while i < series.len() {
+        let spec = chart_at(series, i)
+        i += 1
+        let kind = chart_str(chart_get(spec, "type"), "")
+        if kind == "pie" { continue }
+        let bars = kind == "bar"
+        let data = chart_get(spec, "data")
+        count = std.num.max(count, data.len())
+        let group = 0u64
+        if bars {
+            let key = chart_str(chart_get(spec, "stack"), "")
+            while group < stacks.len() && (key.is_empty() || stacks[group].key != key) { group += 1 }
+            if group == stacks.len() { stacks.push(ChartStack { key: move key, positive: [], negative: [] }) }
+            while stacks[group].positive.len() < data.len() {
+                stacks[group].positive.push(0.0)
+                stacks[group].negative.push(0.0)
+            }
+        }
+        let offsets: Vec<f64> = []
+        let j = 0u64
+        while j < data.len() {
+            let v = chart_num(chart_value(chart_at(data, j)), 0.0)
+            let start = 0.0
+            if bars {
+                if v >= 0.0 {
+                    start = stacks[group].positive[j]
+                    stacks[group].positive[j] += v
+                } else {
+                    start = stacks[group].negative[j]
+                    stacks[group].negative[j] += v
+                }
+            }
+            offsets.push(start)
+            lo = std.num.min(lo, start + v)
+            hi = std.num.max(hi, start + v)
+            j += 1
+        }
+        entries.push(ChartSeries { spec: move spec, bars, group, offsets: move offsets })
+    }
+    if count == 0 { return }
+    let categories: Vec<str> = []
+    while categories.len() < count {
+        let idx = categories.len()
+        categories.push(chart_str(chart_at(names, idx), "${idx+1}"))
+    }
+    let lower = chart_get(axis, "min")
+    let upper = chart_get(axis, "max")
+    lo = chart_num(lower, lo)
+    hi = chart_num(upper, hi)
+    if hi <= lo { hi = lo + 1.0 }
+    let target = chart_num(chart_get(axis, "splitNumber"), 5.0)
+    let interval = chart_num(chart_get(axis, "interval"), cart_interval(hi - lo, target))
+    if interval <= 0.0 { return }
+    if lower.is_null() { lo = std.f64.floor(lo / interval) * interval }
+    if upper.is_null() { hi = std.f64.ceil(hi / interval) * interval }
+
+    let title = chart_get(opt, "title")
+    let legend = chart_get(opt, "legend")
+    let has_title = title.is_object() && chart_bool(chart_get(title, "show"), true)
+    let has_legend = legend.is_object() && chart_bool(chart_get(legend, "show"), true)
+    let legend_below = !chart_get(legend, "bottom").is_null() || chart_str(chart_get(legend, "top"), "") == "bottom"
+    let header: f64 = if has_title { 28.0 } else { 0.0 }
+    if has_title && !chart_get(title, "subtext").is_null() { header += 18.0 }
+    if has_legend && !legend_below { header += 24.0 }
+    let footer = if has_legend && legend_below { 24.0 } else { 0.0 }
+    let grid = chart_get(opt, "grid")
+    let left = chart_size(chart_get(grid, "left"), width, (if horizontal { 75.0 } else { 42.0 }) + (if chart_get(y_axis,"name").is_null() { 0.0 } else { 18.0 }))
+    let right = chart_size(chart_get(grid, "right"), width, 22.0)
+    let top = chart_size(chart_get(grid, "top"), height, 18.0 + header)
+    let bottom = chart_size(chart_get(grid, "bottom"), height, 32.0 + footer + (if chart_get(x_axis,"name").is_null() { 0.0 } else { 20.0 }))
+    let p = ChartPlot {
+        left, top, horizontal, count
+        w: std.num.max(1.0, width - left - right)
+        h: std.num.max(1.0, height - top - bottom)
+        reverse_categories: chart_bool(chart_get(category, "inverse"), false)
+        reverse_values: chart_bool(chart_get(axis, "inverse"), false)
+        gap: chart_bool(chart_get(category, "boundaryGap"), !stacks.is_empty())
+        low: lo, high: hi, interval
+    }
+    let theme = chart_get(opt, "textStyle")
+    cart_axes(mut out, p, categories, category, axis, theme)
+    // Lines overlay bars regardless of dataset order.
+    for bars in [true, false] {
+        i = 0
+        for entry in entries {
+            if entry.bars == bars {
+                cart_draw(mut out, p, entry, stacks.len(), categories, theme, chart_color(opt, i))
+            }
+            i += 1
+        }
+    }
+}

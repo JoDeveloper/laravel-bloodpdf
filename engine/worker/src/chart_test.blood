@@ -1,0 +1,31 @@
+namespace bloodpdf.worker
+
+priv fn chart_test_svg(data: str) -> str {
+    let payload = try { std.json.Value.parse(data)? } catch { std.json.Bad { .. } => return "" }
+    chart_render(payload).to_str() ?? ""
+}
+
+test "native charts escape dynamic text once" {
+    let svg = chart_test_svg("{\"width\":240,\"height\":160,\"option\":{\"title\":{\"text\":\"A & <B>\"},\"series\":[{\"type\":\"bar\",\"data\":[1,2]}]}}")
+    assert svg.contains("A &amp; &lt;B&gt;")
+    assert svg.contains("<rect ")
+    assert !svg.contains("<B>")
+}
+
+test "doughnut renders a full ring and an item label over its center" {
+    let svg = chart_test_svg("{\"width\":200,\"height\":200,\"option\":{\"series\":[{\"type\":\"pie\",\"radius\":[\"50%\",\"90%\"],\"label\":{\"show\":false},\"data\":[{\"value\":8,\"label\":{\"show\":true,\"formatter\":\"{d}%\",\"position\":\"center\"}}]}]}}")
+    assert svg.contains(">100%</text>")
+    assert svg.contains("A 50 50")
+    assert svg.contains("A 90 90")
+}
+
+test "native lines break at missing observations" {
+    let svg = chart_test_svg("{\"width\":300,\"height\":180,\"option\":{\"series\":[{\"type\":\"line\",\"data\":[1,2,null,3,4]}]}}")
+    assert std.text.count(svg, "<path ") == 2u64
+    assert std.text.count(svg, "<circle ") == 4u64
+}
+
+test "charts reject invalid sizes and types" {
+    assert chart_test_svg("{\"width\":0,\"height\":20,\"option\":{\"series\":[{\"type\":\"pie\"}]}}").is_empty()
+    assert chart_test_svg("{\"width\":250,\"height\":80,\"option\":{\"series\":[{\"type\":\"other\"}]}}").is_empty()
+}

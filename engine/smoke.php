@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+/** Test the worker protocol with PHP only. */
+$legacy = ($argv[1] ?? '') === '--legacy';
+if ($argc !== ($legacy ? 3 : 2)) {
+    fwrite(STDERR, "Usage: php engine/smoke.php [--legacy] WORKER\n");
+    exit(2);
+}
+
+function run_process(array $command, string $input = ''): array
+{
+    $inputFile = tmpfile();
+    $outputFile = tmpfile();
+    $errorFile = tmpfile();
+    if ($inputFile === false || $outputFile === false || $errorFile === false) {
+        throw new RuntimeException('Could not create temporary files for the worker process.');
+    }
+    $offset = 0;
+    while ($offset < strlen($input)) {
+        $written = fwrite($inputFile, substr($input, $offset));
+        if ($written === false || $written === 0) {
+            throw new RuntimeException('Could not write the worker input.');
+        }
+        $offset += $written;
+    }
+    fflush($inputFile);
+    rewind($inputFile);
+    $process = proc_open($command, [
+        0 => $inputFile,
+        1 => $outputFile,
+        2 => $errorFile,
+    ], $pipes);
+    if (! is_resource($process)) {
+        throw new RuntimeException('Could not start '.implode(' ', $command));
+    }
+    $code = proc_close($process);
+    rewind($outputFile);
+    rewind($errorFile);
+    $stdout = stream_get_contents($outputFile);
+    $stderr = stream_get_contents($errorFile);
+    fclose($inputFile);
+    fclose($outputFile);
+    fclose($errorFile);
+
+    return [$code, $stdout, $stderr];
+}
+
+function check(bool $condition, string $message): void
+{
+    if (! $condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+function run_checked(array $command, string $input = ''): string
+{
+    [$code, $stdout, $stderr] = run_process($command, $input);
+    check($code === 0, implode(' ', $command)." failed with code {$code}: ".trim($stderr));
+
+    return $stdout;
+}
+
+function frame(string $data): string
+{
+    return pack('N', strlen($data)).$data;
+}
+
+function paper(string $worker, string $size, array $flags = [], string $content = '<p>Label</p>'): string
+{
+    return run_checked(array_merge([$worker, '--page-size', $size, '--margin', '0'], $flags), $content);
+}
+
+$worker = realpath($argv[$argc - 1]);
+check($worker !== false && is_executable($worker), 'Worker is missing or not executable.');
+
+function chart(string $worker, string $type, int $width = 320, int $height = 160): string
+{
+    $option = [
+        'title' => ['text' => 'Été يونيو'],
+        'series' => [['type' => $type, 'data' => $type === 'pie' ? [1, 2, 3] : [3, 8, 6]]],
+    ];
+    if ($type !== 'pie') {
+        $option['xAxis'] = ['type' => 'category', 'data' => ['Jan', 'Feb', 'Mar']];
+        $option['yAxis'] = ['type' => 'value'];
+    }
+    $payload = json_encode([
+        'width' => $width,
+        'height' => $height,
+        'option' => $option,
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    return run_checked([$worker, '--chart'], $payload);
+}
+
+$svg = $legacy
+    ? '<svg width="320" height="160" viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg"><path d="M20 140H300M40 120L100 80L160 100L220 40L280 60" fill="none" stroke="#077c71" stroke-width="4"/><circle cx="40" cy="120" r="4" fill="#077c71"/><circle cx="100" cy="80" r="4" fill="#077c71"/><circle cx="160" cy="100" r="4" fill="#077c71"/><circle cx="220" cy="40" r="4" fill="#077c71"/><circle cx="280" cy="60" r="4" fill="#077c71"/></svg>'
+    : chart($worker, 'bar');
+check(str_contains($svg, '<svg') && str_contains($svg, $legacy ? '<path' : '<rect'), 'Blood chart did not return a vector SVG.');
+if (! $legacy) {
+    foreach (['line', 'pie'] as $type) {
+        $chart = chart($worker, $type);
+        check(str_contains($chart, '<svg') && str_contains($chart, '<path'), "Blood {$type} chart did not return a vector SVG.");
+        check(str_contains($chart, 'Été يونيو'), "Blood {$type} chart lost UTF-8 text.");
+    }
+    [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":0,"height":160,"option":{"series":[{"type":"bar"}]}}');
+    check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart dimensions were accepted.');
+    [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"scatter"}]}}');
+    check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart type was accepted.');
+}
+
+$html = '<!doctype html><body><!--'.str_repeat(' ', 70000)."--><h1 style='color:oklch(62% .2 50)'>Sales</h1>{$svg}";
+$args = [$worker, '--stdin', '--output', '-', '--page-size', 'LETTER', '--landscape', '--margin', '10mm'];
+$pdf = run_checked($args, $html);
+check(str_starts_with($pdf, '%PDF-') && str_ends_with(rtrim($pdf), '%%EOF'), 'Worker returned an incomplete PDF.');
+check(str_contains($pdf, '/MediaBox [0 0 792 612]') && ! str_contains($pdf, '/Subtype /Image'), 'Chart was not embedded as vector output.');
+
+if ($legacy) {
+    [$code] = run_process([$worker, '--page-size', 'invalid']);
+    check($code !== 0, 'Malformed paper size was accepted.');
+} else {
+    foreach (['invalid', '4in,', '4in,0', '1mm,3in', '1in,2in,3in', '1in,-2in', 'nan,2in',
+        '4in 6in 7in', '4in 6in,7in', '4in,,6in', '4in,6in,7in', ',4in'] as $size) {
+        [$code, $stdout, $stderr] = run_process([$worker, '--page-size', $size], '');
+        check($code === 2 && $stdout === '' && $stderr !== '', "Malformed page size was accepted: {$size}");
+    }
+
+    check(str_contains(paper($worker, '100mm,50mm'), '/MediaBox [0 0 283.92 142.08]'), 'Comma paper size failed.');
+    check(str_contains(paper($worker, '800px,260px'), '/MediaBox [0 0 600 194.88]'), 'Pixel paper size failed.');
+    check(str_contains(paper($worker, '100px,132px'), '/MediaBox [0 0 75.12 98.88]'), 'Small pixel paper size failed.');
+    check(str_contains(paper($worker, '4in,6in'), '/MediaBox [0 0 288 432]'), 'Comma inch paper size failed.');
+    check(str_contains(paper($worker, '4in 6in'), '/MediaBox [0 0 288 432]'), 'Space-separated paper size failed.');
+    check(str_contains(paper($worker, "  4in\t6in  "), '/MediaBox [0 0 288 432]'), 'Whitespace paper size failed.');
+    check(str_contains(paper($worker, '4in , 6in'), '/MediaBox [0 0 288 432]'), 'Comma whitespace paper size failed.');
+    check(str_contains(paper($worker, 'Tabloid'), '/MediaBox [0 0 792 1224]'), 'Named paper size failed.');
+
+    $label = '<style>@page {size:100mm 50mm}</style>Order';
+    check(str_contains(paper($worker, 'A4', [], $label), '/MediaBox [0 0 282.96 142.08]'), 'CSS paper preference failed.');
+    check(str_contains(paper($worker, 'A4', ['--no-prefer-css-page-size'], $label), '/MediaBox [0 0 841.92 595.92]'), 'Explicit paper preference failed.');
+    check(str_contains(paper($worker, '961px,601px', ['--exact-page-size']), '/MediaBox [0 0 720.75 450.75]'), 'Exact page size failed.');
+
+    // Native print controls are passed directly to BloodPDF.
+    foreach (['0', '0.09', '2.01', 'nan', 'bad'] as $scale) {
+        [$code, $stdout, $stderr] = run_process([$worker, '--scale', $scale], '<p>Scaled</p>');
+        check($code === 2 && $stdout === '' && $stderr !== '', "Invalid scale was accepted: {$scale}");
+    }
+    $scaled = run_checked([$worker, '--scale', '0.8'], '<p>Scaled</p>');
+    check(str_starts_with($scaled, '%PDF-') && str_contains($scaled, '/MediaBox [0 0 595.92 841.92]'), 'Print scale failed.');
+    $tagged = run_checked([$worker, '--tagged'], '<html><head><title>Tagged</title></head><body><p>Tagged</p></body></html>');
+    check(str_starts_with($tagged, '%PDF-') && str_contains($tagged, '/StructTreeRoot'), 'Tagged PDF failed.');
+}
+
+$batch = array_merge($args, ['--batch', '1']);
+$small = '<h1>Invoice № 5</h1>';
+$css = '<style>@page{size:400px 300px}h1{color:#214263}</style>';
+$first = $css.'<h1>First</h1>';
+$second = $css.'<h1 style="margin:0">Second</h1>';
+$changed = str_replace('#214263', '#678abc', $first);
+$table = '<table>'.str_repeat('<tr><td>Part (A)\\B</td><td class="price">12.00</td></tr>', 300).'</table><p class="price">Total 3600.00</p>';
+$stream = $css.'<style>.price{text-align:right}</style>'.$table;
+$variant = str_replace(['400px', 'right'], ['500px', 'left'], $stream);
+$documents = [$small, $html, '', $first, $second, $changed, $first, $css.$table, $stream, str_replace('Part (A)', 'Part (B)', $stream), $variant, $stream, $small];
+$expected = '';
+foreach ($documents as $document) {
+    $expected .= frame(run_checked($args, $document));
+}
+[$batchCode, $batchOutput, $batchError] = run_process($batch, implode('', array_map('frame', $documents)));
+check($batchCode === 0 && $batchError === '' && $batchOutput === $expected, 'Batch output differs from single-document rendering.');
+foreach (["\0\0", substr(frame($small), 0, -1)] as $broken) {
+    [$code] = run_process($batch, $broken);
+    check($code === 2, 'Malformed batch input was accepted.');
+}
+
+if (! $legacy) {
+    $missing = '<img src="private.png" alt="Logo"><img src="private.png" alt="">';
+    $background = '<div style="background-image:url(private.jpg)">Cover</div>';
+    $invalid = '<img src="data:image/png;base64,AA==">';
+    [$code, $output, $error] = run_process($args, $missing);
+    check($code === 0 && str_starts_with($output, '%PDF-') && $error === "bloodpdf: warning: 0 image-unresolved\n", 'Single image warning failed.');
+    [$code, $output, $error] = run_process($batch, implode('', array_map('frame', [$missing, $small, $background, $invalid, $small])));
+    check($code === 0 && substr_count($output, '%PDF-') === 5 && $error === "bloodpdf: warning: 0 image-unresolved\nbloodpdf: warning: 2 background-unresolved\nbloodpdf: warning: 3 image-decode\n", 'Batch image warnings failed.');
+}
+
+$templates = array_merge($args, ['--templates', '1']);
+$header = '<!--'.str_repeat(' ', 70000).'--><div style="font-size:10px;position:fixed;top:4px">Invoice</div>';
+$footer = '<div style="font-size:10px">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>';
+$prefix = frame($header).frame($footer);
+$templateDocuments = [$small, $stream, $small];
+$single = array_map(static fn (string $document): string => run_checked($templates, $prefix.$document), $templateDocuments);
+check($single[0] !== run_checked($args, $small), 'Template was not applied.');
+[$code, $output, $error] = run_process(array_merge($templates, ['--batch', '1']), $prefix.implode('', array_map('frame', $templateDocuments)));
+check($code === 0 && $error === '' && $output === implode('', array_map('frame', $single)), 'Template batch state leaked between documents.');
+foreach (["\xff\xff\xff\xff", substr(frame($header), 0, -1), frame('')."\0", substr($prefix, 0, -1)] as $broken) {
+    [$code, $output, $error] = run_process($templates, $broken);
+    check($code === 2 && $output === '' && str_contains($error, 'truncated'), 'Truncated template input was accepted.');
+}
+
+fwrite(STDOUT, basename($worker).' rendered a '.strlen($pdf)." byte PDF with a vector chart\n");

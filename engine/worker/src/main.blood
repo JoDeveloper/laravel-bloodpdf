@@ -11,6 +11,7 @@ priv struct FontSpec {
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
+        if args.len() == 1 && args[0] == "--chart" { return render_chart_command()? }
         let render_opts = bloodpdf.RenderOptions.default()
         let font_specs: Vec<FontSpec> = []
         let batch = false
