@@ -2,6 +2,8 @@
 
 [Back to Laravel BloodPDF](../README.md)
 
+For working examples, [render a report, invoice or sales dashboard](demos/README.md) with your own data.
+
 ## Set up the Native engine
 
 Composer installs a prebuilt BloodPDF executable for each supported system. PHP uses `proc_open` to run the one for your server. Rendering works offline.

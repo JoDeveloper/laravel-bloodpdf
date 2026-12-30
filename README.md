@@ -10,6 +10,16 @@ Use Laravel 12 or 13 with PHP 8.2 or later. Enable `proc_open` so PHP can start 
 composer require jodeveloper/laravel-bloodpdf
 ```
 
+## Sample PDFs
+
+Select a preview to open the full A4 PDF.
+
+| Monthly report | Invoice | Sales dashboard |
+| :---: | :---: | :---: |
+| [<img src="docs/demos/report.png" width="245" alt="Trail report with a mountain illustration and a work table">](docs/demos/report.pdf) | [<img src="docs/demos/invoice.png" width="245" alt="Itemized invoice with a deposit and balance due">](docs/demos/invoice.pdf) | [<img src="docs/demos/dashboard.png" width="245" alt="Sales dashboard with line, bar and doughnut charts">](docs/demos/dashboard.pdf) |
+
+[Run the demos and customize the Blade templates](docs/demos/README.md)
+
 ## Download your first invoice
 
 Create `resources/views/invoice.blade.php`.
