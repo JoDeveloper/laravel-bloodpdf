@@ -1,6 +1,13 @@
 # Laravel PDF invoice comparison
 
-[README results](../../README.md#laravel-pdf-package-comparison) · [Raw times, byte counts and page counts](invoice-results.json) · [Blade template](invoice.blade.php) · [PHP benchmark](compare.php)
+The [published results](../../README.md#laravel-pdf-package-comparison) compare eight renderers on the same two invoices. We recorded 15 exports per renderer and invoice size.
+
+| File | Contents |
+| --- | --- |
+| [Measurements](invoice-results.csv) | All 240 exports, with render time, bytes and page count |
+| [Raw results](invoice-results.json) | The test environment and measurements grouped by renderer |
+| [Blade template](invoice.blade.php) | The invoice used in every run |
+| [Benchmark script](compare.php) | The PHP code that runs the comparison |
 
 ## Inspect the original PDFs
 
@@ -151,6 +158,6 @@ foreach ($times as $driver => $samples) {
 }
 ```
 
-[Individual times in milliseconds](timings-ms.json) · [Back to the package](../../README.md)
+[Individual dashboard times in milliseconds](timings-ms.json)
 
 Tested on macOS arm64 with PHP 8.6.1, Laravel 13.49.0, Spatie Laravel PDF 2.14.1, Laravel BloodPDF 1.0.1, BloodPDF CLI 1.2.3, DOMPDF 3.1.6, Browsershot 5.6.0, Node.js 26.15.1, Puppeteer 24.43.1 and Brave 159.1.101.68.
