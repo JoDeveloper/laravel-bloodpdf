@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Compilers\BladeCompiler;
 use JoDeveloper\LaravelPdf\Browser\BrowserRuntime;
 use JoDeveloper\LaravelPdf\Commands\InstallChartsCommand;
 use JoDeveloper\LaravelPdf\Commands\PrepareBrowserCommand;
@@ -55,6 +56,15 @@ final class PdfServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Match Spatie's markers and preserve any directives the app already provides.
+        $this->callAfterResolving('blade.compiler', static function (BladeCompiler $blade): void {
+            foreach (['pageNumber', 'totalPages'] as $name) {
+                if (! isset($blade->getCustomDirectives()[$name])) {
+                    $blade->directive($name, static fn () => '<span class="'.$name.'"></span>');
+                }
+            }
+        });
+
         if ($this->app->runningInConsole()) {
             $this->commands([InstallChartsCommand::class, PrepareBrowserCommand::class]);
         }

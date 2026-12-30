@@ -109,8 +109,7 @@ final class NativeRenderer
     /** @param list<array{array-key, string}> $documents */
     private function renderGroup(array $documents, RenderOptions $options): ?NativeBatchOutput
     {
-        [$arguments, $css] = $this->command($options, true);
-        $input = '';
+        [$arguments, $css, $input] = $this->command($options, true);
         foreach ($documents as [, $html]) {
             if ($css !== null) {
                 $html = $this->injectCss($html, $css);
@@ -131,14 +130,17 @@ final class NativeRenderer
 
     private function renderHtml(string $html, RenderOptions $options, bool $includeConfiguredFonts): string
     {
-        [$arguments, $css] = $this->command($options, $includeConfiguredFonts);
-        $process = $this->run($arguments, $css === null ? $html : $this->injectCss($html, $css));
+        [$arguments, $css, $prefix] = $this->command($options, $includeConfiguredFonts);
+        if ($css !== null) {
+            $html = $this->injectCss($html, $css);
+        }
+        $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html);
         $this->checkExit($process);
 
         return $this->validatePdf($process->getOutput());
     }
 
-    /** @return array{list<string>, ?string} */
+    /** @return array{list<string>, ?string, string} */
     private function command(RenderOptions $options, bool $includeConfiguredFonts): array
     {
         $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
@@ -160,7 +162,20 @@ final class NativeRenderer
             $arguments[] = $font['family'].'='.$font['path'];
         }
 
-        return [$arguments, $css];
+        // Send templates once per process. Keep private HTML out of command lines.
+        $prefix = '';
+        if ($options->headerHtml !== null || $options->footerHtml !== null) {
+            $arguments[] = '--templates';
+            $arguments[] = '1';
+            foreach ([$options->headerHtml ?? '', $options->footerHtml ?? ''] as $template) {
+                if (strlen($template) > 0xFFFFFFFF) {
+                    throw new InvalidArgumentException('Native headers and footers must each be smaller than 4 GiB.');
+                }
+                $prefix .= pack('N', strlen($template)).$template;
+            }
+        }
+
+        return [$arguments, $css, $prefix];
     }
 
     public function renderScreenshot(string $png): string
@@ -218,6 +233,9 @@ final class NativeRenderer
     {
         if (! $process->isSuccessful()) {
             $details = $error ?? trim($process->getErrorOutput());
+            if ($details === 'unsupported render option --templates') {
+                throw new RenderException('Native headers and footers require the bundled renderer from Laravel BloodPDF 1.8 or later. Check BLOODPDF_BINARY.');
+            }
             if ($details === '') {
                 $details = 'process exited with code '.($process->getExitCode() ?? 'unknown');
             }

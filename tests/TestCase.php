@@ -44,6 +44,15 @@ abstract class TestCase extends Orchestra
         }
     }
 
+    /** @return list<string> */
+    protected function pageTexts(string $pdf): array
+    {
+        // Poppler and Xpdf insert different amounts of whitespace between words.
+        $pages = explode("\f", rtrim($this->extractText($pdf), "\r\n\f"));
+
+        return array_map(static fn (string $page): string => preg_replace('/\s+/u', ' ', trim($page)), $pages);
+    }
+
     protected function rasterize(string $pdf, int $width = 320, int $height = 160): string
     {
         $binary = (new ExecutableFinder)->find('pdftoppm');

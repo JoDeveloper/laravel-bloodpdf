@@ -65,6 +65,24 @@ final class DocumentTest extends TestCase
         self::assertStringStartsWith('inline;', $document->toResponse(request())->headers->get('Content-Disposition'));
     }
 
+    public function test_header_and_footer_views_are_rendered_and_passed_to_the_renderer(): void
+    {
+        $renderer = $this->createMock(Renderer::class);
+        $renderer->expects(self::once())->method('render')
+            ->with('<p>Report body</p>', false, Mode::Native, self::callback(function (RenderOptions $options): bool {
+                self::assertSame("<div style=\"font-size: 12px\">Report Quarterly</div>\n", $options->headerHtml);
+                self::assertSame("<div style=\"font-size: 12px\">Page <span class=\"pageNumber\"></span> of <span class=\"totalPages\"></span></div>\n", $options->footerHtml);
+
+                return true;
+            }))->willReturn('%PDF-test');
+        $this->app->instance(Renderer::class, $renderer);
+
+        self::assertSame('%PDF-test', Pdf::html('<p>Report body</p>')
+            ->headerView('pdf-header', ['title' => 'Quarterly'])
+            ->footerView('pdf-footer')
+            ->output());
+    }
+
     public function test_configurable_default_and_explicit_mode_selection(): void
     {
         config(['bloodpdf.default' => 'exact']);
@@ -103,5 +121,7 @@ final class DocumentTest extends TestCase
         yield 'undersized pixel size' => [fn () => Pdf::html('test')->exact()->paperSize(600, 95, 'px')->output()];
         yield 'fractional pixels' => [fn () => Pdf::html('test')->exact()->paperSize(300.5, 400, 'px')->output()];
         yield 'filename injection' => [fn () => Pdf::html('test')->download("x\r\ny.pdf")];
+        yield 'exact header' => [fn () => Pdf::html('test')->exact()->headerHtml('header')->output()];
+        yield 'exact footer view' => [fn () => Pdf::html('test')->exact()->footerView('pdf-footer')->output()];
     }
 }

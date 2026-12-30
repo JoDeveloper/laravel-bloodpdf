@@ -85,6 +85,30 @@ final class PdfDocument implements Responsable
         return $this->margins($value, $value, $value, $value, $unit);
     }
 
+    public function headerHtml(string $html): self
+    {
+        $this->options->headerHtml = $html;
+
+        return $this;
+    }
+
+    public function footerHtml(string $html): self
+    {
+        $this->options->footerHtml = $html;
+
+        return $this;
+    }
+
+    public function headerView(string $view, array $data = []): self
+    {
+        return $this->headerHtml(app('view')->make($view, $data)->render());
+    }
+
+    public function footerView(string $view, array $data = []): self
+    {
+        return $this->footerHtml(app('view')->make($view, $data)->render());
+    }
+
     public function viewport(int $width, int $height): self
     {
         $this->options->width = $width;

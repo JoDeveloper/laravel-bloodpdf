@@ -52,9 +52,12 @@ class Renderer
             throw new InvalidArgumentException('Use CSS @font-face in browser and exact modes.');
         }
 
-        if ($mode !== Mode::Browser && ($options->headerHtml !== null || $options->footerHtml !== null
-            || $options->scale !== null || $options->pageRanges !== null || $options->tagged || $options->documentOutline)) {
-            throw new InvalidArgumentException('Headers, footers, scale, page ranges, tags and outlines require browser mode.');
+        if ($mode === Mode::Exact && ($options->headerHtml !== null || $options->footerHtml !== null)) {
+            throw new InvalidArgumentException('Headers and footers require native or browser mode.');
+        }
+
+        if ($mode !== Mode::Browser && ($options->scale !== null || $options->pageRanges !== null || $options->tagged || $options->documentOutline)) {
+            throw new InvalidArgumentException('Scale, page ranges, tags and outlines require browser mode.');
         }
 
         if ($mode === Mode::Exact) {

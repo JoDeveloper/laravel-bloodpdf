@@ -61,6 +61,23 @@ final class SpatieTest extends TestCase
         self::assertSame('%PDF-test', $pdf);
     }
 
+    public function test_spatie_header_and_footer_views_reach_the_native_driver(): void
+    {
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
+        }
+
+        $pdf = Pdf::html('<p>First</p><p style="break-before:page">Second</p>')->driver('bloodpdf')
+            ->headerView('pdf-header', ['title' => 'Spatie'])
+            ->footerView('pdf-footer')
+            ->generatePdfContent();
+
+        self::assertSame([
+            'Report Spatie First Page 1 of 2',
+            'Report Spatie Second Page 2 of 2',
+        ], $this->pageTexts($pdf));
+    }
+
     public function test_spatie_rejects_readiness_in_native_mode(): void
     {
         $this->expectException(CouldNotGeneratePdf::class);

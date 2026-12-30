@@ -6,6 +6,7 @@ namespace JoDeveloper\LaravelPdf\Tests;
 
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class NativeCompatibilityTest extends TestCase
 {
@@ -106,5 +107,49 @@ final class NativeCompatibilityTest extends TestCase
         self::assertStringNotContainsString('Second group', $pages[0]);
         self::assertStringContainsString('Second group', $pages[1]);
         self::assertStringNotContainsString('First group', $pages[1]);
+    }
+
+    #[DataProvider('firstTableRowBreakCases')]
+    public function test_native_mode_handles_first_row_page_breaks_in_tables(string $html, array $expectedPages): void
+    {
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
+        }
+
+        $pdf = Pdf::html($html)->native()->paperSize(320, 240, 'px')->margin(0)->output();
+        self::assertSame(count($expectedPages), preg_match_all('~/Type\s*/Page\b~', $pdf));
+        self::assertSame($expectedPages, $this->pageTexts($pdf));
+    }
+
+    public static function firstTableRowBreakCases(): iterable
+    {
+        yield 'first row of the second body' => [
+            '<style>tr.b{break-before:page}</style><table><tbody><tr><td>one</td></tr></tbody><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['one', 'x two'],
+        ];
+        yield 'empty first row of the second body' => [
+            '<style>tr.b{break-before:page}</style><table><tbody><tr><td>one</td></tr></tbody><tbody><tr class="b"></tr><tr><td>two</td></tr></tbody></table>',
+            ['one', 'two'],
+        ];
+        yield 'second body avoids internal breaks' => [
+            '<style>tbody{break-inside:avoid}tr.b{break-before:page}</style><table><tbody><tr><td>one</td></tr></tbody><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['one', 'x two'],
+        ];
+        yield 'repeats table header after the break' => [
+            '<style>tr.b{break-before:page}</style><table><thead><tr><th>H</th></tr></thead><tbody><tr><td>one</td></tr></tbody><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['H one', 'H x two'],
+        ];
+        yield 'first body row breaks after preceding content without a header' => [
+            '<style>tr.b{break-before:page}</style><p>Before</p><table><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['Before', 'x two'],
+        ];
+        yield 'first body row with a header does not break after preceding content' => [
+            '<style>tr.b{break-before:page}</style><p>Before</p><table><thead><tr><th>H</th></tr></thead><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['Before H x two'],
+        ];
+        yield 'break on the first row does not create an empty first page' => [
+            '<style>tr.b{break-before:page}</style><table><tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody></table>',
+            ['x two'],
+        ];
     }
 }
