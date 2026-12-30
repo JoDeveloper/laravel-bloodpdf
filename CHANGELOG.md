@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.1
+
+- Upgrade to [BloodPDF 1.5.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.2). Native print margins now round down to whole points like Chromium. CSS `@page` margins keep their existing precision.
+- Show alt text for missing images and remove the gap for unsized images with `alt=""`. [Listen for image warnings](docs/rendering.md#native-images) in single exports and batches.
+- Rebuild the PDF and chart workers for Linux and macOS on x64 and ARM64, and Windows on x64.
+- Check for upstream releases in [GitHub Actions](docs/upstream.md). Maintainers review changes before shipping them.
+
 ## v1.8.0
 
 - Repeat [Blade or HTML headers and footers](docs/rendering.md#headers-footers-and-page-numbers) in Native without Chrome. Use `@pageNumber` and `@totalPages` with either Laravel facade. Page counts restart for each PDF in a batch.

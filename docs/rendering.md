@@ -181,6 +181,38 @@ Consecutive documents with the same embedded stylesheets can share compiled CSS.
 
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
 
+### Native images
+
+Native reads embedded images. It does not fetch URLs or open image paths. For a logo stored at `public/logo.png`, let Blade read the file and embed it in the HTML.
+
+```blade
+<img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('logo.png'))) }}"
+     width="120" alt="Acme">
+```
+
+You can also put an inline SVG directly in the template. If an image is missing, Native respects the dimensions you set. With no explicit size, a missing image shows its `alt` text at the current line height. An empty `alt=""` takes no space. Omitting `alt` leaves a 16 × 16 px box.
+
+To log missing images, register a listener in `AppServiceProvider`.
+
+```php
+use Illuminate\Support\Facades\Event;
+use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
+
+public function boot(): void
+{
+    Event::listen(NativeImageWarning::class, static function (NativeImageWarning $warning): void {
+        logger()->warning('A PDF image could not be rendered', [
+            'reason' => $warning->reason,
+            'document' => $warning->documentIndex,
+        ]);
+    });
+}
+```
+
+The bundled worker reports each reason once per PDF. `image-unresolved` means an `<img>` source was missing, `background-unresolved` means a CSS background was missing, and `image-decode` means the engine could not read the image data. The worker omits source paths, URLs and image contents.
+
+The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()`, `documentKey` is the original key and `documentIndex` counts from zero across the whole batch. For a single PDF they are `null` and `0`. Without a listener the package writes no log entry.
+
 ### Native layout
 
 The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Embed the compiled stylesheet in your HTML. Native does not run Tailwind's browser script.
@@ -264,6 +296,8 @@ Native mode accepts local TrueType fonts through `->font('My Family', resource_p
 ### Paper and screen sizes
 
 Native and Browser default to A4. Use `format('Letter')`, `landscape()`, `paperSize(210, 297, 'mm')` or `margins(10, 8, 10, 8)`. Sizes and margins accept `mm`, `cm`, `in` and `px`. Native supports A3, A4, A5, Letter and Legal. Custom native sizes use CSS `@page` and must be at least one inch in each direction. Avoid conflicting `@page` rules.
+
+Since v1.8.1, Native rounds `margin()` and `margins()` down to whole PDF points like Chromium's print settings. For example, `->margin(15)` gives 42 pt on each side. CSS `@page` margins keep their fractional precision. Check page breaks when upgrading tightly packed invoices.
 
 Exact uses a 1280 × 800 viewport and captures the full page by default. Use `viewport($width, $height)->fullPage(false)` for a fixed crop. The equivalent `paperSize($width, $height, 'px')` also works through Spatie. Use whole pixels, at least 96 × 96. Print formats, landscape and nonzero margins are rejected. Large pages require more memory and can exceed Chromium or PDF viewer limits.
 

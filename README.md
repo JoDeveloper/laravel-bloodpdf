@@ -65,6 +65,10 @@ Blade and HTML use Native by default. To switch modes, add `->browser()` or `->e
 
 Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts that load data after the page opens, [wait for the chart to finish](docs/rendering.md#charts-and-fonts).
 
+## Add a logo
+
+Native works offline. [Embed your logo](docs/rendering.md#native-images) as a data URI or inline SVG. If a logo has no size and fails to load, Native shows its `alt` text. Use `alt=""` to leave no gap. You can also listen for `NativeImageWarning` to catch missing images in an invoice batch.
+
 ## Tailwind CSS and CSS3
 
 **Native renders compiled Tailwind CSS without Chrome.** Use Flexbox, Grid, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
@@ -118,5 +122,6 @@ In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/bl
 - [Draw charts without a browser](docs/rendering.md#native-charts) · [Download the sample PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf)
 - [Render a dashboard in all three modes](docs/rendering.md#run-the-example)
 - [Set up fonts](docs/rendering.md#charts-and-fonts) · [Change paper size and margins](docs/rendering.md#paper-and-screen-sizes)
+- [How we review BloodPDF updates](docs/upstream.md)
 
 [Rendering guide](docs/rendering.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
