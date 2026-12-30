@@ -61,7 +61,8 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
         i += 1
     }
     if cartesian {
-        if numeric { chart_xy_series(mut out, opt, width, height) }
+        if chart_get(opt, "axes").is_array() { chart_plot(mut out, opt, width, height) }
+        else if numeric { chart_xy_series(mut out, opt, width, height) }
         else { chart_cartesian(mut out, opt, width, height) }
     }
     if radial { chart_radial(mut out, opt, width, height) }

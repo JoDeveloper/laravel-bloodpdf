@@ -65,7 +65,9 @@ priv fn cart_axis_line(mut out: std.bytes.Bytes, x1: f64, y1: f64, x2: f64, y2: 
         style: std.json.Value, fallback: str) {
     let color = chart_xml(chart_str(chart_get(style, "color"), fallback))
     let width = chart_numstr(chart_num(chart_get(style, "width"), 1.0))
-    out.push_str("<line x1=\"${chart_numstr(x1)}\" y1=\"${chart_numstr(y1)}\" x2=\"${chart_numstr(x2)}\" y2=\"${chart_numstr(y2)}\" stroke=\"$color\" stroke-width=\"$width\"/>")
+    out.push_str("<line x1=\"${chart_numstr(x1)}\" y1=\"${chart_numstr(y1)}\" x2=\"${chart_numstr(x2)}\" y2=\"${chart_numstr(y2)}\" stroke=\"$color\" stroke-width=\"$width\"")
+    if chart_get(style, "dash").is_array() { chart_pen(mut out, style) }
+    out.push_str("/>")
 }
 
 priv fn cart_axis_label(mut out: std.bytes.Bytes, p: ChartPlot, axis: std.json.Value, theme: std.json.Value,

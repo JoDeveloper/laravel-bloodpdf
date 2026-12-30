@@ -72,9 +72,7 @@ priv fn radial_path(mut out: std.bytes.Bytes, points: Vec<(f64, f64)>, close: bo
     out.push_str(chart_numstr(opacity)); out.push_str("\" stroke=\"")
     out.push_str(chart_xml(chart_str(chart_get(style, "color"), color))); out.push_str("\" stroke-width=\"")
     out.push_str(chart_numstr(chart_num(chart_get(style, "width"), 2.0))); out.push_str("\"")
-    let kind = chart_str(chart_get(style, "type"), "solid")
-    if kind == "dashed" { out.push_str(" stroke-dasharray=\"6 4\"") }
-    if kind == "dotted" { out.push_str(" stroke-dasharray=\"2 3\"") }
+    chart_pen(mut out, style)
     out.push_str(" fill-rule=\"nonzero\"/>")
 }
 

@@ -1,0 +1,169 @@
+namespace bloodpdf.worker
+
+// PHP normalizes the data and tick values on each independent scale. Blood lays
+// out the plot once in pixels, including bar widths, line segments and markers.
+priv struct PlotSample {
+    index: f64
+    value: f64
+    base: f64
+}
+
+priv fn plot_coord(horizontal: bool, index: f64, value: f64) -> str {
+    if horizontal { "${chart_numstr(value)} ${chart_numstr(index)}" }
+    else { "${chart_numstr(index)} ${chart_numstr(value)}" }
+}
+
+priv fn plot_value(point: PlotSample, lower: bool) -> f64 {
+    if lower { point.base } else { point.value }
+}
+
+priv fn plot_slope(points: Vec<PlotSample>, i: u64, lower: bool) -> f64 {
+    let a = if i > 0 { i - 1 } else { i }
+    let b = std.num.min(i + 1, points.len() - 1)
+    let left = points[i].index - points[a].index
+    let right = points[b].index - points[i].index
+    let v = plot_value(points[i], lower)
+    let m = if left != 0.0 { (v - plot_value(points[a], lower)) / left } else { 0.0 }
+    let n = if right != 0.0 { (plot_value(points[b], lower) - v) / right } else { 0.0 }
+    if i == a { return n }
+    if i == b { return m }
+    if m * n <= 0.0 { return 0.0 }
+    2.0 * m * n / (m + n)
+}
+
+// Trace the lower boundary backwards so a stacked band fills only its own share.
+priv fn plot_trace(mut path: std.bytes.Bytes, points: Vec<PlotSample>, horizontal: bool, lower: bool,
+        step: str, tension: f64, monotone: bool) {
+    let i = if lower { points.len() - 1 } else { 0u64 }
+    let u = points[i].index
+    let v = plot_value(points[i], lower)
+    path.push_str(if lower { " L" } else { "M" })
+    path.push_str(plot_coord(horizontal, u, v))
+    let k = 1u64
+    while k < points.len() {
+        let j = if lower { i - 1 } else { i + 1 }
+        let x = points[j].index
+        let y = plot_value(points[j], lower)
+        if step == "middle" {
+            let mid = (u + x) * 0.5
+            path.push_str(" L${plot_coord(horizontal, mid, v)} L${plot_coord(horizontal, mid, y)} L")
+        } else if step == "before" || step == "after" {
+            let early = (step == "after") != lower
+            let corner = if early { plot_coord(horizontal, u, y) } else { plot_coord(horizontal, x, v) }
+            path.push_str(" L$corner L")
+        } else if monotone {
+            let dx = (x - u) / 3.0
+            let c1 = plot_coord(horizontal, u + dx, v + dx * plot_slope(points, i, lower))
+            let c2 = plot_coord(horizontal, x - dx, y - dx * plot_slope(points, j, lower))
+            path.push_str(" C$c1 $c2 ")
+        } else if tension > 0.0 {
+            let dx = (x - u) * tension
+            path.push_str(" C${plot_coord(horizontal, u+dx, v)} ${plot_coord(horizontal, x-dx, y)} ")
+        } else { path.push_str(" L") }
+        path.push_str(plot_coord(horizontal, x, y))
+        u = x
+        v = y
+        i = j
+        k += 1
+    }
+}
+
+priv fn plot_segment(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, points: Vec<PlotSample>, spec: std.json.Value, horizontal: bool, color: str) {
+    if points.len() < 2 { return }
+    let step = chart_str(chart_get(spec, "stepped"), "")
+    let curve = chart_num(chart_get(spec, "smooth"), 0.0)
+    let monotone = chart_bool(chart_get(spec, "monotone"), false)
+    let path = std.bytes.Bytes.new()
+    plot_trace(mut path, points, horizontal, false, step, curve, monotone)
+    let area = chart_get(spec, "areaStyle")
+    if !area.is_null() {
+        let fill = chart_xml(chart_str(chart_get(area, "color"), color))
+        let opacity = chart_numstr(chart_num(chart_get(area, "opacity"), 0.3))
+        out.push_str("<path d=\"")
+        out.push_bytes(path.view_of())
+        plot_trace(mut out, points, horizontal, true, step, curve, monotone)
+        out.push_str(" Z\" fill=\"$fill\" fill-opacity=\"$opacity\"/>")
+    }
+    if chart_bool(chart_get(spec, "showLine"), true) {
+        chart_stroke(mut lines, path, chart_get(spec, "lineStyle"), color)
+    }
+}
+
+priv fn plot_bars(mut out: std.bytes.Bytes, spec: std.json.Value, horizontal: bool, point: PlotSample,
+        slot: f64, style: std.json.Value, color: str) {
+    let count = std.num.max(1.0, chart_num(chart_get(spec, "groups"), 1.0))
+    let group = chart_num(chart_get(spec, "group"), 0.0)
+    let band = slot * chart_num(chart_get(spec, "categoryPercentage"), 0.8) / count
+    let width = chart_num(chart_get(spec, "barWidth"), band * chart_num(chart_get(spec, "barPercentage"), 0.9))
+    let thickness = std.num.min(width, chart_num(chart_get(spec, "maxBarThickness"), width))
+    let pos = point.index + (group + 0.5 - count * 0.5) * band - thickness * 0.5
+    let length = std.num.max(std.f64.abs(point.value - point.base), chart_num(chart_get(spec, "minBarLength"), 0.0))
+    let start = if point.value < point.base { point.base - length } else { point.base }
+    if horizontal { cart_bar(mut out, start, pos, length, thickness, style, color) }
+    else { cart_bar(mut out, pos, start, thickness, length, style, color) }
+}
+
+priv fn plot_series(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut overlay: std.bytes.Bytes,
+        p: XYPlot, spec: std.json.Value, color: str) {
+    let horizontal = chart_bool(chart_get(spec, "horizontal"), false)
+    let kind = chart_str(chart_get(spec, "type"), "")
+    let base = chart_get(spec, "itemStyle")
+    let symbol = chart_str(chart_get(spec, "symbol"), "circle")
+    let size = chart_num(chart_get(spec, "symbolSize"), 6.0)
+    let rotation = chart_num(chart_get(spec, "symbolRotate"), 0.0)
+    let connect = chart_bool(chart_get(spec, "connectNulls"), false)
+    let slot = chart_num(chart_get(spec, "slot"), 0.0) * (if horizontal { p.h } else { p.w })
+    let points: Vec<PlotSample> = []
+    let data = chart_get(spec, "data")
+    let i = 0u64
+    while i < data.len() {
+        let item = chart_at(data, i)
+        i += 1
+        if item.is_null() {
+            if !connect {
+                plot_segment(mut out, mut lines, points, spec, horizontal, color)
+                points.clear()
+            }
+            continue
+        }
+        let u = chart_num(chart_get(item, "x"), 0.0)
+        let v = chart_num(chart_get(item, "y"), 0.0)
+        let start = chart_num(chart_get(item, "base"), 0.0)
+        let x = p.left + p.w * u
+        let y = p.top + p.h * (1.0 - v)
+        let point = PlotSample {
+            index: if horizontal { y } else { x }
+            value: if horizontal { x } else { y }
+            base: if horizontal { p.left + p.w * start } else { p.top + p.h * (1.0 - start) }
+        }
+        let style = chart_merge(base, chart_get(item, "itemStyle"))
+        if kind == "bar" {
+            plot_bars(mut out, spec, horizontal, point, slot, style, color)
+        } else {
+            if kind != "bubble" { points.push(point) }
+            let diameter = chart_num(chart_get(item, "symbolSize"), size)
+            let r = chart_num(chart_get(item, "r"), diameter * 0.5)
+            let marker = chart_str(chart_get(item, "symbol"), symbol)
+            let angle = chart_num(chart_get(item, "symbolRotate"), rotation)
+            chart_marker(mut overlay, x, y, r * 2.0, marker, angle, style, color)
+        }
+        if out.len() + lines.len() + overlay.len() > 16777216u64 { break }
+    }
+    plot_segment(mut out, mut lines, points, spec, horizontal, color)
+}
+
+priv fn chart_plot(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
+    let p = chart_plot_axes(mut out, opt, width, height)
+    let series = chart_get(opt, "series")
+    // Paint bands first so a later fill cannot cover a shared edge or marker.
+    let lines = std.bytes.Bytes.new()
+    let overlay = std.bytes.Bytes.new()
+    let i = 0u64
+    while i < series.len() {
+        plot_series(mut out, mut lines, mut overlay, p, chart_at(series, i), chart_color(opt, i))
+        if out.len() + lines.len() + overlay.len() > 16777216u64 { break }
+        i += 1
+    }
+    out.push_bytes(lines.view_of())
+    out.push_bytes(overlay.view_of())
+}

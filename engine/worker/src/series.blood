@@ -18,16 +18,39 @@ priv fn chart_stroke_path(mut out: std.bytes.Bytes, path: std.bytes.Bytes, first
         out.push_bytes(path.view_of())
         out.push_str(" L${chart_numstr(x2)} ${chart_numstr(y2)} L${chart_numstr(x1)} ${chart_numstr(y1)} Z\" fill=\"$fill\" fill-opacity=\"$alpha\"/>")
     }
+    chart_stroke(mut out, path, line, color)
+}
+
+priv fn chart_stroke(mut out: std.bytes.Bytes, path: std.bytes.Bytes, line: std.json.Value, color: str) {
     let stroke = chart_xml(chart_str(chart_get(line, "color"), color))
     let width = chart_numstr(chart_num(chart_get(line, "width"), 2.0))
     let alpha = chart_numstr(chart_num(chart_get(line, "opacity"), 1.0))
-    let kind = chart_str(chart_get(line, "type"), "solid")
     out.push_str("<path d=\"")
     out.push_bytes(path.view_of())
-    out.push_str("\" fill=\"none\" stroke=\"$stroke\" stroke-width=\"$width\" stroke-linejoin=\"round\" stroke-opacity=\"$alpha\"")
-    if kind == "dashed" { out.push_str(" stroke-dasharray=\"6 4\"") }
-    if kind == "dotted" { out.push_str(" stroke-dasharray=\"2 3\"") }
+    out.push_str("\" fill=\"none\" stroke=\"$stroke\" stroke-width=\"$width\" stroke-opacity=\"$alpha\"")
+    chart_pen(mut out, line)
     out.push_str("/>")
+}
+
+priv fn chart_pen(mut out: std.bytes.Bytes, line: std.json.Value) {
+    let join = chart_xml(chart_str(chart_get(line, "join"), "round"))
+    let cap = chart_xml(chart_str(chart_get(line, "cap"), "butt"))
+    out.push_str(" stroke-linejoin=\"$join\" stroke-linecap=\"$cap\"")
+    let kind = chart_str(chart_get(line, "type"), "solid")
+    let dash = chart_get(line, "dash")
+    if dash.is_array() && dash.len() > 0 {
+        out.push_str(" stroke-dasharray=\"")
+        let i = 0u64
+        while i < dash.len() {
+            if i > 0 { out.push_str(" ") }
+            out.push_str(chart_numstr(chart_num(chart_at(dash, i), 0.0)))
+            i += 1
+        }
+        out.push_str("\"")
+    } else if kind == "dashed" { out.push_str(" stroke-dasharray=\"6 4\"") }
+    else if kind == "dotted" { out.push_str(" stroke-dasharray=\"2 3\"") }
+    let offset = chart_num(chart_get(line, "dashOffset"), 0.0)
+    if offset != 0.0 { out.push_str(" stroke-dashoffset=\"${chart_numstr(offset)}\"") }
 }
 
 priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, groups: u64,

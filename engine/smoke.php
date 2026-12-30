@@ -120,6 +120,22 @@ if (! $legacy) {
         check(str_contains($chart, '<svg') && str_contains($chart, $shape), "Blood {$type} chart did not return a vector SVG.");
         check(str_contains($chart, 'Été يونيو'), "Blood {$type} chart lost UTF-8 text.");
     }
+    $plot = [
+        'axes' => [
+            ['position' => 'right', 'name' => 'Revenue', 'ticks' => [['at' => 0.5, 'label' => '1000']]],
+            ['position' => 'bottom', 'ticks' => [['at' => 0, 'label' => 'Jan 1']]],
+        ],
+        'series' => [[
+            'type' => 'line', 'lineStyle' => ['dash' => [7, 3]], 'areaStyle' => ['color' => '#127766'],
+            'data' => [['x' => 0, 'y' => 0.3, 'base' => 0.1], ['x' => 1, 'y' => 0.9, 'base' => 0.4]],
+        ]],
+    ];
+    $request = json_encode(['width' => 320, 'height' => 160, 'option' => $plot], JSON_THROW_ON_ERROR);
+    $plotSvg = run_checked([$worker, '--chart'], $request);
+    foreach (['>Revenue<', '>Jan 1<', '>1000<', 'stroke-dasharray="7 3"', 'fill="#127766"'] as $part) {
+        check(str_contains($plotSvg, $part), 'Multi-axis chart is missing a label, stroke or area.');
+    }
+    $svg .= $plotSvg;
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":0,"height":160,"option":{"series":[{"type":"bar"}]}}');
     check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart dimensions were accepted.');
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"unsupported"}]}}');

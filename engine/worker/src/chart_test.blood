@@ -50,3 +50,17 @@ test "polar area sectors have equal angles and independent radii" {
     assert svg.contains("M 138 100 A 38 38 0 0 1 100 138")
     assert std.text.count(svg, "<path ") == 4u64
 }
+
+test "independent chart axes escape labels and preserve custom pen styles" {
+    let svg = chart_test_svg("{\"width\":500,\"height\":300,\"option\":{\"axes\":[{\"position\":\"right\",\"name\":\"Gross & net\",\"ticks\":[{\"at\":0.5,\"label\":\"5000\"}]}],\"series\":[{\"type\":\"line\",\"stepped\":\"middle\",\"lineStyle\":{\"dash\":[7,3],\"dashOffset\":2,\"join\":\"bevel\"},\"data\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]}]}}")
+    assert svg.contains("Gross &amp; net")
+    assert svg.contains(">5000</text>")
+    assert svg.contains("stroke-dasharray=\"7 3\" stroke-dashoffset=\"2\"")
+    assert svg.contains("stroke-linejoin=\"bevel\"")
+    assert std.text.count(svg, " L") == 3u64
+}
+
+test "stacked areas trace the previous line in reverse" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":200,\"option\":{\"axes\":[],\"series\":[{\"type\":\"line\",\"areaStyle\":{\"color\":\"#abcdef\"},\"data\":[{\"x\":0,\"y\":0.8,\"base\":0.2},{\"x\":1,\"y\":1,\"base\":0.5}]}]}}")
+    assert svg.contains("M10 46 L310 10 L310 100 L10 154 Z")
+}
