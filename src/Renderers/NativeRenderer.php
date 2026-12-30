@@ -145,6 +145,9 @@ final class NativeRenderer
             $html = NativeColors::convert($html);
         }
         [$arguments, $css, $prefix] = $this->command($options, ! $screenshot);
+        if ($screenshot && $this->usesBundledBinary()) {
+            $arguments[] = '--exact-page-size';
+        }
         if ($css !== null) {
             $html = $this->injectCss($html, $css);
         }
@@ -178,6 +181,10 @@ final class NativeRenderer
     {
         $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
         $css = $this->pageSizeCss($options, $arguments);
+
+        if ($options->preferCssPageSize === false) {
+            $arguments[] = '--no-prefer-css-page-size';
+        }
 
         if ($options->landscape && $options->paperSize === null) {
             $arguments[] = '--landscape';
@@ -325,15 +332,23 @@ final class NativeRenderer
                 [$width, $height] = [$height, $width];
             }
 
+            if ($this->usesBundledBinary() || $options->preferCssPageSize === false) {
+                $arguments[] = '--page-size';
+                $arguments[] = $this->formatNumber($width).$unit.','.$this->formatNumber($height).$unit;
+
+                return null;
+            }
+
             return '@page{size:'.$this->formatNumber($width).$unit.' '.$this->formatNumber($height).$unit.'}';
         }
 
         if ($options->format !== null) {
             $format = strtoupper(trim($options->format));
-            $supported = ['A4', 'LETTER', 'LEGAL', 'A3', 'A5'];
+            $supported = ['A4', 'LETTER', 'LEGAL', 'A3', 'A5', 'TABLOID', 'LEDGER', 'A0', 'A1', 'A2', 'A6'];
             if (! in_array($format, $supported, true)) {
                 throw new InvalidArgumentException('Unsupported BloodPDF page format: '.$options->format);
             }
+
             $arguments[] = '--page-size';
             $arguments[] = $format;
         }

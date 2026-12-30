@@ -258,6 +258,7 @@ final class BrowserRenderer
             'printBackground' => true,
             'paperWidth' => $width,
             'paperHeight' => $height,
+            'preferCSSPageSize' => $options->preferCssPageSize ?? false,
             'landscape' => $options->landscape,
             'scale' => $options->scale ?? 1,
             'pageRanges' => $options->pageRanges ?? '',

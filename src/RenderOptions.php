@@ -18,6 +18,9 @@ final class RenderOptions
 
     public bool $landscape = false;
 
+    /** Whether CSS @page size takes precedence, or null for the renderer default. */
+    public ?bool $preferCssPageSize = null;
+
     public int $width = 1280;
 
     public int $height = 800;

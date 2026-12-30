@@ -71,6 +71,19 @@ final class ChromiumIntegrationTest extends TestCase
         self::assertStringContainsString('/Outlines', $pdf);
     }
 
+    public function test_browser_uses_the_requested_paper_unless_css_page_size_is_preferred(): void
+    {
+        $renderer = $this->browserRenderer();
+        $options = new RenderOptions;
+        $options->format = 'Letter';
+        $html = '<style>@page { size: 4in 6in }</style>Label';
+
+        self::assertMatchesRegularExpression('~/MediaBox\s*\[0 0 612 792\]~', $renderer->render($html, false, $options));
+
+        $options->preferCssPageSize = true;
+        self::assertMatchesRegularExpression('~/MediaBox\s*\[0 0 288 432\]~', $renderer->render($html, false, $options));
+    }
+
     public function test_it_applies_paper_size_margins_and_page_ranges(): void
     {
         $options = new RenderOptions;

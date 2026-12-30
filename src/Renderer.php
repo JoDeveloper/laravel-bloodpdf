@@ -56,6 +56,10 @@ class Renderer
             throw new InvalidArgumentException('Headers and footers require native or browser mode.');
         }
 
+        if ($mode === Mode::Exact && $options->preferCssPageSize !== null) {
+            throw new InvalidArgumentException('CSS page-size preference requires native or browser mode.');
+        }
+
         if ($mode !== Mode::Browser && ($options->scale !== null || $options->pageRanges !== null || $options->tagged || $options->documentOutline)) {
             throw new InvalidArgumentException('Scale, page ranges, tags and outlines require browser mode.');
         }

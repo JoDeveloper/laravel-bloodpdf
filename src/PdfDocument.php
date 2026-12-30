@@ -73,6 +73,13 @@ final class PdfDocument implements Responsable
         return $this;
     }
 
+    public function preferCssPageSize(bool $prefer = true): self
+    {
+        $this->options->preferCssPageSize = $prefer;
+
+        return $this;
+    }
+
     public function margins(float $top = 0, float $right = 0, float $bottom = 0, float $left = 0, string $unit = 'mm'): self
     {
         $this->options->margins = compact('top', 'right', 'bottom', 'left', 'unit');

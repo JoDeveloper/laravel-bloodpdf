@@ -14,6 +14,19 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class DocumentTest extends TestCase
 {
+    public function test_prefer_css_page_size_is_forwarded_to_the_render_options(): void
+    {
+        $renderer = $this->createMock(Renderer::class);
+        $renderer->expects(self::once())->method('render')
+            ->with(self::anything(), false, Mode::Native, self::callback(
+                fn (RenderOptions $options): bool => $options->preferCssPageSize === false,
+            ))
+            ->willReturn('%PDF-test');
+        $this->app->instance(Renderer::class, $renderer);
+
+        self::assertSame('%PDF-test', Pdf::html('<p>Preference</p>')->native()->preferCssPageSize(false)->output());
+    }
+
     public function test_blade_is_rendered_and_options_do_not_leak_to_the_next_request(): void
     {
         $renderer = $this->createMock(Renderer::class);
@@ -116,6 +129,7 @@ final class DocumentTest extends TestCase
         yield 'invalid timeout' => [fn () => Pdf::html('test')->browser()->waitUntilReady('true', 0)->output()];
         yield 'font in browser' => [fn () => Pdf::html('test')->browser()->font('Arial', 'a.ttf')->output()];
         yield 'printed snapshot' => [fn () => Pdf::html('test')->exact()->format('A4')->output()];
+        yield 'snapshot CSS page preference' => [fn () => Pdf::html('test')->exact()->preferCssPageSize(false)->output()];
         yield 'snapshot with margins' => [fn () => Pdf::html('test')->exact()->margin(1)->output()];
         yield 'undersized viewport' => [fn () => Pdf::html('test')->exact()->viewport(95, 500)->output()];
         yield 'undersized pixel size' => [fn () => Pdf::html('test')->exact()->paperSize(600, 95, 'px')->output()];
