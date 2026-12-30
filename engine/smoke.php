@@ -136,6 +136,26 @@ if (! $legacy) {
         check(str_contains($plotSvg, $part), 'Multi-axis chart is missing a label, stroke or area.');
     }
     $svg .= $plotSvg;
+    $paints = [
+        ['type' => 'linear', 'id' => 'ink1', 'stops' => [['offset' => 0, 'color' => '#005566'], ['offset' => 1, 'color' => '#cee']]],
+        ['type' => 'pattern', 'id' => 'ink2', 'motif' => 'dots', 'color' => '#ec6733', 'size' => 12],
+    ];
+    $drawing = [
+        ['type' => 'rect', 'x' => 0, 'y' => 0, 'width' => 80, 'height' => 40, 'fill' => 'url(#ink1)'],
+        ['type' => 'circle', 'cx' => 120, 'cy' => 30, 'r' => 24, 'fill' => 'url(#ink2)'],
+        ['type' => 'text', 'x' => 175, 'y' => 32, 'text' => 'Sales & costs'],
+    ];
+    $extra = ['paints' => $paints, 'series' => [['type' => 'custom', 'drawing' => $drawing]]];
+    $custom = run_checked([$worker, '--chart'], json_encode(['width' => 320, 'height' => 60, 'option' => $extra], JSON_THROW_ON_ERROR));
+    foreach (['<linearGradient', '<pattern', 'fill="url(#ink1)"', 'Sales &amp; costs'] as $part) {
+        check(str_contains($custom, $part), 'Native drawing or local paint is missing.');
+    }
+    $svg .= $custom;
+    $plot['series'][0]['areaStyle'] = ['id' => 'band', 'above' => '#087d74', 'below' => '#f90', 'target' => 1];
+    $plot['series'][] = ['type' => 'line', 'data' => [['x' => 0, 'y' => 0.8], ['x' => 0.3, 'y' => 0.6], ['x' => 1, 'y' => 0.2]]];
+    $bands = run_checked([$worker, '--chart'], json_encode(['width' => 320, 'height' => 160, 'option' => $plot], JSON_THROW_ON_ERROR));
+    check(str_contains($bands, '<clipPath') && str_contains($bands, 'fill="#087d74"') && str_contains($bands, 'fill="#f90"'), 'Split chart fills failed.');
+    $svg .= $bands;
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":0,"height":160,"option":{"series":[{"type":"bar"}]}}');
     check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart dimensions were accepted.');
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"unsupported"}]}}');

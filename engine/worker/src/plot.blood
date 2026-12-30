@@ -76,7 +76,7 @@ priv fn plot_segment(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, point
     let path = std.bytes.Bytes.new()
     plot_trace(mut path, points, horizontal, false, step, curve, monotone)
     let area = chart_get(spec, "areaStyle")
-    if !area.is_null() {
+    if !area.is_null() && !plot_fill_complex(area) {
         let fill = chart_xml(chart_str(chart_get(area, "color"), color))
         let opacity = chart_numstr(chart_num(chart_get(area, "opacity"), 0.3))
         out.push_str("<path d=\"")
@@ -126,16 +126,9 @@ priv fn plot_series(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut ov
             }
             continue
         }
-        let u = chart_num(chart_get(item, "x"), 0.0)
-        let v = chart_num(chart_get(item, "y"), 0.0)
-        let start = chart_num(chart_get(item, "base"), 0.0)
-        let x = p.left + p.w * u
-        let y = p.top + p.h * (1.0 - v)
-        let point = PlotSample {
-            index: if horizontal { y } else { x }
-            value: if horizontal { x } else { y }
-            base: if horizontal { p.left + p.w * start } else { p.top + p.h * (1.0 - start) }
-        }
+        let point = plot_sample(horizontal, item, p)
+        let x = if horizontal { point.value } else { point.index }
+        let y = if horizontal { point.index } else { point.value }
         let style = chart_merge(base, chart_get(item, "itemStyle"))
         if kind == "bar" {
             plot_bars(mut out, spec, horizontal, point, slot, style, color)
@@ -160,7 +153,9 @@ priv fn chart_plot(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, he
     let overlay = std.bytes.Bytes.new()
     let i = 0u64
     while i < series.len() {
-        plot_series(mut out, mut lines, mut overlay, p, chart_at(series, i), chart_color(opt, i))
+        let spec = chart_at(series, i)
+        plot_fill(mut out, p, series, i, spec)
+        plot_series(mut out, mut lines, mut overlay, p, spec, chart_color(opt, i))
         if out.len() + lines.len() + overlay.len() > 16777216u64 { break }
         i += 1
     }

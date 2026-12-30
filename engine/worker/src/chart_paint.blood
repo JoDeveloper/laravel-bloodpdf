@@ -1,0 +1,129 @@
+namespace bloodpdf.worker
+
+// Paint definitions are deliberately data-only. PHP creates the ids and the
+// worker emits a small, local SVG defs block that Blood can resolve in a PDF.
+
+priv fn paint_unit(value: std.json.Value, fallback: f64) -> f64 {
+    std.f64.clamp(chart_num(value, fallback), 0.0, 1.0)
+}
+
+priv fn paint_size(value: std.json.Value, fallback: f64) -> f64 {
+    std.f64.clamp(chart_num(value, fallback), 4.0, 512.0)
+}
+
+priv fn paint_id(raw: str, fallback: str) -> str {
+    let bytes = std.bytes.Bytes.new()
+    let i = 0u64
+    while i < raw.len() && i < 128u64 {
+        let b = raw.byte(i)
+        if (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8)
+            || (b >= 97u8 && b <= 122u8) || b == 45u8 || b == 46u8 || b == 95u8 {
+            bytes.push_byte(b)
+        } else {
+            bytes.push_byte(95u8)
+        }
+        i += 1
+    }
+    if bytes.len() == 0u64 { return fallback.clone() }
+    bytes.to_str() ?? fallback.clone()
+}
+
+priv fn paint_stop(mut out: std.bytes.Bytes, item: std.json.Value, fallback_offset: f64) {
+    if !item.is_object() { return }
+    let offset = paint_unit(chart_get(item, "offset"), fallback_offset)
+    let color = chart_xml(chart_str(chart_get(item, "color"), "#000000"))
+    let opacity = paint_unit(chart_get(item, "opacity"), 1.0)
+    out.push_str("<stop offset=\"${chart_numstr(offset)}\" stop-color=\"$color\"")
+    if opacity < 0.9999 { out.push_str(" stop-opacity=\"${chart_numstr(opacity)}\"") }
+    out.push_str("/>")
+}
+
+priv fn paint_stops(mut out: std.bytes.Bytes, value: std.json.Value) {
+    if !value.is_array() || value.len() == 0u64 { return }
+    let count = std.num.min(value.len(), 64u64)
+    let i = 0u64
+    while i < count {
+        let fallback = if count <= 1u64 { 0.0 } else { i.to_f64() / (count - 1u64).to_f64() }
+        paint_stop(mut out, chart_at(value, i), fallback)
+        i += 1
+    }
+}
+
+priv fn paint_linear(mut out: std.bytes.Bytes, id: str, item: std.json.Value) {
+    let x1 = paint_unit(chart_get(item, "x1"), 0.0)
+    let y1 = paint_unit(chart_get(item, "y1"), 0.0)
+    let x2 = paint_unit(chart_get(item, "x2"), 0.0)
+    let y2 = paint_unit(chart_get(item, "y2"), 1.0)
+    out.push_str("<linearGradient id=\"${chart_xml(id)}\" gradientUnits=\"objectBoundingBox\" x1=\"${chart_numstr(x1)}\" y1=\"${chart_numstr(y1)}\" x2=\"${chart_numstr(x2)}\" y2=\"${chart_numstr(y2)}\">")
+    paint_stops(mut out, chart_get(item, "stops"))
+    out.push_str("</linearGradient>")
+}
+
+priv fn paint_radial(mut out: std.bytes.Bytes, id: str, item: std.json.Value) {
+    let cx = paint_unit(chart_get(item, "cx"), 0.5)
+    let cy = paint_unit(chart_get(item, "cy"), 0.5)
+    let r = paint_unit(chart_get(item, "r"), 0.5)
+    let fx = paint_unit(chart_get(item, "fx"), cx)
+    let fy = paint_unit(chart_get(item, "fy"), cy)
+    out.push_str("<radialGradient id=\"${chart_xml(id)}\" gradientUnits=\"objectBoundingBox\" cx=\"${chart_numstr(cx)}\" cy=\"${chart_numstr(cy)}\" r=\"${chart_numstr(r)}\" fx=\"${chart_numstr(fx)}\" fy=\"${chart_numstr(fy)}\">")
+    paint_stops(mut out, chart_get(item, "stops"))
+    out.push_str("</radialGradient>")
+}
+
+priv fn paint_pattern_line(mut out: std.bytes.Bytes, x1: f64, y1: f64, x2: f64, y2: f64, color: str, width: f64) {
+    out.push_str("<path d=\"M${chart_numstr(x1)} ${chart_numstr(y1)} L${chart_numstr(x2)} ${chart_numstr(y2)}\" fill=\"none\" stroke=\"$color\" stroke-width=\"${chart_numstr(width)}\"/>")
+}
+
+priv fn paint_pattern(mut out: std.bytes.Bytes, id: str, item: std.json.Value) {
+    let size = paint_size(chart_get(item, "size"), 12.0)
+    let width = std.f64.clamp(chart_num(chart_get(item, "width"), 1.0), 0.25, size)
+    let color = chart_xml(chart_str(chart_get(item, "color"), "#000000"))
+    let background = chart_str(chart_get(item, "backgroundColor"), "transparent")
+    let motif = chart_str(chart_get(item, "motif"), "diagonal")
+    out.push_str("<pattern id=\"${chart_xml(id)}\" patternUnits=\"userSpaceOnUse\" width=\"${chart_numstr(size)}\" height=\"${chart_numstr(size)}\">")
+    if background != "transparent" && !background.is_empty() {
+        out.push_str("<rect width=\"${chart_numstr(size)}\" height=\"${chart_numstr(size)}\" fill=\"${chart_xml(background)}\"/>")
+    }
+    if motif == "dots" {
+        let radius = std.f64.min(width, size * 0.45)
+        out.push_str("<circle cx=\"${chart_numstr(size * 0.25)}\" cy=\"${chart_numstr(size * 0.25)}\" r=\"${chart_numstr(radius)}\" fill=\"$color\"/>")
+        out.push_str("<circle cx=\"${chart_numstr(size * 0.75)}\" cy=\"${chart_numstr(size * 0.75)}\" r=\"${chart_numstr(radius)}\" fill=\"$color\"/>")
+    } else if motif == "horizontal" {
+        paint_pattern_line(mut out, 0.0, size * 0.5, size, size * 0.5, color, width)
+    } else if motif == "vertical" {
+        paint_pattern_line(mut out, size * 0.5, 0.0, size * 0.5, size, color, width)
+    } else if motif == "grid" {
+        paint_pattern_line(mut out, 0.0, size * 0.5, size, size * 0.5, color, width)
+        paint_pattern_line(mut out, size * 0.5, 0.0, size * 0.5, size, color, width)
+    } else if motif == "checkerboard" {
+        let half = size * 0.5
+        out.push_str("<rect width=\"${chart_numstr(half)}\" height=\"${chart_numstr(half)}\" fill=\"$color\"/>")
+        out.push_str("<rect x=\"${chart_numstr(half)}\" y=\"${chart_numstr(half)}\" width=\"${chart_numstr(half)}\" height=\"${chart_numstr(half)}\" fill=\"$color\"/>")
+    } else {
+        // Diagonal is the default and also handles unknown motifs safely.
+        paint_pattern_line(mut out, 0.0, 0.0, size, size, color, width)
+        if motif == "crosshatch" { paint_pattern_line(mut out, size, 0.0, 0.0, size, color, width) }
+    }
+    out.push_str("</pattern>")
+}
+
+// Emit at most 64 local definitions so malformed input cannot create an
+// unbounded SVG. The PHP adapter only sends definitions that are referenced.
+priv fn chart_paints(mut out: std.bytes.Bytes, paints: std.json.Value) {
+    if !paints.is_array() || paints.len() == 0u64 { return }
+    out.push_str("<defs>")
+    let count = std.num.min(paints.len(), 64u64)
+    let i = 0u64
+    while i < count {
+        let item = chart_at(paints, i)
+        if item.is_object() {
+            let id = paint_id(chart_str(chart_get(item, "id"), ""), "paint-${i}")
+            let kind = chart_str(chart_get(item, "type"), "linear")
+            if kind == "linear" { paint_linear(mut out, id, item) }
+            else if kind == "radial" { paint_radial(mut out, id, item) }
+            else if kind == "pattern" { paint_pattern(mut out, id, item) }
+        }
+        i += 1
+    }
+    out.push_str("</defs>")
+}

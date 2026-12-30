@@ -64,3 +64,36 @@ test "stacked areas trace the previous line in reverse" {
     let svg = chart_test_svg("{\"width\":320,\"height\":200,\"option\":{\"axes\":[],\"series\":[{\"type\":\"line\",\"areaStyle\":{\"color\":\"#abcdef\"},\"data\":[{\"x\":0,\"y\":0.8,\"base\":0.2},{\"x\":1,\"y\":1,\"base\":0.5}]}]}}")
     assert svg.contains("M10 46 L310 10 L310 100 L10 154 Z")
 }
+
+test "custom drawing primitives are escaped and bounded" {
+    let out = std.bytes.Bytes.new()
+    let input = try { std.json.Value.parse("[{\"type\":\"rect\",\"x\":2,\"y\":3,\"width\":20,\"height\":10,\"rx\":2,\"fill\":\"#abc\"},{\"type\":\"line\",\"x1\":0,\"y1\":0,\"x2\":40,\"y2\":20,\"dash\":[4,2]},{\"type\":\"text\",\"x\":5,\"y\":15,\"text\":\"A & <B>\"},{\"type\":\"polygon\",\"points\":[[0,0],[2,3],[4,0]]}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    chart_drawing(mut out, input)
+    let svg = out.to_str() ?? ""
+    assert svg.contains("<rect ")
+    assert svg.contains("stroke-dasharray=\"4 2\"")
+    assert svg.contains("A &amp; &lt;B&gt;")
+    assert svg.contains("<polygon ")
+}
+
+test "native chart paints emit bounded local gradients and patterns" {
+    let payload = try { std.json.Value.parse("[{\"id\":\"bp-linear\",\"type\":\"linear\",\"x1\":0,\"x2\":1,\"stops\":[{\"offset\":0,\"color\":\"#123456\"},{\"offset\":1,\"color\":\"#abcdef\",\"opacity\":0.4}]},{\"id\":\"bp-pattern\",\"type\":\"pattern\",\"motif\":\"crosshatch\",\"size\":10,\"color\":\"#f00\"}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    let out = std.bytes.Bytes.new()
+    chart_paints(mut out, payload)
+    let svg = out.to_str() ?? ""
+    assert svg.contains("<defs>")
+    assert svg.contains("linearGradient")
+    assert svg.contains("bp-linear")
+    assert svg.contains("stop-opacity")
+    assert svg.contains("pattern")
+    assert svg.contains("bp-pattern")
+    assert svg.contains("path")
+}
+
+test "split area keeps target samples and source gaps" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":160,\"option\":{\"axes\":[],\"series\":[{\"type\":\"line\",\"areaStyle\":{\"id\":\"band\",\"target\":1,\"above\":\"red\",\"below\":\"blue\"},\"data\":[{\"x\":0,\"y\":1},{\"x\":0.2,\"y\":0.2},null,{\"x\":0.6,\"y\":0.3},{\"x\":1,\"y\":1}]},{\"type\":\"line\",\"data\":[{\"x\":0,\"y\":0.5},{\"x\":0.5,\"y\":0.4},{\"x\":1,\"y\":0.5}]}]}}")
+    assert svg.contains("url(#band-above)")
+    assert svg.contains("url(#band-below)")
+    assert svg.contains("M10 80 L160 94 L310 80")
+    assert svg.contains("ZM190 108")
+}

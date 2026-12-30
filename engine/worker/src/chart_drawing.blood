@@ -1,0 +1,110 @@
+namespace bloodpdf.worker
+
+// Draw PHP-defined custom controller primitives. PHP validates the compact
+// drawing contract before it reaches Blood. This worker keeps the output to a
+// fixed set of SVG elements and escapes every string-valued attribute.
+
+priv fn drawing_number(item: std.json.Value, key: str, fallback: f64) -> str {
+    chart_numstr(chart_num(chart_get(item, key), fallback))
+}
+
+priv fn drawing_stroke(mut out: std.bytes.Bytes, item: std.json.Value, default_stroke: str) {
+    let stroke_value = chart_str(chart_get(item, "stroke"), default_stroke)
+    if stroke_value != "none" {
+        out.push_str(" stroke=\"${chart_xml(stroke_value)}\"")
+        out.push_str(" stroke-width=\"${drawing_number(item, "strokeWidth", 1.0)}\"")
+        let dash = chart_get(item, "dash")
+        if dash.is_array() && dash.len() > 0u64 {
+            out.push_str(" stroke-dasharray=\"")
+            let i = 0u64
+            while i < dash.len() && i < 64u64 {
+                if i > 0u64 { out.push_str(" ") }
+                out.push_str(chart_numstr(chart_num(chart_at(dash, i), 0.0)))
+                i += 1u64
+            }
+            out.push_str("\"")
+        }
+    }
+}
+
+priv fn drawing_opacity(mut out: std.bytes.Bytes, item: std.json.Value) {
+    let opacity = chart_num(chart_get(item, "opacity"), 1.0)
+    if opacity < 1.0 { out.push_str(" opacity=\"${chart_numstr(std.f64.clamp(opacity, 0.0, 1.0))}\"") }
+}
+
+priv fn drawing_fill(mut out: std.bytes.Bytes, item: std.json.Value, default_fill: str) {
+    let fill = chart_str(chart_get(item, "fill"), default_fill)
+    out.push_str(" fill=\"${chart_xml(fill)}\"")
+}
+
+priv fn drawing_points(item: std.json.Value) -> str {
+    let points = chart_get(item, "points")
+    let result = ""
+    if !points.is_array() { return result }
+    let i = 0u64
+    while i < points.len() && i < 4096u64 {
+        let point = chart_at(points, i)
+        if point.is_array() && point.len() >= 2u64 {
+            if i > 0u64 { result.push(" ") }
+            result.push(chart_numstr(chart_num(chart_at(point, 0u64), 0.0)))
+            result.push(",")
+            result.push(chart_numstr(chart_num(chart_at(point, 1u64), 0.0)))
+        }
+        i += 1u64
+    }
+    result
+}
+
+priv fn drawing_one(mut out: std.bytes.Bytes, item: std.json.Value) {
+    let kind = chart_str(chart_get(item, "type"), "")
+    if kind == "rect" {
+        out.push_str("<rect x=\"${drawing_number(item, "x", 0.0)}\" y=\"${drawing_number(item, "y", 0.0)}\" width=\"${drawing_number(item, "width", 0.0)}\" height=\"${drawing_number(item, "height", 0.0)}\"")
+        let radius = chart_num(chart_get(item, "rx"), 0.0)
+        if radius > 0.0 { out.push_str(" rx=\"${chart_numstr(radius)}\"") }
+        drawing_fill(mut out, item, "#334155")
+        drawing_stroke(mut out, item, "none")
+        drawing_opacity(mut out, item)
+        out.push_str("/>")
+    } else if kind == "circle" {
+        out.push_str("<circle cx=\"${drawing_number(item, "cx", 0.0)}\" cy=\"${drawing_number(item, "cy", 0.0)}\" r=\"${drawing_number(item, "r", 0.0)}\"")
+        drawing_fill(mut out, item, "#334155")
+        drawing_stroke(mut out, item, "none")
+        drawing_opacity(mut out, item)
+        out.push_str("/>")
+    } else if kind == "line" {
+        out.push_str("<line x1=\"${drawing_number(item, "x1", 0.0)}\" y1=\"${drawing_number(item, "y1", 0.0)}\" x2=\"${drawing_number(item, "x2", 0.0)}\" y2=\"${drawing_number(item, "y2", 0.0)}\" fill=\"none\"")
+        drawing_stroke(mut out, item, "#334155")
+        drawing_opacity(mut out, item)
+        out.push_str("/>")
+    } else if kind == "path" {
+        out.push_str("<path d=\"${chart_xml(chart_str(chart_get(item, "d"), ""))}\"")
+        drawing_fill(mut out, item, "none")
+        drawing_stroke(mut out, item, "#334155")
+        drawing_opacity(mut out, item)
+        out.push_str("/>")
+    } else if kind == "polygon" || kind == "polyline" {
+        let tag = if kind == "polygon" { "polygon" } else { "polyline" }
+        out.push_str("<$tag points=\"${chart_xml(drawing_points(item))}\"")
+        drawing_fill(mut out, item, if kind == "polygon" { "#334155" } else { "none" })
+        drawing_stroke(mut out, item, if kind == "polygon" { "none" } else { "#334155" })
+        drawing_opacity(mut out, item)
+        out.push_str("/>")
+    } else if kind == "text" {
+        let anchor = chart_str(chart_get(item, "anchor"), "start")
+        let safe_anchor = if anchor == "middle" || anchor == "end" { anchor } else { "start" }
+        out.push_str("<text x=\"${drawing_number(item, "x", 0.0)}\" y=\"${drawing_number(item, "y", 0.0)}\" text-anchor=\"$safe_anchor\" font-size=\"${drawing_number(item, "fontSize", 12.0)}\" font-family=\"${chart_xml(chart_str(chart_get(item, "fontFamily"), "sans-serif"))}\" font-weight=\"${chart_xml(chart_str(chart_get(item, "fontWeight"), "normal"))}\"")
+        drawing_fill(mut out, item, chart_str(chart_get(item, "color"), "#334155"))
+        drawing_opacity(mut out, item)
+        out.push_str(">${chart_xml(chart_str(chart_get(item, "text"), ""))}</text>")
+    }
+}
+
+priv fn chart_drawing(mut out: std.bytes.Bytes, drawing: std.json.Value) {
+    if !drawing.is_array() { return }
+    let i = 0u64
+    while i < drawing.len() && i < 4096u64 {
+        drawing_one(mut out, chart_at(drawing, i))
+        if out.len() > 16777216u64 { return }
+        i += 1u64
+    }
+}

@@ -36,6 +36,7 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
     let height = h.to_f64()
     let out = std.bytes.Bytes.new()
     out.push_str("<svg width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" xmlns=\"http://www.w3.org/2000/svg\">")
+    chart_paints(mut out, chart_get(opt, "paints"))
     let background = chart_str(chart_get(opt, "backgroundColor"), "transparent")
     if background != "transparent" {
         out.push_str("<rect width=\"$w\" height=\"$h\" fill=\"${chart_xml(background)}\"/>")
@@ -55,6 +56,8 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
             cartesian = true
         } else if kind == "polarArea" || kind == "radar" {
             radial = true
+        } else if kind == "custom" {
+            chart_drawing(mut out, chart_get(s, "drawing"))
         } else if kind != "pie" {
             return std.bytes.Bytes.new()
         }
