@@ -89,6 +89,10 @@ jobs:
           command -v pdftoppm
           command -v pdftotext
 
+      - name: Verify the published benchmark figures and example PDFs
+        if: runner.os == 'Linux' && matrix.php == '8.2'
+        run: php .github/comparison/verify.php --pdf
+
       - run: composer validate --strict
       - run: composer update --with "orchestra/testbench:${{ matrix.testbench }}" --prefer-dist --no-interaction --no-progress
 
