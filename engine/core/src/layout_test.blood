@@ -6147,3 +6147,12 @@ test "r2 wave5 fixed-cb will-change contain filter abspos-replaced-img and abspo
     // Static abspos shifts down alongside vertically centered inflow sibling
     assert lt_approx(abs_static.rect.y, inflow.rect.y + inflow.rect.h, 0.5)
 }
+
+test "root body flex lays out its children horizontally" {
+    let html = "<body style='display:flex;margin:0'><div id='a' style='width:60px;height:60px'></div><div id='b' style='width:60px;height:60px'></div></body>"
+    let lo = lt_run_layout(html, 240.0, 120.0)
+    let a = lt_must_id(lo, "a")
+    let b = lt_must_id(lo, "b")
+    assert lt_approx(a.rect.y, b.rect.y, 0.1)
+    assert b.rect.x > a.rect.x
+}

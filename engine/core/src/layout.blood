@@ -20967,15 +20967,13 @@ priv fn layout_document_impl(
     state.lazy_tables_enabled = enable_lazy_tables
     state.record_relayout_nodes = enable_relayout && !enable_lazy_tables
 
-    let root_box = layout_block_box_inner(
-        mut state,
-        mut fonts,
-        body_id,
-        content_w,
-        content_h,
-        "",
-        .None,
-    )
+    let body_sid = state.styled.node_style_id(body_id)
+    let body_display = state.styled.pool.styles[body_sid.to_u64()].display
+    let root_box = if body_display == Display.Flex || body_display == Display.InlineFlex {
+        layout_element_sized(mut state, mut fonts, body_id, content_w, content_h, "", .None, .None)
+    } else {
+        layout_block_box_inner(mut state, mut fonts, body_id, content_w, content_h, "", .None)
+    }
     // Blink expands the layout viewport once for horizontal print overflow,
     // then scales the contents back into the original paper margins.
     let eff_scale = base_scale

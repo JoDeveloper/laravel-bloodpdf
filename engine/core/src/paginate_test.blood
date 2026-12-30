@@ -4110,3 +4110,16 @@ test "R2-PAG-09..17 multicol RTL/spanners/frag, varying page widths, grid span2/
     }
     assert saw_page_clip
 }
+
+test "root body flex keeps four cards on one page" {
+    let opts = RenderOptions.default()
+    opts.page_width = 240.0
+    opts.page_height = 120.0
+    opts.margin_top = 0.0
+    opts.margin_right = 0.0
+    opts.margin_bottom = 0.0
+    opts.margin_left = 0.0
+    let html = "<style>body{margin:0;display:flex}div{width:60px;height:60px}</style><body><div></div><div></div><div></div><div></div></body>"
+    let out = pt_run_paginate(html, opts)
+    assert out.pages.len() == 1u64
+}
