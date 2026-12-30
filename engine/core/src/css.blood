@@ -11866,7 +11866,10 @@ pub struct CssStyleSession {
 }
 
 pub fn CssStyleSession.new(stylesheet: Stylesheet, viewport_w: f64, viewport_h: f64) -> CssStyleSession {
-    let index = css_index_rules(ua_stylesheet(), stylesheet)
+    css_session_with_index(stylesheet, viewport_w, viewport_h, css_index_rules(ua_stylesheet(), stylesheet))
+}
+
+priv fn css_session_with_index(stylesheet: Stylesheet, viewport_w: f64, viewport_h: f64, move index: CssRuleIndex) -> CssStyleSession {
     let node_props = CssNodePropStore.new()
     for pd in stylesheet.property_defs {
         node_props.prop_defs.insert(pd.name.clone(), pd.clone())
@@ -12249,7 +12252,12 @@ pub fn CssStyleSession.rewind(mut s: CssStyleSession, nodes_len: u64) {
 }
 
 pub fn CssStyleSession.into_styled_tree(move s: CssStyleSession) -> StyledTree {
-    StyledTree {
+    let (tree, _) = css_finish_document(move s)
+    move tree
+}
+
+priv fn css_finish_document(move s: CssStyleSession) -> (StyledTree, CssRuleIndex) {
+    let tree = StyledTree {
         pool: move s.pool
         node_style: move s.node_style
         before_styles: move s.before_styles
@@ -12259,6 +12267,7 @@ pub fn CssStyleSession.into_styled_tree(move s: CssStyleSession) -> StyledTree {
         first_letter_styles: move s.first_letter_styles
         container_sheet: move s.container_sheet
     }
+    (move tree, move s.index)
 }
 
 pub fn restyle_subtree_for_containers(

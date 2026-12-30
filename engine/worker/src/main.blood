@@ -129,6 +129,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
 // Each HTML document and each PDF starts with its byte length as a big-endian u32.
 // Reuse parsed local fonts, but give each PDF a fresh renderer and glyph subset.
 priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRegistry) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let renderer = bloodpdf.StreamingRenderer.new_batch(options.clone())
     let header = std.bytes.Bytes.with_capacity(4u64)
     let input = std.bytes.Bytes.with_capacity(65536u64)
     while true {
@@ -144,7 +145,6 @@ priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRe
             }
         }
         let remaining = std.bytes.load_u32_be(header.view_of(), 0u64).to_u64()
-        let renderer = bloodpdf.StreamingRenderer.new_external_fonts(options.clone())
         while remaining > 0u64 {
             input.clear()
             let count = std.sys.Stdio.read_in_max(mut input, std.num.min(remaining, 65536u64))?
@@ -155,9 +155,7 @@ priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRe
             renderer.push_html_chunk_with_fonts(input.view_of(), mut fonts)
             remaining -= count
         }
-        while renderer.finish_step_with_fonts(mut fonts) {}
-        let pdf = renderer.take_output_chunk()
-        fonts.reset_render_state()
+        let pdf = renderer.finish_batch_document(mut fonts)
         if pdf.len() > 4294967295u64 {
             std.sys.Stdio.eprintln("batch PDF exceeds the frame size limit")
             return 2

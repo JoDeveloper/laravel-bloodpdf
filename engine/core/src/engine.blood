@@ -224,28 +224,69 @@ priv fn warn_accessibility_issues(
     }
 }
 
+// Only the last template in a worker batch is kept. The batch owns its
+// render options, so the same CSS always resolves against the same paper.
+priv struct BatchStyles {
+    sources: Vec<str>
+    sheet: Stylesheet
+    index: CssRuleIndex
+    viewport_w: f64
+    viewport_h: f64
+    content_w: f64
+    content_h: f64
+}
+
+priv fn batch_styles(move sources: Vec<str>, options: RenderOptions, mut cached: Option<BatchStyles>) -> BatchStyles {
+    if std.mem.take(mut cached) is .Some(previous) {
+        if str_vec_eq(previous.sources.view_of(), sources.view_of()) {
+            return move previous
+        }
+    }
+    let (sheet, viewport_w, viewport_h, content_w, content_h) = parse_and_resolve_sheets(sources.view_of(), options)
+    let index = css_index_rules(ua_stylesheet(), sheet)
+    if !index.has_container_features {
+        sheet.rules = []
+    }
+    BatchStyles { sources: move sources, sheet: move sheet, index: move index, viewport_w, viewport_h, content_w, content_h }
+}
+
 priv fn render_dom_impl(
     move dom: DomTree,
     move options: RenderOptions,
     mut fonts: FontRegistry,
     mut ext_images: ImageCache,
     register_option_fonts: bool,
+    reuse_styles: bool,
+    mut cached: Option<BatchStyles>,
 ) -> RenderResult {
     let warnings: Vec<str> = []
     if options.pdf_standard.requires_tagged() {
         options.tagged = true
     }
     let std_cfg = build_standard_config(mut options, mut warnings)
-    let (sheet, viewport_w, viewport_h, content_w, content_h) = parse_and_resolve_sheets(dom.styles.view_of(), options)
-    dom.styles = []
+    let prepared = batch_styles(std.mem.take(mut dom.styles), options, mut cached)
+    let viewport_w = prepared.viewport_w
+    let viewport_h = prepared.viewport_h
+    let content_w = prepared.content_w
+    let content_h = prepared.content_h
+    let sheet = move prepared.sheet
+    let reusable = reuse_styles && sheet.font_faces.is_empty() && !prepared.index.has_container_features
     options.extra_css = ""
     register_doc_fonts(mut options, mut sheet, mut fonts, register_option_fonts, mut warnings)
     fonts.set_forbid_notdef(!std_cfg.standard.is_none())
     fonts.set_forbid_std14(std_cfg.standard.requires_embedded_fonts())
     fonts.set_require_unicode(std_cfg.standard.requires_unicode())
 
-    let styled = compute_styles(dom, sheet, viewport_w, viewport_h)
+    let session = css_session_with_index(sheet, viewport_w, viewport_h, move prepared.index)
+    session.style_initial(dom)
+    let (styled, index) = css_finish_document(move session)
     sheet.rules = []
+    if reusable {
+        cached = .Some(BatchStyles {
+            sources: move prepared.sources, sheet: sheet.clone(), index: move index,
+            viewport_w, viewport_h, content_w, content_h
+        })
+    }
     let meta = build_doc_meta(dom, options)
 
     let tags = TagTree { nodes: [], lang: "" }
@@ -335,6 +376,8 @@ priv fn render_dom_impl(
 // ============================================================================
 
 pub struct StreamingRenderer {
+    priv batch_options: Option<RenderOptions> = .None
+    priv cached_styles: Option<BatchStyles> = .None
     priv options: RenderOptions
     priv fonts: FontRegistry
     priv register_option_fonts: bool
@@ -391,6 +434,24 @@ pub fn StreamingRenderer.new(move options: RenderOptions) -> StreamingRenderer {
 
 pub fn StreamingRenderer.new_external_fonts(move options: RenderOptions) -> StreamingRenderer {
     streaming_renderer_new_impl(move options, false)
+}
+
+pub fn StreamingRenderer.new_batch(move options: RenderOptions) -> StreamingRenderer {
+    let r = StreamingRenderer.new_external_fonts(options.clone())
+    r.batch_options = .Some(move options)
+    move r
+}
+
+pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> Vec<u8> {
+    while r.finish_step_with_fonts(mut fonts) {}
+    let pdf = r.take_output_chunk()
+    fonts.reset_render_state()
+    if std.mem.take(mut r.batch_options) is .Some(options) {
+        let cached = std.mem.take(mut r.cached_styles)
+        r = StreamingRenderer.new_batch(move options)
+        r.cached_styles = move cached
+    }
+    move pdf
 }
 
 priv fn sr_process_batch(
@@ -603,7 +664,8 @@ pub fn StreamingRenderer.finish_step_with_registries(
         if !r.active {
             let dom = r.parser.finish_dom()
             let opts = std.mem.replace(mut r.options, RenderOptions.default())
-            let res = render_dom_impl(move dom, move opts, mut fonts, mut ext_images, r.register_option_fonts)
+            let res = render_dom_impl(move dom, move opts, mut fonts, mut ext_images, r.register_option_fonts,
+                r.batch_options.is_some(), mut r.cached_styles)
             r.fallback_bytes = move res.pdf_bytes
             r.fallback_page_count = res.page_count
             for w in move res.warnings {
