@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.1
+
+- Speed up large Native invoices by reducing repeated work in table layout, text measurement and PDF compression. Long tables now reuse matching stylesheets in a batch.
+- Keep right-aligned totals inside the page after long tables, including when the document has custom margins or padding.
+- Simplify the [getting started guide](README.md#download-your-first-invoice) with a working Blade invoice and a Spatie example.
+
 ## v1.6.0
 
 - Upgrade the embedded engine to [BloodPDF 1.5.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.0). Native now handles `color-mix()`, container queries, escaped CSS class names and page breaks between table bodies.

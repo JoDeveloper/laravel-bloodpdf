@@ -2,6 +2,21 @@
 
 [Batching](../docs/rendering.md#export-invoices-in-batches) shares worker startup, font parsing and stylesheet compilation across separate PDFs. Small invoices benefit most. A single invoice still starts one worker, and large tables still need layout for every row.
 
+## Large invoices in v1.6.1
+
+We timed `Pdf::nativeBatch()` on macOS ARM64 with PHP 8.5.13 and Laravel 13.49.0. Each version received the same invoices in each round. We warmed up each version once, rotated the run order and took the median for the full batch.
+
+| Invoices | Items each | Font | Rounds | v1.5.0 | v1.6.0 | v1.6.1 |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 1,000 | Default | 75 | 8.99 ms | 9.07 ms | 8.39 ms |
+| 8 | 1,000 | Default | 63 | 35.15 ms | 38.08 ms | 32.22 ms |
+| 8 | 1,000 | Arial | 63 | 35.79 ms | 38.52 ms | 34.91 ms |
+| 8 | 3,000 | Default | 33 | 80.40 ms | 86.58 ms | 75.40 ms |
+
+Eight 1,000-item invoices with default fonts took 15.4% less time than v1.6.0. With embedded Arial, the saving was 9.4%. We also checked the rendered totals because earlier versions could omit or clip the amount after a long table.
+
+## Individual exports and batches in v1.6.0
+
 We measured Laravel BloodPDF v1.6.0 on macOS ARM64 with PHP 8.5.13 and Laravel 13.49.0. Times are medians for the complete set. Both paths produced identical keys and byte-for-byte identical PDFs in every round.
 
 | Invoices | Items each | Font | One worker per invoice | Batch | Speedup |
@@ -14,7 +29,7 @@ We measured Laravel BloodPDF v1.6.0 on macOS ARM64 with PHP 8.5.13 and Laravel 1
 
 For 32 invoices with default fonts, individual renders took 183.84–209.75 ms per set. Batches took 15.88–23.94 ms. These ratios compare two ways to use v1.6.0. Timings vary with the host, fonts and template.
 
-## Reproduce
+## Compare individual exports with batches
 
 Run from the package root with development dependencies installed and a bundled worker that supports batching.
 
