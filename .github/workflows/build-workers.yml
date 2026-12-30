@@ -1,0 +1,132 @@
+name: Build native workers
+
+on:
+  workflow_call:
+    inputs:
+      prefix:
+        description: Prefix used for source and worker artifacts
+        required: false
+        type: string
+        default: ''
+      patch_sha256:
+        description: SHA-256 of candidate.patch in the source artifact
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+            compiler_target: x86_64-unknown-linux-musl
+            archive: blood-0.0.25-linux-x86_64.tar.gz
+            sha256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+            compiler_target: aarch64-unknown-linux-musl
+            archive: blood-0.0.25-linux-arm64.tar.gz
+            sha256: 68a0dd09f4386ee8a39c4120857e015fc94afa1830ca98341bb7a0fb294b2249
+          - os: macos-15
+            target: macos-arm64
+            compiler_target: macos-arm64
+            archive: blood-0.0.25-macos-arm64.tar.gz
+            sha256: d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566
+          - os: macos-15
+            target: macos-x64
+            compiler_target: macos-x64
+            archive: blood-0.0.25-macos-arm64.tar.gz
+            sha256: d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566
+          - os: windows-2025
+            target: windows-x64.exe
+            compiler_target: ''
+            archive: blood-0.0.25-windows-x86_64.zip
+            sha256: 5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      BLOOD_CPU: generic
+      MACOSX_DEPLOYMENT_TARGET: '14.4'
+    steps:
+      - name: Keep checked out files in LF form
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install PHP for native smoke tests
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom
+          coverage: none
+      - name: Download candidate patch
+        if: inputs.patch_sha256 != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.prefix }}source
+          path: candidate-source
+      - name: Verify and apply candidate patch
+        if: inputs.patch_sha256 != ''
+        shell: bash
+        env:
+          PATCH_SHA256: ${{ inputs.patch_sha256 }}
+        run: |
+          set -euo pipefail
+          php -r 'require ".github/scripts/update_workers.php"; verify_artifact("candidate-source/candidate.patch", getenv("PATCH_SHA256"));'
+          git apply --index candidate-source/candidate.patch
+      - name: Install musl for standalone Linux binaries
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-dev musl-tools lld
+      - name: Compile the local engine with Blood 0.0.25
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          SHA: ${{ matrix.sha256 }}
+          COMPILER_TARGET: ${{ matrix.compiler_target }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://github.com/anomalyco/blood/releases/download/v0.0.25/$ARCHIVE" -o "$ARCHIVE"
+          php -r 'require ".github/scripts/update_workers.php"; verify_artifact(getenv("ARCHIVE"), getenv("SHA"));'
+          mkdir toolchain
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            powershell -NoProfile -Command "Expand-Archive -LiteralPath '$ARCHIVE' -DestinationPath 'toolchain' -Force"
+            compiler=blood.exe
+          else
+            tar -xzf "$ARCHIVE" -C toolchain
+            compiler=blood
+          fi
+          blood="$(find "$PWD/toolchain" -name "$compiler" -type f | head -1)"
+          test -n "$blood"
+          cd engine
+          options=()
+          if [[ -n "$COMPILER_TARGET" ]]; then options=(--target "$COMPILER_TARGET"); fi
+          "$blood" build bloodpdf.worker.main --release --opt 2 --lto full "${options[@]}" -o "../bloodpdf-$TARGET"
+          if [[ "$TARGET" == linux-x64 ]]; then "$blood" test; fi
+      - name: Test the worker and native chart renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET" == macos-x64 ]]; then lipo "bloodpdf-$TARGET" -verify_arch x86_64; fi
+          if [[ "$TARGET" == macos-arm64 ]]; then lipo "bloodpdf-$TARGET" -verify_arch arm64; fi
+          php engine/smoke.php "bloodpdf-$TARGET"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            file "bloodpdf-$TARGET"
+            headers="$(readelf -l "bloodpdf-$TARGET")"
+            if [[ "$headers" == *INTERP* ]]; then exit 1; fi
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.prefix }}worker-${{ matrix.target }}
+          path: bloodpdf-${{ matrix.target }}
+          if-no-files-found: error

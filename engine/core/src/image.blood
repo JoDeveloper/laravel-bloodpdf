@@ -553,6 +553,30 @@ pub fn decode_png_fast(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } 
     decode_png_impl(id, bytes, true)?
 }
 
+priv fn png_expected_raw_bytes(width: u32, height: u32, bits_per_pixel: u64, interlace: u8) -> u64 {
+    let w64 = width.to_u64()
+    let h64 = height.to_u64()
+    if interlace == 0 {
+        let stride = (w64 * bits_per_pixel + 7) / 8
+        return h64 * (1 + stride)
+    }
+    let total: u64 = 0
+    for pass in 0u64..7u64 {
+        let x0 = adam7_x_start(pass)
+        let y0 = adam7_y_start(pass)
+        if x0 >= w64 || y0 >= h64 {
+            continue
+        }
+        let xs = adam7_x_step(pass)
+        let ys = adam7_y_step(pass)
+        let pass_w = (w64 - x0 + xs - 1) / xs
+        let pass_h = (h64 - y0 + ys - 1) / ys
+        let stride = (pass_w * bits_per_pixel + 7) / 8
+        total += pass_h * (1 + stride)
+    }
+    total
+}
+
 priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> DecodedImage fails { PdfError } {
     if bytes.len() < 33 {
         fail PdfError { message: "PNG data too short" }
@@ -689,9 +713,10 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
         }
     }
 
-    let raw = zlib_decompress(idat_vec.view_of())?
     let channels = png_channels(color_type)?
     let bits_per_pixel = channels * bit_depth.to_u64()
+    let expected_raw_max = png_expected_raw_bytes(width, height, bits_per_pixel, interlace)
+    let raw = zlib_decompress_bounded(idat_vec.view_of(), expected_raw_max)?
     let bpp = if bits_per_pixel >= 8 { bits_per_pixel / 8 } else { 1 }
 
     let is_gray = color_type == 0 || color_type == 4

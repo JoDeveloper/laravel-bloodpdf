@@ -2064,3 +2064,54 @@ test "r2 wave5 pdf blend-mode opacity-bbox premul-gradients radial-focal repeati
     // R2-PNT-18: zero-period repeating gradient emits solid last stop color (#2563eb -> 0.145 0.388 0.922)
     assert bytes_contains_ascii(pdf.view_of(), "/C0 [0.145 0.388 0.922] /C1 [0.145 0.388 0.922]")
 }
+
+
+
+test "emit_page_links drops dangerous URI schemes including control-obfuscated variants" {
+    let page = PageDisplayList {
+        width: PAGE_A4_WIDTH
+        height: PAGE_A4_HEIGHT
+        commands: []
+        links: [
+            LinkAnnotation { rect: Rect { x: 10.0, y: 10.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "javascript:alert(1)" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 24.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "  JaVa\tScRiPt:alert(2)" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 38.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "data:text/html,<script>alert(3)</script>" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 52.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "file:///etc/passwd" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 66.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "vbscript:msgbox(1)" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 80.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "https://bloodpdf.dev/docs" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 94.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "mailto:hi@bloodpdf.dev" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 108.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "/relative/path" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 122.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "?query=1" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 136.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "#section-2" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 150.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "docs/guide.html" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 164.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 178.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "   \t  " } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 192.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "//evil.example/share" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 206.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "\\\\evil.example\\share" } }
+            LinkAnnotation { rect: Rect { x: 10.0, y: 220.0, w: 80.0, h: 12.0 }, target: LinkTarget.Uri { url: "  /\t\\evil.example/mixed" } }
+        ]
+    }
+    let doc = PdfDocument {
+        meta: DocumentMeta { title: "uri", author: "", subject: "", creator: "bloodpdf", producer: "bloodpdf" }
+        pages: [move page]
+        fonts: [make_std_font(0, "Helvetica")]
+        images: []
+        outlines: []
+        compress: false
+    }
+    let pdf = write_pdf(doc)?
+    assert !bytes_contains_ascii(pdf.view_of(), "javascript:")
+    assert !bytes_contains_ascii(pdf.view_of(), "JaVa")
+    assert !bytes_contains_ascii(pdf.view_of(), "data:text/html")
+    assert !bytes_contains_ascii(pdf.view_of(), "file:///etc/passwd")
+    assert !bytes_contains_ascii(pdf.view_of(), "vbscript:")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (https://bloodpdf.dev/docs)")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (mailto:hi@bloodpdf.dev)")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (/relative/path)")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (?query=1)")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (#section-2)")
+    assert bytes_contains_ascii(pdf.view_of(), "/URI (docs/guide.html)")
+    assert !bytes_contains_ascii(pdf.view_of(), "/URI ()")
+    assert !bytes_contains_ascii(pdf.view_of(), "/URI (   ")
+    assert !bytes_contains_ascii(pdf.view_of(), "evil.example")
+}

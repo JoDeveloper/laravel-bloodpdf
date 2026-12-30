@@ -22,11 +22,11 @@ final class ChartInstallerTest extends TestCase
     public static function supportedPlatforms(): array
     {
         return [
-            'linux x64' => ['Linux', 'x86_64', 'bloodpdf-echarts-linux-x64'],
-            'linux arm64' => ['Linux', 'aarch64', 'bloodpdf-echarts-linux-arm64'],
-            'macOS x64' => ['Darwin', 'x86_64', 'bloodpdf-echarts-macos-x64'],
-            'macOS arm64' => ['Darwin', 'arm64', 'bloodpdf-echarts-macos-arm64'],
-            'Windows x64' => ['Windows', 'AMD64', 'bloodpdf-echarts-windows-x64.exe'],
+            'linux x64' => ['Linux', 'x86_64', 'bloodpdf-linux-x64'],
+            'linux arm64' => ['Linux', 'aarch64', 'bloodpdf-linux-arm64'],
+            'macOS x64' => ['Darwin', 'x86_64', 'bloodpdf-macos-x64'],
+            'macOS arm64' => ['Darwin', 'arm64', 'bloodpdf-macos-arm64'],
+            'Windows x64' => ['Windows', 'AMD64', 'bloodpdf-windows-x64.exe'],
         ];
     }
 
@@ -49,15 +49,13 @@ final class ChartInstallerTest extends TestCase
     public function test_all_shipped_workers_match_their_checksums(): void
     {
         $resources = __DIR__.'/../resources';
-        $charts = file_get_contents($resources.'/charts/SHA256SUMS');
         $workers = file_get_contents($resources.'/SHA256SUMS');
-        foreach (self::supportedPlatforms() as [, , $chart]) {
-            $worker = str_replace('bloodpdf-echarts-', 'bloodpdf-', $chart);
-            foreach ([$chart => $charts, $worker => $workers] as $file => $manifest) {
-                $path = $resources.'/bin/'.$file;
-                self::assertFileExists($path);
-                self::assertStringContainsString(hash_file('sha256', $path).'  '.$file."\n", $manifest);
-            }
+        self::assertSame(BundledBinaries::bloodpdf(), BundledBinaries::charts());
+        self::assertCount(count(self::supportedPlatforms()), glob($resources.'/bin/bloodpdf-*'));
+        foreach (self::supportedPlatforms() as [, , $file]) {
+            $path = $resources.'/bin/'.$file;
+            self::assertFileExists($path);
+            self::assertStringContainsString(hash_file('sha256', $path).'  '.$file."\n", $workers);
         }
     }
 
@@ -102,7 +100,7 @@ final class ChartInstallerTest extends TestCase
             self::fail('Expected a checksum error.');
         } catch (RuntimeException $exception) {
             self::assertStringContainsString('SHA-256', $exception->getMessage());
-            self::assertStringContainsString('BLOODPDF_CHARTS_BINARY', $exception->getMessage());
+            self::assertStringContainsString('BLOODPDF_BINARY', $exception->getMessage());
         }
     }
 }

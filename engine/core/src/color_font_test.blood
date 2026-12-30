@@ -192,3 +192,16 @@ test "tagged color glyphs keep searchable text and mark painted outlines as arti
     assert engine_test_bytes_contains_ascii(pdf, "D83DDE00")
     assert engine_test_bytes_contains_ascii(pdf, "/Artifact BMC\nq\n1 0 0 rg")
 }
+
+test "engine table cells get the same synthetic bold and italic as other text" {
+    let opts = RenderOptions.default()
+    opts.compress = false
+    add_font_option(mut opts, "Text", 400, FontStyle.Normal, font_test_build_synthetic_ttf())
+    let head = "<style>body { font-family: Text } .b { font-weight: 700 } .i { font-style: italic }</style>"
+    let block = render_html_to_pdf("$head<p class=b>AV</p><p class=i>AV</p>", opts)
+    let cells = render_html_to_pdf("$head<table><tr><td class=b>AV</td><td class=i>AV</td></tr></table>", opts)
+    for pdf in [block.pdf_bytes.view_of(), cells.pdf_bytes.view_of()] {
+        assert engine_test_count_ascii(pdf, "2 Tr\n") == 1
+        assert engine_test_count_ascii(pdf, "1 0 0.25 1") == 1
+    }
+}

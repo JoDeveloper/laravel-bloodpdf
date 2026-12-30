@@ -1,0 +1,116 @@
+namespace bloodpdf.worker
+
+priv fn chart_test_svg(data: str) -> str {
+    let payload = try { std.json.Value.parse(data)? } catch { std.json.Bad { .. } => return "" }
+    chart_render(payload).to_str() ?? ""
+}
+
+test "native charts escape dynamic text once" {
+    let svg = chart_test_svg("{\"width\":240,\"height\":160,\"option\":{\"title\":{\"text\":\"A & <B>\"},\"series\":[{\"type\":\"bar\",\"data\":[1,2]}]}}")
+    assert svg.contains("A &amp; &lt;B&gt;")
+    assert svg.contains("<rect ")
+    assert !svg.contains("<B>")
+}
+
+test "doughnut renders a full ring and an item label over its center" {
+    let svg = chart_test_svg("{\"width\":200,\"height\":200,\"option\":{\"series\":[{\"type\":\"pie\",\"radius\":[\"50%\",\"90%\"],\"label\":{\"show\":false},\"data\":[{\"value\":8,\"label\":{\"show\":true,\"formatter\":\"{d}%\",\"position\":\"center\"}}]}]}}")
+    assert svg.contains(">100%</text>")
+    assert svg.contains("A 50 50")
+    assert svg.contains("A 90 90")
+}
+
+test "native lines break at missing observations" {
+    let svg = chart_test_svg("{\"width\":300,\"height\":180,\"option\":{\"series\":[{\"type\":\"line\",\"data\":[1,2,null,3,4]}]}}")
+    assert std.text.count(svg, "<path ") == 2u64
+    assert std.text.count(svg, "<circle ") == 4u64
+}
+
+test "charts reject invalid sizes and types" {
+    assert chart_test_svg("{\"width\":0,\"height\":20,\"option\":{\"series\":[{\"type\":\"pie\"}]}}").is_empty()
+    assert chart_test_svg("{\"width\":250,\"height\":80,\"option\":{\"series\":[{\"type\":\"other\"}]}}").is_empty()
+}
+
+test "scatter uses two continuous axes and bubble radii are pixel lengths" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":200,\"option\":{\"series\":[{\"type\":\"scatter\",\"data\":[{\"x\":-1,\"y\":0},{\"x\":1,\"y\":4}]},{\"type\":\"bubble\",\"data\":[{\"x\":5,\"y\":2,\"r\":13}]}]}}")
+    assert std.text.count(svg, "<circle ") == 3u64
+    assert svg.contains(" r=\"13\"")
+    assert !svg.contains("<path ")
+}
+
+test "a missing radar point leaves a gap instead of becoming zero" {
+    let svg = chart_test_svg("{\"width\":240,\"height\":240,\"option\":{\"rAxis\":{\"show\":false},\"series\":[{\"type\":\"radar\",\"data\":[2,null,5,7]}]}}")
+    assert std.text.count(svg, "<circle ") == 3u64
+    assert std.text.count(svg, "<path ") == 1u64
+    assert !svg.contains(" Z")
+}
+
+test "polar area sectors have equal angles and independent radii" {
+    let svg = chart_test_svg("{\"width\":200,\"height\":200,\"option\":{\"rAxis\":{\"min\":0,\"max\":4,\"show\":false},\"series\":[{\"type\":\"polarArea\",\"data\":[1,2,3,4]}]}}")
+    assert svg.contains("M 100 81 A 19 19 0 0 1 119 100")
+    assert svg.contains("M 138 100 A 38 38 0 0 1 100 138")
+    assert std.text.count(svg, "<path ") == 4u64
+}
+
+test "independent chart axes escape labels and preserve custom pen styles" {
+    let svg = chart_test_svg("{\"width\":500,\"height\":300,\"option\":{\"axes\":[{\"position\":\"right\",\"name\":\"Gross & net\",\"ticks\":[{\"at\":0.5,\"label\":\"5000\"}]}],\"series\":[{\"type\":\"line\",\"stepped\":\"middle\",\"lineStyle\":{\"dash\":[7,3],\"dashOffset\":2,\"join\":\"bevel\"},\"data\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]}]}}")
+    assert svg.contains("Gross &amp; net")
+    assert svg.contains(">5000</text>")
+    assert svg.contains("stroke-dasharray=\"7 3\" stroke-dashoffset=\"2\"")
+    assert svg.contains("stroke-linejoin=\"bevel\"")
+    assert std.text.count(svg, " L") == 3u64
+}
+
+test "stacked areas trace the previous line in reverse" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":200,\"option\":{\"axes\":[],\"series\":[{\"type\":\"line\",\"areaStyle\":{\"color\":\"#abcdef\"},\"data\":[{\"x\":0,\"y\":0.8,\"base\":0.2},{\"x\":1,\"y\":1,\"base\":0.5}]}]}}")
+    assert svg.contains("M10 46 L310 10 L310 100 L10 154 Z")
+}
+
+test "custom drawing primitives are escaped and bounded" {
+    let out = std.bytes.Bytes.new()
+    let input = try { std.json.Value.parse("[{\"type\":\"rect\",\"x\":2,\"y\":3,\"width\":20,\"height\":10,\"rx\":2,\"fill\":\"#abc\"},{\"type\":\"line\",\"x1\":0,\"y1\":0,\"x2\":40,\"y2\":20,\"dash\":[4,2]},{\"type\":\"text\",\"x\":5,\"y\":15,\"text\":\"A & <B>\"},{\"type\":\"polygon\",\"points\":[[0,0],[2,3],[4,0]]}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    chart_drawing(mut out, input)
+    let svg = out.to_str() ?? ""
+    assert svg.contains("<rect ")
+    assert svg.contains("stroke-dasharray=\"4 2\"")
+    assert svg.contains("A &amp; &lt;B&gt;")
+    assert svg.contains("<polygon ")
+}
+
+test "native chart paints emit bounded local gradients and patterns" {
+    let payload = try { std.json.Value.parse("[{\"id\":\"bp-linear\",\"type\":\"linear\",\"x1\":0,\"x2\":1,\"stops\":[{\"offset\":0,\"color\":\"#123456\"},{\"offset\":1,\"color\":\"#abcdef\",\"opacity\":0.4}]},{\"id\":\"bp-pattern\",\"type\":\"pattern\",\"motif\":\"crosshatch\",\"size\":10,\"color\":\"#f00\"}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
+    let out = std.bytes.Bytes.new()
+    chart_paints(mut out, payload)
+    let svg = out.to_str() ?? ""
+    assert svg.contains("<defs>")
+    assert svg.contains("linearGradient")
+    assert svg.contains("bp-linear")
+    assert svg.contains("stop-opacity")
+    assert svg.contains("pattern")
+    assert svg.contains("bp-pattern")
+    assert svg.contains("path")
+}
+
+test "split area keeps target samples and source gaps" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":160,\"option\":{\"axes\":[],\"series\":[{\"type\":\"line\",\"areaStyle\":{\"id\":\"band\",\"target\":1,\"above\":\"red\",\"below\":\"blue\"},\"data\":[{\"x\":0,\"y\":1},{\"x\":0.2,\"y\":0.2},null,{\"x\":0.6,\"y\":0.3},{\"x\":1,\"y\":1}]},{\"type\":\"line\",\"data\":[{\"x\":0,\"y\":0.5},{\"x\":0.5,\"y\":0.4},{\"x\":1,\"y\":0.5}]}]}}")
+    assert svg.contains("url(#band-above)")
+    assert svg.contains("url(#band-below)")
+    assert svg.contains("M10 80 L160 94 L310 80")
+    assert svg.contains("ZM190 108")
+}
+
+test "a raster pattern embeds a single local image tile" {
+    let svg = chart_test_svg("{\"width\":100,\"height\":100,\"option\":{\"paints\":[{\"type\":\"pattern\",\"image\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR42mMQDJ38PlWVAUIBACFaBOUBF1CyAAAAAElFTkSuQmCC\",\"id\":\"tile\",\"width\":20,\"height\":20}],\"series\":[{\"type\":\"custom\",\"drawing\":[{\"type\":\"rect\",\"width\":90,\"height\":90,\"fill\":\"url(#tile)\"}]}]}}")
+    assert svg.contains("patternUnits=\"userSpaceOnUse\"")
+    assert std.text.count(svg, "<image ") == 1u64
+    assert svg.contains("href=\"data:image/png;base64,")
+    assert svg.contains("fill=\"url(#tile)\"")
+}
+
+test "static chart hooks labels and annotations share plot geometry" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":160,\"option\":{\"axes\":[],\"annotations\":[{\"type\":\"line\",\"stroke\":\"#883300\",\"x1\":0,\"y1\":0.5,\"x2\":1,\"y2\":0.5,\"label\":{\"text\":\"Goal & plan\"}}],\"series\":[{\"type\":\"bar\",\"data\":[{\"x\":0.5,\"y\":0.75,\"base\":0}],\"slot\":0.3,\"dataLabels\":{\"show\":true},\"dataLabelText\":[\"75%\"]}],\"beforeDraw\":[{\"type\":\"text\",\"text\":\"Under\"}],\"afterDraw\":[{\"type\":\"text\",\"text\":\"Over\"}]}}")
+    assert svg.contains(">Under</text>")
+    assert svg.contains(">Over</text>")
+    assert svg.contains("Goal &amp; plan")
+    assert svg.contains("x1=\"10\" y1=\"80\" x2=\"310\" y2=\"80\"")
+    assert svg.contains(">75%</text>")
+}

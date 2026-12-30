@@ -1,0 +1,264 @@
+namespace bloodpdf.worker
+
+// Native pie and doughnut charts. The input is the JSON value accepted by the
+// PHP chart facade. This renderer deliberately emits only SVG primitives so
+// Blood can keep every slice, border, and label as vector content in the PDF.
+
+priv const PIE_PI2: f64 = 6.28318530717958647692
+priv const PIE_HALF_PI: f64 = 1.57079632679489661923
+
+priv fn pie_min(a: f64, b: f64) -> f64 {
+    if a < b { a } else { b }
+}
+
+priv fn pie_max(a: f64, b: f64) -> f64 {
+    if a > b { a } else { b }
+}
+
+priv fn pie_clamp(v: f64, lo: f64, hi: f64) -> f64 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+priv fn pie_radius(v: std.json.Value, base: f64, fallback: f64) -> f64 {
+    let result = chart_size(v, base, fallback)
+    pie_clamp(result, 0.0, base)
+}
+
+priv fn pie_point(cx: f64, cy: f64, radius: f64, angle: f64) -> (f64, f64) {
+    (cx + radius * std.f64.cos(angle), cy + radius * std.f64.sin(angle))
+}
+
+priv fn pie_append_num(mut out: std.bytes.Bytes, value: f64) {
+    out.push_str(chart_numstr(value))
+}
+
+priv fn pie_arc_path(
+    mut out: std.bytes.Bytes,
+    cx: f64,
+    cy: f64,
+    inner: f64,
+    outer: f64,
+    start: f64,
+    end: f64,
+    clockwise: bool,
+) {
+    let direction = if clockwise { 1.0 } else { -1.0 }
+    let sweep = if clockwise { "1" } else { "0" }
+    let reverse = if clockwise { "0" } else { "1" }
+    let span = std.f64.abs(end - start)
+    let (sx, sy) = pie_point(cx, cy, outer, start)
+    let (ex, ey) = pie_point(cx, cy, outer, end)
+    let large = if span >= std.f64.PI { "1" } else { "0" }
+    out.push_str("M "); pie_append_num(mut out, sx); out.push_byte(32); pie_append_num(mut out, sy)
+    if span >= PIE_PI2 - 0.000001 {
+        // Two half arcs avoid the coincident end points of a 360-degree SVG arc.
+        let mid = start + direction * std.f64.PI
+        let (mx, my) = pie_point(cx, cy, outer, mid)
+        out.push_str(" A "); pie_append_num(mut out, outer); out.push_byte(32); pie_append_num(mut out, outer)
+        out.push_str(" 0 1 "); out.push_str(sweep); out.push_byte(32); pie_append_num(mut out, mx); out.push_byte(32); pie_append_num(mut out, my)
+        out.push_str(" A "); pie_append_num(mut out, outer); out.push_byte(32); pie_append_num(mut out, outer)
+        out.push_str(" 0 1 "); out.push_str(sweep); out.push_byte(32); pie_append_num(mut out, sx); out.push_byte(32); pie_append_num(mut out, sy)
+    } else {
+        out.push_str(" A "); pie_append_num(mut out, outer); out.push_byte(32); pie_append_num(mut out, outer)
+        out.push_str(" 0 "); out.push_str(large); out.push_byte(32); out.push_str(sweep); out.push_byte(32)
+        pie_append_num(mut out, ex); out.push_byte(32); pie_append_num(mut out, ey)
+    }
+    if inner <= 0.000001 {
+        out.push_str(" L "); pie_append_num(mut out, cx); out.push_byte(32); pie_append_num(mut out, cy); out.push_str(" Z")
+        return
+    }
+    let (ix, iy) = pie_point(cx, cy, inner, end)
+    let (isx, isy) = pie_point(cx, cy, inner, start)
+    out.push_str(" L "); pie_append_num(mut out, ix); out.push_byte(32); pie_append_num(mut out, iy)
+    if span >= PIE_PI2 - 0.000001 {
+        let mid = end - direction * std.f64.PI
+        let (mx, my) = pie_point(cx, cy, inner, mid)
+        out.push_str(" A "); pie_append_num(mut out, inner); out.push_byte(32); pie_append_num(mut out, inner)
+        out.push_str(" 0 1 "); out.push_str(reverse); out.push_byte(32); pie_append_num(mut out, mx); out.push_byte(32); pie_append_num(mut out, my)
+        out.push_str(" A "); pie_append_num(mut out, inner); out.push_byte(32); pie_append_num(mut out, inner)
+        out.push_str(" 0 1 "); out.push_str(reverse); out.push_byte(32); pie_append_num(mut out, ix); out.push_byte(32); pie_append_num(mut out, iy)
+    } else {
+        out.push_str(" A "); pie_append_num(mut out, inner); out.push_byte(32); pie_append_num(mut out, inner)
+        out.push_str(" 0 "); out.push_str(large); out.push_byte(32); out.push_str(reverse); out.push_byte(32)
+        pie_append_num(mut out, isx); out.push_byte(32); pie_append_num(mut out, isy)
+    }
+    out.push_str(" Z")
+}
+
+priv fn pie_style_value(style: std.json.Value, key: str, fallback: f64) -> f64 {
+    chart_num(chart_get(style, key), fallback)
+}
+
+priv fn pie_value_text(item: std.json.Value) -> str {
+    let name = chart_str(chart_get(item, "name"), "")
+    if !name.is_empty() { name } else { chart_numstr(chart_num(chart_value(item), 0.0)) }
+}
+
+priv fn pie_label_text(formatter: std.json.Value, series_name: str, item_name: str, value: f64, percent: f64) -> str {
+    chart_format(formatter, series_name, item_name, chart_numstr(value), chart_numstr(percent))
+}
+
+priv fn pie_label_line(
+    mut out: std.bytes.Bytes,
+    cx: f64,
+    cy: f64,
+    radius: f64,
+    angle: f64,
+    target_x: f64,
+    target_y: f64,
+    style: std.json.Value,
+) {
+    let (x1, y1) = pie_point(cx, cy, radius, angle)
+    let (x2, y2) = pie_point(cx, cy, radius + pie_style_value(style, "length", 15.0), angle)
+    let line = chart_get(style, "lineStyle")
+    out.push_str("<polyline fill=\"none\" points=\"")
+    pie_append_num(mut out, x1); out.push_byte(44); pie_append_num(mut out, y1); out.push_byte(32)
+    pie_append_num(mut out, x2); out.push_byte(44); pie_append_num(mut out, y2); out.push_byte(32)
+    pie_append_num(mut out, target_x); out.push_byte(44); pie_append_num(mut out, target_y)
+    out.push_str("\" stroke=\"")
+    out.push_str(chart_xml(chart_str(chart_get(line, "color"), "#64748b")))
+    out.push_str("\" stroke-width=\""); pie_append_num(mut out, pie_style_value(line, "width", 1.0)); out.push_str("\"/>")
+}
+
+priv fn pie_label(
+    mut out: std.bytes.Bytes,
+    label: std.json.Value,
+    theme: std.json.Value,
+    series: std.json.Value,
+    cx: f64,
+    cy: f64,
+    inner: f64,
+    outer: f64,
+    start: f64,
+    end: f64,
+    value: f64,
+    percent: f64,
+    item_name: str,
+    width: f64,
+    height: f64,
+) {
+    if !chart_bool(chart_get(label, "show"), true) { return }
+    let position = chart_str(chart_get(label, "position"), "outside")
+    let formatter = chart_get(label, "formatter")
+    let text = if formatter.is_null() {
+        if item_name.is_empty() { chart_numstr(value) } else { item_name.clone() }
+    } else {
+        pie_label_text(formatter, chart_str(chart_get(series, "name"), ""), item_name, value, percent)
+    }
+    if text.is_empty() { return }
+    let size = pie_style_value(label, "fontSize", pie_style_value(theme, "fontSize", 12.0))
+    let mid = (start + end) * 0.5
+    let side = if std.f64.cos(mid) >= 0.0 { 1.0 } else { -1.0 }
+    if position == "center" {
+        chart_text(mut out, text, cx, cy, "middle", label, theme, size, "#334155")
+    } else if position == "inside" {
+        let rr = inner + (outer - inner) * 0.5
+        let (x, y) = pie_point(cx, cy, rr, mid)
+        chart_text(mut out, text, x, y, "middle", label, theme, size, "#334155")
+    } else {
+        let rr = outer + chart_num(chart_get(chart_get(series, "labelLine"), "length"), 15.0)
+        let (x, y) = pie_point(cx, cy, rr, mid)
+        let label_line = chart_get(series, "labelLine")
+        let show_line = chart_bool(chart_get(label_line, "show"), true)
+        let spacing = if show_line { pie_style_value(label_line, "length2", 10.0) + 3.0 } else { 3.0 }
+        let anchor = if side > 0.0 { "start" } else { "end" }
+        let estimated_width = std.text.char_count(text).to_f64() * size * 0.56
+        let text_x = if side > 0.0 {
+            pie_clamp(x + spacing, 3.0, pie_max(3.0, width - estimated_width - 3.0))
+        } else {
+            pie_clamp(x - spacing, pie_max(estimated_width + 3.0, 3.0), width - 3.0)
+        }
+        let text_y = pie_clamp(y, size * 0.75, height - size * 0.35)
+        if show_line {
+            pie_label_line(mut out, cx, cy, outer, mid, text_x - side * 3.0, text_y, label_line)
+        }
+        chart_text(mut out, text, text_x, text_y, anchor, label, theme, size, "#334155")
+    }
+}
+
+// Render one ECharts-compatible pie series. Supported data and style fields
+// cover the documented PHP examples, labels, borders, center/outer radius,
+// clockwise/partial arcs, and per-item palettes without evaluating scripts.
+priv fn chart_pie(
+    mut out: std.bytes.Bytes,
+    opt: std.json.Value,
+    series: std.json.Value,
+    width: f64,
+    height: f64,
+) {
+    let data = chart_get(series, "data")
+    if !data.is_array() || data.len() == 0u64 { return }
+    let short = pie_min(width, height)
+    let center = chart_get(series, "center")
+    let cx = if center.is_array() && center.len() >= 1u64 { chart_size(chart_at(center, 0u64), width, width * 0.5) } else { width * 0.5 }
+    let cy = if center.is_array() && center.len() >= 2u64 { chart_size(chart_at(center, 1u64), height, height * 0.5) } else { height * 0.5 }
+    let radius = chart_get(series, "radius")
+    let outer_default = short * 0.38
+    let inner = if radius.is_array() && radius.len() >= 1u64 { pie_radius(chart_at(radius, 0u64), short * 0.5, 0.0) } else { 0.0 }
+    let outer = if radius.is_array() && radius.len() >= 2u64 { pie_radius(chart_at(radius, 1u64), short * 0.5, outer_default) } else if !radius.is_null() { pie_radius(radius, short * 0.5, outer_default) } else { outer_default }
+    if outer <= 0.000001 || outer < inner { return }
+    let start_angle = chart_num(chart_get(series, "startAngle"), 90.0)
+    let end_angle = chart_num(chart_get(series, "endAngle"), start_angle - 360.0)
+    let clockwise = chart_bool(chart_get(series, "clockwise"), true)
+    let direction = if clockwise { 1.0 } else { -1.0 }
+    let start = (90.0 - start_angle) * (std.f64.PI / 180.0) - PIE_HALF_PI
+    let span = std.f64.abs(start_angle - end_angle) * (std.f64.PI / 180.0)
+    if span <= 0.000001 { span = PIE_PI2 }
+    if span > PIE_PI2 { span = PIE_PI2 }
+    let total = 0.0
+    let i: u64 = 0u64
+    while i < data.len() {
+        let v = chart_num(chart_value(chart_at(data, i)), 0.0)
+        if v > 0.0 { total += v }
+        i += 1u64
+    }
+    if total <= 0.0 { return }
+    let pad = pie_clamp(chart_num(chart_get(series, "padAngle"), 0.0) * (std.f64.PI / 180.0), 0.0, span * 0.25)
+    let series_style = chart_get(series, "itemStyle")
+    let label = chart_get(series, "label")
+    let theme = chart_get(opt, "textStyle")
+    let overlay = std.bytes.Bytes.new()
+    let angle = start
+    i = 0u64
+    while i < data.len() {
+        let item = chart_at(data, i)
+        let value = chart_num(chart_value(item), 0.0)
+        if value <= 0.0 { i += 1u64; continue }
+        let raw_arc = span * value / total
+        let arc = raw_arc - pad
+        let item_style = chart_get(item, "itemStyle")
+        let style = chart_merge(series_style, item_style)
+        let color = chart_str(chart_get(style, "color"), chart_color(opt, i))
+        let selected_offset = chart_num(chart_get(item, "selectedOffset"), chart_num(chart_get(series, "selectedOffset"), 0.0))
+        let offset = if chart_bool(chart_get(item, "selected"), false) { selected_offset } else { 0.0 }
+        let mid = angle + direction * raw_arc * 0.5
+        let ox = if offset != 0.0 { std.f64.cos(mid) * offset } else { 0.0 }
+        let oy = if offset != 0.0 { std.f64.sin(mid) * offset } else { 0.0 }
+        if arc > 0.000001 {
+            out.push_str("<path d=\"")
+            pie_arc_path(mut out, cx + ox, cy + oy, inner, outer, angle + direction * pad * 0.5, angle + direction * (raw_arc - pad * 0.5), clockwise)
+            out.push_str("\" fill=\""); out.push_str(chart_xml(color)); out.push_str("\"")
+            let border_width = pie_style_value(style, "borderWidth", 0.0)
+            if border_width > 0.0 {
+                out.push_str(" stroke=\""); out.push_str(chart_xml(chart_str(chart_get(style, "borderColor"), "#ffffff")))
+                out.push_str("\" stroke-width=\""); pie_append_num(mut out, border_width); out.push_str("\"")
+            }
+            let opacity = pie_style_value(style, "opacity", 1.0)
+            if opacity < 0.999 { out.push_str(" fill-opacity=\""); pie_append_num(mut out, pie_clamp(opacity, 0.0, 1.0)); out.push_str("\"") }
+            out.push_str("/>")
+            // Collect text separately so a later slice cannot cover a center label.
+            let item_label = chart_merge(label, chart_get(item, "label"))
+            pie_label(mut overlay, item_label, theme, series, cx + ox, cy + oy, inner, outer,
+                angle + direction * pad * 0.5, angle + direction * (raw_arc - pad * 0.5),
+                value, 100.0 * value / total, pie_value_text(item), width, height)
+            let text = chart_str(chart_at(chart_get(series, "dataLabelText"), i), "")
+            if !text.is_empty() {
+                radial_data_label(mut overlay, series, text, cx + ox, cy + oy, mid, inner, outer, theme, "#334155")
+            }
+        }
+        if out.len() + overlay.len() > 16777216u64 { break }
+        angle += direction * raw_arc
+        i += 1u64
+    }
+    out.push_bytes(overlay.view_of())
+}

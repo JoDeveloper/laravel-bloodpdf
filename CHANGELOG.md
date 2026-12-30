@@ -1,10 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- Automate upstream core merges, rebuild all five native workers and run the full Laravel test matrix for each new stable BloodPDF release. [Update pull requests](docs/upstream.md) include the verified binaries and checksums. Conflicts and failed checks produce a report-only draft.
+- Upgrade the bundled native core to [BloodPDF v1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0). Include its [resource-consumption fixes](https://github.com/ilyasakin/bloodpdf/security/advisories/GHSA-p2gf-75jv-mwgm), PNG and SVG limits, PDF link filtering and rendering optimizations.
+- Use [footnotes, running elements, named strings, cross-references, leaders, CSS bookmarks and numbered page selectors](examples/paged-media.blade.php) in Blade. Long tables with late footnotes use full-document pagination, including in mixed batches.
+- Check page breaks after upgrading. The engine corrects the usable height on A4 landscape and A5, table painting and text measurement. It also fixes rounded borders and page-top margins.
+- **Breaking change** BloodPDF is now the only renderer. Remove `->browser()`, `->exact()`, `Pdf::url()`, screenshot and readiness options, and the two browser-based Spatie drivers. Render trusted HTML or Blade with the default facade or Spatie's `bloodpdf` driver. Replace JavaScript charts with inline SVG or `Pdf::chart()`.
+- Drop the Chrome PHP client, browser downloads and the PHP sockets requirement. Remove obsolete `BLOODPDF_MODE` and browser settings from published configuration. The existing `->native()` remains valid.
+- Use `->tagged()` to include document structure and `->scale(0.8)` to scale content while keeping the paper size. Both options work with Spatie and in batches. Headings create bookmarks automatically.
+- Accept `->paperSize('4in 6in')` and `->paperSize('4in,6in')` on the BloodPDF facade. The numeric form still works.
+- Use `->precisePaperSize()` for measured stock to keep fractional PDF points instead of rounding to a 300 dpi grid.
+- Pass static Chart.js-style arrays to `Pdf::chart()` for all eight built-in types. The [Blade gallery](examples/chart-types.blade.php) includes scatter, bubble, radar, polar area, bar, line, pie and doughnut charts. Use mixed datasets, custom markers and concentric rings.
+- Use [logarithmic and time scales, multiple axes, stacked lines and area fills](examples/advanced-charts.blade.php). Style individual markers, bar corners, dashed strokes and stepped or monotone curves with PHP arrays.
+- Add [native gradients, seven repeating patterns and split area fills](examples/chart-extensions.blade.php). Lines can use different sample dates. Register PHP chart controllers and calendar adapters with `Pdf::registerChartController()` and `Pdf::registerChartDateAdapter()`.
+- Add [image patterns and PHP chart plugins](examples/chart-plugins.blade.php). Use `ChartImage::pattern()` for PNG and JPEG fills and `Pdf::registerChartPlugin()` for static drawing hooks. Configure data labels on all eight chart types and annotations on Cartesian charts.
+- **Chart migration** The Blood worker replaces the QuickJS and Apache ECharts helper. Existing `series` arrays can use the [native options](docs/rendering.md#native-charts). Unsupported settings raise an exception. Remove `BLOODPDF_CHARTS_BINARY`. The `bloodpdf:install-charts` command now verifies the main worker and its checksum.
+
 ## v1.9.0
 
 - Upgrade Native to [BloodPDF 1.6.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.6.0). Nested Flexbox columns need fewer layout passes. Headers and footers position elements with CSS `bottom` more accurately.
 - Improve Syriac text shaping and preserve complete emoji sequences when searching or copying text.
-- Add A0, A1, A2, A6, Tabloid and Ledger in Native. Set custom dimensions directly and choose whether CSS or the requested paper size takes priority with [`preferCssPageSize()`](docs/rendering.md#paper-and-screen-sizes).
+- Add A0, A1, A2, A6, Tabloid and Ledger in Native. Set custom dimensions directly and choose whether CSS or the requested paper size takes priority with [`preferCssPageSize()`](docs/rendering.md#paper-sizes).
 - Round Native paper sizes like Chromium. Check page breaks when upgrading. Exact keeps screenshot dimensions at 96 dpi.
 - Rebuild the PDF and chart workers for Linux and macOS on x64 and ARM64, and Windows on x64.
 - [Review upstream releases](docs/upstream.md) on every push to `main` and twice an hour. Automatic runs open draft reports and flag conflicts for review.
@@ -12,7 +29,7 @@
 ## v1.8.2
 
 - Upgrade Native to [BloodPDF 1.5.4](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.4). Stacked labels take the width of the widest item, HTML table rules draw borders and transparent text stays searchable. The engine limits repeated expansion of CSS variables and SVG references.
-- Fix a [blank final page](docs/rendering.md#paper-and-screen-sizes) caused by small amounts of whitespace on custom Browser paper sizes.
+- Fix a [blank final page](docs/rendering.md#paper-sizes) caused by small amounts of whitespace on custom Browser paper sizes.
 - Rebuild the PDF and chart workers for Linux and macOS on x64 and ARM64, and Windows on x64.
 - [Check upstream releases hourly](docs/upstream.md). Each new stable version gets its own report. Conflicts fail the check and list the files that need attention.
 
@@ -52,12 +69,12 @@
 
 - Browser and Exact automatically download and verify Chrome Headless Shell when no local browser is available. Both modes reuse the same private copy.
 - The first download requires PHP `zip` and internet access. Native stays offline.
-- [Prepare the browser during deployment](docs/rendering.md#browser-and-exact) with `php artisan bloodpdf:prepare-browser`. Set `BLOODPDF_BROWSER_AUTO_DOWNLOAD=false` to disable downloads during rendering.
+- [Prepare the browser during deployment](https://github.com/JoDeveloper/laravel-bloodpdf/blob/v1.9.0/docs/rendering.md#browser-and-exact) with `php artisan bloodpdf:prepare-browser`. Set `BLOODPDF_BROWSER_AUTO_DOWNLOAD=false` to disable downloads during rendering.
 
 ## v1.4.0
 
 - Browser and Exact now control Chrome or Chromium directly from PHP. All three BloodPDF modes work without Node.js, Puppeteer or Browsershot.
-- The included PHP driver requires the sockets extension. If Puppeteer supplied your browser, [check the Chrome path](docs/rendering.md#set-up-the-engines) before upgrading. Native still works without a browser.
+- The included PHP driver requires the sockets extension. If Puppeteer supplied your browser, [check the Chrome path](https://github.com/JoDeveloper/laravel-bloodpdf/blob/v1.9.0/docs/rendering.md#set-up-the-engines) before upgrading. Native still works without a browser.
 
 ## v1.3.0
 

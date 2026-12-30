@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 final class RenderOptions
 {
+    public const UNITS_PER_INCH = ['px' => 96, 'mm' => 25.4, 'cm' => 2.54, 'in' => 1];
+
     public ?string $format = null;
 
     /** @var array{width: float, height: float, unit: string}|null */
@@ -18,18 +20,10 @@ final class RenderOptions
 
     public bool $landscape = false;
 
-    /** Whether CSS @page size takes precedence, or null for the renderer default. */
+    /** CSS @page size takes precedence unless explicitly disabled. */
     public ?bool $preferCssPageSize = null;
 
-    public int $width = 1280;
-
-    public int $height = 800;
-
-    public bool $fullPage = true;
-
-    public ?string $waitForReady = null;
-
-    public int $waitTimeout = 30000;
+    public bool $precisePaperSize = false;
 
     public ?string $headerHtml = null;
 
@@ -37,35 +31,45 @@ final class RenderOptions
 
     public ?float $scale = null;
 
-    public ?string $pageRanges = null;
-
     public bool $tagged = false;
-
-    public bool $documentOutline = false;
 
     /** @var list<array{family: string, path: string}> */
     public array $fonts = [];
 
-    public static function validateUrl(string $url): void
+    /** @return array{width: float, height: float, unit: string} */
+    public static function parsePaperSize(string $size): array
     {
-        $parts = parse_url($url);
-
-        if (! filter_var($url, FILTER_VALIDATE_URL) || ! isset($parts['host'])
-            || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
-            || isset($parts['user']) || isset($parts['pass'])) {
-            throw new InvalidArgumentException('Expected an HTTP(S) URL without embedded credentials.');
+        $length = '(\d+(?:\.\d+)?|\.\d+)(mm|cm|in|px)';
+        if (! preg_match('/\A\s*'.$length.'(?:\s*,\s*|\s+)'.$length.'\s*\z/', strtolower($size), $parts)) {
+            throw new InvalidArgumentException('Use two paper dimensions such as "4in 6in" or "100mm,50mm".');
         }
+
+        $width = (float) $parts[1];
+        $height = (float) $parts[3];
+        $unit = $parts[2];
+        if ($unit !== $parts[4]) {
+            $width /= self::UNITS_PER_INCH[$unit];
+            $height /= self::UNITS_PER_INCH[$parts[4]];
+            $unit = 'in';
+        }
+
+        return compact('width', 'height', 'unit');
     }
 
     public function validateDimensions(): void
     {
+        if ($this->scale !== null && (! is_finite($this->scale) || $this->scale < 0.1 || $this->scale > 2)) {
+            throw new InvalidArgumentException('Print scale must be between 0.1 and 2.');
+        }
+
         foreach (['paperSize' => ['width', 'height'], 'margins' => ['top', 'right', 'bottom', 'left']] as $key => $sides) {
             $dimensions = $this->{$key};
             if ($dimensions === null) {
                 continue;
             }
 
-            if (! in_array($dimensions['unit'] ?? null, ['px', 'in', 'mm', 'cm'], true)) {
+            $unit = $dimensions['unit'] ?? null;
+            if (! is_string($unit) || ! isset(self::UNITS_PER_INCH[$unit])) {
                 throw new InvalidArgumentException('Use px, in, mm or cm for dimensions.');
             }
 

@@ -6219,6 +6219,38 @@ test "root body flex lays out its children horizontally" {
     assert b.rect.x > a.rect.x
 }
 
+test "shrink-to-fit text with kerned spaces stays on one line" {
+    // Same synthetic font as the kerning tests, with the "AV" pair moved to "A" + space.
+    let raw = font_test_build_custom_ttf("KernSans", "KernSans-Regular", 1000, false, 400, false, false, 8)
+    let patched = false
+    for i in 0..raw.len() - 5u64 {
+        if raw[i] == 0u8 && raw[i + 1u64] == 1u8 && raw[i + 2u64] == 0u8 && raw[i + 3u64] == 2u8
+            && raw[i + 4u64] == 0xFFu8 && raw[i + 5u64] == 0x9Cu8 {
+            raw[i + 3u64] = 3u8
+            patched = true
+        }
+    }
+    assert patched
+    let fonts = FontRegistry.new()
+    let _ = try {
+        fonts.register_ttf_owned(FontInput { family: "KernSans", weight: 400, style: FontStyle.Normal, data: move raw })?
+    } catch { PdfError { .. } => { assert false; return } }
+
+    let dom = parse_html("""
+    <div style="display:flex"><div id="item">A A A V</div></div>
+    <div id="narrow" style="width:30pt">A A A V</div>
+    """)
+    let sheet = parse_stylesheet("body { margin: 0; font: 10pt/12pt KernSans; }")
+    let styled = compute_styles(dom, sheet, 300.0, 300.0)
+    let lo = layout_document(move dom, move styled, mut fonts, 300.0, 300.0, 300.0, 300.0)
+    let item = lt_must_id(lo, "item").rect
+    // 3 * A (6pt) + 3 * space (5pt) + V (5pt), minus 1pt for each kerned "A "
+    assert lt_approx(item.w, 35.0, 0.1)
+    assert lt_approx(item.h, 12.0, 0.1)
+    // Lines that are really too long still wrap.
+    assert lt_approx(lt_must_id(lo, "narrow").rect.h, 24.0, 0.1)
+}
+
 test "nested columns lay out each item once and keep order and negative margins" {
     // Measuring before layout doubled the work per level, over a million
     // times for the innermost block here.
@@ -6238,4 +6270,26 @@ test "nested columns lay out each item once and keep order and negative margins"
     let pulled = lt_must_id(lo, "pulled").rect
     assert lt_approx(pulled.h, 0.0, 0.01)
     assert lt_approx(lt_must_id(lo, "up").rect.y, pulled.y - 18.0, 0.01)
+}
+
+test "shrink-to-fit boxes keep inline margins in millimetres on one line" {
+    // 1mm is not a whole layout unit. The measured and the laid-out line must round it alike.
+    let html = """
+    <style>
+      body { margin: 0; font: 10pt/12pt Helvetica; }
+      .row { display: flex; gap: 8pt; }
+      b { margin-right: 1mm; }
+      .block { display: inline-block; }
+      .pad b { margin: 0; padding: 0 1mm; }
+    </style>
+    <div class="row">
+      <span id="inline"><b>Date</b> 01-02-2030</span>
+      <span id="block"><b class="block">Date</b> 01-02-2030</span>
+      <span id="pad" class="pad"><b>Date</b> 01-02-2030</span>
+    </div>
+    """
+    let lo = lt_run_layout(html, 500.0, 200.0)
+    assert lt_approx(lt_must_id(lo, "inline").rect.h, 12.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "block").rect.h, 12.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "pad").rect.h, 12.0, 0.1)
 }

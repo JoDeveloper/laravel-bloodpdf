@@ -13,6 +13,22 @@ final class ColorAndChartTest extends TestCase
     // oklch(58% 0.19 35) in sRGB
     private const ORANGE = "\xd2\x3f\x18";
 
+    public function test_dashboard_keeps_six_vector_bars_and_searchable_labels_on_one_page(): void
+    {
+        app('view')->addNamespace('samples', __DIR__.'/../examples');
+        $pdf = Pdf::view('samples::dashboard')->paperSize('960px 600px')->margin(0)->tagged()->output();
+        self::assertSame(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+        self::assertStringNotContainsString('/Subtype /Image', $pdf);
+        $text = $this->extractText($pdf);
+        $pixels = $this->rasterize($pdf, 960, 600);
+        foreach (['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'] as $i => $month) {
+            self::assertStringContainsString($month, $text);
+            // Sample inside each bar near its baseline, below the value label.
+            self::assertSame($i === 5 ? "\x0b\x82\x74" : "\x9f\xdb\xcd",
+                $this->pixel($pixels, 162 + $i * 133, 490, 960), $month);
+        }
+    }
+
     public function test_bundled_native_engine_renders_oklch_in_css(): void
     {
         if (BundledBinaries::bloodpdf() === null) {
@@ -51,14 +67,13 @@ final class ColorAndChartTest extends TestCase
         }
     }
 
-    public function test_native_and_spatie_draw_echarts_from_blade_without_a_browser(): void
+    public function test_native_and_spatie_draw_the_same_doughnut_from_blade(): void
     {
-        if (BundledBinaries::bloodpdf() === null || BundledBinaries::charts() === null) {
-            self::markTestSkipped('No BloodPDF or ECharts binary is bundled for this platform.');
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
 
-        config(['bloodpdf.binary' => null, 'bloodpdf.charts.binary' => null,
-            'bloodpdf.browser.chrome_path' => '/missing/chrome']);
+        config(['bloodpdf.binary' => null]);
         $data = ['option' => [
             'color' => ['#d23f18', '#077c71'],
             'series' => [[
@@ -76,41 +91,5 @@ final class ColorAndChartTest extends TestCase
             self::assertSame("\x07\x7c\x71", $this->pixel($pixels, 110, 80));
             self::assertSame("\xff\xff\xff", $this->pixel($pixels, 160, 80));
         }
-    }
-
-    public function test_browser_and_exact_wait_for_the_last_chart_frame(): void
-    {
-        if (! getenv('BLOODPDF_CHROME_PATH')) {
-            self::markTestSkipped('Set BLOODPDF_CHROME_PATH to run browser integration tests.');
-        }
-
-        $html = <<<'HTML'
-        <!doctype html>
-        <style>body{margin:0}canvas{display:block}</style>
-        <canvas width="320" height="160"></canvas>
-        <script>
-            const ctx = document.querySelector('canvas').getContext('2d');
-            ctx.fillStyle = 'black';
-            ctx.fillRect(0, 0, 320, 160);
-            setTimeout(() => {
-                ctx.clearRect(0, 0, 320, 160);
-                ctx.fillStyle = 'oklch(58% 0.19 35)';
-                ctx.fillRect(10, 10, 120, 50);
-                window.pdfReady = true;
-            }, 100);
-        </script>
-        HTML;
-
-        $doc = Pdf::html($html)->viewport(320, 160)->paperSize(320, 160, 'px')->margin(0)->waitUntilReady();
-        $browser = $this->rasterize($doc->browser()->output());
-        self::assertSame(self::ORANGE, $this->pixel($browser, 60, 30));
-        self::assertSame("\xff\xff\xff", $this->pixel($browser, 200, 30));
-
-        // Check every pixel in the captured page including the chart edges.
-        $blank = str_repeat("\xff", 320 * 3);
-        $bar = str_repeat("\xff", 10 * 3).str_repeat(self::ORANGE, 120).str_repeat("\xff", 190 * 3);
-        $expected = str_repeat($blank, 10).str_repeat($bar, 50).str_repeat($blank, 100);
-        $exact = $this->rasterize($doc->exact()->output());
-        self::assertSame(hash('sha256', $expected), hash('sha256', $exact));
     }
 }

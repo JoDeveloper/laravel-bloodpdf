@@ -15,52 +15,13 @@ jobs:
           sparse-checkout: |
             .github/scripts
             .github/workflows
-      - run: python3 -B -m unittest discover -s .github/scripts -p '*test*.py' -v
-
-  phpunit:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            php: '8.2'
-            testbench: '^10.0'
-          - os: ubuntu-latest
-            php: '8.5'
-            testbench: '^11.0'
-          - os: windows-2025
-            php: '8.4'
-            testbench: '^11.0'
-    steps:
-      - uses: actions/checkout@v7
-      - name: Check all packaged executables
-        shell: bash
-        working-directory: resources/bin
-        run: |
-          sha256sum -c ../SHA256SUMS
-          sha256sum -c ../charts/SHA256SUMS
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
-          extensions: dom, fileinfo, gd, mbstring, sockets, zip
+          php-version: '8.2'
           coverage: none
-          tools: composer:v2
-      - name: Enable PDF pixel comparisons
-        if: runner.os == 'Linux'
-        run: |
-          if ! command -v pdftoppm; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends poppler-utils
-          fi
-      - run: composer validate --strict
-      - run: composer update --with "orchestra/testbench:${{ matrix.testbench }}" --prefer-dist --no-interaction --no-progress
-      - name: Enable Chromium tests without Browsershot or npm packages
-        if: runner.os == 'Linux'
-        run: |
-          test ! -d vendor/spatie/browsershot
-          test ! -d node_modules
-          browser="$(command -v google-chrome || command -v chromium)"
-          test -x "$browser"
-          echo "BLOODPDF_CHROME_PATH=$browser" >> "$GITHUB_ENV"
-      - run: php vendor/bin/phpunit --display-skipped
+      - run: php .github/scripts/test_review_upstream.php
+      - run: php .github/scripts/test_merge_upstream.php
+      - run: php .github/scripts/test_retry_runners.php
+
+  package-tests:
+    uses: ./.github/workflows/package-tests.yml

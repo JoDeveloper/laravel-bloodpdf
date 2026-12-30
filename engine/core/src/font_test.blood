@@ -2138,9 +2138,9 @@ test "non-ASCII pair cache distinguishes colliding glyph keys across subset rese
     assert font_kern_slot(1, 2) == font_kern_slot(1, 258)
     assert font_pair_kern_1000_mut(mut reg.ttfs[0], 0, 0, 1, 2) == -80.0
     reg.reset_render_state()
-    assert font_pair_kern_1000_ro(reg.ttfs[0], 0, 0, 1, 2) == -80.0
+    assert font_pair_kern_1000_ro(reg.ttfs[0], 0u32, 0x1_0002u32) == -80.0
     assert font_pair_kern_1000_mut(mut reg.ttfs[0], 0, 0, 1, 258) == 0.0
-    assert font_pair_kern_1000_ro(reg.ttfs[0], 0, 0, 1, 2) == -80.0
+    assert font_pair_kern_1000_ro(reg.ttfs[0], 0u32, 0x1_0002u32) == -80.0
 }
 
 priv fn font_test_ttf_to_woff1(ttf: [u8]) -> (Vec<u8>, u64) {
@@ -2529,4 +2529,63 @@ test "gh101 syriac syrc gsub init medi fina med2 fin2 fin3 and rtl visual orderi
     // 3. "ܘܐ": Alaph after Waw gets fin2 (14)
     let s3 = font_shape_complex_ttf(ttf, "ܘܐ", true)
     assert s3.len() == 2 && s3[0].orig_gid == 14 && s3[1].orig_gid == 3
+}
+
+test "ot gsub self-referencing contextual lookup fan-out is strictly budgeted" {
+    // Build a minimal TTF whose GSUB Lookup 0 is ContextSubst Format 3 matching GID 1 ('ا' U+0627)
+    // with 12 SubstLookupRecords all recursing into Lookup 0 (unbounded: 12^9 = 5.16B calls).
+    let raw_base = font_test_build_custom_ttf("GsubDos", "GsubDos-Reg", 1000, false, 400, false, false, 4)
+    let parsed_base = try { parse_truetype(raw_base)? } catch { PdfError { .. } => { assert false; return } }
+
+    // Replace cmap with U+0627 -> GID 1 and attach malicious GSUB table.
+    let cmap = std.bytes.Bytes.new()
+    cmap.push_u16_be(0u16); cmap.push_u16_be(1u16)
+    cmap.push_u16_be(3u16); cmap.push_u16_be(1u16); cmap.push_u32_be(12u32)
+    cmap.push_u16_be(4u16); cmap.push_u16_be(32u16); cmap.push_u16_be(0u16)
+    cmap.push_u16_be(4u16); cmap.push_u16_be(4u16); cmap.push_u16_be(1u16); cmap.push_u16_be(0u16)
+    cmap.push_u16_be(0x0627u16); cmap.push_u16_be(0xFFFFu16)
+    cmap.push_u16_be(0u16)
+    cmap.push_u16_be(0x0627u16); cmap.push_u16_be(0xFFFFu16)
+    cmap.push_u16_be((1i32 - 0x0627i32).to_u16()); cmap.push_u16_be(1u16)
+    cmap.push_u16_be(0u16); cmap.push_u16_be(0u16)
+
+    // GSUB header (10B): ScriptList@10 (20B), FeatureList@30 (14B), LookupList@44
+    let gsub = std.bytes.Bytes.new()
+    gsub.push_u32_be(0x00010000u32)
+    gsub.push_u16_be(10u16); gsub.push_u16_be(30u16); gsub.push_u16_be(44u16)
+    // ScriptList@10: 1 script 'arab' -> Script@8 -> DefaultLangSys@4 -> feat 0
+    gsub.push_u16_be(1u16)
+    gsub.push_u32_be(font_tag(97, 114, 97, 98)); gsub.push_u16_be(8u16)
+    gsub.push_u16_be(4u16); gsub.push_u16_be(0u16)
+    gsub.push_u16_be(0u16); gsub.push_u16_be(0xFFFFu16); gsub.push_u16_be(1u16); gsub.push_u16_be(0u16)
+    // FeatureList@30: 1 feature 'ccmp' -> Feature@8 -> lookup 0
+    gsub.push_u16_be(1u16)
+    gsub.push_u32_be(font_tag(99, 99, 109, 112)); gsub.push_u16_be(8u16)
+    gsub.push_u16_be(0u16); gsub.push_u16_be(1u16); gsub.push_u16_be(0u16)
+    // LookupList@44: 1 lookup -> L0@4
+    gsub.push_u16_be(1u16); gsub.push_u16_be(4u16)
+    // L0: type=5 (ContextSubst), flag=0, subCount=1, subOffset=8
+    gsub.push_u16_be(5u16); gsub.push_u16_be(0u16); gsub.push_u16_be(1u16); gsub.push_u16_be(8u16)
+    // ContextSubst Format 3: fmt=3, glyphCount=1, substCount=12, covOffset=56, 12*(seqIdx=0, lookupIdx=0)
+    gsub.push_u16_be(3u16); gsub.push_u16_be(1u16); gsub.push_u16_be(12u16); gsub.push_u16_be(56u16)
+    for _ in 0..12 { gsub.push_u16_be(0u16); gsub.push_u16_be(0u16) }
+    // Coverage Format 1@56: fmt=1, glyphCount=1, gid=1
+    gsub.push_u16_be(1u16); gsub.push_u16_be(1u16); gsub.push_u16_be(1u16)
+
+    let tables: Vec<FontOutTable> = []
+    let cmap_tag = font_tag(99, 109, 97, 112)
+    for ti in 0..parsed_base.tables.len() {
+        let t = parsed_base.tables[ti]
+        if t.tag == cmap_tag { continue }
+        let slice_b = Vec.filled<u8>(t.length.to_u64(), 0u8)
+        let _ = std.slice.copy_bytes(mut slice_b.view_of_mut(), parsed_base.raw_bytes.view_of()[t.offset.to_u64()..t.offset.to_u64() + t.length.to_u64()])
+        tables.push(FontOutTable { tag: t.tag, data: move slice_b })
+    }
+    tables.push(FontOutTable { tag: cmap_tag, data: cmap.into_vec() })
+    tables.push(FontOutTable { tag: font_tag(71, 83, 85, 66), data: gsub.into_vec() })
+
+    let raw = font_assemble_sfnt(mut tables)
+    let ttf = try { parse_truetype(raw)? } catch { PdfError { .. } => { assert false; return } }
+    let shaped = font_shape_complex_ttf(ttf, "\u{0627}\u{0627}", false)
+    assert shaped.len() == 2
 }

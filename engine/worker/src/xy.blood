@@ -1,0 +1,217 @@
+namespace bloodpdf.worker
+
+// Numeric Cartesian charts. Chart.js scatter, bubble and linear line datasets
+// are converted to objects with x/y coordinates before this renderer runs.
+priv struct XYPlot {
+    left: f64
+    top: f64
+    w: f64
+    h: f64
+    xmin: f64
+    xmax: f64
+    ymin: f64
+    ymax: f64
+    xinterval: f64
+    yinterval: f64
+    xinverse: bool
+    yinverse: bool
+}
+
+priv fn xy_x(p: XYPlot, value: f64) -> f64 {
+    let ratio = std.f64.clamp((value - p.xmin) / (p.xmax - p.xmin), 0.0, 1.0)
+    let mapped = if p.xinverse { 1.0 - ratio } else { ratio }
+    p.left + mapped * p.w
+}
+
+priv fn xy_y(p: XYPlot, value: f64) -> f64 {
+    let ratio = std.f64.clamp((value - p.ymin) / (p.ymax - p.ymin), 0.0, 1.0)
+    let mapped = if p.yinverse { ratio } else { 1.0 - ratio }
+    p.top + mapped * p.h
+}
+
+priv fn xy_axis_label(mut out: std.bytes.Bytes, axis: std.json.Value, theme: std.json.Value,
+        value: f64, x: f64, y: f64, horizontal: bool) {
+    if !chart_bool(chart_get(axis, "show"), true) { return }
+    let labels = chart_get(axis, "axisLabel")
+    if !chart_bool(chart_get(labels, "show"), true) { return }
+    let text = chart_format(chart_get(labels, "formatter"), "", "", chart_numstr(value), "")
+    let size = chart_num(chart_get(labels, "fontSize"), chart_num(chart_get(theme, "fontSize"), 12.0))
+    let margin = chart_num(chart_get(labels, "margin"), 8.0)
+    if horizontal {
+        chart_text(mut out, text, x, y + margin + size * 0.5, "middle", labels, theme, size, "#506070")
+    } else {
+        chart_text(mut out, text, x - margin, y, "end", labels, theme, size, "#506070")
+    }
+}
+
+priv fn xy_axes(mut out: std.bytes.Bytes, p: XYPlot, x_axis: std.json.Value, y_axis: std.json.Value,
+        theme: std.json.Value) {
+    let x_split = chart_get(x_axis, "splitLine")
+    let y_split = chart_get(y_axis, "splitLine")
+    let x_grid = chart_bool(chart_get(x_axis, "show"), true) && chart_bool(chart_get(x_split, "show"), true)
+    let y_grid = chart_bool(chart_get(y_axis, "show"), true) && chart_bool(chart_get(y_split, "show"), true)
+    let i = 0u64
+    while i < 512u64 {
+        let value = p.xmin + p.xinterval * i.to_f64()
+        if value > p.xmax + p.xinterval * 1.0e-7 { break }
+        let x = xy_x(p, value)
+        if x_grid { cart_axis_line(mut out, x, p.top, x, p.top + p.h, chart_get(x_split, "lineStyle"), "#dfe5ec") }
+        xy_axis_label(mut out, x_axis, theme, value, x, p.top + p.h, true)
+        i += 1
+    }
+    i = 0
+    while i < 512u64 {
+        let value = p.ymin + p.yinterval * i.to_f64()
+        if value > p.ymax + p.yinterval * 1.0e-7 { break }
+        let y = xy_y(p, value)
+        if y_grid { cart_axis_line(mut out, p.left, y, p.left + p.w, y, chart_get(y_split, "lineStyle"), "#dfe5ec") }
+        xy_axis_label(mut out, y_axis, theme, value, p.left, y, false)
+        i += 1
+    }
+    let x_line = chart_get(x_axis, "axisLine")
+    let y_line = chart_get(y_axis, "axisLine")
+    if chart_bool(chart_get(x_axis, "show"), true) && chart_bool(chart_get(x_line, "show"), true) {
+        cart_axis_line(mut out, p.left, p.top + p.h, p.left + p.w, p.top + p.h, chart_get(x_line, "lineStyle"), "#8994a5")
+    }
+    if chart_bool(chart_get(y_axis, "show"), true) && chart_bool(chart_get(y_line, "show"), true) {
+        cart_axis_line(mut out, p.left, p.top, p.left, p.top + p.h, chart_get(y_line, "lineStyle"), "#8994a5")
+    }
+    chart_text(mut out, chart_str(chart_get(x_axis, "name"), ""), p.left + p.w * 0.5, p.top + p.h + 34.0,
+        "middle", theme, std.json.Value.Null, 12.0, "#455566")
+    let rotate = std.json.object()
+    rotate.push("rotate", std.json.Value.from_i64(90))
+    chart_text(mut out, chart_str(chart_get(y_axis, "name"), ""), 11.0, p.top + p.h * 0.5,
+        "middle", rotate.finish(), theme, 12.0, "#455566")
+}
+
+priv fn xy_draw_series(mut out: std.bytes.Bytes, p: XYPlot, spec: std.json.Value, color: str) {
+    let kind = chart_str(chart_get(spec, "type"), "scatter")
+    let data = chart_get(spec, "data")
+    let base = chart_get(spec, "itemStyle")
+    let line = chart_get(spec, "lineStyle")
+    let area = chart_get(spec, "areaStyle")
+    let show_line = chart_bool(chart_get(spec, "showLine"), kind == "line")
+    let connect = chart_bool(chart_get(spec, "connectNulls"), false)
+    let symbol = chart_str(chart_get(spec, "symbol"), "circle")
+    let symbol_size = chart_num(chart_get(spec, "symbolSize"), 6.0)
+    let smooth = chart_num(chart_get(spec, "smooth"), if chart_bool(chart_get(spec, "smooth"), false) { 0.5 } else { 0.0 })
+    let rotation = chart_num(chart_get(spec, "symbolRotate"), 0.0)
+    let path = std.bytes.Bytes.new()
+    let overlay = std.bytes.Bytes.new()
+    let first_x: f64 = 0.0
+    let baseline = xy_y(p, 0.0)
+    let previous_x: f64 = 0.0
+    let previous_y = 0.0
+    let has_previous = false
+    let i = 0u64
+    while i < data.len() {
+        let item = chart_at(data, i)
+        let x_value = chart_get(item, "x")
+        let y_value = chart_get(item, "y")
+        let vx = chart_num(x_value, 0.0)
+        let vy = chart_num(y_value, 0.0)
+        let outside = vx < p.xmin || vx > p.xmax || vy < p.ymin || vy > p.ymax
+        if x_value.is_null() || y_value.is_null() || outside {
+            if show_line && (!connect || outside) {
+                chart_stroke_path(mut out, path, (first_x, baseline), (previous_x, baseline), line, area, color)
+                path.clear()
+                has_previous = false
+            }
+            i += 1
+            continue
+        }
+        let x = xy_x(p, vx)
+        let y = xy_y(p, vy)
+        if show_line {
+            if !has_previous {
+                first_x = x
+                path.push_str("M${chart_numstr(x)} ${chart_numstr(y)}")
+            } else if smooth > 0.0 {
+                let cx1 = previous_x + (x - previous_x) * smooth * 0.5
+                let cy1 = previous_y
+                let cx2 = x - (x - previous_x) * smooth * 0.5
+                let cy2 = y
+                path.push_str(" C${chart_numstr(cx1)} ${chart_numstr(cy1)} ${chart_numstr(cx2)} ${chart_numstr(cy2)} ${chart_numstr(x)} ${chart_numstr(y)}")
+            } else {
+                path.push_str(" L${chart_numstr(x)} ${chart_numstr(y)}")
+            }
+            previous_x = x
+            previous_y = y
+            has_previous = true
+        }
+        let item_style = chart_merge(base, chart_get(item, "itemStyle"))
+        let size = chart_num(chart_get(item, "symbolSize"), symbol_size)
+        let radius = if kind == "bubble" { chart_num(chart_get(item, "r"), size * 0.5) } else { size * 0.5 }
+        chart_marker(mut overlay, x, y, radius * 2.0, symbol, rotation, item_style, color)
+        if out.len() + overlay.len() + path.len() > 16777216u64 { break }
+        i += 1
+    }
+    if show_line { chart_stroke_path(mut out, path, (first_x, baseline), (previous_x, baseline), line, area, color) }
+    out.push_bytes(overlay.view_of())
+}
+
+priv fn chart_xy_series(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
+    let x_axis = chart_get(opt, "xAxis")
+    let y_axis = chart_get(opt, "yAxis")
+    let series = chart_get(opt, "series")
+    let lo_x = 0.0
+    let hi_x = 0.0
+    let lo_y = 0.0
+    let hi_y = 0.0
+    let saw = false
+    let margin = 10.0
+    let i = 0u64
+    while i < series.len() {
+        let spec = chart_at(series, i)
+        let data = chart_get(spec, "data")
+        let size = chart_num(chart_get(spec, "symbolSize"), 6.0)
+        let j = 0u64
+        while j < data.len() {
+            let item = chart_at(data, j)
+            if item.is_object() && !chart_get(item, "x").is_null() && !chart_get(item, "y").is_null() {
+                let x = chart_num(chart_get(item, "x"), 0.0)
+                let y = chart_num(chart_get(item, "y"), 0.0)
+                let radius = chart_num(chart_get(item, "r"), chart_num(chart_get(item, "symbolSize"), size) * 0.5)
+                margin = std.num.max(margin, radius + 2.0)
+                lo_x = if saw { std.num.min(lo_x, x) } else { x }
+                hi_x = if saw { std.num.max(hi_x, x) } else { x }
+                lo_y = if saw { std.num.min(lo_y, y) } else { y }
+                hi_y = if saw { std.num.max(hi_y, y) } else { y }
+                saw = true
+            }
+            j += 1
+        }
+        i += 1
+    }
+    if !saw { return }
+    let xb = chart_bounds(x_axis, lo_x, hi_x)
+    let yb = chart_bounds(y_axis, lo_y, hi_y)
+    let space = chart_space(opt, width, height)
+    // chart_space reserves titles and legends. Numeric axes additionally need
+    // room for their tick labels and names outside the plot rectangle.
+    let reserve_left = if chart_get(y_axis, "name").is_null() { 42.0 } else { 60.0 }
+    let reserve_bottom = if chart_get(x_axis, "name").is_null() { 32.0 } else { 48.0 }
+    let plot_left = space.0 + std.num.max(reserve_left, margin)
+    let plot_top = space.1 + margin
+    let plot_width = std.num.max(1.0, space.2 - (plot_left - space.0) - std.num.max(margin, 22.0))
+    let plot_height = std.num.max(1.0, space.3 - margin - std.num.max(reserve_bottom, margin))
+    let p = XYPlot {
+        left: plot_left, top: plot_top, w: plot_width, h: plot_height,
+        xmin: xb.0, xmax: xb.1, ymin: yb.0, ymax: yb.1,
+        xinterval: xb.2, yinterval: yb.2,
+        xinverse: chart_bool(chart_get(x_axis, "inverse"), false),
+        yinverse: chart_bool(chart_get(y_axis, "inverse"), false),
+    }
+    let theme = chart_get(opt, "textStyle")
+    xy_axes(mut out, p, x_axis, y_axis, theme)
+    chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw"))
+    i = 0
+    while i < series.len() {
+        let spec = chart_at(series, i)
+        let kind = chart_str(chart_get(spec, "type"), "scatter")
+        if kind == "scatter" || kind == "bubble" || kind == "line" {
+            xy_draw_series(mut out, p, spec, chart_color(opt, i))
+        }
+        i += 1
+    }
+}

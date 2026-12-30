@@ -1,0 +1,159 @@
+namespace bloodpdf.worker
+
+// PHP validates the supported settings. Keep layout and vector drawing in this worker.
+priv fn chart_get(obj: std.json.Value, key: str) -> std.json.Value {
+    try { obj.get(key)? } catch { std.NotFound {} => std.json.Value.Null }
+}
+
+priv fn chart_at(arr: std.json.Value, index: u64) -> std.json.Value {
+    try { arr.at(index)? } catch { std.NotFound {} => std.json.Value.Null }
+}
+
+priv fn chart_numstr(n: f64) -> str {
+    let s = ""
+    std.text.push_f64_trimmed(mut s, n, 4u8)
+    s
+}
+
+priv fn chart_parse_number(s: str, fallback: f64) -> f64 {
+    let n = try { std.num.parse_f64(s.trim())? } catch { std.Malformed {} => return fallback }
+    if std.f64.is_nan(n) || std.f64.is_infinite(n) { return fallback }
+    n
+}
+
+priv fn chart_num(value: std.json.Value, fallback: f64) -> f64 {
+    if value.as_f64() is .Some(n) { return n }
+    if value.as_str() is .Some(s) { return chart_parse_number(s, fallback) }
+    fallback
+}
+
+priv fn chart_size(value: std.json.Value, base: f64, fallback: f64) -> f64 {
+    if value.as_str() is .Some(s) {
+        if s.ends_with("%") && s.len() > 1 {
+            return chart_parse_number(s[0..s.len()-1], 0.0) * base / 100.0
+        }
+    }
+    chart_num(value, fallback)
+}
+
+priv fn chart_str(value: std.json.Value, fallback: str) -> str {
+    if value.as_str() is .Some(s) { return s }
+    if value.as_f64() is .Some(n) { return chart_numstr(n) }
+    fallback.clone()
+}
+
+priv fn chart_bool(value: std.json.Value, fallback: bool) -> bool {
+    value.as_bool() ?? fallback
+}
+
+priv fn chart_value(item: std.json.Value) -> std.json.Value {
+    if item.is_object() { return chart_get(item, "value") }
+    item.clone()
+}
+
+priv fn chart_merge_fields(mut builder: std.json.ObjectBuilder, obj: std.json.Value, skip: std.json.Value) {
+    if obj is .Object { keys, values } {
+        let i = 0u64
+        while i < keys.len() {
+            if skip.get_view(keys.get(i)) is .None {
+                builder.push(keys.get(i), values.get(i))
+            }
+            i += 1
+        }
+    }
+}
+
+priv fn chart_merge(base: std.json.Value, overrides: std.json.Value) -> std.json.Value {
+    if !overrides.is_object() { return base.clone() }
+    if !base.is_object() { return overrides.clone() }
+    let builder = std.json.object()
+    chart_merge_fields(mut builder, base, overrides)
+    chart_merge_fields(mut builder, overrides, std.json.Value.Null)
+    builder.finish()
+}
+
+priv fn chart_color(opt: std.json.Value, index: u64) -> str {
+    if opt.get_view("color") is .Some(colors) && colors.is_array() && colors.len() > 0 {
+        return chart_str(chart_at(colors, index % colors.len()), "#5070dd")
+    }
+    match index % 9u64 {
+        0u64 => "#5070dd"
+        1u64 => "#b6d634"
+        2u64 => "#505372"
+        3u64 => "#ff994d"
+        4u64 => "#0ca8df"
+        5u64 => "#ffd10a"
+        6u64 => "#fb628b"
+        7u64 => "#785db0"
+        _ => "#3fbe95"
+    }
+}
+
+priv fn chart_xml(raw: str) -> str {
+    let s = raw.replace("&", "&amp;")
+    s = s.replace("<", "&lt;")
+    s = s.replace(">", "&gt;")
+    s = s.replace("\"", "&quot;")
+    s.replace("'", "&apos;")
+}
+
+// Read tokens in one pass. Names and data are always literals, even when they contain braces.
+priv fn chart_format(formatter: std.json.Value, series_name: str, name: str, value: str, percent: str) -> str {
+    if formatter.as_str() is .Some(pattern) {
+        let buf_out = std.bytes.Bytes.new()
+        let i = 0u64
+        while i < pattern.len() {
+            if pattern.byte(i) == '{' && i + 2 < pattern.len() {
+                if i + 7 <= pattern.len() && pattern.byte(i+6) == '}' && pattern[i..i+7] == "{value}" {
+                    buf_out.push_str(value)
+                    i += 7
+                    continue
+                }
+                if pattern.byte(i+2) == '}' {
+                    match pattern.byte(i+1) {
+                        'a' => buf_out.push_str(series_name)
+                        'b' => buf_out.push_str(name)
+                        'c' => buf_out.push_str(value)
+                        'd' => buf_out.push_str(percent)
+                        _ => {
+                            buf_out.push_byte(pattern.byte(i))
+                            i += 1
+                            continue
+                        }
+                    }
+                    i += 3
+                    continue
+                }
+            }
+            buf_out.push_byte(pattern.byte(i))
+            i += 1
+        }
+        return buf_out.to_str() ?? ""
+    }
+    value.clone()
+}
+
+priv fn chart_text(mut out: std.bytes.Bytes, text: str, x: f64, center_y: f64, anchor: str,
+        style: std.json.Value, base: std.json.Value, default_size: f64, default_color: str) {
+    if text.is_empty() { return }
+    let merged = chart_merge(base, style)
+    let size = chart_num(chart_get(merged, "fontSize"), default_size)
+    let fill = chart_xml(chart_str(chart_get(merged, "color"), default_color))
+    let family = chart_xml(chart_str(chart_get(merged, "fontFamily"), "sans-serif"))
+    let weight = chart_xml(chart_str(chart_get(merged, "fontWeight"), "normal"))
+    let font_style = chart_xml(chart_str(chart_get(merged, "fontStyle"), "normal"))
+    let rotate = chart_num(chart_get(merged, "rotate"), 0.0)
+    let px = chart_numstr(x)
+    let lines = text.split("\n")
+    let line_height = chart_num(chart_get(merged, "lineHeight"), size * 1.2)
+    let y = center_y - (lines.len().to_f64() - 1.0) * line_height * 0.5 + size * 0.34
+    for line in lines {
+        let py = chart_numstr(y)
+        out.push_str("<text x=\"$px\" y=\"$py\" text-anchor=\"$anchor\" fill=\"$fill\" font-family=\"$family\" font-size=\"${chart_numstr(size)}\" font-weight=\"$weight\" font-style=\"$font_style\"")
+        if rotate != 0.0 {
+            out.push_str(" transform=\"rotate(${chart_numstr(-rotate)} $px ${chart_numstr(center_y)})\"")
+        }
+        out.push_str(">${chart_xml(line)}</text>")
+        y += line_height
+    }
+}

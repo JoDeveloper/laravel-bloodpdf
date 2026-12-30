@@ -1,0 +1,75 @@
+namespace bloodpdf.worker
+
+// Annotations share the exact same inner rectangle as the resolved chart axes.
+priv fn annotation_padding(padding: std.json.Value, side: str) -> f64 {
+    if padding.is_object() { chart_num(chart_get(padding, side), 0.0) }
+    else { chart_num(padding, 6.0) }
+}
+
+priv fn annotation_label(mut out: std.bytes.Bytes, p: XYPlot, style: std.json.Value,
+        x1: f64, y1: f64, x2: f64, y2: f64) {
+    let text = chart_str(chart_get(style, "text"), "")
+    if text.is_empty() { return }
+    let size = chart_num(chart_get(style, "fontSize"), 12.0)
+    let ratio = chart_num(chart_get(style, "position"), 0.5)
+    let padding = chart_get(style, "padding")
+    let left = annotation_padding(padding, "left")
+    let top = annotation_padding(padding, "top")
+    let lines = text.split("\n")
+    let longest = 0u64
+    for line in lines { longest = std.num.max(longest, std.text.char_count(line)) }
+    let tw = size * 0.6 * longest.to_f64()
+    let th = size * 1.2 * (1u64 + std.text.count(text, "\n")).to_f64()
+    let w = tw + left + annotation_padding(padding, "right")
+    let h = th + top + annotation_padding(padding, "bottom")
+    let x = std.f64.clamp(x1 + ratio * (x2 - x1) - w * 0.5, p.left, p.left + std.f64.max(0.0, p.w - w))
+    let y = std.f64.clamp(y1 + ratio * (y2 - y1) - h * 0.5, p.top, p.top + std.f64.max(0.0, p.h - h))
+    let bg = chart_xml(chart_str(chart_get(style, "backgroundColor"), "#334155"))
+    let border = chart_xml(chart_str(chart_get(style, "borderColor"), "none"))
+    let bw = chart_numstr(chart_num(chart_get(style, "borderWidth"), 0.0))
+    let rx = chart_numstr(chart_num(chart_get(style, "borderRadius"), 3.0))
+    out.push_str("<rect x=\"${chart_numstr(x)}\" y=\"${chart_numstr(y)}\" width=\"${chart_numstr(w)}\" height=\"${chart_numstr(h)}\" rx=\"$rx\" fill=\"$bg\" stroke=\"$border\" stroke-width=\"$bw\"/>")
+    chart_text(mut out, text, x + left + tw * 0.5, y + top + th * 0.5, "middle", style, std.json.Value.Null, size, "#ffffff")
+}
+
+priv fn plot_annotations(mut out: std.bytes.Bytes, p: XYPlot, annotations: std.json.Value, before: bool) {
+    let i = 0u64
+    while i < annotations.len() && i < 4096u64 {
+        let item = chart_at(annotations, i)
+        i += 1
+        if !chart_bool(chart_get(item, "display"), true) || chart_bool(chart_get(item, "before"), false) != before { continue }
+        let kind = chart_str(chart_get(item, "type"), "line")
+        let x1 = p.left + p.w * chart_num(chart_get(item, "x1"), 0.0)
+        let y1 = p.top + p.h * (1.0 - chart_num(chart_get(item, "y1"), 0.0))
+        let x2 = p.left + p.w * chart_num(chart_get(item, "x2"), 1.0)
+        let y2 = p.top + p.h * (1.0 - chart_num(chart_get(item, "y2"), 1.0))
+        let stroke = chart_xml(chart_str(chart_get(item, "stroke"), "#666666"))
+        let sw = chart_numstr(chart_num(chart_get(item, "strokeWidth"), 2.0))
+        if kind == "line" {
+            out.push_str("<line x1=\"${chart_numstr(x1)}\" y1=\"${chart_numstr(y1)}\" x2=\"${chart_numstr(x2)}\" y2=\"${chart_numstr(y2)}\"")
+        } else if kind == "box" {
+            let fill = chart_xml(chart_str(chart_get(item, "fill"), "none"))
+            let x = chart_numstr(std.f64.min(x1, x2))
+            let y = chart_numstr(std.f64.min(y1, y2))
+            let w = chart_numstr(std.f64.abs(x2-x1))
+            let h = chart_numstr(std.f64.abs(y2-y1))
+            let rx = chart_numstr(chart_num(chart_get(item, "borderRadius"), 0.0))
+            out.push_str("<rect x=\"$x\" y=\"$y\" width=\"$w\" height=\"$h\" rx=\"$rx\" fill=\"$fill\"")
+        } else if kind == "point" {
+            let fill = chart_xml(chart_str(chart_get(item, "fill"), "#ffffff"))
+            let radius = chart_numstr(chart_num(chart_get(item, "radius"), 10.0))
+            let cx = chart_numstr((x1 + x2) * 0.5)
+            let cy = chart_numstr((y1 + y2) * 0.5)
+            let rotation = chart_num(chart_get(item, "rotation"), 0.0)
+            out.push_str("<circle cx=\"$cx\" cy=\"$cy\" r=\"$radius\" fill=\"$fill\"")
+            if rotation != 0.0 { out.push_str(" transform=\"rotate(${chart_numstr(rotation)} $cx $cy)\"") }
+        } else if kind != "label" { continue }
+        if kind != "label" {
+            out.push_str(" stroke=\"$stroke\" stroke-width=\"$sw\"")
+            chart_pen(mut out, item)
+            out.push_str("/>")
+        }
+        annotation_label(mut out, p, chart_get(item, "label"), x1, y1, x2, y2)
+        if out.len() > 16777216u64 { return }
+    }
+}

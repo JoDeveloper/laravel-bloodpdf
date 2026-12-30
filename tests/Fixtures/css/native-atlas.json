@@ -1,0 +1,525 @@
+{
+    "height": 144,
+    "rows": [
+        {
+            "name": "bg-blue-600",
+            "width": 320,
+            "row": 0
+        },
+        {
+            "name": "bg-blue-600/50",
+            "width": 320,
+            "row": 1
+        },
+        {
+            "name": "bg-[#17885c]",
+            "width": 320,
+            "row": 2
+        },
+        {
+            "name": "bg-[oklch(55%_0.15_150)]",
+            "width": 320,
+            "row": 3
+        },
+        {
+            "name": "w-1/2",
+            "width": 320,
+            "row": 4
+        },
+        {
+            "name": "w-[calc(100%-2rem)]",
+            "width": 320,
+            "row": 5
+        },
+        {
+            "name": "flex gap-4",
+            "width": 320,
+            "row": 6
+        },
+        {
+            "name": "flex justify-between",
+            "width": 320,
+            "row": 7
+        },
+        {
+            "name": "grid grid-cols-3 gap-2",
+            "width": 320,
+            "row": 8
+        },
+        {
+            "name": "flex space-x-4",
+            "width": 320,
+            "row": 9
+        },
+        {
+            "name": "flex divide-x-4 divide-red-600",
+            "width": 320,
+            "row": 10
+        },
+        {
+            "name": "flex gap-2 direction RTL",
+            "width": 320,
+            "row": 11
+        },
+        {
+            "name": "flex gap-2 (CSS RTL)",
+            "width": 320,
+            "row": 12
+        },
+        {
+            "name": "ps-8 (LTR)",
+            "width": 320,
+            "row": 13
+        },
+        {
+            "name": "rtl: variant (LTR)",
+            "width": 320,
+            "row": 14
+        },
+        {
+            "name": "ps-8 (RTL)",
+            "width": 320,
+            "row": 15
+        },
+        {
+            "name": "rtl: variant (RTL)",
+            "width": 320,
+            "row": 16
+        },
+        {
+            "name": "ps-8 (CSS RTL)",
+            "width": 320,
+            "row": 17
+        },
+        {
+            "name": "rtl: variant (CSS RTL)",
+            "width": 320,
+            "row": 18
+        },
+        {
+            "name": "rounded-2xl",
+            "width": 320,
+            "row": 19
+        },
+        {
+            "name": "rounded-full",
+            "width": 320,
+            "row": 20
+        },
+        {
+            "name": "border-4 border-red-600",
+            "width": 320,
+            "row": 21
+        },
+        {
+            "name": "ring-4 ring-red-600",
+            "width": 320,
+            "row": 22
+        },
+        {
+            "name": "ring-4 ring-offset-4 ring-red-600",
+            "width": 320,
+            "row": 23
+        },
+        {
+            "name": "inset-ring-4 inset-ring-red-600",
+            "width": 320,
+            "row": 24
+        },
+        {
+            "name": "outline-4 outline-red-600",
+            "width": 320,
+            "row": 25
+        },
+        {
+            "name": "shadow-xl",
+            "width": 320,
+            "row": 26
+        },
+        {
+            "name": "shadow-lg shadow-red-500",
+            "width": 320,
+            "row": 27
+        },
+        {
+            "name": "inset-shadow-sm",
+            "width": 320,
+            "row": 28
+        },
+        {
+            "name": "blur-sm",
+            "width": 320,
+            "row": 29
+        },
+        {
+            "name": "drop-shadow-xl",
+            "width": 320,
+            "row": 30
+        },
+        {
+            "name": "grayscale",
+            "width": 320,
+            "row": 31
+        },
+        {
+            "name": "brightness-50",
+            "width": 320,
+            "row": 32
+        },
+        {
+            "name": "hue-rotate-90",
+            "width": 320,
+            "row": 33
+        },
+        {
+            "name": "rotate-12",
+            "width": 320,
+            "row": 34
+        },
+        {
+            "name": "translate-x-8",
+            "width": 320,
+            "row": 35
+        },
+        {
+            "name": "scale-75",
+            "width": 320,
+            "row": 36
+        },
+        {
+            "name": "transform-[rotateY(50deg)]",
+            "width": 320,
+            "row": 37
+        },
+        {
+            "name": "rotate-y-60",
+            "width": 320,
+            "row": 38
+        },
+        {
+            "name": "mask-r-from-25%",
+            "width": 320,
+            "row": 39
+        },
+        {
+            "name": "mask-radial-from-50%",
+            "width": 320,
+            "row": 40
+        },
+        {
+            "name": "[clip-path:circle(32px)]",
+            "width": 320,
+            "row": 41
+        },
+        {
+            "name": "opacity-50",
+            "width": 320,
+            "row": 42
+        },
+        {
+            "name": "bg-linear-to-r from-red-500 to-blue-500",
+            "width": 320,
+            "row": 43
+        },
+        {
+            "name": "bg-linear-to-r/srgb from-red-500 to-blue-500",
+            "width": 320,
+            "row": 44
+        },
+        {
+            "name": "bg-radial from-red-500 to-blue-500",
+            "width": 320,
+            "row": 45
+        },
+        {
+            "name": "bg-conic from-red-500 to-blue-500",
+            "width": 320,
+            "row": 46
+        },
+        {
+            "name": "CSS linear-gradient",
+            "width": 320,
+            "row": 47
+        },
+        {
+            "name": "CSS radial-gradient",
+            "width": 320,
+            "row": 48
+        },
+        {
+            "name": "CSS conic-gradient",
+            "width": 320,
+            "row": 49
+        },
+        {
+            "name": "CSS mask-image",
+            "width": 320,
+            "row": 50
+        },
+        {
+            "name": "CSS rotateY(60deg)",
+            "width": 320,
+            "row": 51
+        },
+        {
+            "name": "CSS box-shadow",
+            "width": 320,
+            "row": 52
+        },
+        {
+            "name": "CSS filter blur",
+            "width": 320,
+            "row": 53
+        },
+        {
+            "name": "CSS clip-path polygon",
+            "width": 320,
+            "row": 54
+        },
+        {
+            "name": "CSS border-image",
+            "width": 320,
+            "row": 55
+        },
+        {
+            "name": "backdrop-blur-sm",
+            "width": 320,
+            "row": 56
+        },
+        {
+            "name": "backdrop-grayscale",
+            "width": 320,
+            "row": 57
+        },
+        {
+            "name": "mix-blend-multiply",
+            "width": 320,
+            "row": 58
+        },
+        {
+            "name": "print:bg-red-600",
+            "width": 320,
+            "row": 59
+        },
+        {
+            "name": "dark:bg-red-600",
+            "width": 320,
+            "row": 60
+        },
+        {
+            "name": "max-sm:bg-red-600",
+            "width": 320,
+            "row": 61
+        },
+        {
+            "name": "data-[paid=true]:bg-red-600",
+            "width": 320,
+            "row": 62
+        },
+        {
+            "name": "aria-checked:bg-red-600",
+            "width": 320,
+            "row": 63
+        },
+        {
+            "name": "motion-reduce:bg-red-600",
+            "width": 320,
+            "row": 64
+        },
+        {
+            "name": "contrast-more:bg-red-600",
+            "width": 320,
+            "row": 65
+        },
+        {
+            "name": "pointer-coarse:bg-red-600",
+            "width": 320,
+            "row": 66
+        },
+        {
+            "name": "forced-colors:bg-red-600",
+            "width": 320,
+            "row": 67
+        },
+        {
+            "name": "first:bg-red-600",
+            "width": 320,
+            "row": 68
+        },
+        {
+            "name": "has-[span]:bg-red-600",
+            "width": 320,
+            "row": 69
+        },
+        {
+            "name": "[&:has(span)]:bg-red-600",
+            "width": 320,
+            "row": 70
+        },
+        {
+            "name": "md:bg-red-600 (320px)",
+            "width": 320,
+            "row": 71
+        },
+        {
+            "name": "md:bg-red-600 (800px)",
+            "width": 800,
+            "row": 0
+        },
+        {
+            "name": "@container @xs:bg-red-600",
+            "width": 320,
+            "row": 72
+        },
+        {
+            "name": "group-data-[paid=true]",
+            "width": 320,
+            "row": 73
+        },
+        {
+            "name": "before: block",
+            "width": 320,
+            "row": 74
+        },
+        {
+            "name": "arbitrary child selector",
+            "width": 320,
+            "row": 75
+        },
+        {
+            "name": "CSS writing-mode",
+            "width": 320,
+            "row": 76
+        },
+        {
+            "name": "CSS logical sizes",
+            "width": 320,
+            "row": 77
+        },
+        {
+            "name": "CSS inline start border",
+            "width": 320,
+            "row": 78
+        },
+        {
+            "name": "CSS @supports (display:grid)",
+            "width": 320,
+            "row": 79
+        },
+        {
+            "name": "CSS @supports (mask-image)",
+            "width": 320,
+            "row": 80
+        },
+        {
+            "name": "CSS oklab direction",
+            "width": 320,
+            "row": 81
+        },
+        {
+            "name": "CSS srgb direction",
+            "width": 320,
+            "row": 82
+        },
+        {
+            "name": "CSS legacy direction",
+            "width": 320,
+            "row": 83
+        },
+        {
+            "name": "CSS Tailwind colors without interpolation clause",
+            "width": 320,
+            "row": 84
+        },
+        {
+            "name": "@container @xs:bg-red-600 (480px)",
+            "width": 480,
+            "row": 0
+        },
+        {
+            "name": "dark: explicit class variant",
+            "width": 320,
+            "row": 85
+        },
+        {
+            "name": "CSS @media screen",
+            "width": 320,
+            "row": 86
+        },
+        {
+            "name": "CSS @media not-a-feature",
+            "width": 320,
+            "row": 87
+        },
+        {
+            "name": "CSS writing-mode vertical-rl",
+            "width": 320,
+            "row": 88
+        },
+        {
+            "name": "CSS text-shadow",
+            "width": 320,
+            "row": 89
+        },
+        {
+            "name": "CSS text blur",
+            "width": 320,
+            "row": 90
+        },
+        {
+            "name": "CSS text baseline",
+            "width": 320,
+            "row": 91
+        },
+        {
+            "name": "text-shadow-lg text-shadow-red-500",
+            "width": 320,
+            "row": 92
+        },
+        {
+            "name": "bg-clip-text text-transparent",
+            "width": 320,
+            "row": 93
+        },
+        {
+            "name": "CSS text decoration double",
+            "width": 320,
+            "row": 94
+        },
+        {
+            "name": "CSS background-blend-mode",
+            "width": 320,
+            "row": 95
+        },
+        {
+            "name": "CSS gradient with 3 stops",
+            "width": 320,
+            "row": 96
+        },
+        {
+            "name": "CSS background-clip:text",
+            "width": 320,
+            "row": 97
+        },
+        {
+            "name": "Latin label vertical-lr",
+            "width": 320,
+            "row": 98
+        },
+        {
+            "name": "Latin label vertical-rl",
+            "width": 320,
+            "row": 99
+        },
+        {
+            "name": "CSS rotate3d diagonal axis",
+            "width": 320,
+            "row": 100
+        },
+        {
+            "name": "CSS balance heading",
+            "width": 320,
+            "row": 101
+        }
+    ]
+}

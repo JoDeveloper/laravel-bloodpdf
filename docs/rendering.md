@@ -2,113 +2,51 @@
 
 [Back to Laravel BloodPDF](../README.md)
 
-## Set up the engines
+## Set up the Native engine
 
-Composer requires PHP's `sockets` extension because the included Chromium driver uses it. Check with `php --ri sockets`. On Windows, use `php --ini` to find the active `php.ini` and enable `extension=sockets` before installing the package.
+Laravel BloodPDF is a Native-only PDF package. Composer installs the prebuilt BloodPDF worker. PHP starts it with `proc_open`. It does not need Chromium, Chrome PHP, Node.js, npm, Python, Puppeteer, a Blood compiler or network access.
 
-**Native and Exact** use the PDF engine bundled by Composer. The package includes the [editable engine](../engine/) and prebuilt workers for these systems.
-
-| System | PDF and chart workers |
+| System | BloodPDF worker |
 | --- | --- |
 | Linux | x64 and ARM64 |
-| macOS | Apple Silicon from 14.4, Intel from 14.4 (15 for charts) |
+| macOS | Apple Silicon and Intel from macOS 14.4 |
 | Windows | x64 with the Microsoft Visual C++ runtime |
 
-PHP must allow `proc_open`. The worker account needs permission to execute the files in `vendor/jodeveloper/laravel-bloodpdf/resources/bin`. Preserve executable bits when copying a deployment. Chart rendering also requires PHP DOM. Composer includes the binaries for all supported platforms. Rendering never downloads them.
+The worker account needs execute permission for `vendor/jodeveloper/laravel-bloodpdf/resources/bin`. Preserve executable bits when copying a deployment. Native rendering never downloads a renderer.
 
-**Upgrading from 1.1** Remove `BLOODPDF_BINARY` and `BLOODPDF_CHARTS_BINARY` from your environment to use the bundled builds. An older published config with the default `bloodpdf` value works as is. Refresh cached config and restart long-running queue workers. You can remove `php artisan bloodpdf:install-charts` from deployment scripts. It now checks the bundled chart helper offline.
+`Pdf::chart()` uses the same executable with `--chart`. Enable PHP DOM to validate the returned SVG.
 
-For a custom build or a read-only deployment with a no-exec vendor directory, set those environment variables to absolute paths on an executable filesystem. Use trusted, application-controlled locations. See the [build instructions](../engine/README.md), [engine checksums](../resources/SHA256SUMS) and [chart checksums](../resources/charts/SHA256SUMS).
+Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config`. Set `BLOODPDF_BINARY` only for a compatible custom executable and use a trusted absolute path. The existing `php artisan bloodpdf:install-charts` command now verifies the bundled worker against its [checksum](../resources/SHA256SUMS) offline. See the [build guide](../engine/README.md).
 
-### Browser and Exact
+## Upgrade from 1.x
 
-Browser prints the page. Exact captures the screen and passes the screenshot to the bundled PDF engine. Both run Chromium locally through [Chrome PHP](https://github.com/chrome-php/chrome). Neither needs Node.js, npm or Puppeteer. Native never starts or downloads a browser.
+This version removes Browser and Exact. Existing `->native()` calls remain valid. For applications that used the other renderers, migrate before deploying.
 
-Starting with v1.5.0, BloodPDF looks for a browser in this order.
-
-1. An explicit executable path in `BLOODPDF_CHROME_PATH` or Chrome PHP's `CHROME_PATH`. Fix or remove an invalid path before retrying.
-2. A local Chrome or Chromium installation detected by Chrome PHP.
-3. A private copy of [Chrome Headless Shell](https://googlechromelabs.github.io/chrome-for-testing/) in `storage/framework/bloodpdf`. If it's missing, BloodPDF downloads it from Google and verifies the archive size and SHA-256 against the [pinned version and checksums](../resources/browser.json) before extraction.
-
-| System | Private browser builds |
-| --- | --- |
-| Linux | x64 and ARM64 |
-| macOS | Apple Silicon (ARM64) and Intel (x64) |
-| Windows | x64 |
-
-The first download needs PHP `zip`, write access to the cache and HTTPS access to `storage.googleapis.com` (101–126 MiB). Workers sharing a cache download each version once. The browser stays pinned until a package update changes the version. Keep the package up to date and prepare the new version when deploying updates.
-
-PHP needs `proc_open`, permission to run the browser and access to the document's fonts. Minimal Linux images may need Chromium's shared libraries and sandbox support. Use embedded assets or absolute URLs in HTML and Blade. Use `Pdf::url()` for pages with relative asset paths.
-
-#### Prepare the browser before deployment
-
-To keep downloads out of web requests, run this on the target platform as the account that generates PDFs.
-
-```sh
-php artisan bloodpdf:prepare-browser
-```
-
-This command prepares the private copy even if a system browser is installed or automatic downloads are disabled. It prints the executable path. Point `BLOODPDF_CHROME_PATH` at that path to use the same version on every worker.
-
-The download has its own 180-second timeout. On slow connections, raise `BLOODPDF_BROWSER_DOWNLOAD_TIMEOUT` in seconds and rerun the command. This leaves the page rendering timeout unchanged.
-
-For offline workers, prepare the cache while online and keep it available at runtime. To prevent downloads during rendering, set the following in `.env`.
-
-```dotenv
-BLOODPDF_BROWSER_AUTO_DOWNLOAD=false
-```
-
-Set `BLOODPDF_BROWSER_CACHE` to an absolute path to move the cache. Keep it private, outside the web root and upload directories. Only trusted accounts should be able to modify the executable and its supporting files.
-
-#### Use an existing browser
-
-To choose a specific browser, set the full path to its executable in `.env`. For example, a Linux deployment might use this path.
-
-```dotenv
-BLOODPDF_CHROME_PATH=/usr/bin/chromium
-```
-
-### Configuration and upgrades
-
-Older published config files still work. BloodPDF ignores `BLOODPDF_NODE_BINARY` and `BLOODPDF_NODE_MODULES_PATH`. When removing Puppeteer, clear any browser path pointing to its installation. Refresh cached config and restart queue workers. If your app uses Spatie's own Browsershot driver elsewhere, keep its dependencies or select a BloodPDF driver for those exports.
-
-Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
+- Replace `Pdf::url()` with `Pdf::view()` or `Pdf::html()`. Load data in PHP, embed images and styles, and render charts as SVG.
+- Remove `->browser()`, `->exact()`, viewport and readiness calls. Set the target sheet with `->paperSize()` and check page breaks in the PDF. There is no screenshot or page-range API.
+- In Spatie, replace `bloodpdf-browser` and `bloodpdf-exact` with `bloodpdf`. Finish queued jobs using old driver names before upgrading.
+- Remove the old mode and browser settings from published configuration, including `BLOODPDF_MODE`. Remove the browser preparation command from deployments. Refresh cached configuration and restart queue workers.
+- Remove `BLOODPDF_CHARTS_BINARY`. Test any custom ECharts options against the [native chart settings](#native-charts) before deploying. Existing `series` examples still work, but arbitrary ECharts options no longer pass through to a JavaScript library.
 
 ## Use the standalone facade
 
 ```php
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
-return Pdf::view('invoices.show', ['invoice' => $invoice])
+return Pdf::view('invoices.show')
     ->native()
     ->format('A4')
     ->margin(12)
     ->download('invoice.pdf');
 ```
 
-```php
-Pdf::view('reports.monthly', $data)
-    ->browser()
-    ->landscape()
-    ->waitUntilReady()
-    ->disk('local')
-    ->save('reports/monthly.pdf');
-```
+Use `Pdf::html($html)` for an HTML string or `Pdf::view($view, $data)` for a Blade view. Get bytes with `->output()`, save with `->save($path)` or `->disk('local')->save($path)`, or return `->download()` or `->inline()` from a controller. Clone the document before changing options if you need two variants.
 
-```php
-return Pdf::url(route('public.dashboard'))
-    ->exact()
-    ->viewport(1440, 900)
-    ->fullPage(false)
-    ->waitUntilReady()
-    ->inline('dashboard.pdf');
-```
+The Native worker accepts trusted HTML and local, embedded assets. It does not navigate to URLs, fetch remote assets or execute page scripts.
 
-Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path)` for a local file. Returning the document directly from a controller serves it inline. The builder is mutable. Clone a document before changing options if you need two variants.
+## Headers, footers and page numbers
 
-### Headers, footers and page numbers
-
-Native and Browser repeat a header or footer on every page. Native does this offline with the bundled renderer. Exact captures one image and rejects print templates.
+The bundled worker repeats a header or footer on every page.
 
 Create `resources/views/pdf/header.blade.php` with your company name.
 
@@ -151,7 +89,42 @@ Set a font size in each template. The header and footer share styles with each o
 
 If you set `BLOODPDF_BINARY` to an older worker, remove the override to use the renderer bundled with v1.8 or later.
 
-### Export invoices in batches
+## Paged media
+
+Use CSS inside the document when each chapter needs a different header, footnotes or references to other pages. The bundled [BloodPDF 1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0) engine resolves these during pagination. The [Blade report](../examples/paged-media.blade.php) combines these features with native charts. Copy the example into `resources/views/paged-media.blade.php` and call `Pdf::view('paged-media')->tagged()->download('report.pdf')`.
+
+```html
+<style>
+  @page {
+    margin: 48pt;
+    @top-left { content: string(chapter); }
+    @bottom-right { content: counter(page) " / " counter(pages); }
+    @footnote { border-top: 1px solid #ccc; padding-top: 6px; }
+  }
+  h1 { string-set: chapter content(); bookmark-level: 1; }
+  .note { float: footnote; font-size: 9pt; }
+  .toc::before { content: target-text(attr(href)) " "; }
+  .toc::after { content: leader(dotted) " " target-counter(attr(href), page); }
+</style>
+<body>
+  <a class="toc" href="#results"></a>
+  <h1 id="results" style="break-before: page">Results</h1>
+  <p>Sales grew by 9%<span class="note">Compared with the same quarter last year.</span>.</p>
+</body>
+```
+
+| Goal | CSS |
+| --- | --- |
+| Put notes at the foot of the page | Use `float: footnote`, `footnote-display`, `footnote-policy`, `::footnote-call` and `::footnote-marker`. Set the note area's `max-height` in `@footnote`. Use `@page { counter-reset: footnote; }` to restart numbering. Tagged PDFs mark notes with the Note role. |
+| Repeat styled HTML | Set `position: running(header)` on an element and `content: element(header)` in a page margin box. Use `first`, `start`, `last` or `first-except` as the second argument to `element()` or `string()`. |
+| Repeat a chapter title | Use `string-set` with `content()`, `content(before)`, `content(after)` or `content(first-letter)`. Retrieve the name with `string()`. |
+| Generate a table of contents | Link to an element ID. Use `target-text()`, `target-counter()`, `target-counters()` and `leader()` to show titles, counters and page numbers. Put counter resets on an explicit ancestor such as `<body>`. |
+| Customize the PDF outline | Set `bookmark-level` from 1 to 64, or `none` to suppress an entry. Set `bookmark-label` and `bookmark-state: open` or `closed`. |
+| Select numbered pages | Use `@page :nth(2)`, `@page :nth(2n+1)` or a sequence within a named group, such as `@page :nth(1 of chapter)`. |
+
+Footnotes, running elements and target references can require the entire document in memory, including long tables. Cross-references can require multiple layout passes. The package makes this choice separately for each document in a batch.
+
+## Export invoices in batches
 
 Available since v1.3.0 on Linux, macOS and Windows. Use the bundled worker to render multiple PDFs in one process. Custom executables and older workers render one document at a time through the same API.
 
@@ -171,7 +144,22 @@ foreach (Pdf::nativeBatch($documents) as $id => $pdf) {
 }
 ```
 
-Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptions` instance for the whole export. Native mode keeps page scripts off. Any calls to `Pdf::chart()` in a view still run separately.
+Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptions` instance for the whole export. Each call to `Pdf::chart()` in a view still runs separately.
+
+```php
+use JoDeveloper\LaravelPdf\RenderOptions;
+
+$options = new RenderOptions;
+$options->paperSize = RenderOptions::parsePaperSize('4in 6in');
+$options->preferCssPageSize = false;
+$options->precisePaperSize = true;
+$options->tagged = true;
+$options->scale = 0.9;
+
+foreach (Pdf::nativeBatch($documents, $options) as $id => $pdf) {
+    Storage::disk('local')->put("labels/{$id}.pdf", $pdf);
+}
+```
 
 To repeat the same footer across a batch, set `$options->footerHtml = view('pdf.footer')->render();` and pass `$options` to `Pdf::nativeBatch($documents, $options)`. Each PDF starts at page 1 and has its own total. Use `$options->headerHtml` for a shared header.
 
@@ -181,7 +169,7 @@ Consecutive documents with the same embedded stylesheets can share compiled CSS.
 
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
 
-### Native images
+## Native images
 
 Native reads embedded images. It does not fetch URLs or open image paths. For a logo stored at `public/logo.png`, let Blade read the file and embed it in the HTML.
 
@@ -213,7 +201,7 @@ The bundled worker reports each reason once per PDF. `image-unresolved` means an
 
 The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()`, `documentKey` is the original key and `documentIndex` counts from zero across the whole batch. For a single PDF they are `null` and `0`. Without a listener the package writes no log entry.
 
-### Native layout
+## Native layout
 
 The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Embed the compiled stylesheet in your HTML. Native does not run Tailwind's browser script.
 
@@ -229,7 +217,7 @@ tbody + tbody { break-before: page; }
 
 From v1.8, you can also put `break-before: page` on the first `<tr>` of a new `<tbody>`, even if the row is empty. A break at the start of the table keeps the first row with its `<thead>` and avoids an empty first page.
 
-### Native CSS effects
+## Native CSS effects
 
 Native reads the CSS you embed in your Blade view. Compile Tailwind when you build your app. The PDF server needs neither Node.js nor Chrome.
 
@@ -238,15 +226,15 @@ Native reads the CSS you embed in your Blade view. Compile Tailwind when you bui
 | Gradients and rings | Linear, radial and conic gradients, including Tailwind v4’s `in oklab` and `/srgb`. Registered length variables with a zero initial value work in `calc()` and ring shadows. |
 | Masks and borders | Gradient alpha masks with add or intersect, and a gradient painted around the border with `border-image: linear-gradient(red, blue) 1`. Image slicing and bitmap masks are outside this support. |
 | Shadows and blur | Multiple text shadows and an approximation of blurred text. The original text stays searchable. |
-| Blending and backdrops | `background-blend-mode` combines background layers. Backdrop filters such as grayscale and blur work over simple opaque color panels. Use Browser for backdrops containing photos, text or complex artwork. |
-| Headings and labels | `text-wrap: balance` balances short, space-separated headings up to six lines. `vertical-rl` and `vertical-lr` support basic block flow, logical sizes and sideways Latin labels. Complex vertical typesetting and upright CJK glyphs need a browser. |
-| Transforms | `rotateX()`, `rotateY()` and `rotate3d()` project onto a flat page. Perspective and depth ordering need a browser. |
+| Blending and backdrops | `background-blend-mode` combines background layers. Backdrop filters such as grayscale and blur work over simple opaque color panels. Flatten complex artwork into an embedded image if needed. |
+| Headings and labels | `text-wrap: balance` balances short, space-separated headings up to six lines. `vertical-rl` and `vertical-lr` support basic block flow, logical sizes and sideways Latin labels. Complex vertical typesetting and upright CJK glyphs are unsupported. |
+| Transforms | `rotateX()`, `rotateY()` and `rotate3d()` project onto a flat page. Perspective and depth ordering are unsupported. |
 
 Native uses print media with a light theme, a fine pointer and no preference for reduced motion or increased contrast. Forced colors are off. Unknown media features do not match. You can still use a class to select a different theme in Blade.
 
-The [visual tests](../engine/README.md#compare-native-with-chromium) compare specific examples with a Chromium print preview. Font metrics, blur and antialiasing can differ. Test your own invoice with the fonts you ship.
+The [visual tests](../engine/README.md#verify-native-output) compare 104 examples with saved Native images. Font metrics, blur and antialiasing can differ. Test your own invoice with the fonts you ship.
 
-### Native colors
+## Native colors
 
 The bundled engine handles `oklch()`, `color-mix()` and relative colors in Native mode and Spatie's `bloodpdf` driver. You can use `oklch()` in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.
 
@@ -258,117 +246,294 @@ The bundled engine handles `oklch()`, `color-mix()` and relative colors in Nativ
 
 If you set `BLOODPDF_BINARY` to an older external build, the PHP fallback converts literal `oklch()` colors to sRGB. Support for other color functions depends on that build.
 
-### Native charts
+## Native charts
 
-The included chart helper runs Apache ECharts 6.0.0 in QuickJS. See the [helper source](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v1.2.0/charts) and [third-party licenses](../resources/charts/licenses).
-
-Enable PHP DOM for SVG validation. To add a bar chart to a Blade view, pass the data and the chart dimensions in pixels to `Pdf::chart()`.
-
-```blade
-{{ \JoDeveloper\LaravelPdf\Facades\Pdf::chart([
-    'xAxis' => ['type' => 'category', 'data' => ['Jan', 'Feb', 'Mar']],
-    'yAxis' => ['type' => 'value'],
-    'series' => [['type' => 'bar', 'data' => [9, 14, 12]]],
-], 480, 240) }}
-```
-
-For the [full chart report (PDF)](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf), copy [charts.blade.php](../examples/charts.blade.php) to `resources/views/charts.blade.php`. The sample uses Arial regular and bold. Register these fonts or change the font family in the CSS and ECharts options to one you have.
+`Pdf::chart()` accepts PHP arrays for [all eight built-in Chart.js types](https://www.chartjs.org/docs/latest/api/interfaces/ChartTypeRegistry.html). PHP reads the settings and Blood draws the vector shapes and text. Chart.js itself does not run. Use the [gallery view](../examples/chart-types.blade.php) with `->paperSize('1000px 1336px')->margin(0)` to see all eight examples.
 
 ```php
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
-return Pdf::view('charts')->native()
-    ->paperSize(1000, 600, 'px')->margin(0)
-    ->download('charts.pdf');
+$chart = Pdf::chart([
+    'type' => 'bar',
+    'data' => [
+        'labels' => ['Jan', 'Feb', 'Mar'],
+        'datasets' => [
+            ['label' => 'Completed', 'data' => [9, 14, 12]],
+            ['label' => 'Planned', 'data' => [10, 12, 14]],
+        ],
+    ],
+    'options' => [
+        'scales' => ['y' => ['beginAtZero' => true]],
+    ],
+], 480, 240);
 ```
 
-The helper inserts inline SVG. In a Spatie application, use the same Blade call and select `->driver('bloodpdf')` on Spatie's PDF builder. Each chart runs in its own process.
+Render `$chart` in Blade with `{{ $chart }}`. The helper returns an `HtmlString` containing the validated SVG. For a complete report, copy [chartjs.blade.php](../examples/chartjs.blade.php) to `resources/views/chartjs.blade.php` and register Arial or change the font to one available to the worker.
 
-- Pass trusted, JSON-compatible arrays. Use a non-empty `series` list with `bar`, `line` or `pie`. For a doughnut, set `'radius' => ['50%', '80%']` on a pie series.
-- Width and height are integers from 1 to 4096 pixels. The JSON request is limited to 1 MiB. The default timeout is five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
-- The helper produces static SVG. JavaScript callbacks, remote images, DOM access and page scripts are unsupported. Build the options in your app and validate incoming values. Never pass a raw request as the options array.
-- Use Browser or Exact to capture an existing browser chart or a page that loads data asynchronously.
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
 
-### Charts and fonts
+return Pdf::view('chartjs')->paperSize('1000px 600px')
+    ->margin(0)->tagged()->download('orders.pdf');
+```
 
-Only call `waitUntilReady()` on pages that signal completion. Set `window.pdfReady = true` in the chart's final animation callback, after asynchronous data and images have loaded. A custom condition such as `->waitUntilReady('window.reportReady === true', 15000)` uses milliseconds. The default is 30 seconds. A timeout raises a rendering error. Set the browser process timeout high enough for navigation and capture as well.
+In a Spatie application, pass the same chart value to a view and select `->driver('bloodpdf')` on Spatie's PDF builder.
 
-Both Chromium modes wait for loaded fonts. Use CSS `@font-face` with accessible URLs or embedded data. Browser printing enables backgrounds and screen media. For color-sensitive designs, use `print-color-adjust: exact` and `-webkit-print-color-adjust: exact` in the page CSS.
+| Chart | Supported settings |
+| --- | --- |
+| Bar and line | Use numeric data with optional `null` gaps or `x` and `y` pairs in matching category order. Set each dataset's `type` to mix bars and lines. Use `indexAxis` set to `y` for horizontal bars. Bars group by default. Use `stack` or `scales.y.stacked` for stacks. |
+| Line and area | Set `tension`, `pointRadius`, `fill`, `showLine` and `spanGaps`. Set `scales.x.type` to `linear` to preserve numeric spacing between points. |
+| Scatter | Use numeric `['x' => 2, 'y' => 7]` or `[2, 7]` pairs. Set `showLine` to draw connecting lines. You can mix scatter, bubble and line datasets on numeric axes. |
+| Bubble | Each point has numeric `x` and `y` values. The optional `r` sets its radius in pixels. The dataset's `radius` supplies the fallback. |
+| Radar | Supply category names in `data.labels` and a value per spoke. Configure `scales.r.pointLabels`, `angleLines`, `grid.circular`, `startAngle`, `ticks` and limits. |
+| Polar area | Use `polarArea`. Equal-angle sectors use the radial scale for their lengths. Set per-sector colors in `backgroundColor`. |
+| Pie and doughnut | Use `backgroundColor` for slices, `radius` and `cutout` in pixels or percentages, and `rotation` and `circumference` in degrees. Multiple datasets form concentric rings, ordered from outside in. Set `weight` to control relative thickness. |
+| Titles and legends | Configure `options.plugins.title`, `subtitle` and `legend`. Place the legend at the top or bottom. |
+| Static plugins | Use [data labels, annotations and PHP drawing hooks](#chart-plugins). |
+| Points and scales | Use `pointStyle`, `pointRotation`, `pointRadius`, point colors and borders. Numeric axes support `min`, `max`, `suggestedMin`, `suggestedMax`, `beginAtZero`, `reverse`, grid styling and tick intervals. |
+| Existing series format | See [charts.blade.php](../examples/charts.blade.php) for grid spacing, axes, bar and line styles, label formatters and a doughnut with a center label. |
 
-Native mode accepts local TrueType fonts through `->font('My Family', resource_path('fonts/Regular.ttf'))` or the published `fonts` array. Register the weights and scripts your document needs and use the same family in CSS. Embed styles and images in the HTML. Use the chart helper above or supply an SVG or image.
+Build the settings in your app and validate incoming data. Each chart runs in its own worker process. Dimensions range from 1 to 4096 pixels. Lists can contain up to 4096 entries and each text setting can use up to 4096 UTF-8 bytes. Both the input and converted JSON request must fit in 1 MiB. The timeout defaults to five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
 
-### Paper and screen sizes
+Use `options.datasets` for type-specific defaults and `options.elements` for shared point, line, bar or arc styles. Dataset settings take precedence. Use `options.layout.padding` for extra space around the plot.
 
-Native and Browser default to A4. Use `->format('Letter')` for a standard sheet or `->paperSize(100, 50, 'mm')` for a [shipping label](../README.md#print-a-shipping-label). Both modes support A0 through A6, Letter, Legal, Tabloid and Ledger. Sizes and margins accept `mm`, `cm`, `in` and `px`. Native needs at least one inch in each direction. Use `->landscape()` to rotate a portrait sheet and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins.
+### Chart scales and styling
 
-If the template contains `@page { size: ... }`, choose which size to use with the standalone facade.
+The [advanced Blade example](../examples/advanced-charts.blade.php) renders six charts on a single page. Save the view as `resources/views/advanced-charts.blade.php` and render it with `Pdf::view('advanced-charts')->paperSize('1100px 1112px')->margin(0)->tagged()->output()`.
 
-- `->preferCssPageSize()` uses the CSS size when present. This is the Native default.
-- `->preferCssPageSize(false)` keeps the requested paper size. This is the Browser default. CSS can still affect orientation and margins.
+Give each scale an ID under `options.scales` and assign datasets with `xAxisID` or `yAxisID`. For example, a report can compare order counts with revenue using different units on each side.
 
-For `Pdf::nativeBatch()`, set `$options->preferCssPageSize` on the shared `RenderOptions` object. The bundled worker accepts custom dimensions directly. If you use an older `BLOODPDF_BINARY`, leave the preference unset to keep the CSS fallback for custom sizes.
+```php
+$chart = Pdf::chart([
+    'type' => 'line',
+    'data' => [
+        'labels' => ['Jan', 'Feb', 'Mar'],
+        'datasets' => [
+            ['type' => 'bar', 'label' => 'Orders', 'data' => [9, 12, 10], 'yAxisID' => 'orders'],
+            ['label' => 'Revenue ($)', 'data' => [720, 1100, 1050], 'yAxisID' => 'revenue'],
+        ],
+    ],
+    'options' => ['scales' => [
+        'orders' => ['position' => 'left', 'min' => 0, 'max' => 20],
+        'revenue' => ['position' => 'right', 'min' => 0, 'max' => 1500,
+            'grid' => ['drawOnChartArea' => false]],
+    ]],
+], 560, 280);
+```
 
-**Upgrading to v1.9.0** changes how Native rounds paper dimensions to follow Chromium's print settings. For example, the default A4 page moves from 595.28 × 841.89 to 595.92 × 841.92 PDF points. CSS sizes round differently from print options. Check page breaks on tightly packed templates. Exact keeps the original pixel dimensions at 96 dpi.
+| Setting | Behavior in the PDF |
+| --- | --- |
+| `type` on a Cartesian axis | Choose `category`, `linear`, `logarithmic`, `time` or `timeseries`. A logarithmic axis spaces powers of ten evenly. Values and explicit limits must be positive. Use `null` for a missing point. |
+| Dates | Use ISO dates, timestamps with offsets or Unix milliseconds. The default calendar uses UTC for labels and dates without a timezone. [Time](https://www.chartjs.org/docs/latest/axes/cartesian/time.html) preserves elapsed time. [Time series](https://www.chartjs.org/docs/latest/axes/cartesian/timeseries.html) spaces distinct observation dates evenly. |
+| Time ticks | Set `time.unit` or `time.minUnit` from millisecond through year, including week and quarter. Use `time.round`, `time.isoWeekday`, `time.parser` and `time.displayFormats` for calendar grouping and common date formats such as `yyyy-MM-dd` or `MMM d`. Use `ticks.source` of `auto`, `data` or `labels`. |
+| Axes | Choose `top` or `bottom` for x axes, `left` or `right` for y axes. Set titles, limits, tick colors, font settings and `reverse` on each axis. Use `ticks.autoSkip` to hide overlapping labels, `ticks.minRotation` to rotate them and `grid.drawOnChartArea` to control grid lines. |
+| Stacked lines | Set `scales.y.stacked` to `true` and use dataset `stack` names for separate groups. Positive and negative values accumulate separately. Use `'single'` to combine signs. Set `fill` to `'stack'` to color each band. |
+| Area fills | Use `true`, `'origin'`, `'start'`, `'end'`, `'shape'`, a fixed axis value like `['value' => 25]` or a dataset target such as `0` or `'-1'`. Lines on the same axes can have different sample coordinates. |
+| Gaps and scale limits | Use `spanGaps` with a number to connect points only up to that distance along the index axis. Time scales use milliseconds. On linear scales, set `grace` in units or as a percentage for extra space and `ticks.precision` for the decimal precision of automatic steps. |
+| Lines and points | Use `stepped` with `'before'`, `'middle'` or `'after'`, or set `cubicInterpolationMode` to `'monotone'`. Style strokes with `borderDash`, `borderDashOffset`, `borderCapStyle` and `borderJoinStyle`. Use lists for per-point colors, radii, border widths, styles and rotations on Cartesian lines. |
+| Bars | Use `[start, end]` pairs for floating bars on a category axis. Set `barThickness`, `maxBarThickness`, `minBarLength`, `grouped`, `categoryPercentage` and `barPercentage`. Set `borderRadius` in pixels or by corner with `topLeft`, `topRight`, `bottomLeft` and `bottomRight`. |
 
-Since v1.8.1, Native rounds `margin()` and `margins()` down to whole PDF points like Chromium's print settings. For example, `->margin(15)` gives 42 pt on each side. CSS `@page` margins keep their fractional precision.
+### Gradients, patterns and area fills
 
-For short Browser exports, [match the paper size to the viewport](../README.md#print-a-short-dashboard). When the body overflows by up to 24 CSS pixels and Chromium produces an empty or plain white last page, Browser prints the same page range again without that final sheet. Paper dimensions stay the same. Content, links, explicit page breaks and unfamiliar PDF structures keep the last page. Specifying a page range, header or footer disables this check.
+Pass a paint array as a dataset's `backgroundColor` or use a list to style individual points, bars or slices. Use gradients for strokes as well. [Chart.js uses canvas objects](https://www.chartjs.org/docs/latest/general/colors.html#patterns-and-gradients) for these effects. Blood builds local SVG definitions from the PHP arrays.
 
-Exact uses a 1280 × 800 viewport and captures the full page by default. Use `viewport($width, $height)->fullPage(false)` for a fixed crop. The equivalent `paperSize($width, $height, 'px')` also works through Spatie. Use whole pixels, at least 96 × 96. Print formats, landscape and nonzero margins are rejected. Large pages require more memory and can exceed Chromium or PDF viewer limits.
+```php
+$gradient = [
+    'type' => 'linear', 'x1' => 0, 'y1' => 0, 'x2' => 0, 'y2' => 1,
+    'stops' => [
+        ['offset' => 0, 'color' => '#087d74'],
+        ['offset' => 1, 'color' => '#a0e1d3'],
+    ],
+];
+$dots = [
+    'type' => 'pattern', 'motif' => 'dots', 'color' => '#d26931',
+    'backgroundColor' => '#fce2cf', 'size' => 14, 'width' => 2,
+];
+$chart = Pdf::chart([
+    'type' => 'line',
+    'data' => ['labels' => ['Jan', 'Feb', 'Mar', 'Apr'], 'datasets' => [[
+        'data' => [21, 37, 41, 22], 'borderColor' => '#385bb7',
+        'fill' => ['target' => ['value' => 30], 'above' => $gradient, 'below' => $dots],
+    ]]],
+    'options' => ['plugins' => ['legend' => false]],
+], 480, 260);
+```
 
-A screenshot preserves the browser's output at capture time. Compare at 96 dpi with the same browser version, fonts, viewport and content. A desktop browser and the private browser can draw slightly different pixels. Zoom levels, PDF viewers and animations can also change what you see.
+- Linear coordinates run from 0 to 1 within the painted shape. For `'type' => 'radial'`, use `cx`, `cy`, `r` and optional focal coordinates `fx`, `fy`. The center and radius default to 0.5. Supply 2 to 64 stops in ascending order with `offset`, `color` and optional `opacity`. A chart can contain up to 64 distinct paints.
+- Choose `diagonal`, `crosshatch`, `dots`, `horizontal`, `vertical`, `grid` or `checkerboard` for pattern fills. Tile size is 4 to 512 pixels. Width sets the stroke width or dot radius. PHP increases the tile size when necessary to stay within Blood's limit of 4,096 tiles across the chart.
+- For a [two-color area](https://www.chartjs.org/docs/latest/charts/area.html), replace the fixed threshold with `'target' => 1` to follow the second dataset, or `'target' => '-1'` for the preceding dataset. Each Cartesian line or scatter series retains its own points, gaps and curves. The fill covers their shared range. A missing color falls back to the dataset's background. A hidden target passes the fill to its own target by default. Set `options.plugins.filler.propagate` to `false` to suppress that fill. Use `fill` set to `'shape'` to close a path directly.
+
+### Image patterns
+
+Use `ChartImage::pattern()` to fill bars, slices, areas and custom shapes with a PNG or JPEG. Read a trusted image in PHP. The chart renderer accepts embedded bytes and never opens a path or downloads an image.
+
+```php
+use JoDeveloper\LaravelPdf\Charts\ChartImage;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+$tile = ChartImage::pattern(file_get_contents(resource_path('images/waves.png')), 32, 32);
+$chart = Pdf::chart([
+    'type' => 'bar',
+    'data' => ['labels' => ['Jan', 'Feb', 'Mar'], 'datasets' => [[
+        'data' => [42, 64, 57], 'backgroundColor' => $tile,
+    ]]],
+    'options' => ['plugins' => ['legend' => false]],
+], 480, 240);
+```
+
+- The optional width and height are in pixels. Omit both to use the original size or supply one to preserve the aspect ratio. The fourth argument accepts `repeat` (default), `repeat-x`, `repeat-y` or `no-repeat`. Blood enlarges very small tiles to stay within 4,096 repetitions across the chart.
+- For serialized configurations, use `['type' => 'pattern', 'image' => 'data:image/png;base64,…', 'width' => 32, 'height' => 32, 'repeat' => 'repeat']`. Only PNG and JPEG base64 data URIs are supported. Image files can be up to 512 KiB, 4,096 pixels per side and 4,194,304 pixels in total. Base64 counts toward the 1 MiB chart limit.
+- The tile remains a raster image. Blood reuses it across repetitions and keeps the surrounding chart geometry and text in vector form. For a fully vector PDF, use the built-in pattern motifs.
+
+### Chart plugins
+
+The [Blade report](../examples/chart-plugins.blade.php) uses [a PHP plugin](../examples/chart-plugins.php) to add the wave texture and draw a total inside the doughnut. Keep [waves.png](../examples/waves.png) beside the registration file. Load that file once during application boot, save the view in `resources/views`, then render it with `Pdf::view('chart-plugins')->paperSize('1100px 800px')->margin(0)->tagged()->output()`.
+
+Two built-in options cover common static uses of [data labels](https://chartjs-plugin-datalabels.netlify.app/guide/options.html) and [annotations](https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/line.html). No registration is required.
+
+```php
+$chart = Pdf::chart([
+    'type' => 'line',
+    'data' => ['labels' => ['Jan', 'Feb', 'Mar'], 'datasets' => [['data' => [82, 87, 94]]]],
+    'options' => [
+        'scales' => ['y' => ['min' => 75, 'max' => 100]],
+        'plugins' => [
+            'legend' => false,
+            'datalabels' => ['formatter' => '{value}%', 'align' => 'top', 'color' => '#172f43'],
+            'annotation' => ['annotations' => [
+                'goal' => [
+                    'type' => 'line', 'scaleID' => 'y', 'value' => 90,
+                    'borderColor' => '#087d74', 'borderDash' => [6, 4],
+                    'label' => ['content' => 'Goal 90%', 'position' => 'start'],
+                ],
+            ]],
+        ],
+    ],
+], 480, 240);
+```
+
+- `datalabels` works with all eight built-in chart types. Override it per dataset. Set `display`, `color`, `font`, `rotation`, `offset`, `anchor` (start, center or end) and `align` (start, center, end, left, right, top or bottom). A text template can use `{value}`, `{label}`, `{dataset}` and `{percent}`. The percentage uses the absolute value divided by the sum of absolute values in that dataset. Add the % sign in the template.
+- Cartesian charts accept `line`, `box`, `point` and `label` annotations. Use `scaleID` with `value` and optional `endValue` for a line. Use `xMin`, `xMax`, `yMin` and `yMax` for a range, or `xValue` and `yValue` for a point or label. Choose `xScaleID` and `yScaleID` for multiple axes. Coordinates use the existing scales and clamp to the visible range. Use `drawTime` to draw before or after the datasets and `z` to order annotations within that phase.
+
+For custom static effects, register trusted PHP callbacks with `Pdf::registerChartPlugin($id, $hooks, $defaults)`. Each receives the chart array, merged options, width and height in pixels. Hooks run once per chart in registration order within each phase.
+
+| PHP hook | Return value |
+| --- | --- |
+| `beforeUpdate` | The updated chart array, before controller and scale processing |
+| `beforeDraw` | Drawing commands above the background and below the axes |
+| `beforeDatasetsDraw` | Commands under the data, after any axes |
+| `afterDatasetsDraw` | Commands above the data, before titles and legends |
+| `afterDraw` | Commands on top of the chart |
+
+Drawing hooks return a list of [controller commands](#php-chart-controllers-and-date-adapters) or an empty list. Registered plugins apply to Chart.js-style inputs and custom chart types. Existing `series` arrays bypass them. Set `options.plugins.<id>` to an options array to override the plugin defaults, or to `false` to disable that plugin. Set `options.plugins` to `false` to skip registered hooks, data labels, annotations, titles and legends.
+
+### PHP chart controllers and date adapters
+
+Register trusted code once in your application's service provider. Chart inputs reference registered names. The [registration example](../examples/chart-extensions.php) and [Blade report](../examples/chart-extensions.blade.php) work together. Load the registrations during boot, copy the Blade file into `resources/views`, then call `Pdf::view('chart-extensions')->paperSize('1100px 1112px')->margin(0)->tagged()->output()`.
+
+```php
+use JoDeveloper\LaravelPdf\Charts\CalendarDateAdapter;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+Pdf::registerChartDateAdapter('new-york', new CalendarDateAdapter('America/New_York'));
+Pdf::registerChartController('spark', static function (array $chart, int $width, int $height): array {
+    return [
+        'type' => 'line',
+        'data' => ['datasets' => [['data' => $chart['data'], 'pointRadius' => 0]]],
+        'options' => ['plugins' => false, 'scales' => ['x' => ['display' => false], 'y' => ['display' => false]]],
+    ];
+});
+```
+
+Use `Pdf::chart(['type' => 'spark', 'data' => [2, 5, 3, 8]], 160, 42)` for the registered chart. A controller receives the entire chart and pixel dimensions. Return a built-in chart configuration or `['drawing' => [...]]` for custom geometry. Commands use a top-left origin. Each requires a `type` and the following fields.
+
+| Type | Required fields |
+| --- | --- |
+| `rect` | `x`, `y`, `width`, `height`. Optional `rx` rounds the corners. |
+| `circle` | `cx`, `cy`, `r` |
+| `line` | `x1`, `y1`, `x2`, `y2` |
+| `polygon`, `polyline` | `points` as a list of `[x, y]` pairs |
+| `path` | `d` as SVG path data |
+| `text` | `x`, `y`, `text`. Optional `anchor`, `fontFamily`, `fontSize` and `fontWeight` style the label. |
+
+Use `fill`, `stroke`, `strokeWidth`, `dash` and `opacity` on applicable shapes. The renderer accepts structured commands only. Validate any app-specific input in your controller.
+
+On a `time` or `timeseries` scale, set `'adapters' => ['date' => ['name' => 'new-york']]`. The adapter interprets local dates, formats labels and advances calendar ticks across daylight-saving changes. Explicit offsets identify an instant. For another calendar, extend `CalendarDateAdapter` or implement [ChartDateAdapter](../src/Charts/ChartDateAdapter.php). Its `parse`, `startOf` and `add` methods return Unix milliseconds, and `format` returns the label.
+
+**Compatibility limits** — [Chart.js plugins](https://www.chartjs.org/docs/latest/developers/plugins.html), controllers and date adapters written in JavaScript require a PHP implementation. The native hooks cover static drawing. They have no browser canvas, event loop or Chart.js instance. The built-in chart options cover a subset of static Chart.js settings. Font metrics, legend layout, default colors, curves and tick spacing can differ from Chart.js on canvas.
+
+The PDF has fixed dimensions and shows the final state. `responsive`, `maintainAspectRatio` and boolean `animation` settings do not change it. Hover tooltips, click handlers, animations, JavaScript callbacks and third-party JavaScript plugins cannot run. Compute scriptable values in PHP before calling `Pdf::chart()`. For example, use `array_map` to build a list of point colors. Unknown settings raise `InvalidArgumentException` with the option path. For custom drawings, use [inline SVG in Blade](../examples/dashboard.blade.php).
+
+## Fonts
+
+Native accepts local TrueType fonts through `->font()` or the published `fonts` array.
+
+```php
+return Pdf::view('invoice')
+    ->font('Noto Sans Arabic', resource_path('fonts/NotoSansArabic-Regular.ttf'))
+    ->download('invoice.pdf');
+```
+
+Register each weight and style a document needs, and use the same family name in CSS. The engine accepts TrueType outlines. It does not fetch web fonts. Unsupported web-font formats and platform font collections are not portable Native inputs.
+
+## Paper sizes
+
+The default sheet is A4. Use `->format('Letter')` for a standard sheet. Supported names are A0 through A6, Letter, Legal, Tabloid and Ledger.
+
+Each custom dimension must be at least one inch. Strings require a unit on each dimension. Numeric arguments share a unit and default to millimetres. Supported units are `mm`, `cm`, `in` and `px` at 96 pixels per inch. All four examples produce the same page.
+
+```php
+Pdf::html('Label')->paperSize('4in 6in');
+Pdf::html('Label')->paperSize('4in,6in');
+Pdf::html('Label')->paperSize('4in 152.4mm');
+Pdf::html('Label')->paperSize(4, 6, 'in');
+```
+
+Use `->landscape()` to rotate a portrait sheet and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins. By default, a CSS `@page` size takes precedence. Use `->preferCssPageSize(false)` to keep the requested size. CSS can still affect orientation and margins.
+
+The bundled engine rounds paper options up to whole points before computing the usable page height. This can change page breaks on A5 and A4 landscape. The default preserves the 300 dpi print rounding introduced in v1.9. For labels or measured stock, `->precisePaperSize()` preserves fractional PDF points. For example, a requested 100 × 50 mm sheet with no CSS override produces 283.465 × 141.732 pt with this option and 283.92 × 142.08 pt by default. Verify page breaks and print at actual size. Printer scaling can change the result.
+
+The option affects sheet dimensions only. Numeric print margins round down to whole PDF points. For instance, `->margin(15)` gives 42 pt on each side. CSS `@page` margins preserve fractional precision.
+
+## Scale and document structure
+
+```php
+return Pdf::view('reports.monthly', $data)
+    ->format('A4')
+    ->scale(0.9)
+    ->tagged()
+    ->download('monthly.pdf');
+```
+
+`->scale()` accepts 0.1 through 2.0. It scales content while keeping the sheet size fixed. Check line wrapping and page breaks when changing the scale.
+
+BloodPDF creates bookmarks from headings. `->tagged()` also writes a PDF structure tree. Give the HTML a language, title, meaningful headings, table headers and descriptive links. Check reading order and accessibility separately before claiming conformance to an accessibility standard.
 
 ## Use Spatie Laravel PDF
 
-In an application that uses `spatie/laravel-pdf:^2.14`, keep the Spatie facade and select a driver per document. Install the optional package with `composer require 'spatie/laravel-pdf:^2.14'` if needed.
+With `spatie/laravel-pdf:^2.14`, select the `bloodpdf` driver.
 
 ```php
 use Spatie\LaravelPdf\Facades\Pdf;
 
-Pdf::view('reports.monthly', $data)
-    ->driver('bloodpdf-browser')
-    ->waitUntilReady()
+Pdf::view('reports.monthly')
+    ->driver('bloodpdf')
     ->format('A4')
-    ->save(storage_path('app/monthly.pdf'));
+    ->save('monthly.pdf');
 ```
 
-| Spatie driver | Options |
-| --- | --- |
-| `bloodpdf` | Native pages, paper size, orientation, margins, [headers, footers and page numbers](#headers-footers-and-page-numbers) |
-| `bloodpdf-browser` | Browser printing, readiness, headers, footers, scaling, page ranges, tagging and outlines |
-| `bloodpdf-exact` | Screenshot readiness and optional fixed pixel dimensions |
-
-Existing Spatie defaults stay in place unless you set `LARAVEL_PDF_DRIVER` to one of these names. The drivers work with Spatie's named queued jobs. Use the package's browser configuration for these drivers. Spatie's built-in Browsershot callbacks and Lambda settings apply to its own Browsershot driver. Use the standalone facade for live URLs.
-
-## Run the example
-
-[Original screen](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/reference.png) · [Native PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/native.pdf) · [Browser PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/browser.pdf) · [Exact PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/exact.pdf)
-
-Copy [examples/dashboard.blade.php](../examples/dashboard.blade.php) to `resources/views/dashboard.blade.php`. It uses inline SVG in Native mode and draws the same six values on a JavaScript canvas in Browser and Exact modes. For the Arabic heading, configure an Arabic-capable font in the browser and native font list. The sample CSS uses Arial.
-
-```php
-use JoDeveloper\LaravelPdf\Facades\Pdf;
-
-Pdf::view('dashboard', ['staticChart' => true])
-    ->native()->paperSize(960, 600, 'px')->margin(0)
-    ->save(storage_path('app/native.pdf'));
-
-$report = Pdf::view('dashboard')
-    ->viewport(960, 600)->paperSize(960, 600, 'px')->margin(0)
-    ->waitUntilReady();
-
-$report->browser()->save(storage_path('app/browser.pdf'));
-$report->exact()->save(storage_path('app/exact.pdf'));
-```
+The `bloodpdf` driver supports Spatie's numeric paper sizes, orientation, margins, headers, footers, page numbers, scale and tagging. It creates heading bookmarks automatically. It rejects page ranges and JavaScript readiness. Set `LARAVEL_PDF_DRIVER=bloodpdf` to use this driver by default. Use the standalone facade for string sizes and `->precisePaperSize()`.
 
 ## Trusted input
 
-Browser and Exact execute page scripts and can reach services available to the worker. Use application-controlled HTML, URLs, readiness expressions and asset locations. Avoid accepting raw URLs from requests. Restrict worker network access and keep Chromium sandboxing enabled. The browser starts a fresh session without the current user's cookies. For private data, render an authorized Blade view or use a short-lived signed URL.
+Use application-controlled Blade and HTML. Embed images and SVG data that the application has already validated. Native never executes scripts or opens network connections from document content. PDF links support internal destinations, safe relative paths and the `http`, `https`, `mailto`, `tel` and `ftp` schemes. The renderer omits links to local files and other disallowed URI targets.
 
 ## Tests
 
-From a Git checkout, run `composer install` and `composer test` inside the package directory. The portable tests cover the API, validation, responses, storage and Spatie driver bindings. Native tests run against this package’s own builds on supported platforms.
+From a Git checkout, run `composer install` and `composer test`. The PHP tests cover the API, validation, responses, storage, Native rendering, CSS effects, text extraction, page templates, native charts and the Spatie Native driver.
 
-For the full suite, install Poppler (`pdftoppm` and `pdftotext`) and export `BLOODPDF_CHROME_PATH` with the path printed by `php artisan bloodpdf:prepare-browser` in your Laravel app or the absolute path of an installed Chrome or Chromium. Run `vendor/bin/phpunit --display-skipped`. The tests check colors, Flexbox, page breaks, ECharts in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
+The engine tests use the Blood compiler during development. Run `php engine/smoke.php path/to/worker` to check paper sizes, batch framing, headers, footers, warnings, charts and malformed input with PHP and the packaged worker.
+
+The visual regression suite renders Native PDFs at 96 dpi with Poppler and PHP GD and compares them with committed Native reference images. It does not need Chromium, Node.js or Python.
 
 [MIT license](../LICENSE)

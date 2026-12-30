@@ -14,17 +14,20 @@ use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Throwable;
 
-/** Renders trusted, data-only ECharts options with the bundled helper. */
+/** The original chart API, now backed by the same Blood worker as the PDF renderer. */
 final class ECharts
 {
     private const MAX_PAYLOAD_BYTES = 1_048_576;
 
-    public function __construct(private readonly Repository $config) {}
+    public function __construct(
+        private readonly Repository $config,
+        private readonly ChartRegistry $charts = new ChartRegistry,
+    ) {}
 
     public static function defaultBinary(): string
     {
         return BundledBinaries::charts()
-            ?? throw new RenderException('No bundled chart renderer is available for this platform. Set BLOODPDF_CHARTS_BINARY to a compatible executable.');
+            ?? throw new RenderException('No bundled chart renderer is available for this platform. Set BLOODPDF_BINARY to a compatible executable.');
     }
 
     public function render(array $option, int $width, int $height): HtmlString
@@ -37,30 +40,73 @@ final class ECharts
             throw new RenderException('Enable the PHP DOM extension to render charts.');
         }
 
-        $this->validateOption($option);
-        try {
-            $payload = json_encode(
-                ['width' => $width, 'height' => $height, 'option' => $option],
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
-            );
-        } catch (Throwable) {
-            throw new InvalidArgumentException('Chart options must contain valid JSON data.');
+        $this->validateData($option);
+        $this->encode($option, $width, $height);
+        $plugins = null;
+        if ($this->charts->plugins() !== [] && (isset($option['type']) || isset($option['data']['datasets']))) {
+            $plugins = new ChartPlugins($this->charts->plugins(), $option, $width, $height);
+            $chart = $plugins->update($option);
+            $this->validateData($chart);
+            $this->encode($chart, $width, $height);
+            $option = $chart;
+            if (is_array($option['options']['plugins'] ?? null)) {
+                $option['options']['plugins'] = array_diff_key($option['options']['plugins'], $this->charts->plugins());
+            }
         }
-        if (strlen($payload) > self::MAX_PAYLOAD_BYTES) {
-            throw new InvalidArgumentException('Chart options exceed the 1 MiB limit.');
+        $type = $option['type'] ?? null;
+        $controller = is_string($type) ? $this->charts->controller($type) : null;
+        if ($controller !== null) {
+            $option = $controller($option, $width, $height);
+            if (! is_array($option)) {
+                throw new InvalidArgumentException('A chart controller must return a chart configuration or drawing array.');
+            }
+            $this->validateData($option);
+            $this->encode($option, $width, $height);
+            if (array_key_exists('drawing', $option)) {
+                ChartOptions::check($option, ['drawing' => 'list'], 'controller');
+                $option = ['series' => [['type' => 'custom', 'drawing' => $option['drawing']]]];
+            }
         }
+        if (array_key_exists('type', $option) || isset($option['data']['datasets'])) {
+            $option = ChartJs::normalize($option, $width, $height, $this->charts);
+        }
+        ChartOptions::validate($option);
+        if ($plugins !== null) {
+            $layers = $plugins->draw($chart);
+            $this->validateData($layers);
+            foreach ($layers as $hook => $commands) {
+                ChartDrawing::validate($commands, $hook);
+                $option[$hook] = $commands;
+            }
+        }
+        ChartPaint::compile($option, $width, $height);
+        // PHP encodes an empty map as []. These two maps enable drawing by their presence.
+        if (($option['legend'] ?? null) === []) {
+            $option['legend'] = ['show' => true];
+        }
+        foreach ($option['series'] as $i => $series) {
+            if (($series['areaStyle'] ?? null) === []) {
+                $option['series'][$i]['areaStyle'] = ['opacity' => 0.3];
+            }
+        }
+        $payload = $this->encode($option, $width, $height);
 
-        $binary = $this->config->get('bloodpdf.charts.binary');
-        $binary = is_string($binary) && trim($binary) !== '' ? $binary : self::defaultBinary();
+        $binary = $this->config->get('bloodpdf.binary');
+        if ($binary === null || $binary === 'bloodpdf') {
+            $binary = self::defaultBinary();
+        }
+        if (! is_string($binary) || trim($binary) === '') {
+            throw new RenderException('Check the configured BLOODPDF_BINARY path.');
+        }
         $resolvedBinary = is_file($binary) ? $binary : (new ExecutableFinder)->find($binary);
         if ($resolvedBinary === null || ! is_executable($resolvedBinary)) {
-            throw new RenderException('The chart renderer is unavailable. Set BLOODPDF_CHARTS_BINARY to a compatible executable.');
+            throw new RenderException('The chart renderer is unavailable. Set BLOODPDF_BINARY to a compatible executable.');
         }
         $timeout = $this->config->get('bloodpdf.charts.timeout', 5);
         $timeout = is_numeric($timeout) && (float) $timeout > 0 ? (float) $timeout : 5.0;
 
         try {
-            $process = new Process([$resolvedBinary]);
+            $process = new Process([$resolvedBinary, '--chart']);
             $process->setInput($payload)->setTimeout($timeout)->run();
             if (! $process->isSuccessful()) {
                 throw new RenderException('The chart renderer failed.');
@@ -74,25 +120,34 @@ final class ECharts
             throw new RenderException('The chart renderer is unavailable.');
         }
 
-        if (! $this->isSaneSvg($svg, $width, $height)) {
+        $images = [];
+        foreach ($option['paints'] ?? [] as $paint) {
+            if (isset($paint['image'])) {
+                $images[$paint['id']] = $paint['image'];
+            }
+        }
+        if (! $this->isSaneSvg($svg, $width, $height, $images)) {
             throw new RenderException('The chart renderer returned invalid SVG.');
         }
 
         return new HtmlString($svg);
     }
 
-    private function validateOption(array $option): void
+    private function encode(array $option, int $width, int $height): string
     {
-        if (! isset($option['series']) || ! is_array($option['series']) || ! array_is_list($option['series']) || $option['series'] === []) {
-            throw new InvalidArgumentException('Chart options must include a non-empty series list.');
+        try {
+            $payload = json_encode(
+                compact('width', 'height', 'option'),
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+            );
+        } catch (\JsonException) {
+            throw new InvalidArgumentException('Chart options must contain valid JSON data.');
+        }
+        if (strlen($payload) > self::MAX_PAYLOAD_BYTES) {
+            throw new InvalidArgumentException('Chart options exceed the 1 MiB limit.');
         }
 
-        foreach ($option['series'] as $series) {
-            if (! is_array($series) || ! in_array($series['type'] ?? null, ['bar', 'line', 'pie'], true)) {
-                throw new InvalidArgumentException('Only bar, line and pie chart series are supported.');
-            }
-        }
-        $this->validateData($option);
+        return $payload;
     }
 
     private function validateData(mixed $value, int $depth = 0): void
@@ -116,7 +171,7 @@ final class ECharts
         }
     }
 
-    private function isSaneSvg(string $svg, int $width, int $height): bool
+    private function isSaneSvg(string $svg, int $width, int $height, array $images): bool
     {
         if ($svg === '' || strlen($svg) > 16_777_216 || stripos($svg, '<!doctype') !== false) {
             return false;
@@ -146,14 +201,35 @@ final class ECharts
         }
 
         foreach ($document->getElementsByTagName('*') as $element) {
-            if (in_array(strtolower($element->localName), ['script', 'foreignobject', 'image'], true)) {
+            if (in_array(strtolower($element->localName), ['script', 'foreignobject'], true)) {
                 return false;
+            }
+            $isImage = strtolower($element->localName) === 'image';
+            if ($isImage) {
+                // Only a single exact copy of a validated tile is allowed in its own pattern.
+                $pattern = $element->parentNode;
+                if (! $pattern instanceof \DOMElement || $pattern->localName !== 'pattern' || $element->hasChildNodes()) {
+                    return false;
+                }
+                $id = $pattern->getAttribute('id');
+                if (! isset($images[$id]) || $element->getAttribute('href') !== $images[$id]) {
+                    return false;
+                }
+                unset($images[$id]);
             }
             if (strtolower($element->localName) === 'style'
                 && (stripos($element->textContent, '@import') !== false || ! $this->hasOnlyLocalReferences($element->textContent))) {
                 return false;
             }
             foreach ($element->attributes as $attribute) {
+                if ($isImage) {
+                    if ($attribute->nodeName === 'href') {
+                        continue;
+                    }
+                    if (! in_array($attribute->nodeName, ['width', 'height', 'preserveAspectRatio'], true)) {
+                        return false;
+                    }
+                }
                 $name = strtolower($attribute->localName);
                 $value = trim($attribute->value);
                 if (str_starts_with($name, 'on') || in_array($name, ['href', 'src'], true) && ! str_starts_with($value, '#')) {
@@ -165,7 +241,7 @@ final class ECharts
             }
         }
 
-        return true;
+        return $images === [];
     }
 
     private function matchesDimension(string $value, int $expected): bool
