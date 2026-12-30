@@ -1,17 +1,25 @@
 # How we review BloodPDF updates
 
-Composer installs a pinned copy of the engine. A new BloodPDF release never changes your installation. We prioritize security fixes and rendering regressions, group smaller improvements, and skip changes that only affect tools we don't ship, such as the upstream CLI or WebAssembly build.
+Composer installs the engine bundled with your Laravel BloodPDF version. A new upstream release leaves your installation unchanged. We prioritize security fixes and rendering regressions. We can group smaller updates and skip changes to tools we don't ship, such as the upstream CLI.
 
-## Daily check
+## Automatic checks
 
-[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) checks for the newest stable release every day at 08:23 UTC. It skips versions already embedded or reviewed, including versions with an open or closed review pull request.
+[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) runs on an hourly schedule at 17 minutes past the hour, UTC. GitHub can delay a scheduled run. Each run looks for **every stable release** newer than the embedded engine. A recorded report or an open or closed review pull request marks that tag as reviewed.
 
-The workflow checks whether the upstream core changes apply alongside our local edits. If they conflict, the report flags the affected files and links to the logs. If they apply, a read-only Linux job runs the core tests, builds the worker, tests PDF and chart output, and runs Laravel's Native checks. It compares the median time to render a 180-row invoice with each worker on the same runner.
+Each release gets its own check and report. If two releases arrive between checks, both are compared with the embedded engine.
 
-A separate job uses the results to open a draft pull request containing just a Markdown report. It never runs the candidate code, approves a pull request, merges changes or publishes a release. Maintainers review the results, adapt the changes, and rebuild and test every supported platform before releasing an update.
+- **Clean patch.** A read-only job tests the core, builds the Linux x64 worker, renders a PDF with a vector chart and runs the Laravel Native tests. It compares the median time to render a 180-row invoice with each worker on the same runner.
+- **Conflict.** The check lists the conflicting files, uploads the report and fails. Other releases continue. Build and timing checks wait until the conflict is resolved and the checks are run again.
+- **No core changes.** The report explains why the build and timing checks were skipped.
+
+A separate job opens a draft pull request for each report, including conflicts. That job uses the package's own report template and never runs candidate code. Maintainers decide which fixes to include, resolve conflicts and test the builds on every supported platform. The workflow never approves or merges pull requests and never publishes a release.
 
 ## Replay an update
 
-In **Actions → Review BloodPDF releases → Run workflow**, set the Laravel BloodPDF tag to `v1.8.0` and the upstream tag to `v1.5.2` to replay the upgrade from BloodPDF 1.5.1. The package tag supplies the original engine, binaries and tests. Leave both inputs blank to compare the current checkout with the latest stable release.
+Go to **Actions → Review BloodPDF releases → Run workflow**. Manual runs generate reports without opening pull requests.
 
-Manual runs never open pull requests. When a newer version is found, the run summary and the `bloodpdf-upstream-review` artifact include the report.
+- Leave both fields blank to check the current package for all unreviewed releases.
+- Enter Laravel BloodPDF tag `v1.8.0` and BloodPDF tag `v1.5.2` to replay a clean upgrade.
+- Enter Laravel BloodPDF tag `v1.8.1` and leave the BloodPDF tag blank to check newer unreviewed releases against the old engine. Versions `v1.5.3` and `v1.5.4` both conflict with that checkout. We resolved those conflicts in Laravel BloodPDF `v1.8.2`.
+
+An explicit BloodPDF tag checks that release even if it already has a review. Open the run summary or download the `upstream-review-<tag>` artifact for details.

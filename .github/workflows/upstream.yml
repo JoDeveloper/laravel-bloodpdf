@@ -2,50 +2,83 @@ name: Review BloodPDF releases
 
 on:
   schedule:
-    - cron: '23 8 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       source_ref:
         description: Laravel BloodPDF tag to replay from (defaults to the current checkout)
         type: string
       candidate_tag:
-        description: BloodPDF tag to review (defaults to the latest stable release)
+        description: BloodPDF tag to review (defaults to every unreviewed stable release)
         type: string
 
 permissions:
   contents: read
 
 jobs:
-  analyze:
+  discover:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      review: ${{ steps.inspect.outputs.review }}
-      checks: ${{ steps.checks.outcome }}
-      timings: ${{ steps.checks.outputs.timings }}
+      matrix: ${{ steps.discover.outputs.matrix }}
+      has_candidates: ${{ steps.discover.outputs.has_candidates }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
-      - name: Validate optional package tag
-        if: inputs.source_ref != ''
+          sparse-checkout: |
+            .github/scripts
+            docs/upstream-reviews
+      - name: Validate replay inputs
+        if: github.event_name == 'workflow_dispatch'
         env:
           SOURCE_REF: ${{ inputs.source_ref }}
-        run: '[[ "$SOURCE_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+        run: python3 .github/scripts/review_upstream.py validate-inputs
       - uses: actions/checkout@v4
         with:
           path: package
           ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
           persist-credentials: false
-      - name: Check the upstream core patch
+          sparse-checkout: engine/core
+      - name: Find stable releases awaiting review
+        id: discover
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: python3 .github/scripts/review_upstream.py discover
+
+  review:
+    needs: discover
+    if: needs.discover.outputs.has_candidates == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v4
+        with:
+          path: package
+          ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
+          persist-credentials: false
+      - name: Inspect candidate patch
         id: inspect
         env:
-          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
           GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_TAG: ${{ matrix.tag }}
         run: python3 .github/scripts/review_upstream.py inspect
       - uses: shivammathur/setup-php@v2
         if: steps.inspect.outputs.status == 'applied'
@@ -67,7 +100,7 @@ jobs:
           "$blood" --version
           dirname "$blood" >> "$GITHUB_PATH"
           composer --working-dir=package update --with 'orchestra/testbench:^11.0' --prefer-dist --no-interaction --no-progress
-      - name: Test and benchmark the candidate as the bundled worker
+      - name: Test and benchmark candidate
         id: checks
         if: steps.inspect.outputs.status == 'applied'
         env:
@@ -80,10 +113,10 @@ jobs:
             blood build bloodpdf.worker.main --release --opt 2 --lto full --target x86_64-unknown-linux-musl -o ../resources/bin/bloodpdf-linux-x64
             python3 smoke.py ../resources/bin/bloodpdf-linux-x64 ../resources/bin/bloodpdf-echarts-linux-x64
             cd ..
-            php vendor/bin/phpunit --display-skipped --filter 'NativeCompatibility|NativeImageWarning|NativeBatch|NativeEffects|NativeRenderer'
+            php vendor/bin/phpunit --display-skipped --filter Native
           )
           python3 .github/scripts/review_upstream.py benchmark
-      - name: Write the analysis even if a check failed
+      - name: Write report and summary
         if: ${{ !cancelled() && steps.inspect.outputs.review != '' }}
         env:
           REVIEW: ${{ steps.inspect.outputs.review }}
@@ -91,46 +124,38 @@ jobs:
           TIMINGS: ${{ steps.checks.outputs.timings }}
         run: |
           python3 .github/scripts/review_upstream.py report
-          cat upstream-review.md >> "$GITHUB_STEP_SUMMARY"
+          cat upstream-review-*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.inspect.outputs.review != '' }}
         with:
-          name: bloodpdf-upstream-review
-          path: upstream-review.md
+          name: upstream-review-${{ matrix.tag }}
+          path: |
+            upstream-review-${{ matrix.tag }}.md
+            upstream-review-${{ matrix.tag }}.json
           if-no-files-found: error
+      - name: Fail visibly when the upstream patch conflicts
+        if: steps.inspect.outputs.status == 'conflict'
+        run: exit 1
 
-  draft-review:
-    needs: analyze
-    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.analyze.outputs.review != '' }}
+  draft-reviews:
+    needs: [discover, review]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.discover.outputs.has_candidates == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
-      # Use the trusted report template. Never download or run files built by the candidate.
-      - name: Prepare the review
-        id: report
-        env:
-          REVIEW: ${{ needs.analyze.outputs.review }}
-          CHECKS: ${{ needs.analyze.outputs.checks }}
-          TIMINGS: ${{ needs.analyze.outputs.timings }}
-        run: python3 .github/scripts/review_upstream.py report
-      - name: Open a draft for maintainers
+      - uses: actions/download-artifact@v4
+        with:
+          name: upstream-review-${{ matrix.tag }}
+          path: review-artifacts
+      - name: Open a draft from the trusted report template
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.report.outputs.candidate }}
-        run: |
-          set -euo pipefail
-          branch="automation/bloodpdf-$TAG"
-          file="docs/upstream-reviews/$TAG.md"
-          if ! git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            mkdir -p docs/upstream-reviews
-            cp upstream-review.md "$file"
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add "$file"
-            git commit -m "Review BloodPDF $TAG"
-            git push origin "HEAD:refs/heads/$branch"
-          fi
-          gh pr create --draft --base main --head "$branch" --title "Review BloodPDF $TAG" --body-file upstream-review.md
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          CANDIDATE_TAG: ${{ matrix.tag }}
+        run: python3 .github/scripts/review_upstream.py draft
