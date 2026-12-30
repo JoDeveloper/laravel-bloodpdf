@@ -10783,7 +10783,8 @@ pub fn paginate_document_compressed(
 pub struct StreamingPaginatorSession {
     priv p: Paginator
     priv fixed_boxes: Vec<LayoutBox>
-    priv root_x: f64
+    priv body_x: f64
+    priv body_w: f64
     priv table: LayoutBox
     priv headers: Vec<LayoutBox>
     priv footers: Vec<LayoutBox>
@@ -10891,7 +10892,9 @@ pub fn StreamingPaginatorSession.begin_with_registries(
     }
     let root_can_collapse_top = root_e.padding.top == 0.0 && root_e.border.top == 0.0
     record_box_own_metadata(mut p, root_box, 0u32, p.page_origin_y() + root_mt)
-    let prev_end_y = box_content_rect(root_box, p.edge_pool, p.extras.view_of()).y
+    // Siblings parsed after the table still belong to the body's content box.
+    let body = box_content_rect(root_box, p.edge_pool, p.extras.view_of())
+    let prev_end_y = body.y
     let top_children = std.mem.take(mut root_box.children)
     let child_count = top_children.len()
     let keep_cap = p.page_content_h() * 0.45
@@ -11051,7 +11054,8 @@ pub fn StreamingPaginatorSession.begin_with_registries(
     let sess = StreamingPaginatorSession {
         p: move p
         fixed_boxes: move fixed_boxes
-        root_x
+        body_x: root_x + body.x
+        body_w: body.w
         table: move table
         headers: move headers
         footers: move footers
@@ -11333,7 +11337,6 @@ pub fn StreamingPaginatorSession.layout_eof_tail(
     mut sess: StreamingPaginatorSession,
     tbody_id: u32,
     min_node_id: u32,
-    content_w: f64,
     content_h: f64,
     mut images: Vec<DecodedImage>,
     mut fonts: FontRegistry,
@@ -11344,7 +11347,7 @@ pub fn StreamingPaginatorSession.layout_eof_tail(
             sess.sec_idx,
             tbody_id,
             min_node_id,
-            content_w,
+            sess.body_w,
             content_h,
             mut sess.p.style_pool,
             mut sess.p.edge_pool,
@@ -11424,7 +11427,7 @@ pub fn StreamingPaginatorSession.close_table_and_body(
     sess.p.lazy_ctx = .None
 
     for tb in move trailing_body {
-        sess.p.place_box(move tb, sess.root_x, sess.fixed_boxes.view_of(), mut fonts, images.view_of())
+        sess.p.place_box(move tb, sess.body_x, sess.fixed_boxes.view_of(), mut fonts, images.view_of())
         flush_ready_pages(mut sess.p, sess.fixed_boxes.view_of(), fonts, images.view_of(), sess.p.cur_page.to_u64())
     }
 

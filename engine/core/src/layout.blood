@@ -1150,15 +1150,15 @@ priv fn is_replaced_elem(tag: str, is_svg: bool) -> bool {
 }
 
 priv fn is_replaced_tag(tag: str) -> bool {
-    packed_str_has(";img;svg;SVG;math;input;textarea;select;progress;meter;", tag)
+    tag.len() >= 3 && packed_str_has(";img;svg;SVG;math;input;textarea;select;progress;meter;", tag)
 }
 
 priv fn is_form_control_tag(tag: str) -> bool {
-    packed_str_has(";input;textarea;select;progress;meter;", tag)
+    tag.len() >= 5 && packed_str_has(";input;textarea;select;progress;meter;", tag)
 }
 
 priv fn is_skipped_tag(tag: str) -> bool {
-    packed_str_has(";head;style;script;title;meta;link;noscript;template;", tag)
+    tag.len() >= 4 && packed_str_has(";head;style;script;title;meta;link;noscript;template;", tag)
 }
 
 priv fn heading_level_for_tag(tag: str) -> u8 {
@@ -2346,7 +2346,7 @@ priv fn measure_node_intrinsic_impl(
     }
 
     // Replaced HTML5 form controls intrinsic width
-    let fc_idx = packed_str_idx(";input;textarea;select;progress;meter;", tag)
+    let fc_idx = if tag.len() < 5 { -1 } else { packed_str_idx(";input;textarea;select;progress;meter;", tag) }
     if fc_idx >= 0 {
         let fid_fc = fonts.resolve(s.font_family, s.font_weight, s.font_style)
         let fs_fc = if s.font_size > 0.0 { s.font_size } else { 10.0 }
@@ -18244,6 +18244,49 @@ priv fn parse_attr_pct_opt(dom: DomTree, node_id: u32, name: str) -> Option<f64>
     if v > 0.0 { .Some(v) } else { .None }
 }
 
+// During automatic column sizing, plain cells need just the width of the
+// whole line and its widest word. Resolve the font once per sampled style.
+priv fn measure_plain_cell(
+    state: LayoutState, fonts: FontRegistry, node_id: u32, sid: u32, depth: u32, mut font_ids: Vec<u32>,
+) -> Option<IntrinsicWidths> {
+    let idx = sid.to_u64()
+    if depth > 48u32 || idx >= font_ids.len() { return .None }
+    let s = state.styled.pool.styles[idx]
+    if s.display != Display.TableCell || s.position != Position.Static || s.white_space != WhiteSpace.Normal
+        || s.text_transform != TextTransform.None || s.overflow_wrap_anywhere || s.word_break_all
+        || !state.styled.before_styles.is_empty() || !state.styled.after_styles.is_empty()
+    { return .None }
+    let fc = state.dom.first_child(node_id)
+    if fc == DOM_NONE || state.dom.next_sibling(fc) != DOM_NONE || state.dom.nodes[fc.to_u64()].kind != NodeKind.Text {
+        return .None
+    }
+    let tag = state.dom.node_tag(node_id)
+    if tag != "td" && tag != "th" { return .None }
+    let text = state.dom.node_text(fc)
+    if !is_clean_printable_ascii(text) || text.contains("?") { return .None }
+    if font_ids[idx] == DOM_NONE {
+        font_ids[idx] = fonts.resolve(s.font_family, s.font_weight, s.font_style, s.font_stretch)
+    }
+    let fid = font_ids[idx]
+    let line = measure_text_with_fallback(fonts, fid, s, text)
+    let widest = 0.0
+    let start = 0u64
+    for i in 0..text.len() {
+        if text.byte(i) == ' ' {
+            widest = std.f64.max(widest, measure_text_with_fallback(fonts, fid, s, text[start..i]))
+            start = i + 1u64
+        }
+    }
+    if start == 0u64 { widest = std.f64.max(0.0, line) }
+    else { widest = std.f64.max(widest, measure_text_with_fallback(fonts, fid, s, text[start..text.len()])) }
+    let pad = resolve_padding(s, 0.0)
+    let border = resolve_border(s)
+    let margin = resolve_margin(s, 0.0)
+    let chrome = pad.left + pad.right + border.left + border.right
+    let margins = std.f64.max(0.0, margin.left) + std.f64.max(0.0, margin.right)
+    .Some(IntrinsicWidths { min_w: widest + chrome + margins, max_w: std.f64.max(0.0, line) + chrome + margins })
+}
+
 priv fn measure_section_cols(
     state: LayoutState,
     fonts: FontRegistry,
@@ -18263,6 +18306,7 @@ priv fn measure_section_cols(
     mut col_max: Vec<f64>,
     mut col_pct_bp: Vec<f64>,
 ) -> () {
+    let font_ids = if is_fixed_layout { [] } else { Vec.filled<u32>(std.num.min(2048u64, state.styled.pool.styles.len()), DOM_NONE) }
     let span_cells: Vec<(TableCellInfo, u64, u64)> = []
     let fixed_scanned = false
     let sec_global_r: u64 = 0u64
@@ -18390,7 +18434,8 @@ priv fn measure_section_cols(
                 }
 
                 if !is_fixed_layout {
-                    let iw = measure_node_intrinsic_impl(state, fonts, cell.node_id, depth, true)
+                    let iw = measure_plain_cell(state, fonts, cell.node_id, csid, depth, mut font_ids)
+                        ?? measure_node_intrinsic_impl(state, fonts, cell.node_id, depth, true)
                     let cell_min = if has_grid_bdr {
                         std.f64.max(0.0, iw.min_w - (cell_bl + cell_br) + eff_bh)
                     } else {

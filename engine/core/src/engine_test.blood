@@ -298,6 +298,24 @@ test "rejected streaming batches keep the first rows and trailing content" {
     }
 }
 
+test "right aligned totals stay inside the body after a streamed table" {
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let sb = std.bytes.Bytes.new()
+    sb.push_str("<style>@page{size:400pt 600pt;margin:0}body{font:10pt Courier;margin:0 30pt 0 12pt;width:300pt;padding:0 4pt}p{text-align:right}</style>")
+    sb.push_str("<body><p>100.00</p><table>")
+    for _ in 0..200u64 {
+        sb.push_str("<tr><td>Item</td><td>200</td></tr>")
+    }
+    sb.push_str("</table><p style='break-before:page'>100.00</p></body>")
+    let html = sb.to_str()?
+    let res = render_html_to_pdf(html, opts)
+    // Both amounts start at x = 12 + 4 + 300 - 36 pt, rounded to the PDF grid.
+    assert res.page_count > 2u32
+    assert engine_test_count_ascii(res.pdf_bytes.view_of(), "(100.00)") == 2u32
+    assert engine_test_count_ascii(res.pdf_bytes.view_of(), "1 0 0 1 279.996 ") == 2u32
+}
+
 test "engine keeps tfoot and trailing content after a long streamed table" {
     // The tail after a streamed table (extra <tfoot> rows and the <body>
     // content after </table>) is laid out before the last rows. A table page

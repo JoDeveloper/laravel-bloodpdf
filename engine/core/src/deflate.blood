@@ -446,12 +446,12 @@ priv const HASH_BITS: u32 = 13
 priv const HASH_SIZE: u64 = 8192
 priv const HASH_MASK: u32 = 8191
 priv const WINDOW_SIZE: u64 = 32768
-priv const NO_POS_U16: u16 = 0xFFFFu16
 priv const DEFLATE_CHUNK_MAX: u64 = 64000
 
 // Reusable 1-probe LZ77 hash table + precomputed fixed-Huffman + output scratch buffers (16 KB table!).
 pub struct DeflateScratch {
     head: Vec<u16>
+    next_base: u64
     fixed_lit: Vec<u16>
     len_pack: Vec<u32>
     fixed_dist: Vec<u8>
@@ -461,6 +461,7 @@ pub struct DeflateScratch {
 pub fn DeflateScratch.new() -> DeflateScratch {
     DeflateScratch {
         head: []
+        next_base: 1u64
         fixed_lit: []
         len_pack: []
         fixed_dist: []
@@ -562,9 +563,14 @@ priv fn deflate_block_u16(
 ) -> () {
     let n = chunk.len()
     deflate_ensure_tables(mut scratch)
-    if scratch.head.len() != HASH_SIZE {
-        scratch.head = Vec.filled<u16>(HASH_SIZE, NO_POS_U16)
+    // Give each block a disjoint range of positions. A smaller value belongs
+    // to an older block, so we only clear the table when the range wraps.
+    if scratch.head.len() != HASH_SIZE || scratch.next_base + n > 65536u64 {
+        scratch.head = Vec.filled<u16>(HASH_SIZE, 0u16)
+        scratch.next_base = 1u64
     }
+    let base = scratch.next_base
+    scratch.next_base += n
 
     let bbuf: u64 = w.bit_buf | ((if is_final { 3u64 } else { 2u64 }) << w.bits.to_u64())
     let bits: u32 = w.bits + 3u32
@@ -580,11 +586,11 @@ priv fn deflate_block_u16(
             let b2 = chunk[pos + 2u64]
             let b3 = chunk[pos + 3u64]
             let h = lz_hash4(b0, b1, b2, b3)
-            let cand = scratch.head[h]
-            scratch.head[h] = pos.to_u16()
+            let cand = scratch.head[h].to_u64()
+            scratch.head[h] = (base + pos).to_u16()
 
-            if cand != NO_POS_U16 {
-                let cur = cand.to_u64()
+            if cand >= base {
+                let cur = cand - base
                 if pos > cur && pos - cur < WINDOW_SIZE
                     && chunk[cur] == b0
                     && chunk[cur + 1u64] == b1
@@ -628,7 +634,7 @@ priv fn deflate_block_u16(
             if adv <= 6u64 && pos + 5u64 <= n {
                 let p = pos + 1u64
                 let hk = lz_hash4(chunk[p], chunk[p + 1u64], chunk[p + 2u64], chunk[p + 3u64])
-                scratch.head[hk] = p.to_u16()
+                scratch.head[hk] = (base + p).to_u16()
             }
             pos += adv
         } else {
@@ -653,19 +659,6 @@ priv fn deflate_block_u16(
     w.bit_buf = bbuf
     w.bits = bits
     lsb_flush_bytes(mut w, mut out)
-
-    // Restore scratch.head to all-NO_POS_U16: sparse reset for tiny blocks (< 2 KiB overlays)
-    if n >= 4u64 && n < 2048u64 {
-        let lim = n - 3u64
-        for p in 0..lim {
-            let hk = lz_hash4(chunk[p], chunk[p + 1u64], chunk[p + 2u64], chunk[p + 3u64])
-            scratch.head[hk] = NO_POS_U16
-        }
-    } else if n >= 2048u64 {
-        for i in 0..HASH_SIZE {
-            scratch.head[i] = NO_POS_U16
-        }
-    }
 }
 
 priv fn deflate_raw_into(src: [u8], mut scratch: DeflateScratch, mut out: Vec<u8>) -> () {

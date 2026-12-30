@@ -6,7 +6,7 @@ Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build f
 
 With `--batch 1`, each HTML input and each PDF output starts with a four-byte unsigned big-endian byte count. EOF between documents ends the batch. An incomplete header or document exits with code 2. The worker parses configured fonts once, then starts a fresh renderer and resets document fonts and glyph subsets for each PDF.
 
-The worker keeps at most one compiled stylesheet index for a batch with fixed render options. It compares the full list of CSS sources in order before reuse. Documents with `@font-face`, container features or streamed table rows take their own styling path. The DOM, computed styles and layout stay local to each document.
+The worker keeps one compiled stylesheet index per batch, including for invoices with long tables. It reuses the index only when all CSS sources match in order and the render options stay fixed. Documents with `@font-face` or container queries bypass reuse. The DOM, computed styles and layout stay local to each document.
 
 ## Rebuild after editing
 

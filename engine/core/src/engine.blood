@@ -226,19 +226,23 @@ priv fn warn_accessibility_issues(
 
 // Only the last template in a worker batch is kept. The batch owns its
 // render options, so the same CSS always resolves against the same paper.
-priv struct BatchStyles {
+priv struct BatchSheet {
     sources: Vec<str>
     sheet: Stylesheet
-    index: CssRuleIndex
     viewport_w: f64
     viewport_h: f64
     content_w: f64
     content_h: f64
 }
 
+priv struct BatchStyles {
+    doc: BatchSheet
+    index: CssRuleIndex
+}
+
 priv fn batch_styles(move sources: Vec<str>, options: RenderOptions, mut cached: Option<BatchStyles>) -> BatchStyles {
     if std.mem.take(mut cached) is .Some(previous) {
-        if str_vec_eq(previous.sources.view_of(), sources.view_of()) {
+        if str_vec_eq(previous.doc.sources.view_of(), sources.view_of()) {
             return move previous
         }
     }
@@ -247,7 +251,8 @@ priv fn batch_styles(move sources: Vec<str>, options: RenderOptions, mut cached:
     if !index.has_container_features {
         sheet.rules = []
     }
-    BatchStyles { sources: move sources, sheet: move sheet, index: move index, viewport_w, viewport_h, content_w, content_h }
+    let doc = BatchSheet { sources: move sources, sheet: move sheet, viewport_w, viewport_h, content_w, content_h }
+    BatchStyles { doc: move doc, index: move index }
 }
 
 priv fn render_dom_impl(
@@ -265,11 +270,12 @@ priv fn render_dom_impl(
     }
     let std_cfg = build_standard_config(mut options, mut warnings)
     let prepared = batch_styles(std.mem.take(mut dom.styles), options, mut cached)
-    let viewport_w = prepared.viewport_w
-    let viewport_h = prepared.viewport_h
-    let content_w = prepared.content_w
-    let content_h = prepared.content_h
-    let sheet = move prepared.sheet
+    let doc = move prepared.doc
+    let viewport_w = doc.viewport_w
+    let viewport_h = doc.viewport_h
+    let content_w = doc.content_w
+    let content_h = doc.content_h
+    let sheet = move doc.sheet
     let reusable = reuse_styles && sheet.font_faces.is_empty() && !prepared.index.has_container_features
     options.extra_css = ""
     register_doc_fonts(mut options, mut sheet, mut fonts, register_option_fonts, mut warnings)
@@ -282,10 +288,8 @@ priv fn render_dom_impl(
     let (styled, index) = css_finish_document(move session)
     sheet.rules = []
     if reusable {
-        cached = .Some(BatchStyles {
-            sources: move prepared.sources, sheet: sheet.clone(), index: move index,
-            viewport_w, viewport_h, content_w, content_h
-        })
+        doc.sheet = sheet.clone()
+        cached = .Some(BatchStyles { doc: move doc, index: move index })
     }
     let meta = build_doc_meta(dom, options)
 
@@ -378,6 +382,7 @@ priv fn render_dom_impl(
 pub struct StreamingRenderer {
     priv batch_options: Option<RenderOptions> = .None
     priv cached_styles: Option<BatchStyles> = .None
+    priv stream_sheet: Option<BatchSheet> = .None
     priv options: RenderOptions
     priv fonts: FontRegistry
     priv register_option_fonts: bool
@@ -388,7 +393,6 @@ pub struct StreamingRenderer {
     priv tags: TagTree
     priv meta: DocumentMeta
     priv warnings: Vec<str>
-    priv content_w: f64
     priv content_h: f64
     priv last_mark: HtmlBatchMark
     priv tbody_id: u32
@@ -415,7 +419,6 @@ priv fn streaming_renderer_new_impl(move options: RenderOptions, register_option
         tags: TagTree { nodes: [], lang: "" }
         meta: DocumentMeta.default()
         warnings: []
-        content_w: 0.0
         content_h: 0.0
         last_mark: HtmlBatchMark { nodes_len: 0u64, attrs_len: 0u64, text_len: 0u64, container_id: DOM_NONE }
         tbody_id: DOM_NONE
@@ -468,7 +471,17 @@ priv fn sr_process_batch(
         return
     }
     if !r.active {
-        let (sheet, viewport_w, viewport_h, content_w, content_h) = parse_and_resolve_sheets(r.parser.styles(), r.options)
+        // Keep the parser's sources intact in case the first batch falls back.
+        let sources: Vec<str> = []
+        for source in r.parser.styles() { sources.push(source.clone()) }
+        let prepared = batch_styles(move sources, r.options, mut r.cached_styles)
+        let doc = move prepared.doc
+        let viewport_w = doc.viewport_w
+        let viewport_h = doc.viewport_h
+        let content_w = doc.content_w
+        let content_h = doc.content_h
+        let sheet = move doc.sheet
+        let reusable = r.batch_options.is_some() && sheet.font_faces.is_empty() && !prepared.index.has_container_features
         // The direct writer cannot allocate shading resources for deferred
         // margin boxes. Leave the DOM intact only for those gradients.
         for rule in sheet.page_rules {
@@ -487,10 +500,9 @@ priv fn sr_process_batch(
         fonts.set_forbid_std14(r.options.pdf_standard.requires_embedded_fonts())
         fonts.set_require_unicode(r.options.pdf_standard.requires_unicode())
         r.meta = build_doc_meta(dom, r.options)
-        r.content_w = content_w
         r.content_h = content_h
 
-        let css = CssStyleSession.new(sheet, viewport_w, viewport_h)
+        let css = css_session_with_index(sheet, viewport_w, viewport_h, move prepared.index)
         css.style_initial(dom)
         sheet.rules = []
 
@@ -518,6 +530,10 @@ priv fn sr_process_batch(
         )
         for w in move layout_out.warnings {
             r.warnings.push(move w)
+        }
+        if reusable {
+            doc.sheet = sheet.clone()
+            r.stream_sheet = .Some(move doc)
         }
         prepare_margin_images(mut sheet, mut layout_out.images, mut ext_images, mut r.warnings)
         r.templates = PageTemplates.prepare(
@@ -558,6 +574,7 @@ priv fn sr_process_batch(
             }
         }
         if !r.active {
+            r.stream_sheet = .None
             r.parser.disable_streaming()
             fonts.reset_render_state()
         }
@@ -685,6 +702,10 @@ pub fn StreamingRenderer.finish_step_with_registries(
                 let ns = std.mem.take(mut css.node_style)
                 let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
                 let af = std.mem.replace(mut css.after_styles, Map.new<u32, u32>())
+                if std.mem.take(mut r.stream_sheet) is .Some(doc) {
+                    let (_, index) = css_finish_document(move css)
+                    r.cached_styles = .Some(BatchStyles { doc: move doc, index: move index })
+                }
                 let prev_b = std.mem.take(mut r.prev_row_bot)
                 let empty_next: Vec<BorderSide> = []
                 let _ = sess.load_batch(
@@ -701,7 +722,6 @@ pub fn StreamingRenderer.finish_step_with_registries(
                 let (extra_footers, trailing_body, _) = sess.layout_eof_tail(
                     r.tbody_id,
                     min_nid,
-                    r.content_w,
                     r.content_h,
                     mut r.images,
                     mut fonts,

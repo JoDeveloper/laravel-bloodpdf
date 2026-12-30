@@ -279,8 +279,16 @@ priv fn unicode_to_winansi(cp: u32) -> u8 {
 
 priv fn push_winansi_literal(mut b: std.bytes.Bytes, s: str) -> () {
     b.push_byte(40u8) // '('
-    for cp in s.chars() {
-        push_winansi_char(mut b, cp)
+    let literal = for i in 0..s.len() {
+        let c = s.byte(i)
+        if c < 32u8 || c >= 127u8 || c == 40u8 || c == 41u8 || c == 92u8 { break false }
+    } else { true }
+    if literal {
+        b.push_str(s)
+    } else {
+        for cp in s.chars() {
+            push_winansi_char(mut b, cp)
+        }
     }
     b.push_byte(41u8) // ')'
 }

@@ -206,6 +206,21 @@ priv const STD14_W_IDX: [[u8; 224]; 6] = [
     ],
 ]
 
+// Helvetica and Times use the same palette for measuring and shaping.
+// For printable ASCII each byte is already its WinAnsi code.
+priv fn std14_ascii_width(fid: u32, text: str, size: f64, spacing: f64) -> Option<f64> {
+    if fid >= 8u32 { return .None }
+    let fi = (if fid < 4u32 { fid & 1u32 } else { fid - 2u32 }).to_u64()
+    let width = 0.0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 32u8 || b >= 127u8 { return .None }
+        let w = STD14_W_PAL[STD14_W_IDX[fi][(b - 32u8).to_u64()].to_u64()]
+        width += (w.to_f64() / 1000.0) * size + spacing
+    }
+    .Some(width)
+}
+
 pub fn std14_glyph_width(font: Standard14Font, cp: u32) -> u16 {
     if cp == 9 { return std14_glyph_width(font, 32) * 4 }
     if cp < 32 || is_format_ignorable_cp(cp) { return 0 }
@@ -3180,13 +3195,15 @@ priv fn font_slice_eq_lower(raw: str, s: u64, e: u64, lower_target: str) -> bool
 }
 
 priv fn font_generic_kind_slice(raw: str, s: u64, e: u64) -> u8 {
-    let n = e - s
-    if n < 5 || n > 18 { return 0u8 }
-    let v: view str = raw[s..e]
-    match packed_str_idx(";monospace;ui-monospace;serif;ui-serif;sans-serif;ui-sans-serif;system-ui;-apple-system;blinkmacsystemfont;", font_lower_ascii(v.to_owned())) {
-        0 | 1 => 1u8
-        2 | 3 => 2u8
-        4 | 5 | 6 | 7 | 8 => 3u8
+    match e - s {
+        5 => if font_slice_eq_lower(raw, s, e, "serif") { 2u8 } else { 0u8 }
+        8 => if font_slice_eq_lower(raw, s, e, "ui-serif") { 2u8 } else { 0u8 }
+        9 => if font_slice_eq_lower(raw, s, e, "monospace") { 1u8 }
+            else if font_slice_eq_lower(raw, s, e, "system-ui") { 3u8 } else { 0u8 }
+        10 => if font_slice_eq_lower(raw, s, e, "sans-serif") { 3u8 } else { 0u8 }
+        12 => if font_slice_eq_lower(raw, s, e, "ui-monospace") { 1u8 } else { 0u8 }
+        13 => if font_slice_eq_lower(raw, s, e, "ui-sans-serif") || font_slice_eq_lower(raw, s, e, "-apple-system") { 3u8 } else { 0u8 }
+        18 => if font_slice_eq_lower(raw, s, e, "blinkmacsystemfont") { 3u8 } else { 0u8 }
         _ => 0u8
     }
 }
@@ -3302,7 +3319,9 @@ pub fn FontRegistry.resolve(reg: FontRegistry, families: Vec<str>, weight: u16, 
         }
         // Check if this is an explicit Standard 14 family name
         let fam = font_clean_family_name(raw)
-        if packed_str_has(";helvetica;times;times-roman;times new roman;courier;courier new;symbol;zapfdingbats;", fam) {
+        if fam == "helvetica" || fam == "times" || fam == "times-roman" || fam == "times new roman"
+            || fam == "courier" || fam == "courier new" || fam == "symbol" || fam == "zapfdingbats"
+        {
             let fb_gk: u8 = if font_is_mono_name(fam) { 1u8 }
                 else if !font_is_serif_name(fam) && fam != "symbol" && fam != "zapfdingbats" { 3u8 }
                 else { 0u8 }
@@ -5379,6 +5398,7 @@ pub fn FontRegistry.measure_text(
         }
         return total
     }
+    if std14_ascii_width(font_id, text, font_size, letter_spacing) is .Some(w) { return w }
     let s14 = std14_by_id(if font_id < 14 { font_id } else { 0u32 })
     let n = text.len()
     let pos: u64 = 0
@@ -5681,15 +5701,23 @@ pub fn FontRegistry.shape_run_into(
         let allow_liga = ligatures.enabled(letter_spacing) && !reg.ttfs[idx].ttf.gsub_ligas.is_empty()
         let has_kern = reg.ttfs[idx].ttf.has_kern
         let n = text.len()
-        // Ultra-fast batch-chunk ASCII loop BEFORE font_needs_complex_shaping (printable ASCII is never complex!)
+        // Cached glyphs can be copied directly even for fonts with kerning or
+        // ligatures if none of the pairs in this run need an adjustment.
         let did_fast_ascii = false
-        if !has_kern && !allow_liga && word_spacing == 0.0 && ligatures.enabled(letter_spacing) && n > 0 {
+        if word_spacing == 0.0 && ligatures.enabled(letter_spacing) && n > 0 {
             let ci = pool.gid_count >> 13u64
             if ci < pool.gid_chunks.len() && (pool.gid_count & 8191u64) + n <= 8192u64 {
                 let all_cached = for bi in 0..n {
                     let cb = text.byte(bi)
                     if cb < 32u8 || cb >= 127u8 || reg.ttfs[idx].ascii_subset_gid[cb.to_u64()] == 0u16 {
                         break false
+                    }
+                    if allow_liga && bi + 1u64 < n && ttf_ascii_has_liga(reg.ttfs[idx].ttf, cb) { break false }
+                    if has_kern && bi > 0u64 {
+                        let prev = text.byte(bi - 1u64)
+                        let slot = (prev - 32u8).to_u64() * 95u64 + (cb - 32u8).to_u64()
+                        // Unknown pairs have a nonzero sentinel and use normal shaping.
+                        if reg.ttfs[idx].ascii_kern[slot] != 0i16 { break false }
                     }
                 } else { true }
                 if all_cached {
@@ -5995,24 +6023,29 @@ pub fn FontRegistry.shape_run_into(
     } else {
         let sid = if font_id < 14 { font_id } else { 0u32 }
         reg.std14_used[sid.to_u64()] = true
-        let s14 = std14_by_id(sid)
-        let check_missing = !reg.ttfs.is_empty() && sid < 12
-        let n = text.len()
-        let pos: u64 = 0
-        while pos < n {
-            let (cp, next_pos) = font_next_utf8_cp(text, pos)
-            if is_format_ignorable_cp(cp) {
+        let ascii: Option<f64> = if word_spacing == 0.0 { std14_ascii_width(sid, text, font_size, letter_spacing) } else { .None }
+        if ascii is .Some(w) {
+            width = w
+        } else {
+            let s14 = std14_by_id(sid)
+            let check_missing = !reg.ttfs.is_empty() && sid < 12
+            let n = text.len()
+            let pos: u64 = 0
+            while pos < n {
+                let (cp, next_pos) = font_next_utf8_cp(text, pos)
+                if is_format_ignorable_cp(cp) {
+                    pos = next_pos
+                    continue
+                }
+                if check_missing && cp >= 0x80u32 && std14_unicode_to_winansi(cp).is_none() {
+                    reg.record_missing_cp(cp)
+                }
+                width += (std14_glyph_width(s14, cp).to_f64() / 1000.0) * font_size + letter_spacing
+                if cp == 32u32 {
+                    width += word_spacing
+                }
                 pos = next_pos
-                continue
             }
-            if check_missing && cp >= 0x80u32 && std14_unicode_to_winansi(cp).is_none() {
-                reg.record_missing_cp(cp)
-            }
-            width += (std14_glyph_width(s14, cp).to_f64() / 1000.0) * font_size + letter_spacing
-            if cp == 32u32 {
-                width += word_spacing
-            }
-            pos = next_pos
         }
     }
 

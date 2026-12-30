@@ -28,7 +28,12 @@ css = b"<style>@page{size:400px 300px}h1{color:#214263}</style>"
 first = css + b"<h1>First</h1>"
 second = css + b"<h1 style='margin:0'>Second</h1>"
 changed = first.replace(b"#214263", b"#678abc")
-documents = [small, html, b"", first, second, changed, first, small]
+table = (b"<table>" + b'<tr><td>Part (A)\\B</td><td class="price">12.00</td></tr>' * 300
+         + b"</table><p class=price>Total 3600.00</p>")
+stream = css + b"<style>.price{text-align:right}</style>" + table
+variant = stream.replace(b"400px", b"500px").replace(b"right", b"left")
+documents = [small, html, b"", first, second, changed, first, css + table,
+             stream, stream.replace(b"Part (A)", b"Part (B)"), variant, stream, small]
 expected = b"".join(frame(subprocess.run(args, input=doc, capture_output=True, check=True, timeout=15).stdout)
                     for doc in documents)
 result = subprocess.run(batch, input=b"".join(map(frame, documents)), capture_output=True, check=True, timeout=15)

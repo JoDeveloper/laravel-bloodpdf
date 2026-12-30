@@ -413,6 +413,23 @@ test "standard 14 afm widths and winansi mapping" {
     assert std14_unicode_to_winansi(0x011F) == .None         // ğ needs TrueType!
 }
 
+test "printable runs match individual Helvetica and Times glyph widths" {
+    let reg = FontRegistry.new()
+    let chars = std.bytes.Bytes.new()
+    for c in 32u32..127u32 { chars.push_byte(c.to_u8()) }
+    let text = chars.to_str()?
+    for fid in 0u32..8u32 {
+        let font = std14_by_id(fid)
+        let width = 0.0
+        for c in 32u32..127u32 {
+            width += (std14_glyph_width(font, c).to_f64() / 1000.0) * 12.0 + 0.25
+        }
+        assert reg.measure_text(fid, text, 12.0, 0.25) == width
+        let run = reg.shape_run(fid, text, 12.0, Color.black(), 0.0, 0.0, 0.25, 0.0)
+        assert run.width == width.to_f32().to_f64()
+    }
+}
+
 test "standard 14 all families metrics widths and by_id" {
     let expected_names: [str; 14] = [
         "Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
@@ -1966,6 +1983,14 @@ test "ascii cache parity for gid advance kern and subset reset" {
     assert w_before == w_after
     assert r1.gids == r2.gids
     assert r1.width == r2.width
+    // The same pool can contain both cached zero-kern pairs and a kerned AV.
+    let pool = TextRunPool.new()
+    for text in ["AA", "AA", "AV", "AA", "AV"] {
+        let idx = reg.shape_run_into(mut pool, fid, text, 12.0, Color.black(), 0.0, 0.0, 0.0, 0.0, true)
+        let run = pool.materialize(idx.to_u64())
+        assert run.width == reg.measure_text(fid, text, 12.0, 0.0).to_f32().to_f64()
+        assert run.kerns.is_empty() == (text == "AA")
+    }
     reg.reset_render_state()
     let r3 = reg.shape_run(fid, "AV AV", 12.0, Color.black(), 0.0, 0.0, 0.0, 0.0)
     assert r3.gids == r1.gids

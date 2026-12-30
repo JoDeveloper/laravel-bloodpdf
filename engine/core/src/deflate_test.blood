@@ -428,6 +428,22 @@ test "inflate raw decodes multi block concatenated stored blocks" {
     assert std.text.from_utf8_lossy(out.view_of()) == "Hello World!"
 }
 
+test "deflate scratch positions wrap without referencing another page" {
+    let scratch = DeflateScratch.new()
+    // Fill the available positions exactly, then cross both a reset and
+    // a 64,000-byte block boundary within one stream.
+    for n in [64000u64, 1535u64, 2000u64, 68000u64, 1535u64] {
+        let page = Vec.with_capacity<u8>(n)
+        for i in 0..n {
+            page.push((i % 251u64).to_u8())
+        }
+        let compressed = zlib_compress_with_scratch(page.view_of(), mut scratch)
+        assert compressed == zlib_compress(page.view_of())
+        let restored = zlib_decompress(compressed.view_of())?
+        assert restored == page
+    }
+}
+
 test "zlib_compress_with_scratch reuse is byte identical across many calls" {
     let scratch = DeflateScratch.new()
     let p1 = std.bytes.of_str("Page 1: 0 0 0 rg BT /F14 10 Tf 1 0 0 1 40 780 Tm <00410042> Tj ET\n")
