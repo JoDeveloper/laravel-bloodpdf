@@ -289,6 +289,7 @@ priv fn PageTemplates.paint_current(
     state.images = std.mem.take(mut t.images)
     state.image_cache = std.mem.replace(mut t.image_cache, Map.new<str, u32>())
     let root = layout_element(mut state, mut fonts, body_id, t.width, t.height, "", .None)
+    let _ = drain_root_positioned(mut state, mut fonts, body_id, mut root)
 
     collect_template_links(root, state.extras.view_of(), page_index, mut links, 0u32)
     for i in 0..state.fixed_boxes.len() {

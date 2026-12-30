@@ -21043,6 +21043,55 @@ priv fn layout_warn_once(mut state: LayoutState, move message: str) -> () {
     state.warnings.push(move message)
 }
 
+// POS-02 & POS-03: Drain remaining root-level pending_fixed into state.fixed_boxes
+// and root-level pending_abs against the Initial Containing Block (state.initial_cb).
+// Shared by layout_document_impl and PageTemplates.paint_current so absolutely/fixed
+// positioned elements in headerTemplate/footerTemplate are laid out against the page ICB.
+priv fn drain_root_positioned(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    body_id: u32,
+    mut root_box: LayoutBox,
+) -> Option<u32> {
+    let html_id_opt: Option<u32> = if state.dom.node_parent(body_id) is .Some(hid) {
+        if state.dom.node_tag_is(hid, "html") { .Some(hid) } else { .None }
+    } else {
+        .None
+    }
+    let root_cb_is_rtl = if html_id_opt is .Some(hid) {
+        state.styled.pool.styles[state.styled.node_style_id(hid).to_u64()].direction == Direction.Rtl
+    } else {
+        state.styled.pool.styles[root_box.style_id.to_u64()].direction == Direction.Rtl
+    }
+    let body_margin = box_margin(root_box, state.edges)
+    if !state.pending_abs.is_empty() {
+        let root_abs: Vec<PendingAbs> = []
+        while !state.pending_abs.is_empty() {
+            let opt: Option<PendingAbs> = try { .Some(state.pending_abs.pop()?) } catch { std.NotFound { .. } => .None }
+            if opt is .Some(pa) {
+                if pa.has_static {
+                    pa.static_x = pa.static_x + body_margin.left
+                    pa.static_y = pa.static_y + body_margin.top
+                }
+                root_abs.push(move pa)
+            }
+        }
+        let icb_rect = state.initial_cb
+        drain_pending_list(mut state, mut fonts, move root_abs, icb_rect, root_cb_is_rtl, false, BOX_FLAG_ICB_ABS, mut root_box.children)
+    }
+    if !state.pending_fixed.is_empty() {
+        let root_fix = std.mem.take(mut state.pending_fixed)
+        for pf in move root_fix {
+            if pf.has_static {
+                pf.static_x = pf.static_x + body_margin.left
+                pf.static_y = pf.static_y + body_margin.top
+            }
+            push_fixed_box_from_pending(mut state, mut fonts, pf, root_cb_is_rtl)
+        }
+    }
+    html_id_opt
+}
+
 priv fn layout_document_impl(
     move dom: DomTree,
     move styled: StyledTree,
@@ -21138,44 +21187,7 @@ priv fn layout_document_impl(
         let idx = box_extra_ensure(mut root_box, mut state.extras)
         state.extras[idx].print_scale = eff_scale
     }
-    // POS-02 & POS-03: Drain remaining root-level pending_fixed into state.fixed_boxes
-    // and root-level pending_abs against the Initial Containing Block (page content viewport).
-    let html_id_opt: Option<u32> = if state.dom.node_parent(body_id) is .Some(hid) {
-        if state.dom.node_tag_is(hid, "html") { .Some(hid) } else { .None }
-    } else {
-        .None
-    }
-    let root_cb_is_rtl = if html_id_opt is .Some(hid) {
-        state.styled.pool.styles[state.styled.node_style_id(hid).to_u64()].direction == Direction.Rtl
-    } else {
-        state.styled.pool.styles[root_box.style_id.to_u64()].direction == Direction.Rtl
-    }
-    let body_margin = box_margin(root_box, state.edges)
-    if !state.pending_abs.is_empty() {
-        let root_abs: Vec<PendingAbs> = []
-        while !state.pending_abs.is_empty() {
-            let opt: Option<PendingAbs> = try { .Some(state.pending_abs.pop()?) } catch { std.NotFound { .. } => .None }
-            if opt is .Some(pa) {
-                if pa.has_static {
-                    pa.static_x = pa.static_x + body_margin.left
-                    pa.static_y = pa.static_y + body_margin.top
-                }
-                root_abs.push(move pa)
-            }
-        }
-        let icb_rect = state.initial_cb
-        drain_pending_list(mut state, mut fonts, move root_abs, icb_rect, root_cb_is_rtl, false, BOX_FLAG_ICB_ABS, mut root_box.children)
-    }
-    if !state.pending_fixed.is_empty() {
-        let root_fix = std.mem.take(mut state.pending_fixed)
-        for pf in move root_fix {
-            if pf.has_static {
-                pf.static_x = pf.static_x + body_margin.left
-                pf.static_y = pf.static_y + body_margin.top
-            }
-            push_fixed_box_from_pending(mut state, mut fonts, pf, root_cb_is_rtl)
-        }
-    }
+    let html_id_opt = drain_root_positioned(mut state, mut fonts, body_id, mut root_box)
 
     // PNT-01: CSS Backgrounds 3 §2.11.2 root canvas background propagation:
     // If <html> has ANY background (color, gradient, or image), propagate <html>'s full background

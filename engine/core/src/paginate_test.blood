@@ -4123,3 +4123,91 @@ test "root body flex keeps four cards on one page" {
     let out = pt_run_paginate(html, opts)
     assert out.pages.len() == 1u64
 }
+
+test "break-before page on first tr of subsequent tbody and table without thead (GH #86, R2-TBL-17)" {
+    let opts = RenderOptions.default()
+
+    // Case 1 (GH #86 primary repro): break-before: page on first <tr> of 2nd <tbody>
+    let o1 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <table>
+        <tbody><tr><td>one</td></tr></tbody>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o1.pages.len() == 2
+    assert pt_page_contains_text(o1.pages[0], "one") && !pt_page_contains_text(o1.pages[0], "x")
+    assert pt_page_contains_text(o1.pages[1], "x") && pt_page_contains_text(o1.pages[1], "two")
+
+    // Case 2 (GH #86 empty row variant): empty <tr class="b"></tr> on 2nd <tbody>
+    let o2 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <table>
+        <tbody><tr><td>one</td></tr></tbody>
+        <tbody><tr class="b"></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o2.pages.len() == 2
+    assert pt_page_contains_text(o2.pages[0], "one") && !pt_page_contains_text(o2.pages[0], "two")
+    assert pt_page_contains_text(o2.pages[1], "two")
+
+    // Case 3 (GH #86 tbody break-inside: avoid variant)
+    let o3 = pt_run_paginate("""
+      <style>tbody { break-inside: avoid } tr.b { break-before: page }</style>
+      <table>
+        <tbody><tr><td>one</td></tr></tbody>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o3.pages.len() == 2
+    assert pt_page_contains_text(o3.pages[0], "one") && !pt_page_contains_text(o3.pages[0], "x")
+    assert pt_page_contains_text(o3.pages[1], "x") && pt_page_contains_text(o3.pages[1], "two")
+
+    // Case 4: <thead> + 2 <tbody>s, 2nd <tbody> first <tr> has break-before: page
+    let o4 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <table>
+        <thead><tr><th>H</th></tr></thead>
+        <tbody><tr><td>one</td></tr></tbody>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o4.pages.len() == 2
+    assert pt_page_contains_text(o4.pages[0], "H") && pt_page_contains_text(o4.pages[0], "one")
+    assert pt_page_contains_text(o4.pages[1], "H") && pt_page_contains_text(o4.pages[1], "x") && pt_page_contains_text(o4.pages[1], "two")
+
+    // Case 5: Preceding content + table WITHOUT <thead>, 1st <tbody> first <tr> has break-before: page
+    let o5 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <p>Before</p>
+      <table>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o5.pages.len() == 2
+    assert pt_page_contains_text(o5.pages[0], "Before") && !pt_page_contains_text(o5.pages[0], "x")
+    assert pt_page_contains_text(o5.pages[1], "x") && pt_page_contains_text(o5.pages[1], "two")
+
+    // Case 6 (R2-TBL-17): Preceding content + table WITH <thead>, 1st <tbody> first <tr> break-before is ignored
+    let o6 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <p>Before</p>
+      <table>
+        <thead><tr><th>H</th></tr></thead>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o6.pages.len() == 1
+    assert pt_page_contains_text(o6.pages[0], "Before")
+    assert pt_page_contains_text(o6.pages[0], "H") && pt_page_contains_text(o6.pages[0], "x") && pt_page_contains_text(o6.pages[0], "two")
+
+    // Case 7: Table at top of empty page WITHOUT <thead>, 1st <tbody> first <tr> break-before does not create blank page 1
+    let o7 = pt_run_paginate("""
+      <style>tr.b { break-before: page }</style>
+      <table>
+        <tbody><tr class="b"><td>x</td></tr><tr><td>two</td></tr></tbody>
+      </table>
+    """, opts)
+    assert o7.pages.len() == 1
+    assert pt_page_contains_text(o7.pages[0], "x") && pt_page_contains_text(o7.pages[0], "two")
+}

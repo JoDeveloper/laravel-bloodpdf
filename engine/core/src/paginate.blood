@@ -5995,8 +5995,8 @@ priv fn Paginator.place_table(
     let bottom_captions: Vec<LayoutBox> = []
     let tbody_avoid_starts: Vec<u64> = []
     let tbody_avoid_hs: Vec<f64> = []
-    let row_suppress_tr_break: Vec<bool> = []
     let first_tbody_brk_before = BreakValue.Auto
+    let first_body_row_explicit_break = false
     let saw_first_nonempty_tbody = false
     let pending_brk_before = BreakValue.Auto
     let trailing_brk_after = BreakValue.Auto
@@ -6048,6 +6048,7 @@ priv fn Paginator.place_table(
                     saw_first_nonempty_tbody = true
                     if tbody_brk_before != BreakValue.Auto {
                         first_tbody_brk_before = tbody_brk_before
+                        first_body_row_explicit_break = true
                     }
                 }
                 if tbody_brk_before != BreakValue.Auto {
@@ -6077,13 +6078,6 @@ priv fn Paginator.place_table(
                     tbody_avoid_hs.push(seg_h)
                 }
             }
-            let nr_tbody = rows.len()
-            for sri in 0..nr_tbody {
-                // R2-TBL-17: Blink TableSectionLayoutAlgorithm ignores a <tr>'s own break-before on the
-                // first row of a section (has_container_separation = !is_first_non_collapsed_row), while
-                // still honoring break-before declared on <tbody> itself!
-                row_suppress_tr_break.push(sri == 0u64 && tbody_brk_before == BreakValue.Auto)
-            }
             if inherited_col_layers.is_empty() && body_rows.is_empty() {
                 body_rows = move rows
             } else {
@@ -6099,12 +6093,18 @@ priv fn Paginator.place_table(
             }
         } else if child.kind == BoxKind.TableRow {
             let had_pending = pending_brk_before != BreakValue.Auto
+            if !saw_first_nonempty_tbody {
+                saw_first_nonempty_tbody = true
+                if had_pending {
+                    first_tbody_brk_before = pending_brk_before
+                    first_body_row_explicit_break = true
+                }
+            }
             if had_pending {
                 apply_row_break_override(mut p, mut child, pending_brk_before, BreakValue.Auto)
                 pending_brk_before = BreakValue.Auto
             }
             trailing_brk_after = BreakValue.Auto
-            row_suppress_tr_break.push(body_rows.is_empty() && !had_pending)
             body_rows.push(move child)
         } else {
             // TBL-16: <caption> caption-side inherits from table; check ONLY caption's own computed caption_side!
@@ -6259,6 +6259,12 @@ priv fn Paginator.place_table(
         0.0
     }
 
+    if headers.is_empty() && total_rows > 0u64 && first_tbody_brk_before == BreakValue.Auto {
+        let r0_bb = p.style_pool.styles[body_rows[0].style_id.to_u64()].break_before
+        if is_forced_break(r0_bb) {
+            first_tbody_brk_before = r0_bb
+        }
+    }
     if is_forced_break(first_tbody_brk_before) {
         p.ensure_page_for_side(first_tbody_brk_before)
     }
@@ -6315,7 +6321,10 @@ priv fn Paginator.place_table(
         let row_brk_before = p.style_pool.styles[row_sid].break_before
         let row_brk_after = p.style_pool.styles[row_sid].break_after
         let row_brk_inside = p.style_pool.styles[row_sid].break_inside
-        let suppress_bb = r_idx < row_suppress_tr_break.len() && row_suppress_tr_break[r_idx]
+        // R2-TBL-17 / #86: When a table has <thead>, Blink ignores a <tr>'s own break-before on the
+        // very first body row of the table (after <thead>), while honoring break-before on <tbody>
+        // itself and on the first <tr> of every subsequent <tbody> (r_idx > 0).
+        let suppress_bb = r_idx == 0u64 && !headers.is_empty() && !first_body_row_explicit_break
         let need_break_before = !suppress_bb
             && (row_brk_before == BreakValue.Always
                 || row_brk_before == BreakValue.Left

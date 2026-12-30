@@ -177,3 +177,49 @@ test "template links are clickable on every page, streamed or not" {
         assert pdf.split("/URI (https://example.com/)").len() == res.page_count.to_u64() + 1u64
     }
 }
+
+test "absolutely and fixed positioned content and images in templates are printed (GH #85)" {
+    let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    let header = "<div style=\"position:absolute;top:0.3cm;right:1cm;font-size:12px\">HEADER</div><img src=\"$png\" style=\"position:absolute;top:0.3cm;left:1cm;width:20mm;height:10mm\">"
+    let footer = "<div style=\"position:absolute;bottom:0.3cm;left:1cm;font-size:12px\">FOOTER <span class=\"pageNumber\"></span></div><div style=\"position:fixed;bottom:0.3cm;right:1cm;font-size:12px\"><a href=\"https://example.com/\">FIXLINK</a></div>"
+    let o = tpl_options(header, footer)
+    let spec = tpl_spec(o)
+    let fonts = FontRegistry.new()
+    let cache = ImageCache.new()
+    let warnings: Vec<str> = []
+    let t = PageTemplates.prepare(o, "", spec, mut fonts, mut cache, mut warnings)
+    let cmds: Vec<DrawCommand> = []
+    let links: Vec<RawLink> = []
+    t.paint(spec, 1u32, 1u32, 7u32, mut fonts, mut cmds, mut links)
+
+    let txt = tpl_text(cmds)
+    assert txt.contains("HEADER")
+    assert txt.contains("FOOTER 1")
+    assert txt.contains("FIXLINK")
+    // Header text near top: 0.3cm (~8.5pt) + ascent (~7-9pt) < 25pt
+    let hy = tpl_baseline(cmds, "HEADER")
+    assert hy > 8.0 && hy < 25.0
+    // Footer text near bottom: 841.92 - 0.3cm (~833.4pt)
+    let fy = tpl_baseline(cmds, "FOOTER")
+    assert fy > 820.0 && fy < 840.0
+    // Image was decoded and shifted past image_base (7)
+    let img_count: u64 = 0
+    for c in cmds {
+        if c is DrawCommand.DrawImage { image_id, rect } {
+            assert image_id > 7u32
+            assert tpl_near(rect.x, 28.35) && tpl_near(rect.y, 8.5)
+            img_count += 1u64
+        }
+    }
+    assert img_count == 1u64
+    // Link inside position: fixed template box is collected
+    assert links.len() == 1u64 && links[0].href == "https://example.com/"
+
+    // Full PDF render preserves header/footer text and image
+    o.compress = false
+    let res = render_html_to_pdf("<p>body</p>", o)
+    assert res.page_count == 1u32
+    let pdf = std.text.from_utf8_lossy(res.pdf_bytes)
+    assert pdf.contains("HEADER") && pdf.contains("FOOTER 1") && pdf.contains("body")
+    assert pdf.contains("/Subtype /Image")
+}
