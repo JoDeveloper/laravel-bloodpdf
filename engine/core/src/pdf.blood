@@ -2493,8 +2493,9 @@ priv fn emit_text_run(
         }
         if has_actual_text {
             s.push_str("/Span << /ActualText ")
-            // Poppler also visits text inside soft masks. Exclude decorative glyph copies.
-            if run.decorative { s.push_str("<FEFF>") } else { push_pdf_utf16be_hex(mut s, run.text) }
+            // Xpdf ignores empty ActualText and extracts every glyph in the soft mask.
+            // A single space suppresses these decorative copies in Xpdf and Poppler.
+            if run.decorative { s.push_str("<FEFF0020>") } else { push_pdf_utf16be_hex(mut s, run.text) }
             s.push_str(" >> BDC\n")
         }
         if has_fill {

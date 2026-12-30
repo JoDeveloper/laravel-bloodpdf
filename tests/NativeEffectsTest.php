@@ -66,8 +66,14 @@ final class NativeEffectsTest extends TestCase
     {
         foreach (['text-shadow:24px 22px 0 red', 'filter:blur(5px)'] as $effect) {
             $pdf = $this->label($effect, 'Invoice');
-            self::assertSame('Invoice', trim($this->extractText($pdf), " \r\n\f\t"));
-            $pixels = $this->rasterize($pdf);
+            self::assertSame('Invoice', trim($this->extractText($pdf), " \r\n\f\t"), $effect);
+        }
+    }
+
+    public function test_shadow_and_blur_paint_the_expected_text_colors(): void
+    {
+        foreach (['text-shadow:24px 22px 0 red', 'filter:blur(5px)'] as $effect) {
+            $pixels = $this->rasterize($this->label($effect, 'Invoice'));
             $visible = 0;
             $red = 0;
             $dark = 0;
