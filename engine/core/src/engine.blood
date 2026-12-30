@@ -445,16 +445,20 @@ pub fn StreamingRenderer.new_batch(move options: RenderOptions) -> StreamingRend
     move r
 }
 
-pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> Vec<u8> {
+pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> RenderResult {
     while r.finish_step_with_fonts(mut fonts) {}
-    let pdf = r.take_output_chunk()
+    let result = RenderResult {
+        page_count: r.page_count()
+        pdf_bytes: r.take_output_chunk()
+        warnings: std.mem.take(mut r.warnings)
+    }
     fonts.reset_render_state()
     if std.mem.take(mut r.batch_options) is .Some(options) {
         let cached = std.mem.take(mut r.cached_styles)
         r = StreamingRenderer.new_batch(move options)
         r.cached_styles = move cached
     }
-    move pdf
+    move result
 }
 
 priv fn sr_process_batch(

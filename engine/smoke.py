@@ -41,6 +41,21 @@ assert result.stdout == expected, "batch differs from single-document rendering"
 for broken in [b"\x00\x00", frame(small)[:-1]]:
     assert subprocess.run(batch, input=broken, capture_output=True, timeout=5).returncode == 2
 
+# Warnings must stay on stderr and belong only to the affected document.
+missing = b'<img src="private.png" alt="Logo"><img src="private.png" alt="">'
+background = b'<div style="background-image:url(private.jpg)">Cover</div>'
+invalid = b'<img src="data:image/png;base64,AA==">'
+result = subprocess.run(args, input=missing, capture_output=True, check=True, timeout=5)
+assert result.stdout.startswith(b"%PDF-") and result.stderr.splitlines() == [b"bloodpdf: warning: 0 image-unresolved"]
+docs = [missing, small, background, invalid, small]
+result = subprocess.run(batch, input=b"".join(map(frame, docs)), capture_output=True, check=True, timeout=10)
+assert result.stdout.count(b"%PDF-") == len(docs)
+assert result.stderr.splitlines() == [
+    b"bloodpdf: warning: 0 image-unresolved",
+    b"bloodpdf: warning: 2 background-unresolved",
+    b"bloodpdf: warning: 3 image-decode",
+]
+
 templates = [*args, "--templates", "1"]
 header = b"<!--" + b" " * 70000 + b"--><div style='font-size:10px;position:fixed;top:4px'>Invoice</div>"
 footer = b"<div style='font-size:10px'>Page <span class=pageNumber></span> of <span class=totalPages></span></div>"

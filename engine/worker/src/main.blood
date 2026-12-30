@@ -140,8 +140,30 @@ pub fn main() -> u8 fails { std.sys.IoError } {
             let chunk = renderer.take_output_chunk()
             std.sys.Stdio.write_out(chunk.view_of())?
         }
+        report_image_warnings(renderer.warnings(), 0u64)?
         0
     }
+}
+
+// Emit at most one fixed code per category per PDF. Never forward image data or URLs.
+priv fn report_image_warnings(warnings: [str], index: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let missing = false
+    let background = false
+    let decode = false
+    for warning in warnings {
+        if warning.starts_with("img source unresolved") {
+            missing = true
+        } else if warning.starts_with("bg-image source unresolved") {
+            background = true
+        } else if warning.starts_with("img decode failed:")
+            || warning.starts_with("bg-image decode failed:")
+            || warning.starts_with("margin image decode failed:") {
+            decode = true
+        }
+    }
+    if missing { std.sys.Stdio.eprintln("bloodpdf: warning: $index image-unresolved") }
+    if background { std.sys.Stdio.eprintln("bloodpdf: warning: $index background-unresolved") }
+    if decode { std.sys.Stdio.eprintln("bloodpdf: warning: $index image-decode") }
 }
 
 // With --templates, two length-prefixed HTML fragments precede the document(s).
@@ -169,6 +191,7 @@ priv fn read_template() -> Option<str> needs { std.sys.Stdio } fails { std.sys.I
 // Reuse parsed local fonts, but give each PDF a fresh renderer and glyph subset.
 priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRegistry) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
     let renderer = bloodpdf.StreamingRenderer.new_batch(options.clone())
+    let index = 0u64
     let header = std.bytes.Bytes.with_capacity(4u64)
     let input = std.bytes.Bytes.with_capacity(65536u64)
     while true {
@@ -194,7 +217,10 @@ priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRe
             renderer.push_html_chunk_with_fonts(input.view_of(), mut fonts)
             remaining -= count
         }
-        let pdf = renderer.finish_batch_document(mut fonts)
+        let result = renderer.finish_batch_document(mut fonts)
+        report_image_warnings(result.warnings.view_of(), index)?
+        index += 1u64
+        let pdf = move result.pdf_bytes
         if pdf.len() > 4294967295u64 {
             std.sys.Stdio.eprintln("batch PDF exceeds the frame size limit")
             return 2
