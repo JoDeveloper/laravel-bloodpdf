@@ -144,6 +144,23 @@ To start each invoice group on a new page, put each group in a separate `<tbody>
 tbody + tbody { break-before: page; }
 ```
 
+### Native CSS effects
+
+Native reads the CSS you embed in your Blade view. Compile Tailwind when you build your app. The PDF server needs neither Node.js nor Chrome.
+
+| Style | What Native renders |
+| --- | --- |
+| Gradients and rings | Linear, radial and conic gradients, including Tailwind v4’s `in oklab` and `/srgb`. Registered length variables with a zero initial value work in `calc()` and ring shadows. |
+| Masks and borders | Gradient alpha masks with add or intersect, and a gradient painted around the border with `border-image: linear-gradient(red, blue) 1`. Image slicing and bitmap masks are outside this support. |
+| Shadows and blur | Multiple text shadows and an approximation of blurred text. The original text stays searchable. |
+| Blending and backdrops | `background-blend-mode` combines background layers. Backdrop filters such as grayscale and blur work over simple opaque color panels. Use Browser for backdrops containing photos, text or complex artwork. |
+| Headings and labels | `text-wrap: balance` balances short, space-separated headings up to six lines. `vertical-rl` and `vertical-lr` support basic block flow, logical sizes and sideways Latin labels. Complex vertical typesetting and upright CJK glyphs need a browser. |
+| Transforms | `rotateX()`, `rotateY()` and `rotate3d()` project onto a flat page. Perspective and depth ordering need a browser. |
+
+Native uses print media with a light theme, a fine pointer and no preference for reduced motion or increased contrast. Forced colors are off. Unknown media features do not match. You can still use a class to select a different theme in Blade.
+
+The [visual tests](../engine/README.md#compare-native-with-chromium) compare specific examples with a Chromium print preview. Font metrics, blur and antialiasing can differ. Test your own invoice with the fonts you ship.
+
 ### Native colors
 
 The bundled engine handles `oklch()`, `color-mix()` and relative colors in Native mode and Spatie's `bloodpdf` driver. You can use `oklch()` in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.

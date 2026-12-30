@@ -53,20 +53,25 @@ Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts th
 
 ## Tailwind CSS and CSS3
 
-**Native** supports Flexbox, Grid, gradients, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
+**Native renders compiled Tailwind CSS without Chrome.** Use Flexbox, Grid, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
 
 To style the invoice with Tailwind, replace the Blade view above with this example and rebuild your Vite assets. Use your CSS entry point if it differs from `resources/css/app.css`.
 
 ```blade
 <style>{!! Vite::content('resources/css/app.css') !!}</style>
 
-<div class="flex justify-between bg-blue-600 p-4 text-white">
+<div class="flex justify-between rounded-lg p-4 text-white
+            bg-linear-to-r from-blue-600 to-indigo-700 ring-2 ring-blue-800">
     <span>Invoice #{{ $number }}</span>
     <span>Total due: ${{ $total }}</span>
 </div>
 ```
 
-`Vite::content()` embeds the compiled CSS so Native can render the invoice offline. If you use Tailwind's browser script or a CSS feature Native doesn't support, choose `->browser()` for selectable text or `->exact()` for a screenshot.
+`Vite::content()` embeds your stylesheet in the PDF template. The example uses Tailwind v4 to draw a blue gradient and a ring around the invoice header.
+
+**New in v1.7** · Native also renders text shadows, gradient masks, balanced headings and vertical labels. [See which effects work](docs/rendering.md#native-css-effects).
+
+For Tailwind's browser script, complex backdrops or 3D perspective, use `->browser()` for selectable text or `->exact()` for a screenshot.
 
 ## Already using Spatie Laravel PDF?
 

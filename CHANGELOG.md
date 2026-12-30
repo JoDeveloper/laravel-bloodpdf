@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.7.0
+
+- Fix Tailwind v4 gradient directions, color interpolation, rings and print media variants in Native.
+- Render text shadows, text blur, gradient masks and borders, background blending and simple backdrop filters.
+- Balance short headings, lay out vertical labels and project 3D rotations onto the page. See [the supported effects and limits](docs/rendering.md#native-css-effects).
+- Rebuild all five Native renderers and add 104 visual comparisons with Chromium. Native still runs offline without a browser.
+
 ## v1.6.1
 
 - Speed up large Native invoices by reducing repeated work in table layout, text measurement and PDF compression. Long tables now reuse matching stylesheets in a batch.
