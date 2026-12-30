@@ -9,7 +9,11 @@ const WORKER_TARGETS = ['linux-arm64', 'linux-x64', 'macos-arm64', 'macos-x64', 
 /** Collect one executable from each isolated build. Never fall back to an old packaged worker. */
 function assemble_workers(string $tag): void
 {
-    stable_version($tag);
+    $prefix = '';
+    if ($tag !== '') {
+        stable_version($tag);
+        $prefix = $tag.'-';
+    }
     if (! mkdir('resources/bin', 0755, true)) {
         throw new RuntimeException('Expected an empty staging area.');
     }
@@ -17,7 +21,7 @@ function assemble_workers(string $tag): void
     $checksums = '';
     foreach (WORKER_TARGETS as $target) {
         $name = 'bloodpdf-'.$target;
-        $directory = 'incoming/'.$tag.'-worker-'.$target;
+        $directory = 'incoming/'.$prefix.'worker-'.$target;
         $source = $directory.'/'.$name;
         if (! is_dir($directory) || is_link($directory) || scandir($directory) !== ['.', '..', $name]
             || ! is_file($source) || is_link($source) || ! filesize($source)) {
@@ -45,13 +49,39 @@ function verify_artifact(string $file, string $sha256): void
     }
 }
 
+/** Validate the archive independently before extracting into a privileged checkout. */
+function install_workers(string $archive, string $workersHash): void
+{
+    verify_artifact($archive, $workersHash);
+    $expected = ['resources/SHA256SUMS'];
+    foreach (WORKER_TARGETS as $target) {
+        $expected[] = 'resources/bin/bloodpdf-'.$target;
+    }
+    $paths = preg_split('/\R/', rtrim(command(['tar', '-tf', $archive]), "\r\n"));
+    $listing = command(['tar', '-tvf', $archive]);
+    if ($paths !== $expected || preg_match_all('/^-/m', $listing) !== count($expected)) {
+        throw new RuntimeException('Expected only the checksum manifest and five regular worker files.');
+    }
+    command(['tar', '-xf', $archive]);
+    $checksums = '';
+    foreach (WORKER_TARGETS as $target) {
+        $file = 'resources/bin/bloodpdf-'.$target;
+        if (is_link($file) || ! is_file($file) || ! filesize($file)) {
+            throw new RuntimeException('Invalid worker file for '.$target);
+        }
+        $checksums .= hash_file('sha256', $file).'  '.basename($file)."\n";
+    }
+    if (file_get_contents('resources/SHA256SUMS') !== $checksums) {
+        throw new RuntimeException('Worker checksum mismatch.');
+    }
+}
+
 /** The writer uses only artifacts pinned by the read-only merge and assembly jobs. */
 function stage_upgrade(string $patchHash, string $workersHash): void
 {
     verify_artifact('artifacts/candidate.patch', $patchHash);
-    verify_artifact('artifacts/workers.tar', $workersHash);
+    install_workers('artifacts/workers.tar', $workersHash);
     command(['git', 'apply', '--index', 'artifacts/candidate.patch']);
-    command(['tar', '-xf', 'artifacts/workers.tar']);
     $files = array_map(static fn (string $target) => 'resources/bin/bloodpdf-'.$target, WORKER_TARGETS);
     command(['git', 'add', '--chmod=+x', '--', ...$files]);
     command(['git', 'add', '--', 'resources/SHA256SUMS']);
@@ -110,7 +140,8 @@ function propose_update(): void
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     match ($argv[1] ?? '') {
         'assemble' => assemble_workers((string) getenv('CANDIDATE_TAG')),
+        'stage' => stage_upgrade((string) getenv('PATCH_SHA256'), (string) getenv('WORKERS_SHA256')),
         'propose' => propose_update(),
-        default => throw new InvalidArgumentException('Expected assemble or propose.'),
+        default => throw new InvalidArgumentException('Expected assemble, stage or propose.'),
     };
 }

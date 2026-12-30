@@ -221,12 +221,14 @@ $tests['prepare_merge returns a conflict without partially modifying the package
 
 $tests['prepare_merge protects test removals and metadata drift'] = static function (): void {
     with_merge_environment(static function (string $directory): void {
+        merge_test_write($directory.'/package/engine/README.md', 'Pinned to a different commit');
         merge_test_write($directory.'/upstream-next/core/src/layout_test.blood', "header\ntail\n");
         merge_test_write($directory.'/upstream-next/workspace.blood', "Workspace {\n    members: [\"core\"]\n    toolchain: \"0.0.26\"\n}\n");
         merge_test_write($directory.'/upstream-next/core/package.blood', "Package {\n    name: \"bloodpdf\"\n    version: \"1.7.0\"\n    caps: [.Unsafe]\n}\n");
         $result = prepare_merge('v1.6.0', 'v1.7.0', str_repeat('a', 40), str_repeat('b', 40));
         merge_test_same('conflict', $result['status'], 'metadata conflict status');
         merge_test_assert(in_array('engine/core/src/layout_test.blood', $result['conflicts'], true), 'test removal was not reported');
+        merge_test_assert(in_array('engine/README.md', $result['conflicts'], true), 'base commit mismatch was not reported');
         merge_test_assert(in_array('engine/workspace.blood', $result['conflicts'], true), 'toolchain drift was not reported');
         merge_test_assert(in_array('engine/core/package.blood', $result['conflicts'], true), 'capability drift was not reported');
         merge_test_assert(! is_file($directory.'/candidate.patch'), 'metadata conflict exported a patch');

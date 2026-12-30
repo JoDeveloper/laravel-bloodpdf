@@ -159,8 +159,8 @@ final class DocumentTest extends TestCase
 
     public static function invalidRequests(): iterable
     {
-        foreach ([0.099, 2.01, INF, NAN] as $scale) {
-            yield 'invalid scale '.$scale => [fn () => Pdf::html('test')->scale($scale)->output()];
+        foreach (['below minimum' => 0.099, 'above maximum' => 2.01, 'infinite' => INF, 'NaN' => NAN] as $label => $scale) {
+            yield 'invalid scale '.$label => [fn () => Pdf::html('test')->scale($scale)->output()];
         }
         yield 'invalid dimensions' => [fn () => Pdf::html('test')->paperSize(NAN, 23)->output()];
         yield 'missing paper height' => [fn () => Pdf::html('test')->paperSize(100)->output()];

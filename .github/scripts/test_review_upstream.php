@@ -195,6 +195,14 @@ $tests['only complete worker sets can be bundled'] = static function (): void {
             }
             $hash = hash_file('sha256', 'workers.tar');
             verify_artifact('workers.tar', $hash);
+            install_workers('workers.tar', $hash);
+            command(['tar', '-cf', 'wrong.tar', 'resources/SHA256SUMS']);
+            try {
+                install_workers('wrong.tar', hash_file('sha256', 'wrong.tar'));
+                throw new LogicException('incomplete tar accepted');
+            } catch (RuntimeException $e) {
+                test_assert(str_contains($e->getMessage(), 'regular worker files'), 'archive allowlist');
+            }
             test_same(5, count(file('resources/SHA256SUMS')), 'checksum count');
             test_same(6, count(explode("\n", trim(command(['tar', '-tf', 'workers.tar'])))), 'archive member count');
             file_put_contents('workers.tar', 'changed', FILE_APPEND);
@@ -224,13 +232,25 @@ $tests['only fully tested automatic runs propose code and binaries'] = static fu
             file_put_contents('artifacts/workers.tar', 'workers');
             putenv('PATCH_SHA256='.hash('sha256', $scenario === 'tampered' ? 'other' : 'patch'));
             putenv('WORKERS_SHA256='.hash('sha256', 'workers'));
+            $members = ['resources/SHA256SUMS'];
+            $hashes = '';
+            mkdir('resources/bin', 0755, true);
+            foreach (WORKER_TARGETS as $target) {
+                $file = 'resources/bin/bloodpdf-'.$target;
+                $members[] = $file;
+                file_put_contents($file, $target);
+                $hashes .= hash('sha256', $target).'  '.basename($file)."\n";
+            }
+            file_put_contents('resources/SHA256SUMS', $hashes);
             $calls = [];
-            $GLOBALS['review_command_runner'] = static function (array $command) use (&$calls, $scenario): string {
+            $GLOBALS['review_command_runner'] = static function (array $command) use (&$calls, $scenario, $members): string {
                 $line = implode(' ', $command);
                 $calls[] = $line;
 
                 return match (true) {
                     str_starts_with($line, 'gh pr list') => '[]',
+                    $line === 'tar -tf artifacts/workers.tar' => implode("\n", $members),
+                    $line === 'tar -tvf artifacts/workers.tar' => str_repeat("-rw\n", count($members)),
                     $line === 'git rev-parse HEAD' => getenv('GITHUB_SHA'),
                     $line === 'git ls-remote --heads origin refs/heads/main' => ($scenario === 'stale' ? 'changed' : getenv('GITHUB_SHA'))."\trefs/heads/main\n",
                     default => '',

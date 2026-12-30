@@ -45,87 +45,39 @@ jobs:
       - name: Keep checked out files in LF form
         shell: bash
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Validate candidate inputs
-        if: ${{ inputs.patch_sha256 != '' || inputs.workers_sha256 != '' }}
-        shell: bash
-        env:
-          PATCH_SHA256: ${{ inputs.patch_sha256 }}
-          WORKERS_SHA256: ${{ inputs.workers_sha256 }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$PATCH_SHA256" || -z "$WORKERS_SHA256" ]]; then
-            echo 'Candidate runs require both patch_sha256 and workers_sha256.' >&2
-            exit 1
-          fi
-
-      - name: Download candidate source patch
-        if: ${{ inputs.patch_sha256 != '' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ inputs.prefix }}source
-          path: .candidate-source
-
-      - name: Verify and apply candidate source patch
-        if: ${{ inputs.patch_sha256 != '' }}
-        shell: bash
-        env:
-          PATCH_SHA256: ${{ inputs.patch_sha256 }}
-        run: |
-          set -euo pipefail
-          patch=.candidate-source/candidate.patch
-          test -f "$patch"
-          printf '%s  %s\n' "$PATCH_SHA256" "$patch" | sha256sum -c -
-          git -c core.autocrlf=false apply --check --whitespace=nowarn "$patch"
-          git -c core.autocrlf=false apply --whitespace=nowarn "$patch"
-
-      - name: Download candidate worker bundle
-        if: ${{ inputs.workers_sha256 != '' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ inputs.prefix }}bundle
-          path: .candidate-bundle
-
-      - name: Verify and unpack candidate worker bundle
-        if: ${{ inputs.workers_sha256 != '' }}
-        shell: bash
-        env:
-          WORKERS_SHA256: ${{ inputs.workers_sha256 }}
-        run: |
-          set -euo pipefail
-          archive=.candidate-bundle/workers.tar
-          test -f "$archive"
-          printf '%s  %s\n' "$WORKERS_SHA256" "$archive" | sha256sum -c -
-          tar -tf "$archive" > .candidate-bundle/manifest
-          while IFS= read -r member; do
-            case "$member" in
-              resources|resources/|resources/bin|resources/bin/|resources/SHA256SUMS|\
-              resources/bin/bloodpdf-linux-arm64|resources/bin/bloodpdf-linux-x64|\
-              resources/bin/bloodpdf-macos-arm64|resources/bin/bloodpdf-macos-x64|\
-              resources/bin/bloodpdf-windows-x64.exe) ;;
-              *) echo "Unexpected worker bundle member: $member" >&2; exit 1 ;;
-            esac
-          done < .candidate-bundle/manifest
-          tar -xf "$archive" -C .
-          for worker in bloodpdf-linux-arm64 bloodpdf-linux-x64 bloodpdf-macos-arm64 bloodpdf-macos-x64 bloodpdf-windows-x64.exe; do
-            test -f "resources/bin/$worker"
-          done
-
-      - name: Check all packaged executables
-        shell: bash
-        working-directory: resources/bin
-        run: sha256sum -c ../SHA256SUMS
-
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: dom, fileinfo, gd, mbstring
           coverage: none
           tools: composer:v2
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.prefix != ''
+        with:
+          name: ${{ inputs.prefix }}source
+          path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.prefix != ''
+        with:
+          name: ${{ inputs.prefix }}bundle
+          path: artifacts
+      - name: Install the exact candidate patch and worker bundle
+        if: inputs.prefix != '' || inputs.patch_sha256 != '' || inputs.workers_sha256 != ''
+        env:
+          PATCH_SHA256: ${{ inputs.patch_sha256 }}
+          WORKERS_SHA256: ${{ inputs.workers_sha256 }}
+        run: php .github/scripts/update_workers.php stage
+
+      - name: Check all packaged executables
+        shell: bash
+        working-directory: resources/bin
+        run: sha256sum -c ../SHA256SUMS
 
       - name: Enable PDF pixel comparisons
         if: runner.os == 'Linux'

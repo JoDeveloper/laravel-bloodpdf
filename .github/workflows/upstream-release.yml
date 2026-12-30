@@ -22,18 +22,18 @@ jobs:
       review: ${{ steps.merge.outputs.review }}
       patch_sha256: ${{ steps.merge.outputs.patch_sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           path: package
       - name: Merge upstream into the pinned package checkout
         id: merge
         run: php .github/scripts/merge_upstream.php
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.merge.outputs.status == 'applied'
         with:
           name: ${{ inputs.tag }}-source
@@ -55,18 +55,18 @@ jobs:
     outputs:
       workers_sha256: ${{ steps.assemble.outputs.workers_sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: ${{ inputs.tag }}-worker-*
           path: incoming
       - name: Require all five builds and generate the checksum manifest
         id: assemble
         run: php .github/scripts/update_workers.php assemble
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ inputs.tag }}-bundle
           path: workers.tar
@@ -88,13 +88,13 @@ jobs:
     outputs:
       timings: ${{ steps.measure.outputs.timings }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: |
             .github/scripts
             resources/bin
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ inputs.tag }}-bundle
       - name: Compare invoice render times on the same Linux host
@@ -115,7 +115,7 @@ jobs:
     outputs:
       checks: ${{ steps.report.outputs.checks }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
@@ -129,7 +129,7 @@ jobs:
           php .github/scripts/review_upstream.php report
           cat upstream-review-*.md >> "$GITHUB_STEP_SUMMARY"
           echo "checks=$CHECKS" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: upstream-review-${{ inputs.tag }}
           path: |
@@ -150,13 +150,13 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.report.outputs.checks == 'success'
         with:
           name: ${{ inputs.tag }}-source
           path: artifacts
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.report.outputs.checks == 'success'
         with:
           name: ${{ inputs.tag }}-bundle

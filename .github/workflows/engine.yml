@@ -12,9 +12,6 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build-workers.yml
-    with:
-      prefix: ''
-      patch_sha256: ''
 
   collect:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/build/engine-')
@@ -23,18 +20,22 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: worker-*
-          path: resources/bin
-          merge-multiple: true
+          path: staging/incoming
+      - name: Require all five new workers
+        working-directory: staging
+        run: |
+          php ../.github/scripts/update_workers.php assemble
+          cp -p resources/bin/* ../resources/bin/
+          cp resources/SHA256SUMS ../resources/SHA256SUMS
       - name: Save the verified workers on the build branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --chmod=+x resources/bin/bloodpdf-{linux-{arm64,x64},macos-{arm64,x64},windows-x64.exe}
-          (cd resources/bin && sha256sum bloodpdf-{linux-*,macos-*,windows-*}) > resources/SHA256SUMS
           git add resources/SHA256SUMS
           if ! git diff --cached --quiet; then
             git commit -m 'Bundle all native renderers'
