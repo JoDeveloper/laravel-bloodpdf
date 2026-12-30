@@ -6,6 +6,7 @@ namespace JoDeveloper\LaravelPdf\Tests;
 
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -104,8 +105,18 @@ final class NativeCompatibilityTest extends TestCase
             self::markTestSkipped('Install Poppler to verify invoice text placement across pages.');
         }
 
-        $process = new Process([$binary, '-layout', '-', '-']);
-        $pages = explode("\f", $process->setInput($pdf)->mustRun()->getOutput());
+        // Git for Windows ships Xpdf, which requires a file for the input PDF.
+        $files = new Filesystem;
+        $input = $files->tempnam(sys_get_temp_dir(), 'bloodpdf-', '.pdf');
+        $output = $input.'.txt';
+        try {
+            $files->dumpFile($input, $pdf);
+            (new Process([$binary, '-layout', $input, $output]))->mustRun();
+            $pages = explode("\f", file_get_contents($output));
+        } finally {
+            $files->remove([$input, $output]);
+        }
+
         self::assertCount(2, array_filter($pages, static fn (string $page): bool => trim($page) !== ''));
         self::assertStringContainsString('Invoice', $pages[0]);
         self::assertStringContainsString('Invoice', $pages[1]);
