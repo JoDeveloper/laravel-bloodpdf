@@ -8031,6 +8031,7 @@ priv enum PaintTask {
         filter_sid: u32 = 0u32
         hoisted_clip_count: u32 = 0u32
         pushed_line_baseline: bool = false
+        pushed_bg_clip_text: bool = false
         is_collapsed_cell: bool
         is_table_box: bool
         border_top: BorderSide
@@ -9268,6 +9269,7 @@ priv fn run_paint_stack(
     let deferred_collapsed: Vec<(Rect, BorderSide, BorderSide, BorderSide, BorderSide)> = []
     let deferred_collapsed_rows: Vec<DeferredCollapsedRow> = []
     let line_baseline_stack: Vec<f64> = []
+    let bg_clip_text_depth: u32 = 0u32
     while !stack.is_empty() {
         let task_opt: Option<PaintTask> = try {
             .Some(stack.pop()?)
@@ -9360,6 +9362,7 @@ priv fn run_paint_stack(
                 let has_filter = !style_pool.styles[sid].filters.is_empty()
                 let filter_cmd_start = cmds.len()
                 let pushed_line_baseline = false
+                let pushed_bg_clip_text = false
                 if b.kind == BoxKind.TextLine && has_extra {
                     let lbl = extras[b.extra_id.to_u64()].line_baseline_y
                     if lbl >= 0.0 {
@@ -9438,6 +9441,8 @@ priv fn run_paint_stack(
                         let clip_runs: Vec<TextRun> = []
                         collect_box_text_runs_for_clip(b, edge_pool, run_pool, fonts, pushed_transform, mut clip_runs, 0u32)
                         if !clip_runs.is_empty() {
+                            pushed_bg_clip_text = true
+                            bg_clip_text_depth += 1u32
                             cmds.push(DrawCommand.SaveState)
                             cmds.push(DrawCommand.ClipText { runs: move clip_runs })
                             if !style_pool.styles[sid].background_color.is_transparent() {
@@ -9534,6 +9539,9 @@ priv fn run_paint_stack(
                 if pushed_line_baseline {
                     let _ = try { line_baseline_stack.pop()? } catch { std.NotFound { .. } => 0.0 }
                 }
+                if pushed_bg_clip_text && bg_clip_text_depth > 0u32 {
+                    bg_clip_text_depth -= 1u32
+                }
                 if ov_clip_opt is .Some((clip_rect, clip_radii)) {
                     cmds.push(DrawCommand.SaveState)
                     cmds.push(DrawCommand.ClipRect { rect: clip_rect, radii: clip_radii })
@@ -9618,6 +9626,9 @@ priv fn run_paint_stack(
                                 break
                             }
                             let run = run_pool.materialize(r_idx)
+                            if bg_clip_text_depth > 0u32 && run.color.is_transparent() {
+                                continue
+                            }
                             // Blink/Skia snaps non-transformed TTF text baselines to integer CSS px
                             // (Round(line_top) + Floor(asc + half_leading)), preserving fractional
                             // sub/sup shifts and padded inline <code> span baselines.
@@ -9743,6 +9754,7 @@ priv fn run_paint_stack(
                     filter_sid: b.style_id
                     hoisted_clip_count
                     pushed_line_baseline
+                    pushed_bg_clip_text
                     is_collapsed_cell
                     is_table_box
                     border_top: style_pool.styles[sid].border_top
@@ -9787,6 +9799,7 @@ priv fn run_paint_stack(
                 filter_sid,
                 hoisted_clip_count,
                 pushed_line_baseline,
+                pushed_bg_clip_text,
                 is_collapsed_cell,
                 is_table_box,
                 border_top,
@@ -9798,6 +9811,9 @@ priv fn run_paint_stack(
             } => {
                 if pushed_line_baseline {
                     let _ = try { line_baseline_stack.pop()? } catch { std.NotFound { .. } => 0.0 }
+                }
+                if pushed_bg_clip_text && bg_clip_text_depth > 0u32 {
+                    bg_clip_text_depth -= 1u32
                 }
                 if visible && rect.w > 0.0 && rect.h > 0.0 {
                     if is_collapsed_cell {

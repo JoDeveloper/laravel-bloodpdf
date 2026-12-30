@@ -6183,6 +6183,33 @@ test "unresolved img matches Chrome 159 fallback sizing and renders alt text (GH
     assert lt_approx(b_walt.rect.w, 150.0, 0.2) && b_walt.rect.h > 10.0 && b_walt.rect.h < 20.0
 }
 
+test "column flexbox with inline span children sizes intrinsic width as max not sum (pdfcn)" {
+    let html = """
+    <style>
+      body { margin: 0; font-family: Helvetica; font-size: 10pt; }
+      .row { display: flex; flex-direction: row; width: 300pt; }
+      .col { display: flex; flex-direction: column; }
+    </style>
+    <div class="row">
+      <div id="col_a" class="col">
+        <span>Alpha line</span>
+        <span>Beta line</span>
+        <span>Gamma line</span>
+        <span>Delta line</span>
+      </div>
+      <div id="col_b" class="col" style="flex: 1;">
+        <span>Right sibling text that should not be starved</span>
+      </div>
+    </div>
+    """
+    let lo = lt_run_layout(html, 400.0, 400.0)
+    let col_a = lt_must_id(lo, "col_a")
+    let col_b = lt_must_id(lo, "col_b")
+    // Each span is ~45-55pt wide; max is ~55pt (sum would be ~200pt+!)
+    assert col_a.rect.w < 75.0
+    assert col_b.rect.w > 220.0
+}
+
 test "root body flex lays out its children horizontally" {
     let html = "<body style='display:flex;margin:0'><div id='a' style='width:60px;height:60px'></div><div id='b' style='width:60px;height:60px'></div></body>"
     let lo = lt_run_layout(html, 240.0, 120.0)

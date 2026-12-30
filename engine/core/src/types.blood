@@ -8,9 +8,9 @@ namespace bloodpdf
 //   - `pdf.blood` handles the Y-axis flip to PDF bottom-left space (pdf_y = page_height - y).
 // ============================================================================
 
-pub const BLOODPDF_VERSION: str = "1.5.2"
-pub const BLOODPDF_CREATOR: str = "bloodpdf 1.5.2"
-pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.5.2 (Pure Blood)"
+pub const BLOODPDF_VERSION: str = "1.5.4"
+pub const BLOODPDF_CREATOR: str = "bloodpdf 1.5.4"
+pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.5.4 (Pure Blood)"
 
 // Standard page dimensions in PDF points (1 in = 72 pt, 1 mm = 2.834645669 pt)
 pub const PAGE_A4_WIDTH: f64 = 595.28

@@ -1180,6 +1180,10 @@ pub struct RasterImageRef {
     pub height: f64
 }
 
+priv const SVG_MAX_RENDER_VISITS: u32 = 65536
+priv const SVG_MAX_USE_EXPANSIONS: u32 = 4096
+priv const SVG_MAX_BBOX_VISITS: u32 = 16384
+
 priv struct SvgDefs {
     images: Map<u32, RasterImageRef>
     grad_nodes: Map<str, u32>
@@ -1189,6 +1193,9 @@ priv struct SvgDefs {
     masks: Map<str, u32>
     ids: Map<str, u32>
     doc_scanned: bool
+    render_visits: u32
+    use_expansions: u32
+    bbox_visits: u32
 }
 
 priv fn svg_parse_href_id(dom: DomTree, node_id: u32) -> Option<str> {
@@ -1438,6 +1445,9 @@ priv fn svg_collect_defs(dom: DomTree, root_id: u32, move images: Map<u32, Raste
         masks: Map.new<str, u32>()
         ids: Map.new<str, u32>()
         doc_scanned: false
+        render_visits: 0
+        use_expansions: 0
+        bbox_visits: 0
     }
     if dom.nodes.len() <= 4096 {
         // Document-wide first-in-tree-order indexing (matches Document.getElementById)
@@ -1718,9 +1728,10 @@ priv fn svg_compute_element_local_bbox(
     mut defs: SvgDefs,
     depth: u32,
 ) -> Rect {
-    if node_id.to_u64() >= dom.nodes.len() || depth > 12 {
+    if node_id.to_u64() >= dom.nodes.len() || depth > 12 || defs.bbox_visits >= SVG_MAX_BBOX_VISITS {
         return Rect.zero()
     }
+    defs.bbox_visits += 1
     if packed_str_has(";path;rect;circle;ellipse;line;polygon;polyline;", tag) {
         let ops = svg_extract_shape_ops(dom, node_id, tag, vb_w, vb_h, font_size)
         return svg_ops_bbox(ops.view_of())
@@ -2815,9 +2826,10 @@ priv fn svg_render_element(
     mut reg: FontRegistry,
     mut cmds: Vec<DrawCommand>,
 ) {
-    if node_id.to_u64() >= dom.nodes.len() || depth > 16 {
+    if node_id.to_u64() >= dom.nodes.len() || depth > 16 || defs.render_visits >= SVG_MAX_RENDER_VISITS {
         return
     }
+    defs.render_visits += 1
     let node = dom.nodes[node_id.to_u64()]
     if node.kind != NodeKind.Element {
         return
@@ -2977,6 +2989,10 @@ priv fn svg_render_element(
             }
         }
     } else if tag == "use" {
+        if defs.use_expansions >= SVG_MAX_USE_EXPANSIONS {
+            return
+        }
+        defs.use_expansions += 1
         if svg_parse_href_id(dom, node_id) is .Some(ref_id) {
             if svg_lookup_id(dom, mut defs, ref_id) is .Some(target_id) {
                 if target_id.to_u64() < dom.nodes.len() {

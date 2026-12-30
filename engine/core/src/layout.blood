@@ -2630,6 +2630,62 @@ priv fn measure_node_intrinsic_impl(
         }
     }
 
+    // Flex column / single-column grid: direct children are blockified items stacked vertically,
+    // so intrinsic width is max(child) rather than summing inline siblings horizontally (CSS Flexbox §4).
+    if (s.display == Display.Flex || s.display == Display.InlineFlex)
+        || ((s.display == Display.Grid || s.display == Display.InlineGrid) && s.grid_template_columns.is_empty())
+    {
+        let max_min = 0.0
+        let max_max = 0.0
+        for is_before in [true, false] {
+            let .Some(iw) = measure_flex_pseudo(state, fonts, node_id, is_before) else { continue }
+            max_min = std.f64.max(max_min, iw.min_w)
+            max_max = std.f64.max(max_max, iw.max_w)
+        }
+        let cid = state.dom.first_child(node_id)
+        while cid != DOM_NONE {
+            let cn = state.dom.nodes[cid.to_u64()]
+            if cn.kind == NodeKind.Comment {
+                cid = state.dom.next_sibling(cid)
+                continue
+            }
+            if cn.kind == NodeKind.Text {
+                if is_ascii_whitespace_only(state.dom.node_text(cid)) {
+                    cid = state.dom.next_sibling(cid)
+                    continue
+                }
+                let iw = measure_node_intrinsic(state, fonts, cid, depth + 1u32)
+                max_min = std.f64.max(max_min, iw.min_w)
+                max_max = std.f64.max(max_max, iw.max_w)
+                cid = state.dom.next_sibling(cid)
+                continue
+            }
+            if cn.kind != NodeKind.Element || is_skipped_tag(state.dom.node_tag(cid)) {
+                cid = state.dom.next_sibling(cid)
+                continue
+            }
+            let csid = state.styled.node_style_id(cid)
+            let cs = state.styled.pool.styles[csid.to_u64()]
+            if cs.display == Display.None || cs.position == Position.Absolute || cs.position == Position.Fixed {
+                cid = state.dom.next_sibling(cid)
+                continue
+            }
+            let iw = measure_node_intrinsic(state, fonts, cid, depth + 1u32)
+            max_min = std.f64.max(max_min, iw.min_w)
+            max_max = std.f64.max(max_max, iw.max_w)
+            cid = state.dom.next_sibling(cid)
+        }
+        if !ignore_self_width && s.width.is_auto() && s.aspect_ratio > 0.001 && s.height.kind == LengthKind.Pt {
+            let ar_cw = aspect_ratio_content_w(s, s.height.value, pad, border)
+            max_min = ar_cw
+            max_max = ar_cw
+        }
+        return IntrinsicWidths {
+            min_w: max_min + h_chrome + h_margin
+            max_w: max_max + h_chrome + h_margin
+        }
+    }
+
     // General container: group consecutive inline children and max over block children
     // Collapse leading/trailing ASCII whitespace around inline runs (CSS Text 3)
     let best_min = 0.0

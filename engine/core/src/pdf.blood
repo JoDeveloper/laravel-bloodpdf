@@ -2455,9 +2455,7 @@ priv fn emit_text_run(
         .None => false
     }
     let has_oblique = std.f64.abs(run.synthetic_oblique_tan) > 0.0001
-    if !has_fill && !has_stroke {
-        return
-    }
+    let is_invisible = !has_fill && !has_stroke
     if run.text.is_empty() && run.gids.is_empty() {
         return
     }
@@ -2480,8 +2478,8 @@ priv fn emit_text_run(
     }
     let has_alpha = (has_fill && run.color.a < 255) || (has_stroke && stroke_a < 0.999)
     let has_actual_text = run.decorative || (run.actual_text && !run.text.is_empty())
-    let isolated = has_alpha || has_actual_text || has_stroke || has_oblique
-    let need_q = has_alpha || has_stroke || has_oblique
+    let isolated = is_invisible || has_alpha || has_actual_text || has_stroke || has_oblique
+    let need_q = is_invisible || has_alpha || has_stroke || has_oblique
     if isolated {
         end_text_if_open(mut st, mut s)
         if need_q {
@@ -2520,7 +2518,9 @@ priv fn emit_text_run(
         s.push_byte(32u8)
         push_num(mut s, run.font_size)
         s.push_str(" Tf\n")
-        if has_stroke {
+        if is_invisible {
+            s.push_str("3 Tr\n")
+        } else if has_stroke {
             s.push_str(if has_fill { "2 Tr\n" } else { "1 Tr\n" })
         }
     } else {
@@ -3779,7 +3779,7 @@ pub fn PageStreamEncoder.emit_pool_run_fast(
     let r = pool.get(run_idx)
     let rs = pool.get_run_style(r.run_style_idx)
     if rs.color.is_transparent() {
-        return true
+        return false
     }
     let fid = rs.font_id.to_u32()
     let gl = r.gid_len.to_u64()

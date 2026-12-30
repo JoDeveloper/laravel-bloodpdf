@@ -3478,6 +3478,66 @@ test "R2-PAG-13..14 @page percentage margins resolve against cascaded size and m
     assert css_test_approx(p_wide_right.margin_boxes[0].border_radius.tl, 9.0)
 }
 
+test "HTML table rules attribute presentational borders (GH #91)" {
+    let html = """
+        <table id="t_all" rules="all"><tbody><tr><td id="c_all">A</td></tr></tbody></table>
+        <table id="t_rows" rules="rows"><tbody><tr id="r_rows"><td>B</td></tr></tbody></table>
+        <table id="t_cols" rules="cols"><tbody><tr><td id="c_cols">C</td></tr></tbody></table>
+        <table id="t_grp" rules="groups"><tbody id="b_grp"><tr><td>D</td></tr></tbody></table>
+        <table id="t_bdr" rules="all" border="2"><tbody><tr><td id="c_bdr">E</td></tr></tbody></table>
+    """
+    let tree = parse_html(html)
+    let st = compute_styles(tree, parse_stylesheet(""), 400.0, 300.0)
+    let s_tall = st.style_of(css_find_id(tree, "t_all"))
+    assert s_tall.border_collapse == BorderCollapse.Collapse
+    assert s_tall.border_top.style == BorderStyle.Hidden
+    let s_call = st.style_of(css_find_id(tree, "c_all"))
+    assert s_call.border_top.style == BorderStyle.Solid && css_test_approx(s_call.border_top.width, 0.75)
+    assert s_call.border_left.style == BorderStyle.Solid && css_test_approx(s_call.border_left.width, 0.75)
+    let s_rrows = st.style_of(css_find_id(tree, "r_rows"))
+    assert s_rrows.border_top.style == BorderStyle.Solid && s_rrows.border_bottom.style == BorderStyle.Solid
+    let s_ccols = st.style_of(css_find_id(tree, "c_cols"))
+    assert s_ccols.border_left.style == BorderStyle.Solid && s_ccols.border_right.style == BorderStyle.Solid
+    assert s_ccols.border_top.style == BorderStyle.None
+    let s_bgrp = st.style_of(css_find_id(tree, "b_grp"))
+    assert s_bgrp.border_top.style == BorderStyle.Solid && s_bgrp.border_bottom.style == BorderStyle.Solid
+    let s_tbdr = st.style_of(css_find_id(tree, "t_bdr"))
+    assert s_tbdr.border_collapse == BorderCollapse.Collapse
+    assert s_tbdr.border_top.style != BorderStyle.Hidden
+}
+
+test "css3 var expansion budget stops dag and output blowup" {
+    let dag: Vec<str> = [
+        "--v0", "xxxxxxxx",
+        "--v1", "var(--v0) var(--v0)",
+        "--v2", "var(--v1) var(--v1)",
+        "--v3", "var(--v2) var(--v2)",
+        "--v4", "var(--v3) var(--v3)",
+        "--v5", "var(--v4) var(--v4)",
+        "--v6", "var(--v5) var(--v5)",
+        "--v7", "var(--v6) var(--v6)",
+        "--v8", "var(--v7) var(--v7)",
+        "--v9", "var(--v8) var(--v8)",
+        "--v10", "var(--v9) var(--v9)",
+        "--v11", "var(--v10) var(--v10)",
+        "--v12", "var(--v11) var(--v11)",
+        "--v13", "var(--v12) var(--v12)",
+        "--v14", "var(--v13) var(--v13)",
+        "--v15", "var(--v14) var(--v14)",
+        "--v16", "var(--v15) var(--v15)",
+        "--v17", "var(--v16) var(--v16)",
+        "--v18", "var(--v17) var(--v17)",
+        "--v19", "var(--v18) var(--v18)",
+        "--v20", "var(--v19) var(--v19)",
+        "--fb", "var(--v19, var(--v20))",
+        "--ok", "12px",
+    ]
+    assert resolve_var_refs("var(--v20)", dag) == ""
+    assert resolve_var_refs("var(--fb)", dag) == ""
+    assert resolve_var_refs("var(--ok)", dag) == "12px"
+    assert resolve_var_refs("var(--v4)", dag).len() == 16 * 8 + 15
+}
+
 test "R3-TRF-01 3D axis rotations flatten to orthographic PDF transforms" {
     let html = "<div id='ry'></div><div id='rx'></div><div id='r3'></div><div id='persp'></div>"
     let css = "#ry { transform: rotateY(60deg); } #rx { transform: rotateX(30deg); } #r3 { transform: rotate3d(0, 1, 0, 60deg); } #persp { transform: perspective(600px) rotateY(60deg); }"
