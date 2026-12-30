@@ -7,8 +7,6 @@ namespace JoDeveloper\LaravelPdf\Tests;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 use Spatie\LaravelPdf\Facades\Pdf as SpatiePdf;
-use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
 
 final class ColorAndChartTest extends TestCase
 {
@@ -114,25 +112,5 @@ final class ColorAndChartTest extends TestCase
         $expected = str_repeat($blank, 10).str_repeat($bar, 50).str_repeat($blank, 100);
         $exact = $this->rasterize($doc->exact()->output());
         self::assertSame(hash('sha256', $expected), hash('sha256', $exact));
-    }
-
-    private function rasterize(string $pdf): string
-    {
-        $binary = (new ExecutableFinder)->find('pdftoppm');
-        if (! $binary) {
-            self::markTestSkipped('Install Poppler to compare rendered pixels.');
-        }
-
-        $process = new Process([$binary, '-r', '96', '-singlefile', '-']);
-        $ppm = $process->setInput($pdf)->mustRun()->getOutput();
-        $header = "P6\n320 160\n255\n";
-        self::assertStringStartsWith($header, $ppm);
-
-        return substr($ppm, strlen($header));
-    }
-
-    private function pixel(string $rgb, int $x, int $y): string
-    {
-        return substr($rgb, ($y * 320 + $x) * 3, 3);
     }
 }

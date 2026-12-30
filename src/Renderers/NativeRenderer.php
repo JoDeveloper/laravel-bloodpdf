@@ -314,6 +314,13 @@ final class NativeRenderer
             return substr($html, 0, $end).$style.substr($html, $end);
         }
 
+        // A second body would discard the original element's classes and inline styles.
+        if (preg_match('/<body(?:\s|>)/i', $html, $match, PREG_OFFSET_CAPTURE) === 1) {
+            $start = $match[0][1];
+
+            return substr($html, 0, $start).$style.substr($html, $start);
+        }
+
         return '<!doctype html><html><head>'.$style.'</head><body>'.$html.'</body></html>';
     }
 

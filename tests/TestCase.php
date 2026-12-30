@@ -6,6 +6,8 @@ namespace JoDeveloper\LaravelPdf\Tests;
 
 use JoDeveloper\LaravelPdf\PdfServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 abstract class TestCase extends Orchestra
 {
@@ -18,5 +20,24 @@ abstract class TestCase extends Orchestra
     {
         $app['config']->set('view.paths', [__DIR__.'/Fixtures']);
         $app['config']->set('bloodpdf.default', 'native');
+    }
+
+    protected function rasterize(string $pdf, int $width = 320, int $height = 160): string
+    {
+        $binary = (new ExecutableFinder)->find('pdftoppm');
+        if (! $binary) {
+            self::markTestSkipped('Install Poppler to compare rendered pixels.');
+        }
+
+        $ppm = (new Process([$binary, '-r', '96', '-singlefile', '-']))->setInput($pdf)->mustRun()->getOutput();
+        $header = "P6\n{$width} {$height}\n255\n";
+        self::assertStringStartsWith($header, $ppm);
+
+        return substr($ppm, strlen($header));
+    }
+
+    protected function pixel(string $rgb, int $x, int $y, int $width = 320): string
+    {
+        return substr($rgb, ($y * $width + $x) * 3, 3);
     }
 }
