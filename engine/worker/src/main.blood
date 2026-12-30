@@ -26,6 +26,10 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 render_opts.landscape = true
                 continue
             }
+            if key == "--tagged" {
+                render_opts.tagged = true
+                continue
+            }
             if key == "--no-prefer-css-page-size" {
                 render_opts.prefer_css_page_size = false
                 continue
@@ -48,6 +52,17 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 templates = true
             } else if key == "--font" {
                 font_specs.push(parse_font_spec(value))
+            } else if key == "--scale" {
+                let scale = try {
+                    std.num.parse_f64(value)?
+                } catch {
+                    std.Malformed { .. } => 0.0
+                }
+                if !(scale >= 0.1 && scale <= 2.0) {
+                    std.sys.Stdio.eprintln("print scale must be between 0.1 and 2")
+                    return 2
+                }
+                render_opts.scale = scale
             } else if key == "--page-size" {
                 match parse_page_size(value) {
                     .Ok((w, h)) => {
