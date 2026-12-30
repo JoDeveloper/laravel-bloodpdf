@@ -20,15 +20,19 @@ Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config
 
 ## Upgrade from 1.x
 
-In v1.9.0, `charts/smoke.py` and `engine/smoke.py` tested the old workers during development. They never ran when your app generated a PDF. The native branch uses `engine/smoke.php` and ships no Python files.
-
-This version removes Browser and Exact. Existing `->native()` calls remain valid. For applications that used the other renderers, migrate before deploying.
+Laravel BloodPDF 2.0 removes Browser and Exact. Existing `->native()` calls still work. If your app used a browser renderer or JavaScript charts, update those exports before deploying.
 
 - Replace `Pdf::url()` with `Pdf::view()` or `Pdf::html()`. Load data in PHP, embed images and styles, and render charts as SVG.
 - Remove `->browser()`, `->exact()`, viewport and readiness calls. Set the target sheet with `->paperSize()` and check page breaks in the PDF. There is no screenshot or page-range API.
 - In Spatie, replace `bloodpdf-browser` and `bloodpdf-exact` with `bloodpdf`. Finish queued jobs using old driver names before upgrading.
 - Remove the old mode and browser settings from published configuration, including `BLOODPDF_MODE`. Remove the browser preparation command from deployments. Refresh cached configuration and restart queue workers.
 - Remove `BLOODPDF_CHARTS_BINARY`. Test any custom ECharts options against the [native chart settings](#native-charts) before deploying. Existing `series` examples still work, but arbitrary ECharts options no longer pass through to a JavaScript library.
+
+To move an existing installation to the stable 2.x series, run the following command and test your PDFs before deploying.
+
+```sh
+composer require "jodeveloper/laravel-bloodpdf:^2.0"
+```
 
 ## Use the standalone facade
 

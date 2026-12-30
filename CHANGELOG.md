@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v2.0.0
+
+Laravel BloodPDF now renders PDFs and charts with PHP and the bundled native BloodPDF engine. Read the [upgrade guide](docs/rendering.md#upgrade-from-1x) before migrating from 1.x.
 
 - Automate upstream core merges, rebuild all five native workers and run the full Laravel test matrix for each new stable BloodPDF release. [Update pull requests](docs/upstream.md) include the verified binaries and checksums. Conflicts and failed checks produce a report-only draft.
 - Upgrade the bundled native core to [BloodPDF v1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0). Include its [resource-consumption fixes](https://github.com/ilyasakin/bloodpdf/security/advisories/GHSA-p2gf-75jv-mwgm), PNG and SVG limits, PDF link filtering and rendering optimizations.
