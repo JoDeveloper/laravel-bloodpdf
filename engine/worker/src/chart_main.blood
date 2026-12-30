@@ -41,6 +41,7 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
     if background != "transparent" {
         out.push_str("<rect width=\"$w\" height=\"$h\" fill=\"${chart_xml(background)}\"/>")
     }
+    chart_drawing(mut out, chart_get(opt, "beforeDraw"))
     let cartesian = false
     let numeric = chart_str(chart_get(chart_get(opt, "xAxis"), "type"), "") == "value"
         && chart_str(chart_get(chart_get(opt, "yAxis"), "type"), "") == "value"
@@ -56,9 +57,7 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
             cartesian = true
         } else if kind == "polarArea" || kind == "radar" {
             radial = true
-        } else if kind == "custom" {
-            chart_drawing(mut out, chart_get(s, "drawing"))
-        } else if kind != "pie" {
+        } else if kind != "custom" && kind != "pie" {
             return std.bytes.Bytes.new()
         }
         i += 1
@@ -69,16 +68,21 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
         else { chart_cartesian(mut out, opt, width, height) }
     }
     if radial { chart_radial(mut out, opt, width, height) }
+    if !cartesian && !radial { chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw")) }
     i = 0
     while i < series.len() {
         let s = chart_at(series, i)
         if chart_str(chart_get(s, "type"), "") == "pie" {
             chart_pie(mut out, opt, s, width, height)
+        } else if chart_str(chart_get(s, "type"), "") == "custom" {
+            chart_drawing(mut out, chart_get(s, "drawing"))
         }
         i += 1
     }
+    chart_drawing(mut out, chart_get(opt, "afterDatasetsDraw"))
     chart_title(mut out, opt, width, height)
     chart_legend(mut out, opt, series, width, height)
+    chart_drawing(mut out, chart_get(opt, "afterDraw"))
     out.push_str("</svg>")
     out
 }

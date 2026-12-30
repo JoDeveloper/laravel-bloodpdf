@@ -204,6 +204,7 @@ priv fn chart_xy_series(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
     }
     let theme = chart_get(opt, "textStyle")
     xy_axes(mut out, p, x_axis, y_axis, theme)
+    chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw"))
     i = 0
     while i < series.len() {
         let spec = chart_at(series, i)

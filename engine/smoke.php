@@ -156,6 +156,24 @@ if (! $legacy) {
     $bands = run_checked([$worker, '--chart'], json_encode(['width' => 320, 'height' => 160, 'option' => $plot], JSON_THROW_ON_ERROR));
     check(str_contains($bands, '<clipPath') && str_contains($bands, 'fill="#087d74"') && str_contains($bands, 'fill="#f90"'), 'Split chart fills failed.');
     $svg .= $bands;
+    $plot['annotations'] = [['type' => 'line', 'x1' => 0, 'y1' => 0.5, 'x2' => 1, 'y2' => 0.5, 'label' => ['text' => 'Goal']]];
+    $plot['series'][0]['dataLabels'] = ['show' => true];
+    $plot['series'][0]['dataLabelText'] = ['30%', '90%'];
+    $plot['afterDraw'] = [['type' => 'text', 'x' => 250, 'y' => 20, 'text' => 'Overlay']];
+    $layered = run_checked([$worker, '--chart'], json_encode(['width' => 320, 'height' => 160, 'option' => $plot], JSON_THROW_ON_ERROR));
+    foreach (['>Goal<', '>Overlay<', '>90%<'] as $part) {
+        check(str_contains($layered, $part), 'Chart labels, annotations or drawing hooks failed.');
+    }
+    $svg .= $layered;
+    $tile = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR42mMQDJ38PlWVAUIBACFaBOUBF1CyAAAAAElFTkSuQmCC';
+    $texture = [
+        'paints' => [['type' => 'pattern', 'image' => $tile, 'id' => 'tile', 'width' => 20, 'height' => 20]],
+        'series' => [['type' => 'custom', 'drawing' => [['type' => 'rect', 'width' => 100, 'height' => 80, 'fill' => 'url(#tile)']]]],
+    ];
+    $imageSvg = run_checked([$worker, '--chart'], json_encode(['width' => 100, 'height' => 80, 'option' => $texture], JSON_THROW_ON_ERROR));
+    check(substr_count($imageSvg, $tile) === 1, 'Chart did not reuse its image tile.');
+    $imagePdf = run_checked([$worker, '--stdin', '--output', '-'], '<html><body>'.$imageSvg.'</body></html>');
+    check(substr_count($imagePdf, '/Subtype /Image') === 1, 'Image tile must appear once in the PDF.');
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":0,"height":160,"option":{"series":[{"type":"bar"}]}}');
     check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart dimensions were accepted.');
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"unsupported"}]}}');

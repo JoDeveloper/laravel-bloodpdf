@@ -216,6 +216,7 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
     }
     let theme = chart_get(opt, "textStyle")
     cart_axes(mut out, p, categories, category, axis, theme)
+    chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw"))
     // Lines overlay bars regardless of dataset order.
     for bars in [true, false] {
         i = 0

@@ -89,18 +89,59 @@ priv fn plot_segment(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, point
     }
 }
 
-priv fn plot_bars(mut out: std.bytes.Bytes, spec: std.json.Value, horizontal: bool, point: PlotSample,
-        slot: f64, style: std.json.Value, color: str) {
+priv fn bar_center(spec: std.json.Value, point: PlotSample, slot: f64) -> (f64, f64) {
     let count = std.num.max(1.0, chart_num(chart_get(spec, "groups"), 1.0))
     let group = chart_num(chart_get(spec, "group"), 0.0)
     let band = slot * chart_num(chart_get(spec, "categoryPercentage"), 0.8) / count
+    (point.index + (group + 0.5 - count * 0.5) * band, band)
+}
+
+priv fn plot_bars(mut out: std.bytes.Bytes, spec: std.json.Value, horizontal: bool, point: PlotSample,
+        slot: f64, style: std.json.Value, color: str) {
+    let (center, band) = bar_center(spec, point, slot)
     let width = chart_num(chart_get(spec, "barWidth"), band * chart_num(chart_get(spec, "barPercentage"), 0.9))
     let thickness = std.num.min(width, chart_num(chart_get(spec, "maxBarThickness"), width))
-    let pos = point.index + (group + 0.5 - count * 0.5) * band - thickness * 0.5
+    let pos = center - thickness * 0.5
     let length = std.num.max(std.f64.abs(point.value - point.base), chart_num(chart_get(spec, "minBarLength"), 0.0))
     let start = if point.value < point.base { point.base - length } else { point.base }
     if horizontal { cart_bar(mut out, start, pos, length, thickness, style, color) }
     else { cart_bar(mut out, pos, start, thickness, length, style, color) }
+}
+
+// First anchor the label on the actual shape, then apply alignment in screen space.
+priv fn chart_data_label(mut out: std.bytes.Bytes, labels: std.json.Value, text: str,
+        x: f64, y: f64, dx: f64, dy: f64, theme: std.json.Value, color: str) {
+    let align = chart_str(chart_get(labels, "align"), "center")
+    let offset = chart_num(chart_get(labels, "offset"), 4.0)
+    let size = chart_num(chart_get(labels, "fontSize"), 11.0)
+    let sign = if align == "end" { 1.0 } else if align == "start" { -1.0 } else { 0.0 }
+    let ux = if align == "left" { -1.0 } else if align == "right" { 1.0 } else { dx * sign }
+    let uy = if align == "top" { -1.0 } else if align == "bottom" { 1.0 } else { dy * sign }
+    let anchor = if ux < -0.25 { "end" } else if ux > 0.25 { "start" } else { "middle" }
+    chart_text(mut out, text, x + offset * ux, y + (offset + size * 0.5) * uy, anchor, labels, theme, size, color)
+}
+
+priv fn plot_data_label(mut overlay: std.bytes.Bytes, spec: std.json.Value, point: PlotSample,
+        index: u64, horizontal: bool, bar: bool, slot: f64, radius: f64, color: str) {
+    let labels = chart_get(spec, "dataLabels")
+    if !chart_bool(chart_get(labels, "show"), false) { return }
+    let text = chart_str(chart_at(chart_get(spec, "dataLabelText"), index), "")
+    if text.is_empty() { return }
+    let mode = chart_str(chart_get(labels, "anchor"), "center")
+    let sign = if point.value < point.base { -1.0 } else { 1.0 }
+    let pos = point.index
+    let anchor = point.value
+    if bar {
+        let (center, band) = bar_center(spec, point, slot)
+        pos = center
+        let length = std.num.max(std.f64.abs(point.value - point.base), chart_num(chart_get(spec, "minBarLength"), 0.0))
+        let ratio = if mode == "start" { 0.0 } else if mode == "end" { 1.0 } else { 0.5 }
+        anchor = point.base + sign * length * ratio
+    } else if mode != "center" {
+        anchor += if mode == "end" { sign * radius } else { -sign * radius }
+    }
+    if horizontal { chart_data_label(mut overlay, labels, text, anchor, pos, sign, 0.0, std.json.Value.Null, color) }
+    else { chart_data_label(mut overlay, labels, text, pos, anchor, 0.0, sign, std.json.Value.Null, color) }
 }
 
 priv fn plot_series(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut overlay: std.bytes.Bytes,
@@ -130,16 +171,18 @@ priv fn plot_series(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut ov
         let x = if horizontal { point.value } else { point.index }
         let y = if horizontal { point.index } else { point.value }
         let style = chart_merge(base, chart_get(item, "itemStyle"))
+        let r = 0.0
         if kind == "bar" {
             plot_bars(mut out, spec, horizontal, point, slot, style, color)
         } else {
-            if kind != "bubble" { points.push(point) }
+            if kind != "bubble" { points.push(point.clone()) }
             let diameter = chart_num(chart_get(item, "symbolSize"), size)
-            let r = chart_num(chart_get(item, "r"), diameter * 0.5)
+            r = chart_num(chart_get(item, "r"), diameter * 0.5)
             let marker = chart_str(chart_get(item, "symbol"), symbol)
             let angle = chart_num(chart_get(item, "symbolRotate"), rotation)
             chart_marker(mut overlay, x, y, r * 2.0, marker, angle, style, color)
         }
+        plot_data_label(mut overlay, spec, point, i - 1u64, horizontal, kind == "bar", slot, r, color)
         if out.len() + lines.len() + overlay.len() > 16777216u64 { break }
     }
     plot_segment(mut out, mut lines, points, spec, horizontal, color)
@@ -147,6 +190,9 @@ priv fn plot_series(mut out: std.bytes.Bytes, mut lines: std.bytes.Bytes, mut ov
 
 priv fn chart_plot(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
     let p = chart_plot_axes(mut out, opt, width, height)
+    let annotations = chart_get(opt, "annotations")
+    plot_annotations(mut out, p, annotations, true)
+    chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw"))
     let series = chart_get(opt, "series")
     // Paint bands first so a later fill cannot cover a shared edge or marker.
     let lines = std.bytes.Bytes.new()
@@ -161,4 +207,5 @@ priv fn chart_plot(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, he
     }
     out.push_bytes(lines.view_of())
     out.push_bytes(overlay.view_of())
+    plot_annotations(mut out, p, annotations, false)
 }

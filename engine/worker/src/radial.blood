@@ -87,6 +87,16 @@ priv fn radial_label(mut out: std.bytes.Bytes, text: str, x: f64, y: f64, angle:
     chart_text(mut out, text, px, py, anchor, style, theme, size, "#506070")
 }
 
+priv fn radial_data_label(mut out: std.bytes.Bytes, spec: std.json.Value, text: str,
+        x: f64, y: f64, angle: f64, inner: f64, outer: f64, theme: std.json.Value, color: str) {
+    let labels = chart_get(spec, "dataLabels")
+    if !labels.is_object() || !chart_bool(chart_get(labels, "show"), false) || text.is_empty() { return }
+    let mode = chart_str(chart_get(labels, "anchor"), "center")
+    let distance = if mode == "end" { outer } else if mode == "start" { inner } else { (inner + outer) * 0.5 }
+    let (px, py) = radial_point(x, y, distance, angle)
+    chart_data_label(mut out, labels, text, px, py, std.f64.cos(angle), std.f64.sin(angle), theme, color)
+}
+
 priv fn radial_range(axis: std.json.Value, series: std.json.Value) -> (f64, f64, f64) {
     let lo = 0.0
     let hi = 0.0
@@ -209,6 +219,7 @@ priv fn chart_radial(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, 
             i += 1
         }
     }
+    chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw"))
     let inverse = chart_bool(chart_get(axis, "inverse"), false)
     let si = 0u64
     while si < series.len() {
@@ -226,6 +237,7 @@ priv fn chart_radial(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, 
         let smooth = chart_get(spec, "smooth")
         let curve = chart_num(smooth, if chart_bool(smooth, false) { 0.5 } else { 0.0 })
         let overlay = std.bytes.Bytes.new()
+        let label_texts = chart_get(spec, "dataLabelText")
         let points: Vec<(f64, f64)> = []
         // Start after a missing observation to avoid joining across a gap when the line wraps.
         let offset = 0u64
@@ -256,12 +268,22 @@ priv fn chart_radial(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, 
             if spokes {
                 let point = radial_point(cx, cy, radius * ratio, angle)
                 chart_marker(mut overlay, point.0, point.1, chart_num(chart_get(item, "symbolSize"), size), symbol, rotation, style, color)
+                if label_texts.is_array() && i < label_texts.len() {
+                    let r = chart_num(chart_get(item, "symbolSize"), size) * 0.5
+                    radial_data_label(mut overlay, spec, chart_str(chart_at(label_texts, i), ""), cx, cy,
+                        angle, radius * ratio - r, radius * ratio + r, theme, color)
+                }
                 points.push(point)
             } else if ratio > 0.0 {
                 out.push_str("<path d=\"")
                 pie_arc_path(mut out, cx, cy, 0.0, radius * ratio, angle, angle + step, true)
                 out.push_str("\"")
                 cart_shape_style(mut out, style, chart_color(opt, i))
+                if label_texts.is_array() && i < label_texts.len() {
+                    let mid = angle + step * 0.5
+                    radial_data_label(mut overlay, spec, chart_str(chart_at(label_texts, i), ""), cx, cy,
+                        mid, 0.0, radius * ratio, theme, color)
+                }
             }
             if out.len() + overlay.len() > 16777216u64 { break }
         }

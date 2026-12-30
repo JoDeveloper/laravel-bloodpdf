@@ -97,3 +97,20 @@ test "split area keeps target samples and source gaps" {
     assert svg.contains("M10 80 L160 94 L310 80")
     assert svg.contains("ZM190 108")
 }
+
+test "a raster pattern embeds a single local image tile" {
+    let svg = chart_test_svg("{\"width\":100,\"height\":100,\"option\":{\"paints\":[{\"type\":\"pattern\",\"image\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR42mMQDJ38PlWVAUIBACFaBOUBF1CyAAAAAElFTkSuQmCC\",\"id\":\"tile\",\"width\":20,\"height\":20}],\"series\":[{\"type\":\"custom\",\"drawing\":[{\"type\":\"rect\",\"width\":90,\"height\":90,\"fill\":\"url(#tile)\"}]}]}}")
+    assert svg.contains("patternUnits=\"userSpaceOnUse\"")
+    assert std.text.count(svg, "<image ") == 1u64
+    assert svg.contains("href=\"data:image/png;base64,")
+    assert svg.contains("fill=\"url(#tile)\"")
+}
+
+test "static chart hooks labels and annotations share plot geometry" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":160,\"option\":{\"axes\":[],\"annotations\":[{\"type\":\"line\",\"stroke\":\"#883300\",\"x1\":0,\"y1\":0.5,\"x2\":1,\"y2\":0.5,\"label\":{\"text\":\"Goal & plan\"}}],\"series\":[{\"type\":\"bar\",\"data\":[{\"x\":0.5,\"y\":0.75,\"base\":0}],\"slot\":0.3,\"dataLabels\":{\"show\":true},\"dataLabelText\":[\"75%\"]}],\"beforeDraw\":[{\"type\":\"text\",\"text\":\"Under\"}],\"afterDraw\":[{\"type\":\"text\",\"text\":\"Over\"}]}}")
+    assert svg.contains(">Under</text>")
+    assert svg.contains(">Over</text>")
+    assert svg.contains("Goal &amp; plan")
+    assert svg.contains("x1=\"10\" y1=\"80\" x2=\"310\" y2=\"80\"")
+    assert svg.contains(">75%</text>")
+}

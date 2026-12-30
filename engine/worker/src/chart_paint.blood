@@ -74,7 +74,23 @@ priv fn paint_pattern_line(mut out: std.bytes.Bytes, x1: f64, y1: f64, x2: f64, 
     out.push_str("<path d=\"M${chart_numstr(x1)} ${chart_numstr(y1)} L${chart_numstr(x2)} ${chart_numstr(y2)}\" fill=\"none\" stroke=\"$color\" stroke-width=\"${chart_numstr(width)}\"/>")
 }
 
+// Each pattern references one embedded raster. The PDF renderer caches it by
+// its data URI, so repeating a tile does not embed multiple copies.
+priv fn paint_image(mut out: std.bytes.Bytes, id: str, item: std.json.Value, image: str) {
+    if !image.starts_with("data:image/png;base64,") && !image.starts_with("data:image/jpeg;base64,") { return }
+    let w = std.f64.clamp(chart_num(chart_get(item, "width"), 1.0), 1.0, 4096.0)
+    let h = std.f64.clamp(chart_num(chart_get(item, "height"), 1.0), 1.0, 4096.0)
+    let tw = std.f64.clamp(chart_num(chart_get(item, "tileWidth"), w), 1.0, 4096.0)
+    let th = std.f64.clamp(chart_num(chart_get(item, "tileHeight"), h), 1.0, 4096.0)
+    out.push_str("<pattern id=\"$id\" patternUnits=\"userSpaceOnUse\" width=\"${chart_numstr(tw)}\" height=\"${chart_numstr(th)}\">")
+    out.push_str("<image width=\"${chart_numstr(w)}\" height=\"${chart_numstr(h)}\" preserveAspectRatio=\"none\" href=\"${chart_xml(image)}\"/></pattern>")
+}
+
 priv fn paint_pattern(mut out: std.bytes.Bytes, id: str, item: std.json.Value) {
+    if chart_get(item, "image").as_str() is .Some(image) {
+        paint_image(mut out, id, item, image)
+        return
+    }
     let size = paint_size(chart_get(item, "size"), 12.0)
     let width = std.f64.clamp(chart_num(chart_get(item, "width"), 1.0), 0.25, size)
     let color = chart_xml(chart_str(chart_get(item, "color"), "#000000"))

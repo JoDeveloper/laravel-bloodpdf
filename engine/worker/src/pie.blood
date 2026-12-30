@@ -251,6 +251,10 @@ priv fn chart_pie(
             pie_label(mut overlay, item_label, theme, series, cx + ox, cy + oy, inner, outer,
                 angle + direction * pad * 0.5, angle + direction * (raw_arc - pad * 0.5),
                 value, 100.0 * value / total, pie_value_text(item), width, height)
+            let text = chart_str(chart_at(chart_get(series, "dataLabelText"), i), "")
+            if !text.is_empty() {
+                radial_data_label(mut overlay, series, text, cx + ox, cy + oy, mid, inner, outer, theme, "#334155")
+            }
         }
         if out.len() + overlay.len() > 16777216u64 { break }
         angle += direction * raw_arc
