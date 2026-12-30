@@ -298,9 +298,10 @@ priv fn parse_page_size(raw: str) -> Result<(f64, f64), str> {
         "tabloid" => .Ok((bloodpdf.PAGE_TABLOID_WIDTH, bloodpdf.PAGE_TABLOID_HEIGHT))
         "ledger" => .Ok((bloodpdf.PAGE_LEDGER_WIDTH, bloodpdf.PAGE_LEDGER_HEIGHT))
         _ => {
-            let parts = lower.split(",")
+            // Preserve empty comma fields so malformed sizes like "4in,,6in" fail.
+            let parts = if lower.contains(",") { lower.split(",") } else { std.text.split_whitespace(lower) }
             if parts.len() != 2 {
-                return .Err("unsupported --page-size '$raw' (expected a paper format or width,height)")
+                return .Err("unsupported --page-size '$raw' (expected a paper format, 'width,height' or 'width height')")
             }
             let width = parse_length_pt(parts[0])?
             let height = parse_length_pt(parts[1])?

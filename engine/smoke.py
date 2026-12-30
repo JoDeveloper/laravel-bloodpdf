@@ -16,7 +16,8 @@ pdf = subprocess.run(args, input=html, stdout=subprocess.PIPE, check=True, timeo
 assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
 assert b"/MediaBox [0 0 792 612]" in pdf and b"/Subtype /Image" not in pdf
 
-for size in ("invalid", "4in,", "4in,0", "1mm,3in", "1in,2in,3in", "1in,-2in", "nan,2in"):
+for size in ("invalid", "4in,", "4in,0", "1mm,3in", "1in,2in,3in", "1in,-2in", "nan,2in",
+             "4in 6in 7in", "4in 6in,7in", "4in,,6in", "4in,6in,7in", ",4in"):
     result = subprocess.run([worker, "--page-size", size], input=b"", capture_output=True, timeout=5)
     assert result.returncode == 2 and not result.stdout and result.stderr, size
 
@@ -30,6 +31,9 @@ assert b"/MediaBox [0 0 283.92 142.08]" in paper("100mm,50mm")
 assert b"/MediaBox [0 0 600 194.88]" in paper("800px,260px")
 assert b"/MediaBox [0 0 75.12 98.88]" in paper("100px,132px")
 assert b"/MediaBox [0 0 288 432]" in paper("4in,6in")
+assert b"/MediaBox [0 0 288 432]" in paper("4in 6in")
+assert b"/MediaBox [0 0 288 432]" in paper("  4in\t6in  ")
+assert b"/MediaBox [0 0 288 432]" in paper("4in , 6in")
 assert b"/MediaBox [0 0 792 1224]" in paper("Tabloid")
 label = b"<style>@page {size:100mm 50mm}</style>Order"
 assert b"/MediaBox [0 0 282.96 142.08]" in paper("A4", content=label)
