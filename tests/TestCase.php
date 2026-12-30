@@ -20,7 +20,6 @@ abstract class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('view.paths', [__DIR__.'/Fixtures']);
-        $app['config']->set('bloodpdf.default', 'native');
     }
 
     protected function extractText(string $pdf): string

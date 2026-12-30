@@ -1,6 +1,6 @@
 # One Blade view, three Spatie Laravel PDF drivers
 
-We passed the same [dashboard](../../examples/dashboard.blade.php) to each driver. The view uses CSS Grid for three cards, Flexbox for the header, an inline SVG bar chart and a literal `oklch()` color. All three received the static version of the chart. No JavaScript was needed.
+These historical timings compare three Spatie drivers. We passed the same [dashboard](../../examples/dashboard.blade.php) to each driver. The view uses CSS Grid for three cards, Flexbox for the header, an inline SVG bar chart and a literal `oklch()` color. All three received the static version of the chart.
 
 | Driver | Median | Range | Pages | What happened |
 | --- | ---: | ---: | ---: | --- |
@@ -24,7 +24,7 @@ These previews come from the first measured PDF for each driver, rendered at 96 
 
 ## Reproduce the comparison
 
-Use a Laravel app with [Laravel BloodPDF](../../docs/rendering.md#set-up-the-engines), Spatie Laravel PDF, DOMPDF and Browsershot configured. Copy the example to `resources/views/dashboard.blade.php`. Make Arial Regular and Bold available to Chromium and register both fonts with BloodPDF and DOMPDF.
+Use a Laravel app with [Laravel BloodPDF](../../docs/rendering.md#set-up-the-native-engine), Spatie Laravel PDF, DOMPDF and Browsershot configured. Copy the example to `resources/views/dashboard.blade.php`. Make Arial Regular and Bold available to Chromium and register both fonts with BloodPDF and DOMPDF.
 
 Save the following as a PHP script and run it in a bootstrapped Laravel app. It renders Blade once, warms up each driver once, then rotates the starting driver across 15 rounds. The timer includes PDF generation and process startup. It excludes Laravel boot, Blade rendering and saving files. The first measured PDFs go in `storage/`.
 
@@ -32,7 +32,7 @@ Save the following as a PHP script and run it in a bootstrapped Laravel app. It 
 use Spatie\LaravelPdf\Facades\Pdf;
 
 config(['laravel-pdf.cache.automatic' => false]);
-$html = view('dashboard', ['staticChart' => true])->render();
+$html = view('dashboard')->render();
 $drivers = ['dompdf', 'bloodpdf', 'browsershot'];
 $times = [];
 

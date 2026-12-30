@@ -10,6 +10,22 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class NativeCompatibilityTest extends TestCase
 {
+    public function test_print_scale_changes_the_artwork_without_resizing_the_sheet(): void
+    {
+        if (BundledBinaries::bloodpdf() === null) {
+            self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
+        }
+
+        $html = '<style>body{margin:0}</style><div style="width:120px;height:80px;background:black"></div>';
+        foreach ([0.5, 1.0, 2.0] as $scale) {
+            $pdf = Pdf::html($html)->paperSize('320px 160px')->margin(0)->scale($scale)->output();
+            $pixels = $this->rasterize($pdf);
+            $edge = (int) (120 * $scale);
+            self::assertSame("\x00\x00\x00", $this->pixel($pixels, $edge - 1, 20));
+            self::assertSame("\xff\xff\xff", $this->pixel($pixels, $edge, 20));
+        }
+    }
+
     public function test_native_mode_handles_modern_css_colors_container_queries_and_escaped_classes(): void
     {
         if (BundledBinaries::bloodpdf() === null) {

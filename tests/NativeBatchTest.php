@@ -16,10 +16,30 @@ use Symfony\Component\Process\Process;
 
 final class NativeBatchTest extends TestCase
 {
+    public function test_custom_paper_string_applies_to_each_document_in_a_batch(): void
+    {
+        $this->useBundledWorker();
+        $options = new RenderOptions;
+        $options->paperSize = RenderOptions::parsePaperSize('10cm 50mm');
+        $options->preferCssPageSize = false;
+        $options->tagged = true;
+        $options->scale = 0.8;
+        $pdfs = iterator_to_array(Pdf::nativeBatch(['One', '<style>@page{size:A4}</style>Two'], $options));
+
+        self::assertCount(2, $pdfs);
+        foreach ($pdfs as $pdf) {
+            self::assertStringContainsString('/MediaBox [0 0 283.92 142.08]', $pdf);
+            self::assertStringContainsString('/StructTreeRoot', $pdf);
+        }
+        $options->precisePaperSize = true;
+        foreach (Pdf::nativeBatch(['One', '<style>@page{size:A4}</style>Two'], $options) as $pdf) {
+            self::assertStringContainsString('/MediaBox [0 0 283.465 141.732]', $pdf);
+        }
+    }
+
     public function test_it_renders_independent_blade_and_html_documents_with_shared_options(): void
     {
         $this->useBundledWorker();
-        config(['bloodpdf.default' => 'browser']);
         $documents = [
             'before' => view('invoice', ['number' => '№ 42'])->render(),
             12 => '<style>h1{color:oklch(58% .19 35)}</style><h1>Different</h1>',
@@ -134,7 +154,7 @@ final class NativeBatchTest extends TestCase
         iterator_to_array($renderer->renderBatch(['a', 'b'], new RenderOptions));
     }
 
-    public function test_invalid_documents_and_browser_options_are_rejected(): void
+    public function test_invalid_documents_and_scales_are_rejected(): void
     {
         try {
             iterator_to_array(Pdf::nativeBatch(['<p>Invoice</p>', null]));
@@ -143,7 +163,7 @@ final class NativeBatchTest extends TestCase
             self::assertStringContainsString('HTML string', $error->getMessage());
         }
         $options = new RenderOptions;
-        $options->waitForReady = 'window.ready';
+        $options->scale = NAN;
         $this->expectException(InvalidArgumentException::class);
         iterator_to_array(Pdf::nativeBatch(['a', 'b'], $options));
     }

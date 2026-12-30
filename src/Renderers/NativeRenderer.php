@@ -115,11 +115,12 @@ final class NativeRenderer
     /** @param list<array{array-key, string}> $documents */
     private function renderGroup(array $documents, RenderOptions $options): ?NativeBatchOutput
     {
-        [$arguments, $css, $input] = $this->command($options, true);
-        foreach ($documents as [, $html]) {
+        [$arguments, $css, $input] = $this->command($options);
+        foreach ($documents as $index => [, $html]) {
             if ($css !== null) {
                 $html = $this->injectCss($html, $css);
             }
+            $this->selectLayout($arguments, $html, $index);
             $input .= pack('N', strlen($html)).$html;
         }
 
@@ -139,24 +140,41 @@ final class NativeRenderer
         RenderOptions $options,
         int $documentIndex = 0,
         int|string|null $documentKey = null,
-        bool $screenshot = false,
     ): string {
-        if (! $screenshot && ! $this->usesBundledBinary()) {
+        if (! $this->usesBundledBinary()) {
             $html = NativeColors::convert($html);
         }
-        [$arguments, $css, $prefix] = $this->command($options, ! $screenshot);
-        if ($screenshot && $this->usesBundledBinary()) {
-            $arguments[] = '--exact-page-size';
-        }
+        [$arguments, $css, $prefix] = $this->command($options);
         if ($css !== null) {
             $html = $this->injectCss($html, $css);
+        }
+        if ($this->usesBundledBinary()) {
+            $this->selectLayout($arguments, $html, 0);
         }
         $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html);
         $this->checkExit($process);
 
-        $warnings = $screenshot ? [] : $this->imageWarnings($process->getErrorOutput());
+        $warnings = $this->imageWarnings($process->getErrorOutput());
 
         return $this->completeDocument($process->getOutput(), $warnings[0] ?? [], $documentIndex, $documentKey);
+    }
+
+    /**
+     * Match BloodPDF's whole-document preflight before the worker streams table rows.
+     * An inline footnote or a reference may occur after the first chunk.
+     *
+     * @param  list<string>  $arguments
+     */
+    private function selectLayout(array &$arguments, string $html, int $index): void
+    {
+        foreach (['footnote', 'running(', 'target-counter', 'target-text'] as $keyword) {
+            if (stripos($html, $keyword) !== false) {
+                $arguments[] = '--full-layout';
+                $arguments[] = (string) $index;
+
+                return;
+            }
+        }
     }
 
     /** @return array<int, list<string>> */
@@ -177,13 +195,26 @@ final class NativeRenderer
     }
 
     /** @return array{list<string>, ?string, string} */
-    private function command(RenderOptions $options, bool $includeConfiguredFonts): array
+    private function command(RenderOptions $options): array
     {
         $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
         $css = $this->pageSizeCss($options, $arguments);
 
+        if ($options->tagged) {
+            $arguments[] = '--tagged';
+        }
+
+        if ($options->scale !== null) {
+            $arguments[] = '--scale';
+            $arguments[] = $this->formatNumber($options->scale);
+        }
+
         if ($options->preferCssPageSize === false) {
             $arguments[] = '--no-prefer-css-page-size';
+        }
+
+        if ($options->precisePaperSize) {
+            $arguments[] = '--exact-page-size';
         }
 
         if ($options->landscape && $options->paperSize === null) {
@@ -196,7 +227,7 @@ final class NativeRenderer
             $arguments[] = $margin;
         }
 
-        $fonts = [...($includeConfiguredFonts ? $this->fonts : []), ...$options->fonts];
+        $fonts = [...$this->fonts, ...$options->fonts];
         foreach ($fonts as $font) {
             $arguments[] = '--font';
             $arguments[] = $font['family'].'='.$font['path'];
@@ -216,35 +247,6 @@ final class NativeRenderer
         }
 
         return [$arguments, $css, $prefix];
-    }
-
-    public function renderScreenshot(string $png): string
-    {
-        [$width, $height] = $this->pngDimensions($png);
-        if ($width < 96 || $height < 96) {
-            throw new InvalidArgumentException('BloodPDF screenshot dimensions must be at least 96 pixels in each direction.');
-        }
-        $dataUri = 'data:image/png;base64,'.base64_encode($png);
-        $html = '<!doctype html><html><head><meta charset="utf-8"><style>'
-            .'@page{size:'.$width.'px '.$height.'px;margin:0}'
-            .'html,body{width:'.$width.'px;height:'.$height.'px;margin:0;padding:0;line-height:0;overflow:hidden}'
-            .'img{display:block;width:'.$width.'px;height:'.$height.'px;margin:0;padding:0}'
-            .'</style></head><body><img width="'.$width.'" height="'.$height.'" src="'.$dataUri.'"></body></html>';
-
-        $options = new RenderOptions;
-        $options->margins = ['top' => 0, 'right' => 0, 'bottom' => 0, 'left' => 0, 'unit' => 'px'];
-        $pdf = $this->renderHtml($html, $options, screenshot: true);
-
-        if (! str_contains($pdf, '/Subtype /Image')) {
-            throw new RenderException('BloodPDF completed screenshot rendering without embedding a PNG image.');
-        }
-
-        $pageCount = preg_match_all('~/Type\s*/Page\b~', $pdf);
-        if ($pageCount !== 1) {
-            throw new RenderException('BloodPDF screenshot rendering must produce exactly one PDF page.');
-        }
-
-        return $pdf;
     }
 
     /**
@@ -324,15 +326,14 @@ final class NativeRenderer
     {
         if ($options->paperSize !== null) {
             ['width' => $width, 'height' => $height, 'unit' => $unit] = $options->paperSize;
-            $pointsPerUnit = ['px' => 0.75, 'mm' => 72 / 25.4, 'cm' => 72 / 2.54, 'in' => 72][$unit];
-            if ($width * $pointsPerUnit < 72 || $height * $pointsPerUnit < 72) {
+            if (min($width, $height) < RenderOptions::UNITS_PER_INCH[$unit]) {
                 throw new InvalidArgumentException('Paper dimensions must be at least 72 PDF points in each direction.');
             }
             if ($options->landscape) {
                 [$width, $height] = [$height, $width];
             }
 
-            if ($this->usesBundledBinary() || $options->preferCssPageSize === false) {
+            if ($this->usesBundledBinary() || $options->preferCssPageSize === false || $options->precisePaperSize) {
                 $arguments[] = '--page-size';
                 $arguments[] = $this->formatNumber($width).$unit.','.$this->formatNumber($height).$unit;
 
@@ -412,23 +413,5 @@ final class NativeRenderer
     private function formatNumber(float $number): string
     {
         return rtrim(rtrim(sprintf('%.8F', $number), '0'), '.');
-    }
-
-    /** @return array{int, int} */
-    private function pngDimensions(string $png): array
-    {
-        $image = @getimagesizefromstring($png);
-        if ($image === false || ($image['mime'] ?? null) !== 'image/png' ||
-            ! str_ends_with($png, "\0\0\0\0IEND\xaeB`\x82")) {
-            throw new InvalidArgumentException('Screenshot input must be a complete PNG image.');
-        }
-
-        $width = $image[0];
-        $height = $image[1];
-        if ($width < 1 || $height < 1) {
-            throw new InvalidArgumentException('Screenshot PNG dimensions must be greater than zero.');
-        }
-
-        return [$width, $height];
     }
 }

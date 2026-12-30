@@ -1,22 +1,31 @@
-# How we review BloodPDF updates
+# Updating the bundled BloodPDF engine
 
-Composer installs the engine bundled with your Laravel BloodPDF version. A new upstream release leaves your installation unchanged. We prioritize security fixes and rendering regressions. We can group smaller updates and skip changes to tools we don't ship, such as the upstream CLI.
+Composer installs the native workers shipped with your version of Laravel BloodPDF. Upstream releases never change a running app. The update process runs in GitHub Actions and keeps the application runtime limited to PHP and native Blood.
 
-## Automatic checks
+## Automatic upgrades
 
-[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) checks on every push to `main` and at 17 and 47 minutes past each hour, UTC. GitHub can delay or skip [scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). The push trigger catches up even when the schedule is delayed. Automatic reviews run one at a time to prevent duplicate drafts. Each run looks for **every stable release** newer than the embedded engine. A recorded report or an open or closed review pull request marks that tag as reviewed.
+[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) checks on every push to `main` and at 17 and 47 minutes past each hour, UTC. GitHub can delay or skip [scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). Each run checks every stable `vX.Y.Z` release newer than the embedded core. It skips prereleases, drafts and tags with a recorded review or an open or closed update PR.
 
-Each release gets its own check and report. If two releases arrive between checks, both are compared with the embedded engine.
+Each release gets an independent comparison with the current package.
 
-- **Clean patch.** A read-only job tests the core, builds the Linux x64 worker, renders a PDF with a vector chart and runs the Laravel Native tests. It compares the median time to render a 180-row invoice with each worker on the same runner.
-- **Conflict.** The check lists the conflicting files, uploads the report and fails. Other releases continue. Build and timing checks wait until the conflict is resolved and the checks are run again.
-- **No core changes.** The report explains why the build and timing checks were skipped.
+1. The workflow fetches the embedded and incoming upstream tags. It verifies the base commit against [the pinned engine revision](../engine/README.md), then performs a three-way merge of the Blood core. Only core sources, version pins and documentation links can enter the source patch. The PHP integration, chart renderer, worker protocol and test fixtures stay local.
+2. The [worker builds](../.github/workflows/build-workers.yml) use the pinned Blood compiler and verify its archive checksum. They run the Blood test suite on Linux x64, rebuild Linux x64 and arm64, macOS x64 and arm64, and Windows x64, and smoke-test every worker.
+3. A separate job requires all five new workers and generates `resources/SHA256SUMS`. The [package tests](../.github/workflows/package-tests.yml) verify the patch and bundle digests and run the full suite on Laravel 12 and 13. Linux runs the PDF text and pixel comparisons and fails on skipped tests. The benchmark measures a 180-row invoice against the existing worker on the same Linux x64 host.
+4. A separate writer verifies that `main` still points to the tested commit. It verifies both digests again and opens a PR on `automation/bloodpdf-<tag>` with the merged sources, workers, checksums and review report. Only this job has write access. It never runs candidate code.
 
-A separate job opens a draft pull request for each report, including conflicts. That job uses the package's own report template and never runs candidate code. Maintainers decide which fixes to include, resolve conflicts and test the builds on every supported platform. The workflow never approves or merges pull requests and never publishes a release.
+The repository needs GitHub Actions enabled and [permission for Actions to create pull requests](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests). Maintainers review and merge the PR and decide when to publish a package release.
+
+## When checks stop an upgrade
+
+Conflicting edits, removed native tests, changed core capabilities, a different compiler requirement or license changes require review. The workflow also stops for a failed build, smoke test, checksum or package test. For a blocked merge or failed candidate check, the workflow fails visibly and opens a **report-only draft** without changing the shipped source or binaries. Infrastructure errors that prevent a report leave the tag eligible for the next check.
+
+Review the upstream release notes for new CLI options and APIs that may need a Laravel wrapper. Automated tests cover known behavior and cannot guarantee every application renders identically. If multiple releases arrive together, prefer the newest passing update that includes the required fixes. Recheck any PR that falls behind `main`.
+
+For a conflict, resolve the listed files on a `build/engine-*` branch based on current `main`. Keep the local behavior, update the version pins and commit the merged source. The [engine workflow](../.github/workflows/engine.yml) rebuilds all workers on that branch. Run the package tests on the resulting commit before merging. A report or closed PR prevents duplicate proposals for that tag. An explicit manual run can still retest it.
 
 ## Replay an update
 
-Go to **Actions → Review BloodPDF releases → Run workflow**. Manual runs generate reports without opening pull requests.
+Go to **Actions → Review BloodPDF releases → Run workflow**. Manual runs generate reports without opening pull requests. Leave the package tag blank to run the full upgrade checks. A historical package tag selects the older Linux x64 patch replay.
 
 - Leave both fields blank to check the current package for all unreviewed releases.
 - Enter Laravel BloodPDF tag `v1.8.0` and BloodPDF tag `v1.5.2` to replay a clean upgrade.

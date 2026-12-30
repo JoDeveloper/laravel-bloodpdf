@@ -36,7 +36,7 @@ final class EChartsTest extends TestCase
             self::markTestSkipped('No chart renderer is bundled for this platform.');
         }
 
-        config(['bloodpdf.charts.binary' => null]);
+        config(['bloodpdf.binary' => null]);
         $chart = Pdf::chart(['series' => [['type' => 'pie', 'data' => [['value' => 1], ['value' => 2]]]]], 320, 180);
 
         self::assertStringStartsWith('<svg', $chart->toHtml());
@@ -58,7 +58,7 @@ final class EChartsTest extends TestCase
     public function test_rejects_unsupported_series_before_running_binary(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        Pdf::chart(['series' => [['type' => 'scatter']]], 10, 10);
+        Pdf::chart(['series' => [['type' => 'unknown']]], 10, 10);
     }
 
     #[DataProvider('invalidDimensions')]
@@ -82,7 +82,7 @@ final class EChartsTest extends TestCase
     #[DataProvider('invalidOptions')]
     public function test_rejects_invalid_chart_data_before_starting_a_process(mixed $value): void
     {
-        $this->app['config']->set('bloodpdf.charts.binary', '/missing');
+        $this->app['config']->set('bloodpdf.binary', '/missing');
         $this->expectException(InvalidArgumentException::class);
         Pdf::chart(['series' => [['type' => 'pie', 'data' => [$value]]]], 320, 160);
     }
@@ -128,6 +128,8 @@ final class EChartsTest extends TestCase
     {
         return [
             'external href' => ['<svg width="10" height="10"><a href="https://example.com">x</a></svg>'],
+            'unrequested tile' => ['<svg width="10" height="10"><pattern id="bp-fake"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR42mMQDJ38PlWVAUIBACFaBOUBF1CyAAAAAElFTkSuQmCC"/></pattern></svg>'],
+            'image outside pattern' => ['<svg width="10" height="10"><image href="#local"/></svg>'],
             'external css reference' => ['<svg width="10" height="10"><path fill="url(https://example.com/a.svg#x)"/></svg>'],
             'event handler' => ['<svg width="10" height="10"><path onload="alert(1)"/></svg>'],
             'doctype' => ['<!DOCTYPE svg><svg width="10" height="10"></svg>'],
@@ -149,12 +151,12 @@ final class EChartsTest extends TestCase
 
     public function test_missing_binary_uses_generic_error(): void
     {
-        $this->app['config']->set('bloodpdf.charts.binary', '/no/such/private/path');
+        $this->app['config']->set('bloodpdf.binary', '/no/such/private/path');
         try {
             Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
             self::fail('Expected missing binary failure.');
         } catch (RenderException $exception) {
-            self::assertStringContainsString('BLOODPDF_CHARTS_BINARY', $exception->getMessage());
+            self::assertStringContainsString('BLOODPDF_BINARY', $exception->getMessage());
             self::assertStringNotContainsString('/no/such/private/path', $exception->getMessage());
         }
     }
@@ -174,7 +176,7 @@ final class EChartsTest extends TestCase
         $script .= 'exit('.$exitCode.');'."\n";
         file_put_contents($path, $script);
         chmod($path, 0700);
-        $this->app['config']->set('bloodpdf.charts.binary', $path);
+        $this->app['config']->set('bloodpdf.binary', $path);
         $this->beforeApplicationDestroyed(static fn () => @unlink($path));
     }
 }

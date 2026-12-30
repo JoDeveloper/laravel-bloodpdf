@@ -25,7 +25,7 @@
         .labels { display: flex; justify-content: space-between; align-items: center; }
         .legend { font-size: 14px; color: #49656a; }
         .dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: #0b8274; }
-        canvas, svg { display: block; margin-top: 14px; }
+        svg { display: block; margin-top: 14px; }
     </style>
 </head>
 <body>
@@ -51,60 +51,20 @@
             $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
             $totals = [9, 14, 12, 19, 17, 26];
         @endphp
-        @if ($staticChart ?? false)
-            <svg width="832" height="200" viewBox="0 0 832 200" xmlns="http://www.w3.org/2000/svg">
-                @foreach ([0, 10, 20, 30] as $tick)
-                    <rect x="32" y="{{ 164 - $tick * 4.8 }}" width="800" height="1" fill="#dae4e6"/>
-                    <text x="21" y="{{ 169 - $tick * 4.8 }}" font-size="14" text-anchor="end" fill="#53707b">{{ $tick }}</text>
-                @endforeach
-                @foreach ($totals as $i => $value)
-                    @php($x = 98 + $i * 133)
-                    <rect x="{{ $x - 35 }}" y="{{ 164 - $value * 4.8 }}" width="70" height="{{ $value * 4.8 }}"
-                          rx="6" fill="{{ $loop->last ? '#0b8274' : '#9fdbcd' }}"/>
-                    <text x="{{ $x }}" y="{{ 154 - $value * 4.8 }}" font-size="14" text-anchor="middle" fill="#183d46">{{ $value }}</text>
-                    <text x="{{ $x }}" y="190" font-size="14" text-anchor="middle" fill="#53707b">{{ $months[$i] }}</text>
-                @endforeach
-            </svg>
-        @else
-            <canvas id="plot" width="832" height="200"></canvas>
-        @endif
+        <svg width="832" height="200" viewBox="0 0 832 200" xmlns="http://www.w3.org/2000/svg">
+            @foreach ([0, 10, 20, 30] as $tick)
+                <rect x="32" y="{{ 164 - $tick * 4.8 }}" width="800" height="1" fill="#dae4e6"/>
+                <text x="21" y="{{ 169 - $tick * 4.8 }}" font-size="14" text-anchor="end" fill="#53707b">{{ $tick }}</text>
+            @endforeach
+            @foreach ($totals as $i => $value)
+                @php($x = 98 + $i * 133)
+                <rect x="{{ $x - 35 }}" y="{{ 164 - $value * 4.8 }}" width="70" height="{{ $value * 4.8 }}"
+                      rx="6" fill="{{ $loop->last ? '#0b8274' : '#9fdbcd' }}"/>
+                <text x="{{ $x }}" y="{{ 154 - $value * 4.8 }}" font-size="14" text-anchor="middle" fill="#183d46">{{ $value }}</text>
+                <text x="{{ $x }}" y="190" font-size="14" text-anchor="middle" fill="#53707b">{{ $months[$i] }}</text>
+            @endforeach
+        </svg>
     </section>
 </main>
-@unless ($staticChart ?? false)
-<script>
-    const totals = @json($totals);
-    const months = @json($months);
-    const ctx = document.getElementById('plot').getContext('2d');
-    ctx.font = '14px Arial';
-    ctx.textAlign = 'right';
-
-    for (let tick = 0; tick <= 30; tick += 10) {
-        const y = 164 - tick * 4.8;
-        ctx.fillStyle = '#dae4e6';
-        ctx.fillRect(32, y, 800, 1);
-        ctx.fillStyle = '#53707b';
-        ctx.fillText(tick, 21, y + 5);
-    }
-
-    ctx.textAlign = 'center';
-    totals.forEach((value, i) => {
-        const x = 98 + i * 133;
-        const height = value * 4.8;
-        ctx.fillStyle = i === totals.length - 1 ? '#0b8274' : '#9fdbcd';
-        ctx.beginPath();
-        ctx.roundRect(x - 35, 164 - height, 70, height, [6, 6, 0, 0]);
-        ctx.fill();
-
-        ctx.fillStyle = '#183d46';
-        ctx.font = 'bold 14px Arial';
-        ctx.fillText(value, x, 154 - height);
-        ctx.fillStyle = '#53707b';
-        ctx.font = '14px Arial';
-        ctx.fillText(months[i], x, 190);
-    });
-
-    window.pdfReady = true;
-</script>
-@endunless
 </body>
 </html>

@@ -1,0 +1,127 @@
+name: Package tests
+
+on:
+  workflow_call:
+    inputs:
+      prefix:
+        description: Artifact name prefix for a candidate run
+        required: false
+        type: string
+        default: ''
+      patch_sha256:
+        description: SHA-256 of candidate.patch in the source artifact
+        required: false
+        type: string
+        default: ''
+      workers_sha256:
+        description: SHA-256 of workers.tar in the worker bundle artifact
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            php: '8.2'
+            testbench: '^10.0'
+          - os: ubuntu-latest
+            php: '8.5'
+            testbench: '^11.0'
+          - os: windows-2025
+            php: '8.4'
+            testbench: '^11.0'
+    steps:
+      - name: Keep checked out files in LF form
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, fileinfo, gd, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.prefix != ''
+        with:
+          name: ${{ inputs.prefix }}source
+          path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: inputs.prefix != ''
+        with:
+          name: ${{ inputs.prefix }}bundle
+          path: artifacts
+      - name: Install the exact candidate patch and worker bundle
+        if: inputs.prefix != '' || inputs.patch_sha256 != '' || inputs.workers_sha256 != ''
+        env:
+          PATCH_SHA256: ${{ inputs.patch_sha256 }}
+          WORKERS_SHA256: ${{ inputs.workers_sha256 }}
+        run: php .github/scripts/update_workers.php stage
+
+      - name: Check all packaged executables
+        shell: bash
+        working-directory: resources/bin
+        run: sha256sum -c ../SHA256SUMS
+
+      - name: Enable PDF pixel comparisons
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends poppler-utils fonts-dejavu-core
+          command -v pdftoppm
+          command -v pdftotext
+
+      - run: composer validate --strict
+      - run: composer update --with "orchestra/testbench:${{ matrix.testbench }}" --prefer-dist --no-interaction --no-progress
+
+      - name: Verify the native-only dependency boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e node_modules
+          test ! -d vendor/chrome-php
+          test ! -d vendor/spatie/browsershot
+          composer show --direct --format=json > .direct-packages.json
+          php <<'PHP'
+          <?php
+          $data = json_decode(file_get_contents('.direct-packages.json'), true, flags: JSON_THROW_ON_ERROR);
+          foreach ($data['installed'] ?? [] as $package) {
+              $name = strtolower((string) ($package['name'] ?? ''));
+              if (preg_match('/(?:chrom|quickjs|node(?:js)?|python)/', $name)) {
+                  echo "Forbidden runtime dependency: {$name}\n";
+                  exit(1);
+              }
+          }
+          PHP
+
+      - name: Smoke test the packaged Blood worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          worker=$(php -r 'require "vendor/autoload.php"; echo JoDeveloper\LaravelPdf\BundledBinaries::bloodpdf();')
+          php engine/smoke.php "$worker"
+
+      - name: Run all package and visual regression tests
+        shell: bash
+        run: |
+          options=(--display-skipped)
+          if [[ "$RUNNER_OS" == Linux ]]; then options+=(--fail-on-skipped); fi
+          php vendor/bin/phpunit "${options[@]}"
