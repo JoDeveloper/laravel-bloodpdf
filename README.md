@@ -1,16 +1,14 @@
 # Laravel BloodPDF
 
-Turn Blade views or trusted HTML into searchable PDFs. PHP runs the bundled [BloodPDF 1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0) engine locally. No browser or extra runtime is required.
+Turn Blade views or trusted HTML into searchable PDFs. Rendering runs offline using only PHP and the bundled native BloodPDF engine.
 
 ## Install
 
 Use Laravel 12 or 13 with PHP 8.2 or later. Enable `proc_open` so PHP can start the renderer on Linux, macOS or Windows.
 
 ```sh
-composer require jodeveloper/laravel-bloodpdf:dev-main
+composer require jodeveloper/laravel-bloodpdf
 ```
-
-`dev-main` installs the native-only development branch. The `v1.9.0` release still includes browser support.
 
 ## Download your first invoice
 
