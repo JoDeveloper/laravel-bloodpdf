@@ -219,6 +219,30 @@ if ($legacy) {
     check(str_starts_with($scaled, '%PDF-') && str_contains($scaled, '/MediaBox [0 0 595.92 841.92]'), 'Print scale failed.');
     $tagged = run_checked([$worker, '--tagged'], '<html><head><title>Tagged</title></head><body><p>Tagged</p></body></html>');
     check(str_starts_with($tagged, '%PDF-') && str_contains($tagged, '/StructTreeRoot'), 'Tagged PDF failed.');
+
+    $paged = <<<'HTML'
+        <style>
+        @page { margin: 40pt; @top-center { content: element(head); } }
+        header { position: running(head) }
+        .chapter { bookmark-level: 1; bookmark-label: "Chapter " content() }
+        .note { float: footnote }
+        a::after { content: leader(dotted) target-counter(attr(href), page) }
+        </style>
+        <header>Report</header><a href="#end">Contents</a>
+        <div id="end" class="chapter" style="break-before:page">Two</div>
+        <p>Details<span class="note">Source</span></p>
+        HTML;
+    $report = run_checked([$worker, '--tagged', '--full-layout', '0'], $paged);
+    check(preg_match_all('~/Type\s*/Page\b~', $report) === 2 && str_contains($report, '/StructTreeRoot')
+        && str_contains($report, '(Chapter Two)'), 'Paged media, bookmarks or tagged footnotes failed.');
+    $mixed = run_checked([$worker, '--tagged', '--batch', '1', '--full-layout', '1'], frame('First').frame($paged).frame('Last'));
+    check($mixed === frame(run_checked([$worker, '--tagged'], 'First')).frame($report).frame(run_checked([$worker, '--tagged'], 'Last')),
+        'Paged media changed a neighboring batch document.');
+    $links = run_checked([$worker], '<a href="https://example.org/">Docs</a><a href="file:///local.txt">Local</a>');
+    check(str_contains($links, '/URI (https://example.org/)') && ! str_contains($links, 'file:///local.txt'), 'PDF link filtering failed.');
+    $fit = '<style>body{margin:0}div{height:785px}p{height:10px;margin:0;break-inside:avoid}</style><div></div><p></p>';
+    check(preg_match_all('~/Type\s*/Page\b~', paper($worker, 'A5', [], $fit)) === 1, 'A5 usable height failed.');
+    check(preg_match_all('~/Type\s*/Page\b~', paper($worker, 'A4', ['--landscape'], $fit)) === 1, 'A4 landscape usable height failed.');
 }
 
 $batch = array_merge($args, ['--batch', '1']);

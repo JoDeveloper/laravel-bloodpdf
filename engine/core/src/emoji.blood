@@ -58,7 +58,9 @@ priv fn emoji_ligature(ttf: ParsedTrueType, cps: [u32], skip_vs: bool) -> u16 {
         let span = ttf.gsub_lspan[lookup.to_u64()]
         let first = (span >> 16).to_u64()
         if first >= (span & 65535).to_u64() || (ttf.gsub_subs[first * 5] >> 24) != 4 { continue }
-        if ot_gsub_apply_lookup_at(ttf, b, gs, end, gd, gd + ttf.gdef_length.to_u64(), lookup, 0, 0, 0, mut items).is_some() {
+        let max_items = ot_gsub_max_items(items.len())
+        let ops_budget: u32 = ot_gsub_initial_budget(items.len(), 1u64)
+        if ot_gsub_apply_lookup_at(ttf, b, gs, end, gd, gd + ttf.gdef_length.to_u64(), lookup, 0, 0, 0, max_items, mut ops_budget, mut items).is_some() {
             if items.len() == 1 && items[0].orig_gid < ttf.num_glyphs { return items[0].orig_gid }
             return 0
         }

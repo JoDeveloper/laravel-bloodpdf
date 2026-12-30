@@ -15,6 +15,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let render_opts = bloodpdf.RenderOptions.default()
         let font_specs: Vec<FontSpec> = []
         let batch = false
+        let full_layout: Vec<u64> = []
         let templates = false
         let i: u64 = 0
         while i < args.len() {
@@ -49,6 +50,13 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 continue
             } else if key == "--batch" && value == "1" {
                 batch = true
+            } else if key == "--full-layout" {
+                if bloodpdf.parse_u64_ascii(value) is .Some(index) {
+                    full_layout.push(index)
+                } else {
+                    std.sys.Stdio.eprintln("invalid full-layout document index")
+                    return 2
+                }
             } else if key == "--templates" && value == "1" {
                 templates = true
             } else if key == "--font" {
@@ -137,10 +145,11 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 // As in a single render, invalid TrueType data falls back to built-in fonts.
                 let _ = try registry.register_ttf_owned(move font)
             }
-            return render_batch(render_opts, mut registry)?
+            return render_batch(render_opts, mut registry, full_layout.view_of())?
         }
         render_opts.fonts = move fonts
         let renderer = bloodpdf.StreamingRenderer.new(move render_opts)
+        if full_layout.len() > 0 { renderer.require_full_layout() }
         let input = std.bytes.Bytes.with_capacity(65536u64)
         while true {
             input.clear()
@@ -213,7 +222,7 @@ priv fn read_template() -> Option<str> needs { std.sys.Stdio } fails { std.sys.I
 
 // Each HTML document and each PDF starts with its byte length as a big-endian u32.
 // Reuse parsed local fonts, but give each PDF a fresh renderer and glyph subset.
-priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRegistry) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRegistry, full_layout: [u64]) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
     let renderer = bloodpdf.StreamingRenderer.new_batch(options.clone())
     let index = 0u64
     let header = std.bytes.Bytes.with_capacity(4u64)
@@ -231,6 +240,9 @@ priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRe
             }
         }
         let remaining = std.bytes.load_u32_be(header.view_of(), 0u64).to_u64()
+        for doc in full_layout {
+            if doc == index { renderer.require_full_layout(); break }
+        }
         while remaining > 0u64 {
             input.clear()
             let count = std.sys.Stdio.read_in_max(mut input, std.num.min(remaining, 65536u64))?

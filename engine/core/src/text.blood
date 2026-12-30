@@ -264,7 +264,20 @@ priv fn text_push_lower_char(mut out: std.bytes.Bytes, ch: std.text.Char, turkic
 pub fn transform_text_lang_state(text: str, transform: TextTransform, lang: str, mut at_word_start: bool) -> str {
     if transform == TextTransform.None || text.is_empty() {
         if !text.is_empty() {
-            // Keep capitalize word-start state accurate across inline runs even if an inner run has text-transform: none
+            // Keep capitalize word-start state accurate across inline runs even if an inner run has text-transform: none.
+            // The last character that counts decides, which an ASCII tail shows without decoding the text.
+            let i = text.len()
+            while i > 0u64 && text.byte(i - 1u64) < 128u8 {
+                i = i - 1u64
+                let cp = text.byte(i).to_u32()
+                if text_is_word_sep(cp) {
+                    at_word_start = true
+                    return text.clone()
+                } else if !text_is_capitalize_skip_punct(cp) {
+                    at_word_start = false
+                    return text.clone()
+                }
+            }
             for ch in text.chars() {
                 let cp: u32 = ch
                 if text_is_word_sep(cp) {
@@ -1544,6 +1557,10 @@ pub fn collapse_whitespace_keep_tabs(text: str, ws: WhiteSpace) -> str {
         return ""
     }
     if ws == WhiteSpace.Pre || ws == WhiteSpace.PreWrap || ws == WhiteSpace.BreakSpaces {
+        // Only carriage returns are rewritten here.
+        if !text.contains("\r") {
+            return text.clone()
+        }
         let out = std.bytes.Bytes.with_capacity(text.len())
         let prev_cr = false
         for ch in text.chars() {

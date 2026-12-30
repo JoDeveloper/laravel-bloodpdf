@@ -8,9 +8,9 @@ namespace bloodpdf
 //   - `pdf.blood` handles the Y-axis flip to PDF bottom-left space (pdf_y = page_height - y).
 // ============================================================================
 
-pub const BLOODPDF_VERSION: str = "1.6.0"
-pub const BLOODPDF_CREATOR: str = "bloodpdf 1.6.0"
-pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.6.0 (Pure Blood)"
+pub const BLOODPDF_VERSION: str = "1.7.0"
+pub const BLOODPDF_CREATOR: str = "bloodpdf 1.7.0"
+pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.7.0 (Pure Blood)"
 
 // Standard page dimensions in PDF points (1 in = 72 pt, 1 mm = 2.834645669 pt)
 pub const PAGE_A0_WIDTH: f64 = 2383.94
@@ -817,6 +817,20 @@ pub enum FloatKind {
 }
 
 @derive(Copy, Eq, Show)
+pub enum FootnoteDisplay {
+    Block
+    Inline
+    Compact
+}
+
+@derive(Copy, Eq, Show)
+pub enum FootnotePolicy {
+    Auto
+    Line
+    Block
+}
+
+@derive(Copy, Eq, Show)
 pub enum ClearKind {
     None
     Left
@@ -928,6 +942,14 @@ pub enum StringPolicy {
     Start
     Last
     FirstExcept
+}
+
+@derive(Copy, Eq, Show)
+pub enum TargetTextMode {
+    Content
+    Before
+    After
+    FirstLetter
 }
 
 @derive(Copy, Eq, Show)
@@ -1640,6 +1662,11 @@ pub enum ContentToken {
     CloseQuote
     NoOpenQuote
     NoCloseQuote
+    Element { name: str, policy: StringPolicy = StringPolicy.First }
+    TargetCounter { href_attr: str, literal_url: str, counter: str, style: ListStyleType = ListStyleType.Decimal }
+    TargetCounters { href_attr: str, literal_url: str, counter: str, separator: str, style: ListStyleType = ListStyleType.Decimal }
+    TargetText { href_attr: str, literal_url: str, mode: TargetTextMode = TargetTextMode.Content }
+    Leader { pattern: str }
 }
 
 pub struct MarginBackground {
@@ -1687,6 +1714,25 @@ pub struct PageMarginBox {
     pub border_radius: CornerRadii = CornerRadii.zero()
 }
 
+pub struct PageFootnoteArea {
+    pub has_rule: bool = false
+    pub border_top: BorderSide = BorderSide.none()
+    pub border_right: BorderSide = BorderSide.none()
+    pub border_bottom: BorderSide = BorderSide.none()
+    pub border_left: BorderSide = BorderSide.none()
+    pub margin_top: Length = Length.pt(0.0)
+    pub margin_right: Length = Length.pt(0.0)
+    pub margin_bottom: Length = Length.pt(0.0)
+    pub margin_left: Length = Length.pt(0.0)
+    pub padding_top: Length = Length.pt(0.0)
+    pub padding_right: Length = Length.pt(0.0)
+    pub padding_bottom: Length = Length.pt(0.0)
+    pub padding_left: Length = Length.pt(0.0)
+    pub max_height: Length = Length.none()
+    pub background_color: Color = Color.transparent()
+    pub declarations: Vec<CssDeclaration> = []
+}
+
 @derive(Copy, Eq, Show)
 pub enum PageSelector {
     All
@@ -1730,6 +1776,12 @@ pub struct PageRule {
     pub margin_right_auto: bool = false
     pub margin_bottom_auto: bool = false
     pub margin_left_auto: bool = false
+    pub footnote_area: Option<PageFootnoteArea> = .None
+    pub reset_footnote_counter: bool = false
+    pub has_nth: bool = false
+    pub nth_a: i32 = 0
+    pub nth_b: i32 = 0
+    pub nth_group: str = ""
 }
 
 pub struct FontFaceRule {
@@ -1983,6 +2035,13 @@ pub struct ComputedStyle {
     pub line_clamp_standard: bool = false
     pub webkit_box: bool = false
     pub webkit_box_vertical: bool = false
+    pub is_footnote: bool = false
+    pub footnote_display: FootnoteDisplay = FootnoteDisplay.Block
+    pub footnote_policy: FootnotePolicy = FootnotePolicy.Auto
+    pub running_name: str = ""
+    pub bookmark_level: i8 = -1i8
+    pub bookmark_label: Vec<ContentToken> = []
+    pub bookmark_state_closed: bool = false
 }
 
 pub const Z_INDEX_AUTO: i32 = -2_000_000_000i32
@@ -2411,6 +2470,29 @@ priv fn content_tok_eq(a: ContentToken, b: ContentToken) -> bool {
         ContentToken.CloseQuote => match b { ContentToken.CloseQuote => true, _ => false }
         ContentToken.NoOpenQuote => match b { ContentToken.NoOpenQuote => true, _ => false }
         ContentToken.NoCloseQuote => match b { ContentToken.NoCloseQuote => true, _ => false }
+        ContentToken.Element { name, policy } => match b {
+            ContentToken.Element { name: bn, policy: bp } => name == bn && policy == bp
+            _ => false
+        }
+        ContentToken.TargetCounter { href_attr, literal_url, counter, style } => match b {
+            ContentToken.TargetCounter { href_attr: bh, literal_url: bl, counter: bc, style: bs } =>
+                href_attr == bh && literal_url == bl && counter == bc && style == bs
+            _ => false
+        }
+        ContentToken.TargetCounters { href_attr, literal_url, counter, separator, style } => match b {
+            ContentToken.TargetCounters { href_attr: bh, literal_url: bl, counter: bc, separator: bsep, style: bs } =>
+                href_attr == bh && literal_url == bl && counter == bc && separator == bsep && style == bs
+            _ => false
+        }
+        ContentToken.TargetText { href_attr, literal_url, mode } => match b {
+            ContentToken.TargetText { href_attr: bh, literal_url: bl, mode: bm } =>
+                href_attr == bh && literal_url == bl && mode == bm
+            _ => false
+        }
+        ContentToken.Leader { pattern } => match b {
+            ContentToken.Leader { pattern: bp } => pattern == bp
+            _ => false
+        }
     }
 }
 
@@ -2718,6 +2800,13 @@ pub fn computed_style_eq(a: ComputedStyle, b: ComputedStyle) -> bool {
         && a.line_clamp_standard == b.line_clamp_standard
         && a.webkit_box == b.webkit_box
         && a.webkit_box_vertical == b.webkit_box_vertical
+        && a.is_footnote == b.is_footnote
+        && a.footnote_display == b.footnote_display
+        && a.footnote_policy == b.footnote_policy
+        && a.running_name == b.running_name
+        && a.bookmark_level == b.bookmark_level
+        && a.bookmark_state_closed == b.bookmark_state_closed
+        && content_vec_eq(a.bookmark_label.view_of(), b.bookmark_label.view_of())
 }
 
 priv fn computed_style_hash(s: ComputedStyle) -> u64 {
@@ -2797,6 +2886,17 @@ priv fn computed_style_hash(s: ComputedStyle) -> u64 {
     if s.font_oblique_deg != 0.0 { h = fnv_mix_f64(h, s.font_oblique_deg) }
     if s.font_stretch != 100.0 { h = fnv_mix_f64(h, s.font_stretch) }
     if s.font_variant != FontVariant.Normal { h = fnv_mix_u64(h, if s.font_variant == FontVariant.AllSmallCaps { 2u64 } else { 1u64 }) }
+    if s.is_footnote || s.footnote_display != FootnoteDisplay.Block || s.footnote_policy != FootnotePolicy.Auto {
+        let fd_u: u64 = match s.footnote_display { FootnoteDisplay.Block => 0, FootnoteDisplay.Inline => 1, FootnoteDisplay.Compact => 2 }
+        let fp_u: u64 = match s.footnote_policy { FootnotePolicy.Auto => 0, FootnotePolicy.Line => 1, FootnotePolicy.Block => 2 }
+        h = fnv_mix_u64(h, (if s.is_footnote { 16u64 } else { 0u64 }) | (fd_u << 2) | fp_u)
+    }
+    if !s.running_name.is_empty() { h = fnv_mix_str(h, s.running_name) }
+    if s.bookmark_level >= 0i8 || s.bookmark_state_closed || !s.bookmark_label.is_empty() {
+        h = fnv_mix_u64(h, ((s.bookmark_level.to_i32() + 2).to_u64() << 8)
+            | (if s.bookmark_state_closed { 1u64 } else { 0u64 })
+            | (s.bookmark_label.len() << 1))
+    }
     h
 }
 
@@ -3475,6 +3575,14 @@ pub fn TextRunPool.get(pool: TextRunPool, idx: u64) -> CompactTextRun {
     pool.run_chunks[idx >> TEXT_RUN_CHUNK_SHIFT][idx & TEXT_RUN_CHUNK_MASK]
 }
 
+pub fn TextRunPool.run_x(pool: TextRunPool, idx: u64) -> f64 {
+    if idx < pool.run_count {
+        pool.run_chunks[idx >> TEXT_RUN_CHUNK_SHIFT][idx & TEXT_RUN_CHUNK_MASK].x.to_f64()
+    } else {
+        0.0
+    }
+}
+
 pub fn TextRunPool.run_y(pool: TextRunPool, idx: u64) -> f64 {
     if idx < pool.run_count {
         pool.run_chunks[idx >> TEXT_RUN_CHUNK_SHIFT][idx & TEXT_RUN_CHUNK_MASK].y
@@ -3668,6 +3776,78 @@ pub fn TextRunPool.shift_run(mut pool: TextRunPool, idx: u64, dx: f64, dy: f64) 
         let r = pool.run_chunks[ci][slot]
         pool.run_chunks[ci][slot].x = (r.x.to_f64() + dx).to_f32()
         pool.run_chunks[ci][slot].y = r.y + dy
+    }
+}
+
+priv fn span_table_upsert(mut spans: Vec<(u32, u32, u16)>, run_idx: u32, start: u32, len: u16) {
+    let lo: u64 = 0
+    let hi: u64 = spans.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        let k = spans[mid].0
+        if run_idx < k {
+            hi = mid
+        } else if run_idx > k {
+            lo = mid + 1
+        } else {
+            spans[mid] = (run_idx, start, len)
+            return
+        }
+    }
+    // Insert at `lo` preserving ascending `run_idx` order for binary search & truncate
+    let old_len = spans.len()
+    spans.push((run_idx, start, len))
+    let k = old_len
+    while k > lo {
+        spans[k] = spans[k - 1]
+        k -= 1
+    }
+    spans[lo] = (run_idx, start, len)
+}
+
+priv fn span_table_remove(mut spans: Vec<(u32, u32, u16)>, run_idx: u32) {
+    let lo: u64 = 0
+    let hi: u64 = spans.len()
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        let k = spans[mid].0
+        if run_idx < k {
+            hi = mid
+        } else if run_idx > k {
+            lo = mid + 1
+        } else {
+            let n = spans.len()
+            let j = mid
+            while j + 1 < n {
+                spans[j] = spans[j + 1]
+                j += 1
+            }
+            spans.truncate(n - 1)
+            return
+        }
+    }
+}
+
+pub fn TextRunPool.replace_run_glyphs_from(mut pool: TextRunPool, dst_idx: u64, src_idx: u64) {
+    if dst_idx >= pool.run_count || src_idx >= pool.run_count { return }
+    let src = pool.get(src_idx)
+    let ci = dst_idx >> TEXT_RUN_CHUNK_SHIFT
+    let slot = dst_idx & TEXT_RUN_CHUNK_MASK
+    pool.run_chunks[ci][slot].gid_start = src.gid_start
+    pool.run_chunks[ci][slot].gid_len = src.gid_len
+    pool.run_chunks[ci][slot].kern_start = src.kern_start
+    pool.run_chunks[ci][slot].width = src.width
+    let dst32 = dst_idx.to_u32()
+    let src32 = src_idx.to_u32()
+    if span_table_lookup(pool.text_spans.view_of(), src32) is .Some((sts, stl)) {
+        span_table_upsert(mut pool.text_spans, dst32, sts, stl)
+    } else {
+        span_table_remove(mut pool.text_spans, dst32)
+    }
+    if span_table_lookup(pool.mark_y_spans.view_of(), src32) is .Some((mys, myl)) {
+        span_table_upsert(mut pool.mark_y_spans, dst32, mys, myl)
+    } else {
+        span_table_remove(mut pool.mark_y_spans, dst32)
     }
 }
 
@@ -3917,6 +4097,10 @@ pub struct LayoutExtra {
     pub position_anchor: Option<(u32, f64)> = .None
     pub heading_level: u8
     pub heading_text: str
+    pub bookmark_closed: bool = false
+    pub dom_text: str = ""
+    pub before_text: str = ""
+    pub after_text: str = ""
     pub z_index: i32
     pub column_rule_xs: Vec<f64>
     pub column_rule_spans: Vec<(f64, f64, f64)> = []
@@ -3926,7 +4110,6 @@ pub struct LayoutExtra {
     pub slice_stitched_y_offset: f64 = 0.0
     pub slice_stitched_total_h: f64 = 0.0
     pub slice_cut_edges: u8 = 0u8
-    pub line_baseline_y: f64 = -1.0
     pub table_grid_rect: Option<Rect> = .None
     pub collapsed_row_edges: Option<TableRowCollapsedEdges> = .None
     pub table_part_bgs: Vec<TablePartBgLayer> = []
@@ -3938,6 +4121,8 @@ pub struct LayoutExtra {
     pub fieldset_legend_gap_x0: f64 = 0.0
     pub fieldset_legend_gap_x1: f64 = 0.0
     pub laid_page_w: f64 = 0.0
+    pub footnote_ids: Vec<u32> = []
+    pub running_id: u32 = 0xFFFF_FFFFu32
 }
 
 pub fn LayoutExtra.empty() -> LayoutExtra {
@@ -3957,6 +4142,9 @@ pub fn LayoutExtra.empty() -> LayoutExtra {
     }
 }
 
+// Stands for "not a text line" in the line fields of LayoutBox.
+pub const LINE_NONE: f64 = -1.0e30
+
 pub struct LayoutBox {
     pub kind: BoxKind
     pub flags: u8
@@ -3964,10 +4152,40 @@ pub struct LayoutBox {
     pub style_id: u32
     pub edges_id: u32
     pub extra_id: u32
+    // Text lines: baseline below the top of `rect`, and where the text itself starts
+    // and how wide it is. Kept here because every line has them, and relative because
+    // lines are moved often. A LayoutExtra per line would cost over 500 bytes.
+    pub line_baseline: f64 = LINE_NONE
     pub rect: Rect
     pub run_start: u32
     pub run_len: u16
+    pub line_x: f64 = 0.0
+    pub line_w: f64 = LINE_NONE
     pub children: Vec<LayoutBox>
+}
+
+pub struct FootnoteBoxEntry {
+    pub id: u32
+    pub number: u32
+    pub display: FootnoteDisplay = FootnoteDisplay.Block
+    pub policy: FootnotePolicy = FootnotePolicy.Auto
+    pub call_run_idx: u32 = 0xFFFF_FFFFu32
+    pub marker_run_idx: u32 = 0xFFFF_FFFFu32
+    pub call_counter_style: ListStyleType = ListStyleType.Decimal
+    pub marker_counter_style: ListStyleType = ListStyleType.Decimal
+    pub call_prefix: str = ""
+    pub call_suffix: str = ""
+    pub marker_prefix: str = ""
+    pub marker_suffix: str = ""
+    pub call_uses_footnote_counter: bool = false
+    pub marker_uses_footnote_counter: bool = false
+    pub box: LayoutBox
+}
+
+pub struct RunningElementEntry {
+    pub id: u32
+    pub name: str
+    pub box: LayoutBox
 }
 
 pub enum LinkTarget {
@@ -3986,6 +4204,7 @@ pub struct OutlineEntry {
     pub level: u8
     pub page_index: u32
     pub y: f64
+    pub closed: bool = false
 }
 
 pub struct PageDisplayList {

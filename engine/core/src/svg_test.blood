@@ -1542,3 +1542,21 @@ test "svg use expansion budget bounds acyclic dag blowup" {
     let cmds = render_svg_str(markup, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg, Color.black())
     assert cmds.len() <= 65536
 }
+
+
+test "svg pattern skips overflowing or out-of-range tile grids" {
+    let markup1 = "<svg viewBox=\"0 0 100000 100000\" width=\"100\" height=\"100\"><defs><pattern id=\"p\" patternUnits=\"userSpaceOnUse\" width=\"0.00002\" height=\"0.00002\"><rect width=\"1\" height=\"1\" fill=\"red\"/></pattern></defs><rect width=\"100000\" height=\"100000\" fill=\"url(#p)\"/></svg>"
+    let reg1 = FontRegistry.new()
+    let cmds1 = render_svg_str(markup1, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg1, Color.black())
+    assert cmds1.len() <= 64
+
+    let markup2 = "<svg viewBox=\"0 0 100000 100000\" width=\"100\" height=\"100\"><defs><pattern id=\"p2\" patternUnits=\"objectBoundingBox\" width=\"0.0000000001\" height=\"0.0000000001\"><rect width=\"1\" height=\"1\" fill=\"red\"/></pattern></defs><rect width=\"100000\" height=\"100000\" fill=\"url(#p2)\"/></svg>"
+    let reg2 = FontRegistry.new()
+    let cmds2 = render_svg_str(markup2, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg2, Color.black())
+    assert cmds2.len() <= 64
+
+    let markup3 = "<svg viewBox=\"0 0 100 100\" width=\"100\" height=\"100\"><defs><pattern id=\"p3\" patternUnits=\"userSpaceOnUse\" x=\"1e20\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\" fill=\"red\"/></pattern></defs><rect width=\"100\" height=\"100\" fill=\"url(#p3)\"/></svg>"
+    let reg3 = FontRegistry.new()
+    let cmds3 = render_svg_str(markup3, Rect { x: 0.0, y: 0.0, w: 100.0, h: 100.0 }, mut reg3, Color.black())
+    assert cmds3.len() <= 64
+}

@@ -861,3 +861,13 @@ test "r2_html_01_02_04 nested_a implicit_td_tbody template_inert_style and table
     assert t4.node_tag(kids4[0]) == "div" && dom_text_content(t4, kids4[0]) == "F"
     assert t4.node_tag(kids4[1]) == "table"
 }
+
+test "tag flags looked up in the table equal the ones worked out" {
+    let names = ";a;abbr;address;applet;area;article;aside;audio;b;base;bdi;bdo;big;blockquote;body;br;button;canvas;caption;center;cite;code;col;colgroup;data;datalist;dd;del;details;dfn;dialog;dir;div;dl;dt;em;embed;fieldset;figcaption;figure;font;footer;form;frame;frameset;h1;h2;h3;h4;h5;h6;h7;head;header;hgroup;hr;html;i;iframe;img;input;ins;kbd;label;legend;li;link;main;map;mark;marquee;math;menu;meta;meter;nav;noscript;object;ol;optgroup;option;output;p;param;picture;pre;progress;q;rp;rt;ruby;s;samp;script;search;section;select;slot;small;source;span;strike;strong;style;sub;summary;sup;svg;table;tbody;td;template;textarea;tfoot;th;thead;time;title;tr;track;tt;u;ul;var;video;wbr;#document;t;x-row;tdx;"
+    let checked: u64 = 0u64
+    for t in split_ascii_byte(names, ';') {
+        assert html_tag_flags(t) == html_compute_tag_flags(t)
+        checked += 1u64
+    }
+    assert checked > 130u64
+}

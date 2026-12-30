@@ -38,6 +38,38 @@ priv fn push_hex_u16(mut b: std.bytes.Bytes, v: u16) -> () {
     b.push_bytes(buf)
 }
 
+// A glyph id as four hex digits, first digit in the lowest byte. One integer
+// store is much cheaper than four byte stores that are copied right after.
+priv fn hex4_le(v: u16) -> u64 {
+    let u = v.to_u64()
+    let x = ((u >> 12u64) & 0xFu64) | (u & 0xF00u64) | ((u & 0xF0u64) << 12u64) | ((u & 0xFu64) << 24u64)
+    // Digits above 9 continue at 'A', seven past '9' + 1.
+    x + 0x3030_3030u64 + (((x + 0x0606_0606u64) >> 4u64) & 0x0101_0101u64) * 7u64
+}
+
+// Glyph ids as hex, two per eight-byte store.
+priv fn push_hex_gids(mut b: std.bytes.Bytes, gids: [u16]) -> () {
+    let i: u64 = 0u64
+    let n = gids.len()
+    while i + 1u64 < n {
+        b.push_u64_le(hex4_le(gids[i]) | (hex4_le(gids[i + 1u64]) << 32u64))
+        i += 2u64
+    }
+    if i < n {
+        b.push_u32_le(hex4_le(gids[i]).to_u32())
+    }
+}
+
+priv fn push_hex_pool_gids(mut b: std.bytes.Bytes, pool: TextRunPool, from: u64, to: u64) -> () {
+    let i = from
+    while i < to {
+        let at = i & TEXT_GID_CHUNK_MASK
+        let n = std.num.min(to - i, TEXT_GID_CHUNK_SIZE - at)
+        push_hex_gids(mut b, pool.gid_chunks[i >> TEXT_GID_CHUNK_SHIFT][at..(at + n)])
+        i = i + n
+    }
+}
+
 priv fn f64_to_milli(v: f64) -> i64 {
     if std.f64.is_nan(v) || std.f64.is_infinite(v) {
         return 0i64
@@ -57,7 +89,43 @@ priv fn push_num_milli(mut b: std.bytes.Bytes, m: i64) -> () {
     let small = scaled <= 0xFFFF_FFFFu64
     let int_part = if small { (scaled.to_u32() / 1000u32).to_u64() } else { scaled / 1000u64 }
     let frac = (scaled - int_part * 1000u64).to_u32()
-    let buf: [u8; 16] = [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    if scaled < 1_000_000u64 {
+        // At most eight characters ("-999.999"): built from the last one, in
+        // one integer.
+        let text: u64 = 0u64
+        let len: u64 = 0u64
+        if frac > 0u32 {
+            let d3 = frac % 10u32
+            let d2 = (frac / 10u32) % 10u32
+            if d3 > 0u32 {
+                text = (48u32 + d3).to_u64()
+                len = 1u64
+            }
+            if len > 0u64 || d2 > 0u32 {
+                text = (text << 8u64) | (48u32 + d2).to_u64()
+                len += 1u64
+            }
+            text = (((text << 8u64) | (48u32 + frac / 100u32).to_u64()) << 8u64) | 46u64
+            len += 2u64
+        }
+        let n = int_part.to_u32()
+        while true {
+            text = (text << 8u64) | (48u32 + n % 10u32).to_u64()
+            len += 1u64
+            n = n / 10u32
+            if n == 0u32 {
+                break
+            }
+        }
+        if neg {
+            text = (text << 8u64) | 45u64
+            len += 1u64
+        }
+        b.push_u64_le(text)
+        b.truncate(b.len() - (8u64 - len))
+        return
+    }
+    let buf = [0u8; 28]
     let end: u64 = 12u64
     let start: u64 = 12u64
     if int_part == 0u64 {
@@ -98,17 +166,17 @@ priv fn push_num_milli(mut b: std.bytes.Bytes, m: i64) -> () {
             }
         }
     }
-    b.push_bytes(buf[start..end])
+    // A copy of a fixed size, cut back after: Wasm runtimes call out for others.
+    b.push_bytes(buf[start..(start + 16u64)])
+    b.truncate(b.len() - (16u64 - (end - start)))
 }
 
 // Fast, deterministic fixed-point formatter (never outputs scientific notation)
 priv fn push_num(mut b: std.bytes.Bytes, v: f64) -> () {
-    if std.f64.is_nan(v) || std.f64.is_infinite(v) {
-        b.push_byte(48u8)
-        return
-    }
     if v > -100000000.0 && v < 100000000.0 {
-        push_num_milli(mut b, f64_to_milli(v))
+        push_num_milli(mut b, (if v < 0.0 { v * 1000.0 - 0.5 } else { v * 1000.0 + 0.5 }).to_i64())
+    } else if std.f64.is_nan(v) || std.f64.is_infinite(v) {
+        b.push_byte(48u8)
     } else {
         push_num_prec(mut b, v, 1000.0, 1000u64, 100u64, true)
     }
@@ -2638,25 +2706,24 @@ priv fn emit_text_run(
         } else if has_kerns || ws_matches {
             let ws_1000 = if ws_matches { run.word_spacing * 1000.0 / run.font_size } else { 0.0 }
             s.push_str("[<")
-            for i in 0..run.gids.len() {
-                push_hex_u16(mut s, run.gids[i])
-                if i + 1 < run.gids.len() {
-                    let kern_1000 = if i < run.kerns.len() { run.kerns[i] } else { 0.0 }
-                    let space_1000 = if ws_matches && is_space[i] { ws_1000 } else { 0.0 }
-                    let total_adj = -(kern_1000 + space_1000)
-                    if std.f64.abs(total_adj) > 0.001 {
-                        s.push_str("> ")
-                        push_num(mut s, total_adj)
-                        s.push_str(" <")
-                    }
+            let done: u64 = 0u64
+            for i in 0..(run.gids.len() - 1u64) {
+                let kern_1000 = if i < run.kerns.len() { run.kerns[i] } else { 0.0 }
+                let space_1000 = if ws_matches && is_space[i] { ws_1000 } else { 0.0 }
+                let total_adj = -(kern_1000 + space_1000)
+                if std.f64.abs(total_adj) > 0.001 {
+                    push_hex_gids(mut s, run.gids[done..(i + 1u64)])
+                    done = i + 1u64
+                    s.push_str("> ")
+                    push_num(mut s, total_adj)
+                    s.push_str(" <")
                 }
             }
+            push_hex_gids(mut s, run.gids[done..])
             s.push_str(">] TJ\n")
         } else {
             s.push_byte(60u8) // '<'
-            for i in 0..run.gids.len() {
-                push_hex_u16(mut s, run.gids[i])
-            }
+            push_hex_gids(mut s, run.gids.view_of())
             s.push_str("> Tj\n")
         }
     } else if has_kerns {
@@ -3827,37 +3894,22 @@ pub fn PageStreamEncoder.emit_pool_run_fast(
     }
     if has_k {
         enc.raw_buf.push_str("[<")
-        for i in 0..gl {
-            push_hex_u16(mut enc.raw_buf, pool.gid_at(gs + i))
-            if i + 1u64 < gl {
-                let adj = -pool.kern_at(ks + i).to_f64()
-                if std.f64.abs(adj) > 0.001 {
-                    enc.raw_buf.push_str("> ")
-                    push_num(mut enc.raw_buf, adj)
-                    enc.raw_buf.push_str(" <")
-                }
+        let done: u64 = 0u64
+        for i in 0..(gl - 1u64) {
+            let adj = -pool.kern_at(ks + i).to_f64()
+            if std.f64.abs(adj) > 0.001 {
+                push_hex_pool_gids(mut enc.raw_buf, pool, gs + done, gs + i + 1u64)
+                done = i + 1u64
+                enc.raw_buf.push_str("> ")
+                push_num(mut enc.raw_buf, adj)
+                enc.raw_buf.push_str(" <")
             }
         }
+        push_hex_pool_gids(mut enc.raw_buf, pool, gs + done, gs + gl)
         enc.raw_buf.push_str(">] TJ\n")
     } else {
         enc.raw_buf.push_byte(60u8)
-        let hbuf: [u8; 16] = [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
-        let hlen: u64 = 0u64
-        for i in 0..gl {
-            let u = pool.gid_at(gs + i).to_u64()
-            hbuf[hlen] = HEX_DIGITS[(u >> 12u64) & 0xFu64]
-            hbuf[hlen + 1u64] = HEX_DIGITS[(u >> 8u64) & 0xFu64]
-            hbuf[hlen + 2u64] = HEX_DIGITS[(u >> 4u64) & 0xFu64]
-            hbuf[hlen + 3u64] = HEX_DIGITS[u & 0xFu64]
-            hlen += 4u64
-            if hlen == 16u64 {
-                enc.raw_buf.push_bytes(hbuf)
-                hlen = 0u64
-            }
-        }
-        if hlen > 0u64 {
-            enc.raw_buf.push_bytes(hbuf[0..hlen])
-        }
+        push_hex_pool_gids(mut enc.raw_buf, pool, gs, gs + gl)
         enc.raw_buf.push_str("> Tj\n")
     }
     if has_pos_marks {
@@ -4138,6 +4190,7 @@ priv struct OutlineNode {
     page_obj_id: u32
     pdf_y: f64
     parent_idx: i32
+    closed: bool
     children: Vec<u32>
 }
 
@@ -4145,7 +4198,7 @@ priv fn count_outline_descendants(nodes: [OutlineNode], idx: u64) -> u64 {
     let total: u64 = 0
     for k in 0..nodes[idx].children.len() {
         let ch = nodes[idx].children[k].to_u64()
-        total += 1 + count_outline_descendants(nodes, ch)
+        total += 1 + (if nodes[ch].closed { 0u64 } else { count_outline_descendants(nodes, ch) })
     }
     total
 }
@@ -4175,7 +4228,7 @@ priv fn emit_outlines_heights(
         }
         let page_obj_id = page_ids[p_idx]
         let pdf_y = page_heights[p_idx] - e.y
-        let lvl = if e.level < 1 { 1u8 } else if e.level > 6 { 6u8 } else { e.level }
+        let lvl = if e.level < 1 { 1u8 } else { e.level }
 
         while !stack_lvl.is_empty() && stack_lvl[stack_lvl.len() - 1] >= lvl {
             let _ = try { stack_lvl.pop()? } catch { NotFound { .. } => 0u8 }
@@ -4195,6 +4248,7 @@ priv fn emit_outlines_heights(
             page_obj_id
             pdf_y
             parent_idx
+            closed: e.closed
             children: []
         })
         if parent_idx < 0 {
@@ -4260,6 +4314,9 @@ priv fn emit_outlines_heights(
             b.push_str(" 0 R /Last ")
             b.push_u64(last_ch.to_u64())
             b.push_str(" 0 R /Count ")
+            if node.closed {
+                b.push_str("-")
+            }
             b.push_u64(desc_count)
         }
         b.push_str(" /Dest [")
@@ -4271,13 +4328,18 @@ priv fn emit_outlines_heights(
     }
 
     // Emit root /Outlines dictionary
+    let root_visible: u64 = 0u64
+    for tk in 0..top_children.len() {
+        let tidx = top_children[tk].to_u64()
+        root_visible += 1u64 + (if nodes[tidx].closed { 0u64 } else { count_outline_descendants(nodes.view_of(), tidx) })
+    }
     let rb = std.bytes.Bytes.new()
     rb.push_str("<< /Type /Outlines /First ")
     rb.push_u64(nodes[top_children[0].to_u64()].obj_id.to_u64())
     rb.push_str(" 0 R /Last ")
     rb.push_u64(nodes[top_children[top_children.len() - 1].to_u64()].obj_id.to_u64())
     rb.push_str(" 0 R /Count ")
-    rb.push_u64(nodes.len())
+    rb.push_u64(root_visible)
     rb.push_str(" >>")
     pdf_set_object(mut w, root_id, std.bytes.Bytes.into_vec(move rb))
     .Some(root_id)
@@ -4435,6 +4497,55 @@ priv fn write_xref_and_trailer_at(
     out.push_str("\n%%EOF\n")
 }
 
+priv fn is_safe_pdf_link_uri(url: str) -> bool {
+    let scheme = std.bytes.Bytes.new()
+    let started = false
+    let first_slash = false
+    let has_colon = for i in 0..url.len() {
+        let ch = url.byte(i)
+        // Per WHATWG URL parsing, ignore leading whitespace/controls and strip ASCII tab/CR/LF inside the scheme.
+        if !started && ch <= 32u8 {
+            continue
+        }
+        if ch == 9u8 || ch == 10u8 || ch == 13u8 {
+            continue
+        }
+        if !started {
+            started = true
+            if ch == 47u8 || ch == 92u8 { // '/', '\\' -> reject network-path/UNC prefixes (//, \\, /\, \/)
+                first_slash = true
+                continue
+            }
+            if ch == 63u8 || ch == 35u8 { // '?', '#' -> relative reference
+                return true
+            }
+        } else if first_slash {
+            return ch != 47u8 && ch != 92u8
+        }
+        if ch == 58u8 { // ':'
+            break true
+        }
+        if ch == 47u8 || ch == 63u8 || ch == 35u8 { // '/', '?', '#' -> relative reference
+            return true
+        }
+        if ch >= 65u8 && ch <= 90u8 {
+            scheme.push_byte(ch + 32u8)
+        } else {
+            scheme.push_byte(ch)
+        }
+    } else {
+        false
+    }
+    if !started {
+        return false
+    }
+    if first_slash || !has_colon {
+        return true
+    }
+    let s = std.text.from_utf8_lossy(scheme.view_of())
+    s == "http" || s == "https" || s == "mailto" || s == "tel" || s == "ftp"
+}
+
 priv fn emit_page_links(
     mut w: PdfWriter,
     tags: TagTree,
@@ -4447,6 +4558,9 @@ priv fn emit_page_links(
     let annot_ids: Vec<u32> = Vec.with_capacity<u32>(links.len())
     for l_idx in 0..links.len() {
         let link = links[l_idx]
+        if link.target is LinkTarget.Uri { url } && !is_safe_pdf_link_uri(url) {
+            continue
+        }
         let x1 = link.rect.x
         let y1 = page_height - link.rect.y - link.rect.h
         let x2 = link.rect.x + link.rect.w
