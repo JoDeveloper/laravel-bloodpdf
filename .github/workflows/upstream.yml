@@ -25,7 +25,7 @@ jobs:
       matrix: ${{ steps.discover.outputs.matrix }}
       has_candidates: ${{ steps.discover.outputs.has_candidates }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -37,7 +37,7 @@ jobs:
           SOURCE_REF: ${{ inputs.source_ref }}
           CANDIDATE_TAG: ${{ inputs.candidate_tag }}
         run: python3 .github/scripts/review_upstream.py validate-inputs
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: package
           ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
@@ -64,11 +64,11 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: package
           ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
@@ -125,7 +125,7 @@ jobs:
         run: |
           python3 .github/scripts/review_upstream.py report
           cat upstream-review-*.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.inspect.outputs.review != '' }}
         with:
           name: upstream-review-${{ matrix.tag }}
@@ -148,8 +148,8 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: upstream-review-${{ matrix.tag }}
           path: review-artifacts

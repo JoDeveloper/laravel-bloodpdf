@@ -26,7 +26,7 @@ jobs:
     env:
       BINARY: bloodpdf-echarts-${{ matrix.target }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cross-compile for Windows
         if: matrix.target == 'windows-x64.exe'
         run: |
@@ -42,7 +42,7 @@ jobs:
           fi
           charts/build.sh "$BINARY"
           python3 charts/smoke.py "$BINARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.BINARY }}
           path: ${{ env.BINARY }}
@@ -53,8 +53,8 @@ jobs:
     runs-on: windows-2025
     needs: build
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: bloodpdf-echarts-windows-x64.exe
       - run: python charts/smoke.py bloodpdf-echarts-windows-x64.exe

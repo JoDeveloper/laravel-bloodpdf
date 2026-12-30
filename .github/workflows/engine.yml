@@ -33,7 +33,7 @@ jobs:
       TARGET: ${{ matrix.target }}
       BLOOD_CPU: generic
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install musl for standalone Linux binaries
@@ -74,7 +74,7 @@ jobs:
             file "bloodpdf-$TARGET"
             if readelf -l "bloodpdf-$TARGET" | grep -q INTERP; then exit 1; fi
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: worker-${{ matrix.target }}
           path: bloodpdf-${{ matrix.target }}
@@ -87,8 +87,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: worker-*
           path: resources/bin
