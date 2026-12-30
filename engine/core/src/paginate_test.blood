@@ -4211,3 +4211,39 @@ test "break-before page on first tr of subsequent tbody and table without thead 
     assert o7.pages.len() == 1
     assert pt_page_contains_text(o7.pages[0], "x") && pt_page_contains_text(o7.pages[0], "two")
 }
+
+test "RenderOptions margins truncate to integer pt like Chrome printToPDF while @page rounds px (GH #87)" {
+    // 10mm, 13mm, 15mm, 20mm, 25mm, 37px, 1in:
+    // Chrome printToPDF truncates option margins to integer PDF pt (PageMargins) before Blink px snap,
+    // whereas CSS @page { margin } passes floating-point CSS lengths straight to Blink px snap.
+    let cases: [(str, f64, f64, f64)] = [
+        ("10mm", 10.0 * 72.0 / 25.4, 27.75, 28.50),
+        ("13mm", 13.0 * 72.0 / 25.4, 36.00, 36.75),
+        ("15mm", 15.0 * 72.0 / 25.4, 42.00, 42.75),
+        ("20mm", 20.0 * 72.0 / 25.4, 56.25, 57.00),
+        ("25mm", 25.0 * 72.0 / 25.4, 69.75, 70.50),
+        ("37px", 37.0 * 0.75,        27.00, 27.75),
+        ("1in",  72.0,               72.00, 72.00),
+    ]
+    let empty_sheets: Vec<Stylesheet> = []
+    let bare_sheet = merge_stylesheets(empty_sheets)
+    for (css_val, raw_pt, exp_opt_pt, exp_css_pt) in cases {
+        let o = RenderOptions.default()
+        o.margin_top = raw_pt
+        o.margin_right = raw_pt
+        o.margin_bottom = raw_pt
+        o.margin_left = raw_pt
+        let opt_spec = resolve_page_geometry(bare_sheet, o, 0u32)
+        assert pt_approx(opt_spec.margin_left, exp_opt_pt, 0.001)
+        assert pt_approx(opt_spec.margin_top, exp_opt_pt, 0.001)
+        assert pt_approx(opt_spec.margin_right, exp_opt_pt, 0.001)
+        assert pt_approx(opt_spec.margin_bottom, exp_opt_pt, 0.001)
+
+        let (sh, _) = parse_stylesheet_with_order_vp("@page { margin: ${css_val}; }", 1000u32, o.page_width, o.page_height)
+        let css_spec = resolve_page_geometry(sh, RenderOptions.default(), 0u32)
+        assert pt_approx(css_spec.margin_left, exp_css_pt, 0.001)
+        assert pt_approx(css_spec.margin_top, exp_css_pt, 0.001)
+        assert pt_approx(css_spec.margin_right, exp_css_pt, 0.001)
+        assert pt_approx(css_spec.margin_bottom, exp_css_pt, 0.001)
+    }
+}

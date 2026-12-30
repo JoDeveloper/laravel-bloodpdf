@@ -2384,22 +2384,32 @@ priv fn measure_node_intrinsic_impl(
         return IntrinsicWidths { min_w: outer, max_w: outer }
     }
 
-    // Replaced <img> (GH #62: transfer natural aspect ratio through height / max-height / min-height)
+    // Replaced <img> (GH #62: transfer natural aspect ratio through height / max-height / min-height;
+    // GH #88: broken/unresolved <img> collapses for alt="", uses alt text width, or 16px when alt is absent)
     if tag == "img" {
         let src = state.dom.node_get_attr(node_id, "src") ?? ""
-        let (nat_w, nat_h, svg_ar_opt) = peek_img_natural_size_pt(state, src)
-        let ar = if s.aspect_ratio > 0.001 {
-            s.aspect_ratio
-        } else if svg_ar_opt is .Some(sar) {
-            sar
-        } else if nat_h > 0.001 {
-            nat_w / nat_h
-        } else {
-            1.0
-        }
         let attr_w = parse_attr_length_pt(state.dom, node_id, "width")
         let attr_h = parse_attr_length_pt(state.dom, node_id, "height")
-        let cw = intrinsic_replaced_width(s, nat_w, nat_h, ar, attr_w, attr_h, pad, border)
+        if peek_img_natural_size_pt(state, src) is .Some((nat_w, nat_h, svg_ar_opt)) {
+            let ar = if s.aspect_ratio > 0.001 {
+                s.aspect_ratio
+            } else if svg_ar_opt is .Some(sar) {
+                sar
+            } else if nat_h > 0.001 {
+                nat_w / nat_h
+            } else {
+                1.0
+            }
+            let cw = intrinsic_replaced_width(s, nat_w, nat_h, ar, attr_w, attr_h, pad, border)
+            return replaced_intrinsic_widths(s, cw, pad, border, h_chrome + h_margin)
+        }
+        let (fb_w, _, _, _) = broken_img_fallback_metrics(state, fonts, node_id, s)
+        let eff_w_opt: Option<f64> = if s.width.resolve_opt(0.0) is .Some(v) {
+            .Some(to_content_w(s, v, pad, border))
+        } else {
+            attr_w
+        }
+        let cw = clamp_content_width(s, eff_w_opt ?? fb_w, 0.0, pad, border)
         return replaced_intrinsic_widths(s, cw, pad, border, h_chrome + h_margin)
     }
 
@@ -2855,19 +2865,19 @@ priv fn intrinsic_replaced_width(
     std.f64.max(0.0, cw)
 }
 
-priv fn peek_img_natural_size_pt(state: LayoutState, src: str) -> (f64, f64, Option<f64>) {
+priv fn peek_img_natural_size_pt(state: LayoutState, src: str) -> Option<(f64, f64, Option<f64>)> {
     if !src.is_empty() {
         if state.image_cache.get_view(src) is .Some(cached_id) {
             let idx = cached_id.to_owned().to_u64()
             if idx > 0u64 && idx - 1u64 < state.images.len() {
                 let img = state.images[idx - 1u64]
-                return (img.width.to_f64() * 0.75, img.height.to_f64() * 0.75, .None)
+                return .Some((img.width.to_f64() * 0.75, img.height.to_f64() * 0.75, .None))
             }
         }
         if state.ext_images.peek_src_size(src) is .Some(payload) {
             match move payload {
                 DataUriPayload.Image { image } => {
-                    return (image.width.to_f64() * 0.75, image.height.to_f64() * 0.75, .None)
+                    return .Some((image.width.to_f64() * 0.75, image.height.to_f64() * 0.75, .None))
                 }
                 DataUriPayload.Svg { source } => {
                     let (sdom, srid_opt) = svg_parse_mini_dom(source)
@@ -2876,14 +2886,36 @@ priv fn peek_img_natural_size_pt(state: LayoutState, src: str) -> (f64, f64, Opt
                         let nw = if sz.width > 0.0 { sz.width } else { 100.0 }
                         let nh = if sz.height > 0.0 { sz.height } else { 100.0 }
                         let ar_opt: Option<f64> = if sz.aspect_ratio > 0.001 { .Some(sz.aspect_ratio) } else { .None }
-                        return (nw, nh, ar_opt)
+                        return .Some((nw, nh, ar_opt))
                     }
                 }
                 _ => {}
             }
         }
     }
-    (100.0, 100.0, .None)
+    .None
+}
+
+// GH #88: Chrome 159 / HTML §15.4.3 fallback metrics for an unresolved <img>:
+// - alt="" (present & empty): collapses to 0 x 0
+// - alt="...": sizes to alt text width x line-height and renders alt text
+// - no alt attribute: 16px x 16px (12pt x 12pt) broken-image box
+priv fn broken_img_fallback_metrics(
+    state: LayoutState,
+    fonts: FontRegistry,
+    node_id: u32,
+    s: ComputedStyle,
+) -> (f64, f64, Option<str>, u32) {
+    if state.dom.node_get_attr(node_id, "alt") is .Some(alt) {
+        if alt.is_empty() {
+            return (0.0, 0.0, .None, 0u32)
+        }
+        let fid = fonts.resolve(s.font_family, s.font_weight, s.font_style, s.font_stretch)
+        let lh = resolve_line_height_for_font(fonts, fid, s)
+        let tw = fonts.measure_text(fid, alt, s.font_size, s.letter_spacing, s.ligatures)
+        return (tw, lh, .Some(alt), fid)
+    }
+    (12.0, 12.0, .None, 0u32)
 }
 
 // ============================================================================
@@ -3213,8 +3245,9 @@ priv fn layout_img_element(
     let img_id_opt: Option<u32> = .None
     let svg_dom_opt: Option<(DomTree, u32)> = .None
     let svg_ar_opt: Option<f64> = .None
-    let nat_w = 100.0
-    let nat_h = 100.0
+    let nat_w = 0.0
+    let nat_h = 0.0
+    let img_loaded = false
 
     if resolve_image_source(mut state, src) is .Some(resolved) {
         match resolved {
@@ -3222,29 +3255,22 @@ priv fn layout_img_element(
                 nat_w = raster.width * 0.75
                 nat_h = raster.height * 0.75
                 img_id_opt = .Some(raster.id)
+                img_loaded = true
             }
             LayoutImageSource.Svg { source } => {
                 let (sdom, srid_opt) = svg_parse_mini_dom(source)
                 if srid_opt is .Some(srid) {
                     let sz = svg_intrinsic_size(sdom, srid)
-                    if sz.width > 0.0 { nat_w = sz.width }
-                    if sz.height > 0.0 { nat_h = sz.height }
+                    nat_w = if sz.width > 0.0 { sz.width } else { 100.0 }
+                    nat_h = if sz.height > 0.0 { sz.height } else { 100.0 }
                     if sz.aspect_ratio > 0.001 { svg_ar_opt = .Some(sz.aspect_ratio) }
                     svg_dom_opt = .Some((move sdom, srid))
+                    img_loaded = true
                 }
             }
         }
     }
 
-    let ar = if s.aspect_ratio > 0.001 {
-        s.aspect_ratio
-    } else if svg_ar_opt is .Some(sar) {
-        sar
-    } else if nat_h > 0.001 {
-        nat_w / nat_h
-    } else {
-        1.0
-    }
     // Replaced images are not sliced across pages, so percentage height constraints
     // against an auto-height containing block resolve against the page height (gh77).
     let img_avail_h = if avail_h < 0.0 { state.viewport_h } else { avail_h }
@@ -3255,7 +3281,40 @@ priv fn layout_img_element(
 
     let eff_w: Option<f64> = if css_w is .Some(v) { .Some(to_content_w(s, v, pad, border)) } else { attr_w }
     let eff_h: Option<f64> = if css_h is .Some(v) { .Some(to_content_h(s, v, pad, border)) } else { attr_h }
-    let (cw, ch) = resolve_replaced_size(s, forced_outer_w, eff_w, eff_h, css_h, nat_w, nat_h, ar, avail_w, img_avail_h, pad, border)
+
+    let alt_text_opt: Option<str> = .None
+    let alt_fid: u32 = 0u32
+    let alt_lh: f64 = 0.0
+    let (cw, ch) = if img_loaded {
+        let ar = if s.aspect_ratio > 0.001 {
+            s.aspect_ratio
+        } else if svg_ar_opt is .Some(sar) {
+            sar
+        } else if nat_h > 0.001 {
+            nat_w / nat_h
+        } else {
+            1.0
+        }
+        resolve_replaced_size(s, forced_outer_w, eff_w, eff_h, css_h, nat_w, nat_h, ar, avail_w, img_avail_h, pad, border)
+    } else {
+        let (fb_w, fb_h, alt_opt, fid) = broken_img_fallback_metrics(state, fonts, node_id, s)
+        alt_text_opt = move alt_opt
+        alt_fid = fid
+        alt_lh = fb_h
+        let rw = if forced_outer_w is .Some(fw) {
+            clamp_content_width(s, std.f64.max(0.0, fw - pad.left - pad.right - border.left - border.right), avail_w, pad, border)
+        } else if eff_w is .Some(w) {
+            clamp_content_width(s, w, avail_w, pad, border)
+        } else {
+            clamp_content_width(s, fb_w, avail_w, pad, border)
+        }
+        let rh = if eff_h is .Some(h) {
+            clamp_content_height(s, h, img_avail_h, pad, border)
+        } else {
+            clamp_content_height(s, fb_h, img_avail_h, pad, border)
+        }
+        (rw, rh)
+    }
 
     // Apply CSS object-fit & object-position to compute exact image draw rect inside content area
     let img_x = border.left + pad.left
@@ -3320,8 +3379,29 @@ priv fn layout_img_element(
     let box_h = ch + pad.top + pad.bottom + border.top + border.bottom
     resolve_replaced_auto_margins(s, avail_w, box_w, forced_outer_w, mut margin)
 
+    let r_start: u32 = 0u32
+    let r_len: u16 = 0u16
+    if !img_loaded && cw > 0.0 && ch > 0.0 {
+        if move alt_text_opt is .Some(alt_text) {
+            let asc = fonts.ascent_pt(alt_fid, s.font_size)
+            let desc = fonts.descent_pt(alt_fid, s.font_size)
+            let line_h = if alt_lh > 0.0 { alt_lh } else { ch }
+            let base_y = border.top + pad.top + (line_h + asc - desc) * 0.5
+            let alt_run = fonts.shape_run(
+                alt_fid, alt_text, s.font_size, s.color,
+                border.left + pad.left, base_y, s.letter_spacing, 0.0, s.ligatures,
+            )
+            r_start = state.runs.push_text_run(alt_run)
+            let tag_id = state.dom.nodes[node_id.to_u64()].pdf_tag_id
+            if tag_id != 0u32 {
+                state.runs.tag_run(r_start, tag_id)
+            }
+            r_len = 1u16
+        }
+    }
+
     let eid = state.edges.intern(BoxEdges { margin, padding: pad, border })
-    let b = make_layout_box(kind, Rect { x: 0.0, y: 0.0, w: box_w, h: box_h }, sid, eid, 0u32, 0u16, [])
+    let b = make_layout_box(kind, Rect { x: 0.0, y: 0.0, w: box_w, h: box_h }, sid, eid, r_start, r_len, [])
     if kind == BoxKind.Svg {
         b.flags = b.flags | BOX_FLAG_SVG_IMG
     }

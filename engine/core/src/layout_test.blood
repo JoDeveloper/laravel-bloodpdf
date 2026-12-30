@@ -6148,6 +6148,41 @@ test "r2 wave5 fixed-cb will-change contain filter abspos-replaced-img and abspo
     assert lt_approx(abs_static.rect.y, inflow.rect.y + inflow.rect.h, 0.5)
 }
 
+test "unresolved img matches Chrome 159 fallback sizing and renders alt text (GH #88)" {
+    let html = """
+    <style>
+      body { margin: 0; font-size: 16px; }
+      .blk img { display: block; }
+    </style>
+    <div id="d_empty" class="blk"><img id="b_empty" src="missing.jpg" alt=""></div>
+    <div id="d_noalt" class="blk"><img id="b_noalt" src="missing.jpg"></div>
+    <div id="d_alt" class="blk"><img id="b_alt" src="missing.jpg" alt="Photo"></div>
+    <div id="d_sized" class="blk"><img id="b_sized" src="missing.jpg" width="200" height="80" alt=""></div>
+    <div id="d_wonly" class="blk"><img id="b_wonly" src="missing.jpg" width="200"></div>
+    <div id="d_walt" class="blk"><img id="b_walt" src="missing.jpg" width="200" alt="Photo"></div>
+    """
+    let lo = lt_run_layout(html, 400.0, 600.0)
+    // alt="" collapses to 0 height (NOT 100pt / 133px)
+    assert lt_approx(lt_must_id(lo, "d_empty").rect.h, 0.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "b_empty").rect.h, 0.0, 0.1)
+    // No alt -> 16px x 16px (12pt x 12pt)
+    assert lt_approx(lt_must_id(lo, "d_noalt").rect.h, 12.0, 0.1)
+    assert lt_approx(lt_must_id(lo, "b_noalt").rect.w, 12.0, 0.1)
+    // alt="Photo" -> line-height (~14-15pt) and emits "Photo" text run
+    let b_alt = lt_must_id(lo, "b_alt")
+    assert b_alt.rect.h > 10.0 && b_alt.rect.h < 20.0
+    assert b_alt.run_len == 1u16
+    assert lo.run_pool.materialize(b_alt.run_start.to_u64()).text == "Photo"
+    // Explicit width & height preserved (200px = 150pt, 80px = 60pt)
+    let b_sized = lt_must_id(lo, "b_sized")
+    assert lt_approx(b_sized.rect.w, 150.0, 0.2) && lt_approx(b_sized.rect.h, 60.0, 0.2)
+    // Width-only broken img does NOT inflate height to 1:1 (stays 16px = 12pt or alt line-height)
+    let b_wonly = lt_must_id(lo, "b_wonly")
+    assert lt_approx(b_wonly.rect.w, 150.0, 0.2) && lt_approx(b_wonly.rect.h, 12.0, 0.2)
+    let b_walt = lt_must_id(lo, "b_walt")
+    assert lt_approx(b_walt.rect.w, 150.0, 0.2) && b_walt.rect.h > 10.0 && b_walt.rect.h < 20.0
+}
+
 test "root body flex lays out its children horizontally" {
     let html = "<body style='display:flex;margin:0'><div id='a' style='width:60px;height:60px'></div><div id='b' style='width:60px;height:60px'></div></body>"
     let lo = lt_run_layout(html, 240.0, 120.0)

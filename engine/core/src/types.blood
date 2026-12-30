@@ -8,9 +8,9 @@ namespace bloodpdf
 //   - `pdf.blood` handles the Y-axis flip to PDF bottom-left space (pdf_y = page_height - y).
 // ============================================================================
 
-pub const BLOODPDF_VERSION: str = "1.5.1"
-pub const BLOODPDF_CREATOR: str = "bloodpdf 1.5.1"
-pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.5.1 (Pure Blood)"
+pub const BLOODPDF_VERSION: str = "1.5.2"
+pub const BLOODPDF_CREATOR: str = "bloodpdf 1.5.2"
+pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.5.2 (Pure Blood)"
 
 // Standard page dimensions in PDF points (1 in = 72 pt, 1 mm = 2.834645669 pt)
 pub const PAGE_A4_WIDTH: f64 = 595.28
@@ -3059,6 +3059,11 @@ pub struct NamedImageEntry {
     pub image: DecodedImage
 }
 
+pub struct NamedSvgEntry {
+    pub name: str
+    pub source: str
+}
+
 pub enum ImageCacheKey {
     Registered { bytes: Vec<u8> }
     DataUri { uri: str }
@@ -3074,6 +3079,7 @@ pub struct CachedImageEntry {
 
 pub struct ImageCache {
     pub named: Vec<NamedImageEntry>
+    pub named_svgs: Vec<NamedSvgEntry>
     pub cached: Vec<CachedImageEntry>
     pub cached_bytes: u64
     pub max_entries: u64

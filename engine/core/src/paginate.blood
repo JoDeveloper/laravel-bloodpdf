@@ -201,6 +201,17 @@ priv fn tan_f64(x: f64) -> f64 {
 // Page Spec Resolution
 // ============================================================================
 
+// Chromium's Page.printToPDF stores option margins in printing::PageMargins as integer PDF points
+// (`static_cast<int>(inches * 72)`), truncating fractional points before Blink converts them to
+// CSS px and snaps page border-box offsets. CSS `@page { margin }` bypasses PageMargins and keeps
+// full floating-point precision, so only RenderOptions margins pass through this helper (GH #87).
+priv fn blink_print_option_margin_pt(pt: f64) -> f64 {
+    if pt <= 0.0 {
+        return 0.0
+    }
+    std.f64.floor(pt + 1.0e-6)
+}
+
 priv fn resolve_named_page_geometry_raw(
     sheet: Stylesheet,
     options: RenderOptions,
@@ -212,7 +223,10 @@ priv fn resolve_named_page_geometry_raw(
     let res = resolve_page_cascade(
         sheet, page_name, page_index, if is_blank { PageKind.Blank } else { PageKind.Normal },
         options.page_width, options.page_height,
-        options.margin_top, options.margin_right, options.margin_bottom, options.margin_left,
+        blink_print_option_margin_pt(options.margin_top),
+        blink_print_option_margin_pt(options.margin_right),
+        blink_print_option_margin_pt(options.margin_bottom),
+        blink_print_option_margin_pt(options.margin_left),
         options.landscape, include_boxes,
     )
     let w = if res.width < 72.0 { PAGE_A4_WIDTH } else { res.width }
