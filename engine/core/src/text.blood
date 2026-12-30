@@ -457,6 +457,9 @@ pub enum ArabicForm {
     Init
     Medi
     Fina
+    Med2
+    Fin2
+    Fin3
 }
 
 @derive(Copy)
@@ -493,6 +496,7 @@ pub fn text_is_combining_mark(cp: u32) -> bool {
     }
     if cp < 0x0300 { return false }
     (cp >= 0x08CA && cp <= 0x08FF && cp != 0x08E2) // Arabic Extended-A marks
+        || cp == 0x0711 || (cp >= 0x0730 && cp <= 0x074A) // Syriac superscript Alaph & vowel/diacritic marks
         || (cp >= 0x0591 && cp <= 0x05BD) // Hebrew cantillation & niqqud marks
         || cp == 0x05BF || cp == 0x05C1 || cp == 0x05C2 || cp == 0x05C4 || cp == 0x05C5 || cp == 0x05C7
         || (cp >= 0x0900 && cp <= 0x0902) // Devanagari chandrabindu / anusvara
@@ -526,6 +530,25 @@ pub fn arabic_join_type(cp: u32) -> ArabicJoinType {
     if text_is_combining_mark(cp) || is_format_ignorable_cp(cp) {
         return ArabicJoinType.Transparent
     }
+    // Syriac (U+0700..U+074F, Unicode ArabicShaping.txt)
+    if cp >= 0x0700 && cp <= 0x074F {
+        if cp == 0x070F {
+            return ArabicJoinType.Transparent // Syriac Abbreviation Mark
+        }
+        if cp < 0x0710 || (cp >= 0x0730 && cp <= 0x074C) {
+            return ArabicJoinType.NonJoining
+        }
+        if cp == 0x0710 // Alaph
+            || cp == 0x0715 || cp == 0x0716 // Dalath, Dotless Dalath Rish
+            || cp == 0x0717 || cp == 0x0718 || cp == 0x0719 // He, Waw, Zain
+            || cp == 0x071E // Yudh He
+            || cp == 0x0728 || cp == 0x072A || cp == 0x072C || cp == 0x072F // Sadhe, Rish, Taw, Persian Dhalath
+            || cp == 0x074D // Sogdian Zhain
+        {
+            return ArabicJoinType.RightJoining
+        }
+        return ArabicJoinType.DualJoining
+    }
     // Arabic Supplement (U+0750..U+077F)
     if cp >= 0x0750 && cp <= 0x077F {
         if (cp >= 0x0759 && cp <= 0x075B)
@@ -534,6 +557,16 @@ pub fn arabic_join_type(cp: u32) -> ArabicJoinType {
             || cp == 0x0773 || cp == 0x0774
             || cp == 0x0778 || cp == 0x0779
         {
+            return ArabicJoinType.RightJoining
+        }
+        return ArabicJoinType.DualJoining
+    }
+    // Syriac Supplement (U+0860..U+086A, Malayalam Garshuni)
+    if cp >= 0x0860 && cp <= 0x086A {
+        if cp == 0x0861 || cp == 0x0866 {
+            return ArabicJoinType.NonJoining
+        }
+        if cp == 0x0867 || cp == 0x0869 || cp == 0x086A {
             return ArabicJoinType.RightJoining
         }
         return ArabicJoinType.DualJoining
@@ -551,8 +584,8 @@ pub fn arabic_join_type(cp: u32) -> ArabicJoinType {
     ArabicJoinType.NonJoining
 }
 
-// Compute contextual Arabic joining forms (Isol / Init / Medi / Fina) in logical order,
-// transparently skipping combining marks (T) on both sides per Unicode §9.2.
+// Compute contextual Arabic/Syriac joining forms (Isol / Init / Medi / Fina / Med2 / Fin2 / Fin3)
+// in logical order, transparently skipping combining marks (T) on both sides per Unicode §9.2–9.3.
 pub fn arabic_compute_forms(cps: [u32]) -> Vec<ArabicForm> {
     let n = cps.len()
     let forms = Vec.filled<ArabicForm>(n, ArabicForm.Isol)
@@ -561,13 +594,22 @@ pub fn arabic_compute_forms(cps: [u32]) -> Vec<ArabicForm> {
     }
     let jtypes = Vec.filled<ArabicJoinType>(n, ArabicJoinType.NonJoining)
     let prev_left = Vec.filled<bool>(n, false)
+    let prev_right_only = Vec.filled<bool>(n, false)
+    let prev_dr = Vec.filled<bool>(n, false)
     let cur_left = false
+    let cur_right_only = false
+    let cur_dr = false
     for i in 0..n {
-        let jt = arabic_join_type(cps[i])
+        let cp = cps[i]
+        let jt = arabic_join_type(cp)
         jtypes[i] = jt
         prev_left[i] = cur_left
+        prev_right_only[i] = cur_right_only
+        prev_dr[i] = cur_dr
         if jt != ArabicJoinType.Transparent {
             cur_left = jt == ArabicJoinType.DualJoining || jt == ArabicJoinType.JoinCausing
+            cur_right_only = jt == ArabicJoinType.RightJoining
+            cur_dr = cp == 0x0715u32 || cp == 0x0716u32 || cp == 0x072Au32 || cp == 0x072Fu32
         }
     }
     let cur_right = false
@@ -575,7 +617,22 @@ pub fn arabic_compute_forms(cps: [u32]) -> Vec<ArabicForm> {
     while i > 0 {
         i -= 1
         let jt = jtypes[i]
-        if jt == ArabicJoinType.RightJoining {
+        if cps[i] == 0x0710u32 {
+            // Syriac Alaph contextual forms (Unicode §9.3 / HarfBuzz syrc state table)
+            forms[i] = if prev_left[i] {
+                if cur_right { ArabicForm.Med2 } else { ArabicForm.Fina }
+            } else if prev_right_only[i] {
+                if cur_right {
+                    ArabicForm.Isol
+                } else if prev_dr[i] {
+                    ArabicForm.Fin3
+                } else {
+                    ArabicForm.Fin2
+                }
+            } else {
+                ArabicForm.Isol
+            }
+        } else if jt == ArabicJoinType.RightJoining {
             forms[i] = if prev_left[i] { ArabicForm.Fina } else { ArabicForm.Isol }
         } else if jt == ArabicJoinType.DualJoining {
             forms[i] = if prev_left[i] && cur_right {
@@ -615,9 +672,9 @@ pub fn arabic_presentation_form(cp: u32, form: ArabicForm) -> u32 {
     }
     let off: u32 = match form {
         ArabicForm.Isol => 0u32
-        ArabicForm.Fina => 1u32
+        ArabicForm.Fina | ArabicForm.Fin2 | ArabicForm.Fin3 => 1u32
         ArabicForm.Init => 2u32
-        ArabicForm.Medi => 3u32
+        ArabicForm.Medi | ArabicForm.Med2 => 3u32
     }
     let r_off: u32 = if form == ArabicForm.Fina || form == ArabicForm.Medi { 1u32 } else { 0u32 }
     if cp >= 0x0622 && cp <= 0x064A {
@@ -791,7 +848,7 @@ priv fn bidi_char_class(cp: u32) -> u8 {
     if (cp >= 0x0590 && cp <= 0x05FF) || (cp >= 0x07C0 && cp <= 0x07FF) || (cp >= 0xFB1D && cp <= 0xFB4F) {
         return 2u8
     }
-    if (cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x08FF)
+    if (cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0700 && cp <= 0x08FF)
         || (cp >= 0xFB50 && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF)
     {
         return 3u8
@@ -1408,6 +1465,14 @@ pub fn collapse_whitespace_tab(text: str, ws: WhiteSpace, tab_size: f64) -> str 
             }
         }
         return out.into_str_lossy()
+    }
+    if ws != WhiteSpace.PreLine {
+        // Preserved text changes only at tabs and carriage returns.
+        let bytes: [u8] = text
+        let plain = for b in bytes {
+            if b == 9u8 || b == 13u8 { break false }
+        } else { true }
+        if plain { return text.clone() }
     }
     let out = std.bytes.Bytes.with_capacity(text.len())
     match ws {

@@ -8,17 +8,33 @@ namespace bloodpdf
 //   - `pdf.blood` handles the Y-axis flip to PDF bottom-left space (pdf_y = page_height - y).
 // ============================================================================
 
-pub const BLOODPDF_VERSION: str = "1.5.4"
-pub const BLOODPDF_CREATOR: str = "bloodpdf 1.5.4"
-pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.5.4 (Pure Blood)"
+pub const BLOODPDF_VERSION: str = "1.6.0"
+pub const BLOODPDF_CREATOR: str = "bloodpdf 1.6.0"
+pub const BLOODPDF_PRODUCER: str = "bloodpdf 1.6.0 (Pure Blood)"
 
 // Standard page dimensions in PDF points (1 in = 72 pt, 1 mm = 2.834645669 pt)
+pub const PAGE_A0_WIDTH: f64 = 2383.94
+pub const PAGE_A0_HEIGHT: f64 = 3370.39
+pub const PAGE_A1_WIDTH: f64 = 1683.78
+pub const PAGE_A1_HEIGHT: f64 = 2383.94
+pub const PAGE_A2_WIDTH: f64 = 1190.55
+pub const PAGE_A2_HEIGHT: f64 = 1683.78
+pub const PAGE_A3_WIDTH: f64 = 841.89
+pub const PAGE_A3_HEIGHT: f64 = 1190.55
 pub const PAGE_A4_WIDTH: f64 = 595.28
 pub const PAGE_A4_HEIGHT: f64 = 841.89
+pub const PAGE_A5_WIDTH: f64 = 419.53
+pub const PAGE_A5_HEIGHT: f64 = 595.28
+pub const PAGE_A6_WIDTH: f64 = 297.64
+pub const PAGE_A6_HEIGHT: f64 = 419.53
 pub const PAGE_LETTER_WIDTH: f64 = 612.0
 pub const PAGE_LETTER_HEIGHT: f64 = 792.0
 pub const PAGE_LEGAL_WIDTH: f64 = 612.0
 pub const PAGE_LEGAL_HEIGHT: f64 = 1008.0
+pub const PAGE_TABLOID_WIDTH: f64 = 792.0
+pub const PAGE_TABLOID_HEIGHT: f64 = 1224.0
+pub const PAGE_LEDGER_WIDTH: f64 = 1224.0
+pub const PAGE_LEDGER_HEIGHT: f64 = 792.0
 
 pub struct PdfError {
     pub message: str
@@ -4198,6 +4214,12 @@ pub struct RenderOptions {
     pub margin_bottom: f64
     pub margin_left: f64
     pub landscape: bool
+    /// When true (default), `@page { size }` in CSS overrides `page_width`/`page_height`.
+    /// When false, `page_width`/`page_height` win (matching Chrome `preferCSSPageSize: false`),
+    /// while CSS `@page` orientation and margins still apply.
+    pub prefer_css_page_size: bool = true
+    /// Keep the screenshot at exactly 96 dpi, including fractional PDF points.
+    pub exact_page_size: bool = false
     pub extra_css: str
     pub fonts: Vec<FontInput>
     pub title: str
@@ -4232,6 +4254,7 @@ pub fn RenderOptions.default() -> RenderOptions {
         margin_bottom: 42.52
         margin_left: 42.52
         landscape: false
+        prefer_css_page_size: true
         extra_css: ""
         fonts: []
         title: ""

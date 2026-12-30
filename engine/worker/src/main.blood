@@ -26,6 +26,14 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 render_opts.landscape = true
                 continue
             }
+            if key == "--no-prefer-css-page-size" {
+                render_opts.prefer_css_page_size = false
+                continue
+            }
+            if key == "--exact-page-size" {
+                render_opts.exact_page_size = true
+                continue
+            }
             if i >= args.len() {
                 std.sys.Stdio.eprintln("missing value for $key")
                 return 2
@@ -277,18 +285,30 @@ priv fn str_contains(haystack: str, needle: str) -> bool {
 
 priv fn parse_page_size(raw: str) -> Result<(f64, f64), str> {
     let lower = ascii_lower(raw.trim())
-    if lower == "a4" {
-        .Ok((bloodpdf.PAGE_A4_WIDTH, bloodpdf.PAGE_A4_HEIGHT))
-    } else if lower == "letter" {
-        .Ok((bloodpdf.PAGE_LETTER_WIDTH, bloodpdf.PAGE_LETTER_HEIGHT))
-    } else if lower == "legal" {
-        .Ok((bloodpdf.PAGE_LEGAL_WIDTH, bloodpdf.PAGE_LEGAL_HEIGHT))
-    } else if lower == "a3" {
-        .Ok((841.89, 1190.55))
-    } else if lower == "a5" {
-        .Ok((419.53, 595.28))
-    } else {
-        .Err("unsupported --page-size '$raw' (expected A4, Letter, Legal, A3, or A5)")
+    match lower {
+        "a0" => .Ok((bloodpdf.PAGE_A0_WIDTH, bloodpdf.PAGE_A0_HEIGHT))
+        "a1" => .Ok((bloodpdf.PAGE_A1_WIDTH, bloodpdf.PAGE_A1_HEIGHT))
+        "a2" => .Ok((bloodpdf.PAGE_A2_WIDTH, bloodpdf.PAGE_A2_HEIGHT))
+        "a3" => .Ok((bloodpdf.PAGE_A3_WIDTH, bloodpdf.PAGE_A3_HEIGHT))
+        "a4" => .Ok((bloodpdf.PAGE_A4_WIDTH, bloodpdf.PAGE_A4_HEIGHT))
+        "a5" => .Ok((bloodpdf.PAGE_A5_WIDTH, bloodpdf.PAGE_A5_HEIGHT))
+        "a6" => .Ok((bloodpdf.PAGE_A6_WIDTH, bloodpdf.PAGE_A6_HEIGHT))
+        "letter" => .Ok((bloodpdf.PAGE_LETTER_WIDTH, bloodpdf.PAGE_LETTER_HEIGHT))
+        "legal" => .Ok((bloodpdf.PAGE_LEGAL_WIDTH, bloodpdf.PAGE_LEGAL_HEIGHT))
+        "tabloid" => .Ok((bloodpdf.PAGE_TABLOID_WIDTH, bloodpdf.PAGE_TABLOID_HEIGHT))
+        "ledger" => .Ok((bloodpdf.PAGE_LEDGER_WIDTH, bloodpdf.PAGE_LEDGER_HEIGHT))
+        _ => {
+            let parts = lower.split(",")
+            if parts.len() != 2 {
+                return .Err("unsupported --page-size '$raw' (expected a paper format or width,height)")
+            }
+            let width = parse_length_pt(parts[0])?
+            let height = parse_length_pt(parts[1])?
+            if width < 72.0 || height < 72.0 {
+                return .Err("paper dimensions must each be at least 72pt")
+            }
+            .Ok((width, height))
+        }
     }
 }
 
@@ -320,10 +340,11 @@ priv fn parse_length_pt(raw: str) -> Result<f64, str> {
     } catch {
         std.Malformed { .. } => return .Err("invalid length value '$raw'")
     }
-    if v < 0.0 {
-        return .Err("margin length cannot be negative: '$raw'")
+    let points = v * scale
+    if points < 0.0 || std.f64.is_nan(points) || std.f64.is_infinite(points) {
+        return .Err("invalid length value '$raw'")
     }
-    .Ok(v * scale)
+    .Ok(points)
 }
 
 priv fn parse_margin_arg(raw: str) -> Result<(f64, f64, f64, f64), str> {

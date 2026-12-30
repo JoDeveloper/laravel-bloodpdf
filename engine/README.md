@@ -1,8 +1,10 @@
 # Native renderer
 
-Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.5.4](https://github.com/ilyasakin/bloodpdf/tree/f28d33cc69d41263ea6218f193e01f1160d007b2) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
+Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.6.0](https://github.com/ilyasakin/bloodpdf/tree/5f0f0182eccec9c9f76c3a43226980c046d1ecc8) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
+
+Use `--page-size A6` or `--page-size 100mm,50mm` to set the paper size. The worker honors CSS `@page` sizes by default. Pass `--no-prefer-css-page-size` to give the requested paper dimensions priority. Exact uses `--exact-page-size` to preserve fractional points at 96 dpi when embedding screenshots.
 
 With `--templates 1`, stdin starts with two HTML fragments, header first and footer second. Prefix each with a four-byte unsigned big-endian byte count. Use zero for an absent fragment. Send both once per worker before the usual HTML or batch input. An incomplete fragment exits with code 2.
 

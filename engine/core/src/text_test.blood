@@ -1026,3 +1026,58 @@ test "wave4 blink parity TXT-14 TXT-15 TXT-20 TXT-23 TXT-24 typography, hyphenat
     assert sc_all[0].is_small_cap && sc_all[0].text == "HELLO" && sc_all[0].font_size == small_pt
     assert sc_all[sc_all.len() - 1u64].is_small_cap && sc_all[sc_all.len() - 1u64].text == "ABC" && sc_all[sc_all.len() - 1u64].font_size == small_pt
 }
+
+test "gh101 syriac bidi AL class combining marks joining types and alaph med2 fin2 fin3" {
+    // BiDi classes: Syriac letters/punctuation = AL (3), superscript Alaph & vowel marks = NSM (9)
+    assert text_bidi_char_class(0x0710u32) == 3u8 // Alaph
+    assert text_bidi_char_class(0x072Bu32) == 3u8 // Shin
+    assert text_bidi_char_class(0x0720u32) == 3u8 // Lamadh
+    assert text_bidi_char_class(0x0721u32) == 3u8 // Mim
+    assert text_bidi_char_class(0x0725u32) == 3u8 // E
+    assert text_bidi_char_class(0x0700u32) == 3u8 // Syriac End of Paragraph
+    assert text_bidi_char_class(0x0860u32) == 3u8 // Syriac Supplement Malayalam Nga
+    assert text_is_combining_mark(0x0711u32) && text_bidi_char_class(0x0711u32) == 9u8
+    assert text_is_combining_mark(0x0730u32) && text_bidi_char_class(0x0730u32) == 9u8
+    assert text_is_combining_mark(0x074Au32) && text_bidi_char_class(0x074Au32) == 9u8
+
+    // Joining types per Unicode ArabicShaping.txt
+    assert arabic_join_type(0x0710u32) == ArabicJoinType.RightJoining // Alaph
+    assert arabic_join_type(0x0715u32) == ArabicJoinType.RightJoining // Dalath
+    assert arabic_join_type(0x0718u32) == ArabicJoinType.RightJoining // Waw
+    assert arabic_join_type(0x072Au32) == ArabicJoinType.RightJoining // Rish
+    assert arabic_join_type(0x072Bu32) == ArabicJoinType.DualJoining  // Shin
+    assert arabic_join_type(0x0720u32) == ArabicJoinType.DualJoining  // Lamadh
+    assert arabic_join_type(0x0721u32) == ArabicJoinType.DualJoining  // Mim
+    assert arabic_join_type(0x0724u32) == ArabicJoinType.DualJoining  // Final Semkath
+    assert arabic_join_type(0x0725u32) == ArabicJoinType.DualJoining  // E
+    assert arabic_join_type(0x070Fu32) == ArabicJoinType.Transparent  // SAM
+    assert arabic_join_type(0x0733u32) == ArabicJoinType.Transparent  // Zqapha Above
+    assert arabic_join_type(0x0700u32) == ArabicJoinType.NonJoining   // Punctuation
+    assert arabic_join_type(0x0860u32) == ArabicJoinType.DualJoining  // Malayalam Nga
+    assert arabic_join_type(0x0861u32) == ArabicJoinType.NonJoining   // Malayalam Ja
+    assert arabic_join_type(0x0867u32) == ArabicJoinType.RightJoining // Malayalam Ra
+
+    // Issue #101 exact paragraph: "ܫܠܡܐ ܥܠܡܐ" (072B 0720 0721 0710 0020 0725 0720 0721 0710)
+    let repro: Vec<u32> = [0x072Bu32, 0x0720u32, 0x0721u32, 0x0710u32, 0x0020u32, 0x0725u32, 0x0720u32, 0x0721u32, 0x0710u32]
+    let runs = bidi_split_visual_runs(repro.view_of(), true)
+    assert runs.len() == 1u64 && runs[0].is_rtl && runs[0].start == 0u64 && runs[0].end == 9u64
+    let rf = arabic_compute_forms(repro.view_of())
+    assert rf[0] == ArabicForm.Init && rf[1] == ArabicForm.Medi && rf[2] == ArabicForm.Medi && rf[3] == ArabicForm.Fina
+    assert rf[5] == ArabicForm.Init && rf[6] == ArabicForm.Medi && rf[7] == ArabicForm.Medi && rf[8] == ArabicForm.Fina
+
+    // HarfBuzz-verified Syriac Alaph (U+0710) contextual forms: med2, fin2, fin3, fina, isol
+    let f_med2 = arabic_compute_forms([0x0721u32, 0x0710u32, 0x0712u32]) // ܡܐܒ -> init, med2, isol
+    assert f_med2[0] == ArabicForm.Init && f_med2[1] == ArabicForm.Med2 && f_med2[2] == ArabicForm.Isol
+    let f_fin3_d = arabic_compute_forms([0x0715u32, 0x0710u32]) // ܕܐ -> isol, fin3
+    assert f_fin3_d[0] == ArabicForm.Isol && f_fin3_d[1] == ArabicForm.Fin3
+    let f_fin3_r = arabic_compute_forms([0x072Au32, 0x0710u32]) // ܪܐ -> isol, fin3
+    assert f_fin3_r[0] == ArabicForm.Isol && f_fin3_r[1] == ArabicForm.Fin3
+    let f_fin2_w = arabic_compute_forms([0x0718u32, 0x0710u32]) // ܘܐ -> isol, fin2
+    assert f_fin2_w[0] == ArabicForm.Isol && f_fin2_w[1] == ArabicForm.Fin2
+    let f_aa = arabic_compute_forms([0x0710u32, 0x0710u32]) // ܐܐ -> isol, fin2
+    assert f_aa[0] == ArabicForm.Isol && f_aa[1] == ArabicForm.Fin2
+    let f_maa = arabic_compute_forms([0x0721u32, 0x0710u32, 0x0710u32]) // ܡܐܐ -> init, med2, fin2
+    assert f_maa[0] == ArabicForm.Init && f_maa[1] == ArabicForm.Med2 && f_maa[2] == ArabicForm.Fin2
+    let f_dab = arabic_compute_forms([0x0715u32, 0x0710u32, 0x0712u32]) // ܕܐܒ -> isol, isol, isol
+    assert f_dab[0] == ArabicForm.Isol && f_dab[1] == ArabicForm.Isol && f_dab[2] == ArabicForm.Isol
+}

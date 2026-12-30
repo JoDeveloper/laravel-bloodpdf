@@ -15,7 +15,24 @@ args = [worker, "--stdin", "--output", "-", "--page-size", "LETTER", "--landscap
 pdf = subprocess.run(args, input=html, stdout=subprocess.PIPE, check=True, timeout=15).stdout
 assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
 assert b"/MediaBox [0 0 792 612]" in pdf and b"/Subtype /Image" not in pdf
-assert subprocess.run([worker, "--page-size", "invalid"], input=b"", capture_output=True, timeout=5).returncode != 0
+
+for size in ("invalid", "4in,", "4in,0", "1mm,3in", "1in,2in,3in", "1in,-2in", "nan,2in"):
+    result = subprocess.run([worker, "--page-size", size], input=b"", capture_output=True, timeout=5)
+    assert result.returncode == 2 and not result.stdout and result.stderr, size
+
+
+def paper(size, *flags, content=b"<p>Label</p>"):
+    return subprocess.run([worker, "--page-size", size, "--margin", "0", *flags],
+                          input=content, capture_output=True, check=True, timeout=5).stdout
+
+
+assert b"/MediaBox [0 0 283.92 142.08]" in paper("100mm,50mm")
+assert b"/MediaBox [0 0 288 432]" in paper("4in,6in")
+assert b"/MediaBox [0 0 792 1224]" in paper("Tabloid")
+label = b"<style>@page {size:100mm 50mm}</style>Order"
+assert b"/MediaBox [0 0 282.96 142.08]" in paper("A4", content=label)
+assert b"/MediaBox [0 0 841.92 595.92]" in paper("A4", "--no-prefer-css-page-size", content=label)
+assert b"/MediaBox [0 0 720.75 450.75]" in paper("961px,601px", "--exact-page-size")
 
 
 def frame(data):

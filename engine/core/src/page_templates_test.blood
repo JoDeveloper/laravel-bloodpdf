@@ -223,3 +223,40 @@ test "absolutely and fixed positioned content and images in templates are printe
     assert pdf.contains("HEADER") && pdf.contains("FOOTER 1") && pdf.contains("body")
     assert pdf.contains("/Subtype /Image")
 }
+
+test "header and footer bottom-positioned elements match Chrome 159 (GH #98)" {
+    let cases: Vec<(bool, str, f64)> = [
+        (false, "0", 826.5),
+        (false, "10mm", 798.0),
+        (true, "0", 580.5),
+        (true, "10mm", 552.0),
+    ]
+    for (land, bot, expected_top) in cases {
+        let footer = "<div style=\"position:absolute;left:0;bottom:$bot;width:100px;height:20px;background:#000\"></div>"
+        let o = RenderOptions.default()
+        o.landscape = land
+        o.margin_top = 28.34645669
+        o.margin_right = 28.34645669
+        o.margin_bottom = 28.34645669
+        o.margin_left = 28.34645669
+        o.footer_template = footer
+        let spec = resolve_page_geometry(parse_stylesheet(""), o, 0u32)
+        let fonts = FontRegistry.new()
+        let cache = ImageCache.new()
+        let warnings: Vec<str> = []
+        let t = PageTemplates.prepare(o, "", spec, mut fonts, mut cache, mut warnings)
+        let cmds: Vec<DrawCommand> = []
+        let links: Vec<RawLink> = []
+        t.paint(spec, 1u32, 1u32, 0u32, mut fonts, mut cmds, mut links)
+        let found = false
+        for c in cmds {
+            if c is DrawCommand.FillRect { rect, .. } {
+                if std.f64.abs(rect.w - 75.0) < 0.5 && std.f64.abs(rect.h - 15.0) < 0.5 {
+                    assert std.f64.abs(rect.y - expected_top) < 0.01
+                    found = true
+                }
+            }
+        }
+        assert found
+    }
+}

@@ -517,17 +517,57 @@ test "engine landscape vs portrait MediaBox dimensions" {
     let opts_p = RenderOptions.default()
     opts_p.compress = false
     let res_p = render_html_to_pdf(html, opts_p)
-    assert engine_test_bytes_contains_ascii(res_p.pdf_bytes.view_of(), "/MediaBox [0 0 595.28 841.89]")
+    assert engine_test_bytes_contains_ascii(res_p.pdf_bytes.view_of(), "/MediaBox [0 0 595.92 841.92]")
 
     let opts_l = RenderOptions.default()
     opts_l.landscape = true
     opts_l.compress = false
     let res_l = render_html_to_pdf(html, opts_l)
-    assert engine_test_bytes_contains_ascii(res_l.pdf_bytes.view_of(), "/MediaBox [0 0 841.89 595.28]")
+    assert engine_test_bytes_contains_ascii(res_l.pdf_bytes.view_of(), "/MediaBox [0 0 841.92 595.92]")
 
     let html_css_land = "<!doctype html><html><head><style>@page { size: A4 landscape; }</style></head><body><p>CSS Land</p></body></html>"
     let res_cl = render_html_to_pdf(html_css_land, opts_p)
     assert engine_test_bytes_contains_ascii(res_cl.pdf_bytes.view_of(), "/MediaBox [0 0 841.92 594.96]")
+}
+
+test "engine Chrome 300-DPI paper rounding and prefer_css_page_size (GH #100)" {
+    let html_plain = "<!doctype html><p>Hi</p>"
+
+    // A5 (419.53 x 595.28) -> ceil (420 x 596) -> 300-DPI (420 x 595.92)
+    let o_a5 = RenderOptions.default()
+    o_a5.page_width = PAGE_A5_WIDTH
+    o_a5.page_height = PAGE_A5_HEIGHT
+    o_a5.compress = false
+    let r_a5 = render_html_to_pdf(html_plain, o_a5)
+    assert engine_test_bytes_contains_ascii(r_a5.pdf_bytes.view_of(), "/MediaBox [0 0 420 595.92]")
+
+    // Custom 100mm x 50mm (283.4646 x 141.7323) -> ceil (284 x 142) -> 300-DPI (283.92 x 142.08)
+    let o_lbl = RenderOptions.default()
+    o_lbl.page_width = 100.0 * 72.0 / 25.4
+    o_lbl.page_height = 50.0 * 72.0 / 25.4
+    o_lbl.compress = false
+    let r_lbl = render_html_to_pdf(html_plain, o_lbl)
+    assert engine_test_bytes_contains_ascii(r_lbl.pdf_bytes.view_of(), "/MediaBox [0 0 283.92 142.08]")
+
+    // @page { size: 100mm 50mm } wins by default (prefer_css_page_size = true): round -> 282.96 x 142.08
+    let html_css_lbl = "<!doctype html><style>@page { size: 100mm 50mm }</style><p>Hi</p>"
+    let o_def = RenderOptions.default()
+    o_def.compress = false
+    let r_css_wins = render_html_to_pdf(html_css_lbl, o_def)
+    assert engine_test_bytes_contains_ascii(r_css_wins.pdf_bytes.view_of(), "/MediaBox [0 0 282.96 142.08]")
+
+    // With prefer_css_page_size = false, A4 paper wins while CSS landscape orientation (100mm > 50mm) applies
+    let o_no_css = RenderOptions.default()
+    o_no_css.compress = false
+    o_no_css.prefer_css_page_size = false
+    let r_no_css_land = render_html_to_pdf(html_css_lbl, o_no_css)
+    assert engine_test_bytes_contains_ascii(r_no_css_land.pdf_bytes.view_of(), "/MediaBox [0 0 841.92 595.92]")
+
+    // Portrait @page { size: 50mm 100mm; margin: 20pt } with prefer_css_page_size = false keeps A4 portrait + @page margin
+    let html_css_port = "<!doctype html><style>@page { size: 50mm 100mm; margin: 20pt } body { margin: 0; } #b { width: 50pt; height: 20pt; background: #111; }</style><div id=\"b\"></div>"
+    let r_no_css_port = render_html_to_pdf(html_css_port, o_no_css)
+    assert engine_test_bytes_contains_ascii(r_no_css_port.pdf_bytes.view_of(), "/MediaBox [0 0 595.92 841.92]")
+    assert engine_test_bytes_contains_ascii(r_no_css_port.pdf_bytes.view_of(), "20.25 801.42 50.25 20.25 re")
 }
 
 test "engine custom RenderOptions margins are applied and overridden by @page" {
@@ -542,8 +582,8 @@ test "engine custom RenderOptions margins are applied and overridden by @page" {
     let html_no_at = "<!doctype html><html><head><style>body { margin: 0; } #box { width: 50pt; height: 20pt; background: #111111; }</style></head><body><div id=\"box\"></div></body></html>"
     let r_opt = render_html_to_pdf(html_no_at, opts)
     // Blink ToPixelSnappedRect snaps margins & box edges to integer CSS px:
-    // x=100pt->133px (99.75pt), x+w=149.75pt->200px (150pt, w=50.25pt); y=99.75pt, y+h=119.75pt->160px (120pt, h=20.25pt); PDF y = 841.89 - 120 = 721.89
-    assert engine_test_bytes_contains_ascii(r_opt.pdf_bytes.view_of(), "99.75 721.89 50.25 20.25 re")
+    // x=100pt->133px (99.75pt), x+w=149.75pt->200px (150pt, w=50.25pt); y=99.75pt, y+h=119.75pt->160px (120pt, h=20.25pt); PDF y = 841.92 - 120 = 721.92
+    assert engine_test_bytes_contains_ascii(r_opt.pdf_bytes.view_of(), "99.75 721.92 50.25 20.25 re")
 
     // 2. With @page { margin: 20pt; }, @page overrides custom RenderOptions margins (300-DPI A4 H=841.92pt)!
     let html_with_at = "<!doctype html><html><head><style>@page { margin: 20pt; } body { margin: 0; } #box { width: 50pt; height: 20pt; background: #111111; }</style></head><body><div id=\"box\"></div></body></html>"
