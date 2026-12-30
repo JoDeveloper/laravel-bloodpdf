@@ -4,7 +4,7 @@
 
 ## Set up the Native engine
 
-Laravel BloodPDF is a Native-only PDF package. Composer installs the prebuilt BloodPDF worker. PHP starts it with `proc_open`. It does not need Chromium, Chrome PHP, Node.js, npm, Python, Puppeteer, a Blood compiler or network access.
+Composer installs a prebuilt BloodPDF executable for each supported system. PHP uses `proc_open` to run the one for your server. Rendering works offline.
 
 | System | BloodPDF worker |
 | --- | --- |
@@ -19,6 +19,8 @@ The worker account needs execute permission for `vendor/jodeveloper/laravel-bloo
 Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config`. Set `BLOODPDF_BINARY` only for a compatible custom executable and use a trusted absolute path. The existing `php artisan bloodpdf:install-charts` command now verifies the bundled worker against its [checksum](../resources/SHA256SUMS) offline. See the [build guide](../engine/README.md).
 
 ## Upgrade from 1.x
+
+In v1.9.0, `charts/smoke.py` and `engine/smoke.py` tested the old workers during development. They never ran when your app generated a PDF. The native branch uses `engine/smoke.php` and ships no Python files.
 
 This version removes Browser and Exact. Existing `->native()` calls remain valid. For applications that used the other renderers, migrate before deploying.
 
@@ -216,6 +218,20 @@ tbody + tbody { break-before: page; }
 ```
 
 From v1.8, you can also put `break-before: page` on the first `<tr>` of a new `<tbody>`, even if the row is empty. A break at the start of the table keeps the first row with its `<thead>` and avoids an empty first page.
+
+### Use compiled Tailwind CSS
+
+Build your Vite assets first. In your invoice view, embed the compiled stylesheet so the PDF worker can read it offline. This example uses Tailwind v4.
+
+```blade
+<style>{!! Vite::content('resources/css/app.css') !!}</style>
+
+<div class="flex justify-between rounded-lg p-4 text-white
+            bg-linear-to-r from-blue-600 to-indigo-700 ring-2 ring-blue-800">
+    <span>Invoice #{{ $number }}</span>
+    <span>Total due: ${{ $total }}</span>
+</div>
+```
 
 ## Native CSS effects
 
@@ -464,6 +480,20 @@ On a `time` or `timeseries` scale, set `'adapters' => ['date' => ['name' => 'new
 
 The PDF has fixed dimensions and shows the final state. `responsive`, `maintainAspectRatio` and boolean `animation` settings do not change it. Hover tooltips, click handlers, animations, JavaScript callbacks and third-party JavaScript plugins cannot run. Compute scriptable values in PHP before calling `Pdf::chart()`. For example, use `array_map` to build a list of point colors. Unknown settings raise `InvalidArgumentException` with the option path. For custom drawings, use [inline SVG in Blade](../examples/dashboard.blade.php).
 
+## Print a dashboard
+
+Copy [the dashboard view](../examples/dashboard.blade.php) to `resources/views/dashboard.blade.php`. It uses inline SVG for the bar chart. Register regular and bold fonts that cover the English and Arabic text.
+
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+return Pdf::view('dashboard')
+    ->paperSize('960px 600px')
+    ->tagged()
+    ->margin(0)
+    ->download('dashboard.pdf');
+```
+
 ## Fonts
 
 Native accepts local TrueType fonts through `->font()` or the published `fonts` array.
@@ -494,6 +524,21 @@ Use `->landscape()` to rotate a portrait sheet and `->margins(10, 8, 10, 8)` for
 The bundled engine rounds paper options up to whole points before computing the usable page height. This can change page breaks on A5 and A4 landscape. The default preserves the 300 dpi print rounding introduced in v1.9. For labels or measured stock, `->precisePaperSize()` preserves fractional PDF points. For example, a requested 100 × 50 mm sheet with no CSS override produces 283.465 × 141.732 pt with this option and 283.92 × 142.08 pt by default. Verify page breaks and print at actual size. Printer scaling can change the result.
 
 The option affects sheet dimensions only. Numeric print margins round down to whole PDF points. For instance, `->margin(15)` gives 42 pt on each side. CSS `@page` margins preserve fractional precision.
+
+### Print a shipping label
+
+For 100 × 50 mm stock, override any CSS page size and keep fractional PDF points.
+
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+return Pdf::html('Order #1001')
+    ->paperSize('100mm 50mm')
+    ->preferCssPageSize(false)
+    ->precisePaperSize()
+    ->margin(4)
+    ->download('label.pdf');
+```
 
 ## Scale and document structure
 
@@ -529,6 +574,8 @@ The `bloodpdf` driver supports Spatie's numeric paper sizes, orientation, margin
 Use application-controlled Blade and HTML. Embed images and SVG data that the application has already validated. Native never executes scripts or opens network connections from document content. PDF links support internal destinations, safe relative paths and the `http`, `https`, `mailto`, `tel` and `ftp` schemes. The renderer omits links to local files and other disallowed URI targets.
 
 ## Tests
+
+The [upstream update guide](upstream.md) explains how maintainers rebuild and test all five workers when BloodPDF releases a new version.
 
 From a Git checkout, run `composer install` and `composer test`. The PHP tests cover the API, validation, responses, storage, Native rendering, CSS effects, text extraction, page templates, native charts and the Spatie Native driver.
 
