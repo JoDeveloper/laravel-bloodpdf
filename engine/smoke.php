@@ -81,7 +81,18 @@ function chart(string $worker, string $type, int $width = 320, int $height = 160
         'title' => ['text' => 'Été يونيو'],
         'series' => [['type' => $type, 'data' => $type === 'pie' ? [1, 2, 3] : [3, 8, 6]]],
     ];
-    if ($type !== 'pie') {
+    if (in_array($type, ['scatter', 'bubble'], true)) {
+        $option['xAxis'] = $option['yAxis'] = ['type' => 'value', 'min' => 0, 'max' => 10];
+        $option['series'][0]['data'] = [['x' => 3, 'y' => 6], ['x' => 7, 'y' => 2]];
+        if ($type === 'bubble') {
+            $option['series'][0]['data'][0]['r'] = 9;
+        }
+    } elseif (in_array($type, ['radar', 'polarArea'], true)) {
+        $option['rAxis'] = ['data' => ['Jan', 'Feb', 'Mar'], 'min' => 0, 'max' => 10];
+    } elseif ($type === 'doughnut') {
+        $option['series'][0]['type'] = 'pie';
+        $option['series'][0]['radius'] = [20, 50];
+    } elseif ($type !== 'pie') {
         $option['xAxis'] = ['type' => 'category', 'data' => ['Jan', 'Feb', 'Mar']];
         $option['yAxis'] = ['type' => 'value'];
     }
@@ -99,14 +110,19 @@ $svg = $legacy
     : chart($worker, 'bar');
 check(str_contains($svg, '<svg') && str_contains($svg, $legacy ? '<path' : '<rect'), 'Blood chart did not return a vector SVG.');
 if (! $legacy) {
-    foreach (['line', 'pie'] as $type) {
+    foreach (['line', 'pie', 'doughnut', 'radar', 'polarArea', 'scatter', 'bubble'] as $type) {
         $chart = chart($worker, $type);
-        check(str_contains($chart, '<svg') && str_contains($chart, '<path'), "Blood {$type} chart did not return a vector SVG.");
+        $shape = match ($type) {
+            'bubble' => 'r="9"',
+            'radar', 'scatter' => '<circle',
+            default => '<path',
+        };
+        check(str_contains($chart, '<svg') && str_contains($chart, $shape), "Blood {$type} chart did not return a vector SVG.");
         check(str_contains($chart, 'Été يونيو'), "Blood {$type} chart lost UTF-8 text.");
     }
     [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":0,"height":160,"option":{"series":[{"type":"bar"}]}}');
     check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart dimensions were accepted.');
-    [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"scatter"}]}}');
+    [$code, $stdout, $stderr] = run_process([$worker, '--chart'], '{"width":320,"height":160,"option":{"series":[{"type":"unsupported"}]}}');
     check($code === 2 && $stdout === '' && $stderr !== '', 'Invalid chart type was accepted.');
 }
 

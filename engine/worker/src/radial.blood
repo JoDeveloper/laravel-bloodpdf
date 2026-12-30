@@ -1,0 +1,276 @@
+namespace bloodpdf.worker
+
+// Static radial charts for the native chart protocol. The PHP adapter emits a
+// compact rAxis object so this renderer never has to interpret JavaScript.
+
+
+priv fn radial_data(series: std.json.Value) -> std.json.Value {
+    chart_get(series, "data")
+}
+
+priv fn radial_categories(axis: std.json.Value, series: std.json.Value) -> Vec<str> {
+    let labels = chart_get(axis, "data")
+    let result: Vec<str> = []
+    if labels.is_array() && labels.len() > 0u64 {
+        let i = 0u64
+        while i < labels.len() {
+            result.push(chart_str(chart_at(labels, i), ""))
+            i += 1u64
+        }
+        return result
+    }
+    let data = radial_data(series)
+    let i = 0u64
+    while i < data.len() { result.push("${i + 1}"); i += 1u64 }
+    result
+}
+
+priv fn radial_point(cx: f64, cy: f64, radius: f64, angle: f64) -> (f64, f64) {
+    (cx + std.f64.cos(angle) * radius, cy + std.f64.sin(angle) * radius)
+}
+
+priv fn radial_polygon(mut out: std.bytes.Bytes, cx: f64, cy: f64, radius: f64, count: u64,
+        start: f64, color: str, width: f64, fill: str, fill_opacity: f64) {
+    if count == 0u64 { return }
+    out.push_str("<polygon points=\"")
+    let i = 0u64
+    while i < count {
+        let angle = start + std.f64.PI * 2.0 * i.to_f64() / count.to_f64()
+        let (x, y) = radial_point(cx, cy, radius, angle)
+        out.push_str(chart_numstr(x)); out.push_byte(44); out.push_str(chart_numstr(y)); out.push_byte(32)
+        i += 1u64
+    }
+    out.push_str("\" fill=\""); out.push_str(chart_xml(fill)); out.push_str("\" fill-opacity=\"")
+    out.push_str(chart_numstr(fill_opacity)); out.push_str("\" stroke=\"")
+    out.push_str(chart_xml(color)); out.push_str("\" stroke-width=\""); out.push_str(chart_numstr(width)); out.push_str("\"/>")
+}
+
+priv fn radial_path(mut out: std.bytes.Bytes, points: Vec<(f64, f64)>, close: bool,
+        style: std.json.Value, color: str, area: std.json.Value, tension: f64) {
+    if points.is_empty() { return }
+    out.push_str("<path d=\"")
+    let first = points[0]
+    out.push_str("M"); out.push_str(chart_numstr(first.0)); out.push_byte(32); out.push_str(chart_numstr(first.1))
+    let i = 1u64
+    let n = points.len()
+    while i < n || (close && i == n && tension > 0.0) {
+        let (x, y) = points[i % n]
+        if tension > 0.0 && n > 2 {
+            let (px, py) = points[i - 1]
+            let (ax, ay) = points[if !close && i == 1 { 0u64 } else { (i + n - 2) % n }]
+            let (bx, by) = points[if !close && i + 1 == n { i } else { (i + 1) % n }]
+            let k = tension * 0.5
+            out.push_str(" C${chart_numstr(px + (x-ax)*k)} ${chart_numstr(py + (y-ay)*k)} ${chart_numstr(x - (bx-px)*k)} ${chart_numstr(y - (by-py)*k)} ")
+        } else { out.push_str(" L") }
+        out.push_str("${chart_numstr(x)} ${chart_numstr(y)}")
+        i += 1u64
+    }
+    if close { out.push_str(" Z") }
+    let fill = if area.is_null() { "none" } else { chart_str(chart_get(area, "color"), color) }
+    let opacity = chart_num(chart_get(area, "opacity"), 0.22)
+    out.push_str("\" fill=\""); out.push_str(chart_xml(fill)); out.push_str("\" fill-opacity=\"")
+    out.push_str(chart_numstr(opacity)); out.push_str("\" stroke=\"")
+    out.push_str(chart_xml(chart_str(chart_get(style, "color"), color))); out.push_str("\" stroke-width=\"")
+    out.push_str(chart_numstr(chart_num(chart_get(style, "width"), 2.0))); out.push_str("\"")
+    let kind = chart_str(chart_get(style, "type"), "solid")
+    if kind == "dashed" { out.push_str(" stroke-dasharray=\"6 4\"") }
+    if kind == "dotted" { out.push_str(" stroke-dasharray=\"2 3\"") }
+    out.push_str(" fill-rule=\"nonzero\"/>")
+}
+
+priv fn radial_label(mut out: std.bytes.Bytes, text: str, x: f64, y: f64, angle: f64,
+        style: std.json.Value, theme: std.json.Value, width: f64, height: f64) {
+    if text.is_empty() { return }
+    let size = chart_num(chart_get(style, "fontSize"), chart_num(chart_get(theme, "fontSize"), 11.0))
+    let half = size * 0.5
+    let px = pie_clamp(x, half + 2.0, width - half - 2.0)
+    let py = pie_clamp(y, size, height - size * 0.35)
+    let anchor = if std.f64.cos(angle) > 0.25 { "start" } else if std.f64.cos(angle) < -0.25 { "end" } else { "middle" }
+    chart_text(mut out, text, px, py, anchor, style, theme, size, "#506070")
+}
+
+priv fn radial_range(axis: std.json.Value, series: std.json.Value) -> (f64, f64, f64) {
+    let lo = 0.0
+    let hi = 0.0
+    let first = !chart_bool(chart_get(axis, "beginAtZero"), true)
+    let si = 0u64
+    while si < series.len() {
+        let data = radial_data(chart_at(series, si))
+        let i = 0u64
+        while i < data.len() {
+            let raw = chart_value(chart_at(data, i))
+            if raw.is_null() { i += 1; continue }
+            let value = chart_num(raw, 0.0)
+            if first { lo = value; hi = value; first = false }
+            lo = std.num.min(lo, value)
+            hi = std.num.max(hi, value)
+            i += 1u64
+        }
+        si += 1u64
+    }
+    // chart_bounds also honours explicit min/max and tick interval options.
+    chart_bounds(axis, lo, hi)
+}
+
+priv fn radial_ticks(mut out: std.bytes.Bytes, axis: std.json.Value, cx: f64, cy: f64,
+        radius: f64, start: f64, lo: f64, hi: f64, interval: f64,
+        theme: std.json.Value, width: f64, height: f64) {
+    if !chart_bool(chart_get(axis, "show"), true) { return }
+    let labels = chart_get(axis, "axisLabel")
+    if !chart_bool(chart_get(labels, "show"), true) { return }
+    if hi <= lo || interval <= 0.0 { return }
+    let rings = std.num.max(1.0, std.f64.ceil((hi - lo) / interval)).to_u64()
+    let i = 0u64
+    while i <= rings {
+        let value = lo + interval * i.to_f64()
+        if value > hi + interval * 0.01 { break }
+        let inverse = chart_bool(chart_get(axis, "inverse"), false)
+        let rr = radius * std.f64.clamp((if inverse { hi - value } else { value - lo }) / (hi - lo), 0.0, 1.0)
+        let (x, y) = radial_point(cx, cy, rr, start)
+        let text = chart_format(chart_get(labels, "formatter"), "", "", chart_numstr(value), "")
+        let size = chart_num(chart_get(labels, "fontSize"), 10.0)
+        let w = std.text.char_count(text).to_f64() * size * 0.6 + 4.0
+        out.push_str("<rect x=\"${chart_numstr(x-w*0.5)}\" y=\"${chart_numstr(y-size*0.6)}\" width=\"${chart_numstr(w)}\" height=\"${chart_numstr(size*1.2)}\" fill=\"#ffffff\" fill-opacity=\"0.8\"/>")
+        chart_text(mut out, text, x, y, "middle", labels, theme, size, "#506070")
+        i += 1u64
+    }
+}
+
+priv fn radial_grid(mut out: std.bytes.Bytes, axis: std.json.Value, cx: f64, cy: f64,
+        radius: f64, count: u64, start: f64, lo: f64, hi: f64, interval: f64, spokes: bool) {
+    if count == 0u64 || hi <= lo { return }
+    let split = chart_get(axis, "splitLine")
+    let show = chart_bool(chart_get(axis, "show"), true) && chart_bool(chart_get(split, "show"), true)
+    let circular = chart_bool(chart_get(split, "circular"), !spokes)
+    let line = chart_get(chart_get(split, "lineStyle"), "color")
+    let color = chart_str(line, "#dfe5ec")
+    let stroke = chart_num(chart_get(chart_get(split, "lineStyle"), "width"), 1.0)
+    let rings = std.num.max(1.0, std.f64.ceil((hi - lo) / interval)).to_u64()
+    let r = 0u64
+    while r <= rings {
+        let value = lo + interval * r.to_f64()
+        if value > hi + interval * 0.01 { break }
+        let inverse = chart_bool(chart_get(axis, "inverse"), false)
+        let rr = radius * std.f64.clamp((if inverse { hi - value } else { value - lo }) / (hi - lo), 0.0, 1.0)
+        if show && rr > 0.0 {
+            if circular {
+                out.push_str("<circle cx=\""); out.push_str(chart_numstr(cx)); out.push_str("\" cy=\""); out.push_str(chart_numstr(cy))
+                out.push_str("\" r=\""); out.push_str(chart_numstr(rr)); out.push_str("\" fill=\"none\" stroke=\"")
+                out.push_str(chart_xml(color)); out.push_str("\" stroke-width=\""); out.push_str(chart_numstr(stroke)); out.push_str("\"/>")
+            } else { radial_polygon(mut out, cx, cy, rr, count, start, color, stroke, "none", 0.0) }
+        }
+        if out.len() > 16777216u64 { return }
+        r += 1u64
+    }
+    let axis_line = chart_get(axis, "axisLine")
+    if chart_bool(chart_get(axis, "show"), true) && chart_bool(chart_get(axis_line, "show"), spokes) {
+        let line_style = chart_get(axis_line, "lineStyle")
+        let axis_color = chart_str(chart_get(line_style, "color"), "#8994a5")
+        let axis_width = chart_num(chart_get(line_style, "width"), 1.0)
+        let i = 0u64
+        while i < count {
+            let angle = start + std.f64.PI * 2.0 * i.to_f64() / count.to_f64()
+            let (x, y) = radial_point(cx, cy, radius, angle)
+            out.push_str("<line x1=\""); out.push_str(chart_numstr(cx)); out.push_str("\" y1=\""); out.push_str(chart_numstr(cy))
+            out.push_str("\" x2=\""); out.push_str(chart_numstr(x)); out.push_str("\" y2=\""); out.push_str(chart_numstr(y))
+            out.push_str("\" stroke=\""); out.push_str(chart_xml(axis_color)); out.push_str("\" stroke-width=\""); out.push_str(chart_numstr(axis_width)); out.push_str("\"/>")
+            i += 1u64
+        }
+    }
+}
+
+priv fn chart_radial(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
+    let axis = chart_get(opt, "rAxis")
+    let series = chart_get(opt, "series")
+    if !axis.is_object() || !series.is_array() || series.len() == 0u64 { return }
+    let first = chart_at(series, 0u64)
+    let categories = radial_categories(axis, first)
+    let count = categories.len()
+    if count == 0u64 { return }
+    let (left, top, available_w, available_h) = chart_space(opt, width, height)
+    let cx = left + available_w * 0.5
+    let cy = top + available_h * 0.5
+    let radius = std.num.max(1.0, std.num.min(available_w, available_h) * 0.38)
+    // Native radial options use Chart.js's convention where zero points up.
+    let start_degrees = chart_num(chart_get(axis, "startAngle"), 0.0)
+    let start = (-90.0 + start_degrees) * std.f64.PI / 180.0
+    let (lo, hi, interval) = radial_range(axis, series)
+    let first_kind = chart_str(chart_get(first, "type"), "radar")
+    let spokes = first_kind == "radar"
+    radial_grid(mut out, axis, cx, cy, radius, count, start, lo, hi, interval, spokes)
+    let theme = chart_get(opt, "textStyle")
+    let point_labels = chart_get(axis, "pointLabels")
+    let step = PIE_PI2 / count.to_f64()
+    if chart_bool(chart_get(axis, "show"), true) && chart_bool(chart_get(point_labels, "show"), spokes) {
+        let padding = chart_num(chart_get(point_labels, "padding"), 10.0)
+        let i = 0u64
+        while i < count {
+            let angle = start + step * i.to_f64()
+            let (x, y) = radial_point(cx, cy, radius + padding, angle)
+            radial_label(mut out, categories[i], x, y, angle, point_labels, theme, width, height)
+            i += 1
+        }
+    }
+    let inverse = chart_bool(chart_get(axis, "inverse"), false)
+    let si = 0u64
+    while si < series.len() {
+        let spec = chart_at(series, si)
+        let data = radial_data(spec)
+        let base = chart_get(spec, "itemStyle")
+        let line = chart_get(spec, "lineStyle")
+        let area = chart_get(spec, "areaStyle")
+        let color = chart_str(chart_get(base, "color"), chart_str(chart_get(line, "color"), chart_color(opt, si)))
+        let symbol = chart_str(chart_get(spec, "symbol"), "circle")
+        let size = chart_num(chart_get(spec, "symbolSize"), 6.0)
+        let rotation = chart_num(chart_get(spec, "symbolRotate"), 0.0)
+        let show = chart_bool(chart_get(spec, "showLine"), true)
+        let connect = chart_bool(chart_get(spec, "connectNulls"), false)
+        let smooth = chart_get(spec, "smooth")
+        let curve = chart_num(smooth, if chart_bool(smooth, false) { 0.5 } else { 0.0 })
+        let overlay = std.bytes.Bytes.new()
+        let points: Vec<(f64, f64)> = []
+        // Start after a missing observation to avoid joining across a gap when the line wraps.
+        let offset = 0u64
+        if spokes && !connect {
+            let j = 0u64
+            while j < count {
+                if chart_value(chart_at(data, j)).is_null() { offset = j + 1; break }
+                j += 1
+            }
+        }
+        let k = 0u64
+        while k < count {
+            let i = (k + offset) % count
+            k += 1
+            let item = chart_at(data, i)
+            let raw = chart_value(item)
+            if raw.is_null() {
+                if spokes && show && !connect {
+                    radial_path(mut out, points, false, line, color, area, curve)
+                    points.clear()
+                }
+                continue
+            }
+            let value = chart_num(raw, 0.0)
+            let ratio = std.f64.clamp((if inverse { hi - value } else { value - lo }) / (hi - lo), 0.0, 1.0)
+            let angle = start + step * i.to_f64()
+            let style = chart_merge(base, chart_get(item, "itemStyle"))
+            if spokes {
+                let point = radial_point(cx, cy, radius * ratio, angle)
+                chart_marker(mut overlay, point.0, point.1, chart_num(chart_get(item, "symbolSize"), size), symbol, rotation, style, color)
+                points.push(point)
+            } else if ratio > 0.0 {
+                out.push_str("<path d=\"")
+                pie_arc_path(mut out, cx, cy, 0.0, radius * ratio, angle, angle + step, true)
+                out.push_str("\"")
+                cart_shape_style(mut out, style, chart_color(opt, i))
+            }
+            if out.len() + overlay.len() > 16777216u64 { break }
+        }
+        if spokes && show && offset == 0 { radial_path(mut out, points, true, line, color, area, curve) }
+        out.push_bytes(overlay.view_of())
+        if out.len() > 16777216u64 { return }
+        si += 1
+    }
+    radial_ticks(mut out, axis, cx, cy, radius, start, lo, hi, interval, theme, width, height)
+}

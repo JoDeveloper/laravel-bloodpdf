@@ -29,3 +29,24 @@ test "charts reject invalid sizes and types" {
     assert chart_test_svg("{\"width\":0,\"height\":20,\"option\":{\"series\":[{\"type\":\"pie\"}]}}").is_empty()
     assert chart_test_svg("{\"width\":250,\"height\":80,\"option\":{\"series\":[{\"type\":\"other\"}]}}").is_empty()
 }
+
+test "scatter uses two continuous axes and bubble radii are pixel lengths" {
+    let svg = chart_test_svg("{\"width\":320,\"height\":200,\"option\":{\"series\":[{\"type\":\"scatter\",\"data\":[{\"x\":-1,\"y\":0},{\"x\":1,\"y\":4}]},{\"type\":\"bubble\",\"data\":[{\"x\":5,\"y\":2,\"r\":13}]}]}}")
+    assert std.text.count(svg, "<circle ") == 3u64
+    assert svg.contains(" r=\"13\"")
+    assert !svg.contains("<path ")
+}
+
+test "a missing radar point leaves a gap instead of becoming zero" {
+    let svg = chart_test_svg("{\"width\":240,\"height\":240,\"option\":{\"rAxis\":{\"show\":false},\"series\":[{\"type\":\"radar\",\"data\":[2,null,5,7]}]}}")
+    assert std.text.count(svg, "<circle ") == 3u64
+    assert std.text.count(svg, "<path ") == 1u64
+    assert !svg.contains(" Z")
+}
+
+test "polar area sectors have equal angles and independent radii" {
+    let svg = chart_test_svg("{\"width\":200,\"height\":200,\"option\":{\"rAxis\":{\"min\":0,\"max\":4,\"show\":false},\"series\":[{\"type\":\"polarArea\",\"data\":[1,2,3,4]}]}}")
+    assert svg.contains("M 100 81 A 19 19 0 0 1 119 100")
+    assert svg.contains("M 138 100 A 38 38 0 0 1 100 138")
+    assert std.text.count(svg, "<path ") == 4u64
+}

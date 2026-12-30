@@ -41,18 +41,30 @@ priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
         out.push_str("<rect width=\"$w\" height=\"$h\" fill=\"${chart_xml(background)}\"/>")
     }
     let cartesian = false
+    let numeric = chart_str(chart_get(chart_get(opt, "xAxis"), "type"), "") == "value"
+        && chart_str(chart_get(chart_get(opt, "yAxis"), "type"), "") == "value"
+    let radial = false
     let i = 0u64
     while i < series.len() {
         let s = chart_at(series, i)
         let kind = chart_str(chart_get(s, "type"), "")
         if kind == "bar" || kind == "line" {
             cartesian = true
+        } else if kind == "scatter" || kind == "bubble" {
+            numeric = true
+            cartesian = true
+        } else if kind == "polarArea" || kind == "radar" {
+            radial = true
         } else if kind != "pie" {
             return std.bytes.Bytes.new()
         }
         i += 1
     }
-    if cartesian { chart_cartesian(mut out, opt, width, height) }
+    if cartesian {
+        if numeric { chart_xy_series(mut out, opt, width, height) }
+        else { chart_cartesian(mut out, opt, width, height) }
+    }
+    if radial { chart_radial(mut out, opt, width, height) }
     i = 0
     while i < series.len() {
         let s = chart_at(series, i)
@@ -112,7 +124,8 @@ priv fn chart_keys(opt: std.json.Value, series: std.json.Value) -> Vec<LegendKey
     let i = 0u64
     while i < series.len() {
         let s = chart_at(series, i)
-        if chart_str(chart_get(s, "type"), "") == "pie" {
+        let kind = chart_str(chart_get(s, "type"), "")
+        if kind == "pie" || kind == "polarArea" {
             if i == 0 {
                 let data = chart_get(s, "data")
                 let j = 0u64
@@ -172,10 +185,7 @@ priv fn chart_legend(mut out: std.bytes.Bytes, opt: std.json.Value, series: std.
     }
     let x = chart_align(chart_get(legend, "left"), width, total_w, (width - total_w) * 0.5)
     let bottom = chart_get(legend, "bottom")
-    let title = chart_get(opt, "title")
-    let default_y = if title.is_object() && chart_bool(chart_get(title, "show"), true) {
-        if chart_get(title, "subtext").is_null() { 36.0 } else { 54.0 }
-    } else { 6.0 }
+    let default_y = 6.0 + chart_title_height(opt)
     let top = chart_get(legend, "top")
     let y = if !bottom.is_null() { height - chart_size(bottom, height, 6.0) - total_h }
         else if chart_str(top, "") == "top" { default_y }

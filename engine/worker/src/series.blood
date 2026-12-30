@@ -2,13 +2,18 @@ namespace bloodpdf.worker
 
 priv fn cart_line_path(mut out: std.bytes.Bytes, p: ChartPlot, path: std.bytes.Bytes,
         first: f64, last: f64, line: std.json.Value, area: std.json.Value, color: str) {
+    let zero = cart_axis_value(p, 0.0)
+    chart_stroke_path(mut out, path, chart_xy(p, first, zero), chart_xy(p, last, zero), line, area, color)
+}
+
+priv fn chart_stroke_path(mut out: std.bytes.Bytes, path: std.bytes.Bytes, first: (f64, f64),
+        last: (f64, f64), line: std.json.Value, area: std.json.Value, color: str) {
     if path.is_empty() { return }
     if !area.is_null() {
         let fill = chart_xml(chart_str(chart_get(area, "color"), color))
         let alpha = chart_numstr(chart_num(chart_get(area, "opacity"), 0.3))
-        let zero = cart_axis_value(p, 0.0)
-        let (x1, y1) = chart_xy(p, first, zero)
-        let (x2, y2) = chart_xy(p, last, zero)
+        let (x1, y1) = first
+        let (x2, y2) = last
         out.push_str("<path d=\"")
         out.push_bytes(path.view_of())
         out.push_str(" L${chart_numstr(x2)} ${chart_numstr(y2)} L${chart_numstr(x1)} ${chart_numstr(y1)} Z\" fill=\"$fill\" fill-opacity=\"$alpha\"/>")
@@ -39,6 +44,8 @@ priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, gr
     let connect = chart_bool(chart_get(entry.spec, "connectNulls"), false)
     let symbol = chart_str(chart_get(entry.spec, "symbol"), "circle")
     let symbol_size = chart_num(chart_get(entry.spec, "symbolSize"), 6.0)
+    let rotation = chart_num(chart_get(entry.spec, "symbolRotate"), 0.0)
+    let show_line = chart_bool(chart_get(entry.spec, "showLine"), true)
     let slot = cart_slot(p)
     let step = slot * 0.8 / std.num.max(1u64, groups).to_f64()
     let band = std.num.min(step, chart_size(chart_get(entry.spec, "barWidth"), slot, step * 0.86))
@@ -53,7 +60,7 @@ priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, gr
         let item = chart_at(data, i)
         let raw = chart_value(item)
         if raw.is_null() || (raw.is_str() && chart_str(raw, "") == "-") {
-            if !entry.bars && !connect {
+            if !entry.bars && show_line && !connect {
                 cart_line_path(mut out, p, path, first, prev, line, area, color)
                 path.clear()
             }
@@ -84,10 +91,7 @@ priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, gr
                 path.push_str(" C${chart_numstr(x1)} ${chart_numstr(y1)} ${chart_numstr(x2)} ${chart_numstr(y2)} ")
             } else { path.push_str(" L") }
             path.push_str("${chart_numstr(x)} ${chart_numstr(y)}")
-            if symbol != "none" && symbol_size > 0.0 {
-                overlay.push_str("<circle cx=\"${chart_numstr(x)}\" cy=\"${chart_numstr(y)}\" r=\"${chart_numstr(symbol_size * 0.5)}\"")
-                cart_shape_style(mut overlay, style, color)
-            }
+            chart_marker(mut overlay, x, y, chart_num(chart_get(item, "symbolSize"), symbol_size), symbol, rotation, style, color)
             cart_label(mut overlay, label, theme, name, categories[i], value, x, y, 0.0, 0.0)
             prev = axis
             prev_val = pos
@@ -95,7 +99,7 @@ priv fn cart_draw(mut out: std.bytes.Bytes, p: ChartPlot, entry: ChartSeries, gr
         if out.len() + overlay.len() + path.len() > 16777216u64 { break }
         i += 1
     }
-    if !entry.bars { cart_line_path(mut out, p, path, first, prev, line, area, color) }
+    if !entry.bars && show_line { cart_line_path(mut out, p, path, first, prev, line, area, color) }
     out.push_bytes(overlay.view_of())
 }
 
@@ -113,6 +117,7 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
     let stacks: Vec<ChartStack> = []
     let lo = 0.0
     let hi = 0.0
+    let first_value = !chart_bool(chart_get(axis, "beginAtZero"), true)
     let i = 0u64
     while i < series.len() {
         let spec = chart_at(series, i)
@@ -135,7 +140,13 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
         let offsets: Vec<f64> = []
         let j = 0u64
         while j < data.len() {
-            let v = chart_num(chart_value(chart_at(data, j)), 0.0)
+            let raw = chart_value(chart_at(data, j))
+            if raw.is_null() || (raw.is_str() && chart_str(raw, "") == "-") {
+                offsets.push(0.0)
+                j += 1
+                continue
+            }
+            let v = chart_num(raw, 0.0)
             let start = 0.0
             if bars {
                 if v >= 0.0 {
@@ -147,6 +158,11 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
                 }
             }
             offsets.push(start)
+            if first_value {
+                lo = start + v
+                hi = lo
+                first_value = false
+            }
             lo = std.num.min(lo, start + v)
             hi = std.num.max(hi, start + v)
             j += 1
@@ -159,31 +175,13 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
         let idx = categories.len()
         categories.push(chart_str(chart_at(names, idx), "${idx+1}"))
     }
-    let lower = chart_get(axis, "min")
-    let upper = chart_get(axis, "max")
-    lo = chart_num(lower, lo)
-    hi = chart_num(upper, hi)
-    if hi <= lo { hi = lo + 1.0 }
-    let target = chart_num(chart_get(axis, "splitNumber"), 5.0)
-    let interval = chart_num(chart_get(axis, "interval"), cart_interval(hi - lo, target))
-    if interval <= 0.0 { return }
-    if lower.is_null() { lo = std.f64.floor(lo / interval) * interval }
-    if upper.is_null() { hi = std.f64.ceil(hi / interval) * interval }
-
-    let title = chart_get(opt, "title")
-    let legend = chart_get(opt, "legend")
-    let has_title = title.is_object() && chart_bool(chart_get(title, "show"), true)
-    let has_legend = legend.is_object() && chart_bool(chart_get(legend, "show"), true)
-    let legend_below = !chart_get(legend, "bottom").is_null() || chart_str(chart_get(legend, "top"), "") == "bottom"
-    let header: f64 = if has_title { 28.0 } else { 0.0 }
-    if has_title && !chart_get(title, "subtext").is_null() { header += 18.0 }
-    if has_legend && !legend_below { header += 24.0 }
-    let footer = if has_legend && legend_below { 24.0 } else { 0.0 }
+    let (low, high, interval) = chart_bounds(axis, lo, hi)
+    let (pad, header, available_w, available_h) = chart_space(opt, width, height)
     let grid = chart_get(opt, "grid")
-    let left = chart_size(chart_get(grid, "left"), width, (if horizontal { 75.0 } else { 42.0 }) + (if chart_get(y_axis,"name").is_null() { 0.0 } else { 18.0 }))
-    let right = chart_size(chart_get(grid, "right"), width, 22.0)
+    let left = chart_size(chart_get(grid, "left"), width, pad + (if horizontal { 75.0 } else { 42.0 }) + (if chart_get(y_axis,"name").is_null() { 0.0 } else { 18.0 }))
+    let right = chart_size(chart_get(grid, "right"), width, 22.0 + width - available_w - pad)
     let top = chart_size(chart_get(grid, "top"), height, 18.0 + header)
-    let bottom = chart_size(chart_get(grid, "bottom"), height, 32.0 + footer + (if chart_get(x_axis,"name").is_null() { 0.0 } else { 20.0 }))
+    let bottom = chart_size(chart_get(grid, "bottom"), height, 32.0 + height - available_h - header + (if chart_get(x_axis,"name").is_null() { 0.0 } else { 20.0 }))
     let p = ChartPlot {
         left, top, horizontal, count
         w: std.num.max(1.0, width - left - right)
@@ -191,7 +189,7 @@ priv fn chart_cartesian(mut out: std.bytes.Bytes, opt: std.json.Value, width: f6
         reverse_categories: chart_bool(chart_get(category, "inverse"), false)
         reverse_values: chart_bool(chart_get(axis, "inverse"), false)
         gap: chart_bool(chart_get(category, "boundaryGap"), !stacks.is_empty())
-        low: lo, high: hi, interval
+        low, high, interval
     }
     let theme = chart_get(opt, "textStyle")
     cart_axes(mut out, p, categories, category, axis, theme)
