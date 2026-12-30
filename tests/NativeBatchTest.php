@@ -43,6 +43,28 @@ final class NativeBatchTest extends TestCase
         self::assertNotSame($result['before'], $result[12]);
     }
 
+    public function test_matching_stylesheets_keep_document_styles_and_page_sizes_independent(): void
+    {
+        $this->useBundledWorker();
+        $css = '<style>@page{size:400px 300px}p{color:var(--ink)}</style>';
+        $red = '<p style="--ink:#dc2626">Invoice</p>';
+        $blue = '<p style="--ink:#2563eb">Invoice</p>';
+        $documents = [
+            $css.$red,
+            $css.$blue,
+            str_replace('400px', '600px', $css).$blue,
+            $css.$red,
+        ];
+
+        $pdfs = iterator_to_array(Pdf::nativeBatch($documents));
+        foreach ($documents as $index => $html) {
+            self::assertSame(Pdf::html($html)->native()->output(), $pdfs[$index]);
+        }
+        self::assertNotSame($pdfs[0], $pdfs[1]);
+        self::assertNotSame($pdfs[1], $pdfs[2]);
+        self::assertSame($pdfs[0], $pdfs[3]);
+    }
+
     public function test_batches_are_lazy_and_preserve_repeated_keys_across_groups(): void
     {
         $this->useBundledWorker();
