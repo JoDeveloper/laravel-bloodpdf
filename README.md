@@ -4,9 +4,9 @@ Generate PDFs from Blade views, HTML or trusted URLs. Use it on its own or [with
 
 ## Why Laravel BloodPDF?
 
-**One Composer install gives you a PDF engine and vector charts.** Export Blade reports with Grid, Flexbox, [`oklch()` colors](docs/rendering.md#native-colors) and [Apache ECharts](#native-charts). Text stays selectable. Native runs offline without a separate BloodPDF installation, Node.js or Chrome.
+**One Composer install gives you a PDF engine and vector charts.** Export Blade reports with Grid, Flexbox, [`oklch()` and `color-mix()`](docs/rendering.md#native-colors) and [Apache ECharts](#native-charts). Text stays selectable. Native runs offline without a separate BloodPDF installation, Node.js or Chrome.
 
-We maintain the [renderer source](engine/) in this repository, so we can change layout, color handling and SVG rendering directly.
+**New in [v1.6.0](CHANGELOG.md#v160)** — Native keeps cards in a row when `<body>` is the flex container. It also handles container queries, escaped utility classes like `w-1/2` and page breaks between invoice groups. We build the renderer from the [source in this package](engine/).
 
 [See the chart report (PDF)](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf) · [View its Blade template](examples/charts.blade.php)
 
@@ -38,7 +38,7 @@ return Pdf::view('dashboard', ['staticChart' => true])
 
 The example uses an SVG chart in Native mode. [Register an Arabic font](docs/rendering.md#charts-and-fonts) for the bilingual heading.
 
-**Exporting many invoices?** [`Pdf::nativeBatch()`](docs/rendering.md#export-invoices-in-batches) reuses one Native worker for up to 32 separate PDFs. In our [macOS benchmark](benchmarks/README.md), 32 short Blade invoices took 21 ms together versus 247 ms individually. Every PDF was byte-for-byte identical to its individual export.
+**Exporting many invoices?** [`Pdf::nativeBatch()`](docs/rendering.md#export-invoices-in-batches) reuses the worker, fonts and matching stylesheets for up to 32 separate PDFs. In our [v1.6.0 macOS benchmark](benchmarks/README.md), 32 short Blade invoices took 17 ms in a batch versus 194 ms individually. Every PDF matched its individual export byte for byte.
 
 ## Choose a mode
 
@@ -59,7 +59,7 @@ On this 960 × 600 example, Exact matched all 576,000 screen pixels when rendere
 Requires PHP 8.2+ with the [sockets extension](docs/rendering.md#set-up-the-engines) and Laravel 12 or 13.
 
 ```sh
-composer require "jodeveloper/laravel-bloodpdf:^1.5"
+composer require "jodeveloper/laravel-bloodpdf:^1.6"
 ```
 
 Only render [trusted HTML and URLs](docs/rendering.md#trusted-input).

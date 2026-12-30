@@ -130,18 +130,31 @@ Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptio
 
 Each group shares a worker, configured fonts and one process timeout. A group contains up to 32 documents or 2 MiB of source HTML. A single document or a larger input runs on its own. The output buffer spills to temporary storage above 1 MiB. If a later document fails, files you already saved remain in place.
 
+Since v1.6.0, consecutive documents with the same embedded stylesheets can also share compiled CSS. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Each PDF has its own layout and font subsets.
+
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
+
+### Native layout
+
+The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Embed the compiled stylesheet in your HTML. Native does not run Tailwind's browser script.
+
+To start each invoice group on a new page, put each group in a separate `<tbody>` and use the rule below. The engine repeats the table header on the next page.
+
+```css
+tbody + tbody { break-before: page; }
+```
 
 ### Native colors
 
-The bundled renderer converts literal `oklch()` colors to sRGB directly. A PHP conversion step preserves compatibility with older external builds selected through `BLOODPDF_BINARY`. This works automatically with the standalone API and Spatie's `bloodpdf` driver. You can use colors in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.
+The bundled engine handles `oklch()`, `color-mix()` and relative colors in Native mode and Spatie's `bloodpdf` driver. You can use `oklch()` in embedded stylesheets, inline styles, CSS custom properties, gradients and inline SVG paints.
 
 ```css
 :root { --brand: oklch(58% 0.19 35); }
-.total { color: var(--brand); background: oklch(58% 0.19 35 / 10%); }
+.total { color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, white); }
+.muted { color: rgb(from #3b82f6 r g b / 0.5); }
 ```
 
-The converter clips out-of-range channels to sRGB and preserves opacity at 8-bit precision. Embed your CSS in the HTML. Use Browser or Exact for computed channels such as `oklch(var(--lightness) .19 35)`, `calc()` or relative colors.
+If you set `BLOODPDF_BINARY` to an older external build, the PHP fallback converts literal `oklch()` colors to sRGB. Support for other color functions depends on that build.
 
 ### Native charts
 
@@ -229,6 +242,6 @@ Browser and Exact execute page scripts and can reach services available to the w
 
 From a Git checkout, run `composer install` and `composer test` inside the package directory. The portable tests cover the API, validation, responses, storage and Spatie driver bindings. Native tests run against this package’s own builds on supported platforms.
 
-For the full suite, install Poppler (`pdftoppm`) and export `BLOODPDF_CHROME_PATH` with the path printed by `php artisan bloodpdf:prepare-browser` in your Laravel app or the absolute path of an installed Chrome or Chromium. Run `vendor/bin/phpunit --display-skipped`. The pixel tests check OKLCH, an ECharts doughnut in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
+For the full suite, install Poppler (`pdftoppm` and `pdftotext`) and export `BLOODPDF_CHROME_PATH` with the path printed by `php artisan bloodpdf:prepare-browser` in your Laravel app or the absolute path of an installed Chrome or Chromium. Run `vendor/bin/phpunit --display-skipped`. The tests check colors, Flexbox, page breaks, ECharts in both Native drivers, a delayed canvas chart and every pixel in a 320 × 160 Exact export.
 
 [MIT license](../LICENSE)

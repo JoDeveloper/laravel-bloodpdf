@@ -1,10 +1,12 @@
 # Native renderer
 
-Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. The source comes from [BloodPDF 1.2.3](https://github.com/ilyasakin/bloodpdf/tree/81c2f860017938bfefe3e6765450b42bb8d2ca46) with [our OKLCH and RGB changes](https://github.com/JoDeveloper/bloodpdf/tree/ea49e76cacf9232914ae1953f7a0394689a0c284/core). The package builds directly from this directory. No upstream checkout or release is needed.
+Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.5.0](https://github.com/ilyasakin/bloodpdf/tree/195008534c01de59e3af4b2c121c92b6913836a3) with local changes for Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
 
 With `--batch 1`, each HTML input and each PDF output starts with a four-byte unsigned big-endian byte count. EOF between documents ends the batch. An incomplete header or document exits with code 2. The worker parses configured fonts once, then starts a fresh renderer and resets document fonts and glyph subsets for each PDF.
+
+The worker keeps at most one compiled stylesheet index for a batch with fixed render options. It compares the full list of CSS sources in order before reuse. Documents with `@font-face`, container features or streamed table rows take their own styling path. The DOM, computed styles and layout stay local to each document.
 
 ## Rebuild after editing
 

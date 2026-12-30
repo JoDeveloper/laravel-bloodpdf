@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.6.0
+
+- Upgrade the embedded engine to [BloodPDF 1.5.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.0). Native now handles `color-mix()`, container queries, escaped CSS class names and page breaks between table bodies.
+- Fix a Flexbox regression that stacked cards on extra pages when `<body>` was the flex container. Preserve inline body styles when setting a custom paper size.
+- Reuse matching stylesheets across consecutive PDFs in `Pdf::nativeBatch()`. Each invoice keeps its own text, layout and font subsets.
+
 ## v1.5.0
 
 - Browser and Exact automatically download and verify Chrome Headless Shell when no local browser is available. Both modes reuse the same private copy.
