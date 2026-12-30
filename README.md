@@ -65,6 +65,20 @@ Blade and HTML use Native by default. To switch modes, add `->browser()` or `->e
 
 Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts that load data after the page opens, [wait for the chart to finish](docs/rendering.md#charts-and-fonts).
 
+## Print a shipping label
+
+This prints a 100 × 50 mm label in Native mode, even if your stylesheet specifies A4.
+
+```php
+return Pdf::html('Order #1001')
+    ->paperSize(100, 50, 'mm')
+    ->preferCssPageSize(false)
+    ->margin(4)
+    ->download('label.pdf');
+```
+
+For standard paper, use `->format('A6')`. Native and Browser support A0 through A6, Letter, Legal, Tabloid and Ledger. [See how CSS and paper sizes interact](docs/rendering.md#paper-and-screen-sizes).
+
 ## Print a short dashboard
 
 For an 800 × 260 pixel dashboard, match the Browser viewport to the paper size. If a little extra padding creates a [blank last page](docs/rendering.md#paper-and-screen-sizes), Browser removes it without resizing the chart.

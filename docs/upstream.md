@@ -21,5 +21,6 @@ Go to **Actions → Review BloodPDF releases → Run workflow**. Manual runs gen
 - Leave both fields blank to check the current package for all unreviewed releases.
 - Enter Laravel BloodPDF tag `v1.8.0` and BloodPDF tag `v1.5.2` to replay a clean upgrade.
 - Enter Laravel BloodPDF tag `v1.8.1` and leave the BloodPDF tag blank to check newer unreviewed releases against the old engine. Versions `v1.5.3` and `v1.5.4` both conflict with that checkout. We resolved those conflicts in Laravel BloodPDF `v1.8.2`.
+- Enter Laravel BloodPDF tag `v1.8.2` and BloodPDF tag `v1.6.0` to reproduce [the three conflicts reported automatically](https://github.com/JoDeveloper/laravel-bloodpdf/pull/1). We resolved them in Laravel BloodPDF `v1.9.0`.
 
 An explicit BloodPDF tag checks that release even if it already has a review. Open the run summary or download the `upstream-review-<tag>` artifact for details.

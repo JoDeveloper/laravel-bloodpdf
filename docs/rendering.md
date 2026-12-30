@@ -299,9 +299,18 @@ Native mode accepts local TrueType fonts through `->font('My Family', resource_p
 
 ### Paper and screen sizes
 
-Native and Browser default to A4. Use `format('Letter')`, `landscape()`, `paperSize(210, 297, 'mm')` or `margins(10, 8, 10, 8)`. Sizes and margins accept `mm`, `cm`, `in` and `px`. Native supports A3, A4, A5, Letter and Legal. Custom native sizes use CSS `@page` and must be at least one inch in each direction. Avoid conflicting `@page` rules.
+Native and Browser default to A4. Use `->format('Letter')` for a standard sheet or `->paperSize(100, 50, 'mm')` for a [shipping label](../README.md#print-a-shipping-label). Both modes support A0 through A6, Letter, Legal, Tabloid and Ledger. Sizes and margins accept `mm`, `cm`, `in` and `px`. Native needs at least one inch in each direction. Use `->landscape()` to rotate a portrait sheet and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins.
 
-Since v1.8.1, Native rounds `margin()` and `margins()` down to whole PDF points like Chromium's print settings. For example, `->margin(15)` gives 42 pt on each side. CSS `@page` margins keep their fractional precision. Check page breaks when upgrading tightly packed invoices.
+If the template contains `@page { size: ... }`, choose which size to use with the standalone facade.
+
+- `->preferCssPageSize()` uses the CSS size when present. This is the Native default.
+- `->preferCssPageSize(false)` keeps the requested paper size. This is the Browser default. CSS can still affect orientation and margins.
+
+For `Pdf::nativeBatch()`, set `$options->preferCssPageSize` on the shared `RenderOptions` object. The bundled worker accepts custom dimensions directly. If you use an older `BLOODPDF_BINARY`, leave the preference unset to keep the CSS fallback for custom sizes.
+
+**Upgrading to v1.9.0** changes how Native rounds paper dimensions to follow Chromium's print settings. For example, the default A4 page moves from 595.28 × 841.89 to 595.92 × 841.92 PDF points. CSS sizes round differently from print options. Check page breaks on tightly packed templates. Exact keeps the original pixel dimensions at 96 dpi.
+
+Since v1.8.1, Native rounds `margin()` and `margins()` down to whole PDF points like Chromium's print settings. For example, `->margin(15)` gives 42 pt on each side. CSS `@page` margins keep their fractional precision.
 
 For short Browser exports, [match the paper size to the viewport](../README.md#print-a-short-dashboard). When the body overflows by up to 24 CSS pixels and Chromium produces an empty or plain white last page, Browser prints the same page range again without that final sheet. Paper dimensions stay the same. Content, links, explicit page breaks and unfamiliar PDF structures keep the last page. Specifying a page range, header or footer disables this check.
 

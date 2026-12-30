@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.9.0
+
+- Upgrade Native to [BloodPDF 1.6.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.6.0). Nested Flexbox columns need fewer layout passes. Headers and footers position elements with CSS `bottom` more accurately.
+- Improve Syriac text shaping and preserve complete emoji sequences when searching or copying text.
+- Add A0, A1, A2, A6, Tabloid and Ledger in Native. Set custom dimensions directly and choose whether CSS or the requested paper size takes priority with [`preferCssPageSize()`](docs/rendering.md#paper-and-screen-sizes).
+- Round Native paper sizes like Chromium. Check page breaks when upgrading. Exact keeps screenshot dimensions at 96 dpi.
+- Rebuild the PDF and chart workers for Linux and macOS on x64 and ARM64, and Windows on x64.
+- [Review upstream releases](docs/upstream.md) on every push to `main` and twice an hour. Automatic runs open draft reports and flag conflicts for review.
+
 ## v1.8.2
 
 - Upgrade Native to [BloodPDF 1.5.4](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.4). Stacked labels take the width of the widest item, HTML table rules draw borders and transparent text stays searchable. The engine limits repeated expansion of CSS variables and SVG references.
