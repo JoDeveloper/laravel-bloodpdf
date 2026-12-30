@@ -1,0 +1,59 @@
+namespace bloodpdf.worker
+
+// Match the automatic numeric grid to the data. Explicit limits stay fixed.
+priv fn chart_bounds(axis: std.json.Value, minimum: f64, maximum: f64) -> (f64, f64, f64) {
+    let lo = minimum
+    let hi = maximum
+    let lower = chart_get(axis, "min")
+    let upper = chart_get(axis, "max")
+    if chart_bool(chart_get(axis, "beginAtZero"), false) {
+        lo = std.num.min(lo, 0.0)
+        hi = std.num.max(hi, 0.0)
+    }
+    lo = std.num.min(lo, chart_num(chart_get(axis, "suggestedMin"), lo))
+    hi = std.num.max(hi, chart_num(chart_get(axis, "suggestedMax"), hi))
+    lo = chart_num(lower, lo)
+    hi = chart_num(upper, hi)
+    if hi <= lo {
+        let space = std.num.max(1.0, std.f64.abs(lo) * 0.05)
+        if lower.is_null() && !upper.is_null() { lo = hi - space }
+        else if upper.is_null() && !lower.is_null() { hi = lo + space }
+        else {
+            if lo != 0.0 { lo -= space }
+            hi += space
+        }
+    }
+    let target = std.f64.clamp(chart_num(chart_get(axis, "splitNumber"), 5.0), 1.0, 511.0)
+    let interval = chart_num(chart_get(axis, "interval"), cart_interval(hi - lo, target))
+    if interval <= 0.0 || (hi - lo) / interval > 511.0 { interval = cart_interval(hi - lo, target) }
+    if lower.is_null() { lo = std.f64.floor(lo / interval) * interval }
+    if upper.is_null() { hi = std.f64.ceil(hi / interval) * interval }
+    (lo, hi, interval)
+}
+
+priv fn chart_title_height(opt: std.json.Value) -> f64 {
+    let title = chart_get(opt, "title")
+    if !title.is_object() || !chart_bool(chart_get(title, "show"), true) { return 0.0 }
+    let h = chart_num(chart_get(chart_get(title, "textStyle"), "fontSize"), 18.0) + 12.0
+    if !chart_str(chart_get(title, "subtext"), "").is_empty() {
+        h += 6.0 + chart_num(chart_get(chart_get(title, "subtextStyle"), "fontSize"), 12.0)
+    }
+    h
+}
+
+// All plot types reserve the same space for labels outside the plot area.
+priv fn chart_space(opt: std.json.Value, width: f64, height: f64) -> (f64, f64, f64, f64) {
+    let padding = chart_get(opt, "padding")
+    let left = chart_num(chart_get(padding, "left"), 0.0)
+    let right = chart_num(chart_get(padding, "right"), 0.0)
+    let top = chart_title_height(opt) + chart_num(chart_get(padding, "top"), 0.0)
+    let bottom = chart_num(chart_get(padding, "bottom"), 0.0)
+    let legend = chart_get(opt, "legend")
+    if legend.is_object() && chart_bool(chart_get(legend, "show"), true) {
+        let font = chart_num(chart_get(chart_get(legend, "textStyle"), "fontSize"), 12.0)
+        let h = std.num.max(font, chart_num(chart_get(legend, "itemHeight"), 10.0)) + 12.0
+        if !chart_get(legend, "bottom").is_null() || chart_str(chart_get(legend, "top"), "") == "bottom" { bottom += h }
+        else { top += h }
+    }
+    (left, top, std.num.max(1.0, width - left - right), std.num.max(1.0, height - top - bottom))
+}

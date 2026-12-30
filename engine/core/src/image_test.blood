@@ -970,3 +970,18 @@ test "register_named accepts SVG bytes, resolves ./ aliases, and overrides raste
     let rhit = try { cache.resolve_src(2, "logo.svg")? } catch { PdfError { .. } => { assert false; return } }
     assert rhit is .Some(DataUriPayload.Image { .. })
 }
+
+test "decode_png rejects oversized zlib IDAT stream exceeding IHDR scanline bytes" {
+    let empty: Vec<u8> = []
+    // 1x1 RGBA 8-bit PNG needs exactly 1 * (1 + 4) = 5 uncompressed bytes.
+    // Craft a valid 4096-byte uncompressed payload inside IDAT (819x amplification).
+    let inflated = Vec.filled<u8>(4096, 0)
+    let png = img_test_make_png(1, 1, 8, 6, empty.view_of(), empty.view_of(), inflated.view_of())
+    let res = try {
+        let _ = decode_png(1, png.view_of())?
+        true
+    } catch {
+        PdfError { .. } => false
+    }
+    assert !res
+}

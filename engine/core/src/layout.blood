@@ -22,6 +22,8 @@ pub const BOX_FLAG_SVG_TEXT: u8 = 2u8
 pub const BOX_FLAG_EMPTY_CELL_HIDDEN: u8 = 4u8
 pub const BOX_FLAG_SVG_IMG: u8 = 8u8
 pub const BOX_FLAG_ICB_ABS: u8 = 16u8
+// Paints another box's text; that box paints its own decorations.
+pub const BOX_FLAG_RUNS_ONLY: u8 = 32u8
 
 pub struct LazyTableSection {
     rows: Vec<TableRowInfo>
@@ -107,6 +109,32 @@ pub struct RelayoutContext {
     named_page_dims: Vec<(str, f64, f64)>
 }
 
+// A running element whose text holds counter(page) or counter(pages), with the
+// counters in scope where it stands. Its box is laid out again for each page.
+priv struct RunningPageEntry {
+    rid: u32
+    node_id: u32
+    style_id: u32
+    href: str
+    counters: Vec<CounterEntry>
+    counter_depth: u32
+    quote_depth: u32
+}
+
+pub struct RunningPageContext {
+    dom: DomTree
+    node_style: Vec<u32>
+    before_styles: Map<u32, u32>
+    after_styles: Map<u32, u32>
+    target_pages: Map<str, u32>
+    viewport_w: f64
+    viewport_h: f64
+    initial_cb: Rect
+    images: Vec<DecodedImage>
+    image_cache: Map<str, u32>
+    entries: Vec<RunningPageEntry>
+}
+
 pub struct LayoutOutput {
     pub root: LayoutBox
     pub fixed_boxes: Vec<LayoutBox>
@@ -118,6 +146,9 @@ pub struct LayoutOutput {
     pub warnings: Vec<str>
     pub lazy_ctx: Option<LazyTableContext>
     pub relayout_ctx: Option<RelayoutContext> = .None
+    pub footnotes: Vec<FootnoteBoxEntry> = []
+    pub running_elements: Vec<RunningElementEntry> = []
+    pub running_pages: Option<RunningPageContext> = .None
 }
 
 @derive(Copy)
@@ -218,6 +249,10 @@ priv struct LayoutState {
     counters: Vec<CounterEntry>
     counter_depth: u32
     quote_depth: u32 = 0u32
+    // The last answers of `inline_font_ctx` and `decoration_only_style`, which
+    // are asked for once per text node and per decorated run.
+    last_font_ctx: Option<(u32, ParentFontCtx)> = .None
+    last_dec_style: Option<(u32, u32)> = .None
     line_clamp_remaining: i32 = -1i32
     active_containers: Vec<ActiveContainer> = []
     layout_depth: u32
@@ -231,6 +266,23 @@ priv struct LayoutState {
     edge_mru_a_id: u32
     edge_mru_b: BoxEdges
     edge_mru_b_id: u32
+    footnotes: Vec<FootnoteBoxEntry> = []
+    footnote_counter: u32 = 0u32
+    in_footnote_layout: bool = false
+    active_footnote_marker_node: u32 = DOM_NONE
+    active_footnote_marker_host: u32 = DOM_NONE
+    active_footnote_marker_sid: u32 = STYLE_NONE
+    active_footnote_marker_fn_id: u32 = 0xFFFF_FFFFu32
+    footnote_w_inset: f64 = 0.0
+    running_elements: Vec<RunningElementEntry> = []
+    in_running_layout: bool = false
+    // The page number and page count, once pagination knows them
+    running_page: Option<(u32, u32)> = .None
+    saw_page_counter: bool = false
+    running_page_entries: Vec<RunningPageEntry> = []
+    target_pages: Map<str, u32> = Map.new()
+    id_node_map: Map<str, u32> = Map.new()
+    id_map_built: bool = false
 }
 
 priv fn edges_eq(a: BoxEdges, b: BoxEdges) -> bool {
@@ -326,6 +378,9 @@ pub fn box_border(b: LayoutBox, edges: EdgePool) -> EdgeValues {
 }
 
 pub fn box_content_rect(b: LayoutBox, edges: EdgePool, extras: [LayoutExtra]) -> Rect {
+    if b.line_w >= 0.0 {
+        return Rect { x: b.rect.x + b.line_x, y: b.rect.y, w: b.line_w, h: b.rect.h }
+    }
     if b.extra_id != BOX_EXTRA_NONE {
         let eidx = b.extra_id.to_u64()
         if eidx < extras.len() {
@@ -449,9 +504,6 @@ pub fn shift_box_tree_pools_depth(
                 bg_l.rect = Rect { x: bg_l.rect.x + dx, y: bg_l.rect.y + dy, w: bg_l.rect.w, h: bg_l.rect.h }
                 bg_l.origin = Rect { x: bg_l.origin.x + dx, y: bg_l.origin.y + dy, w: bg_l.origin.w, h: bg_l.origin.h }
             }
-            if dy != 0.0 && extras[eidx].line_baseline_y >= 0.0 {
-                extras[eidx].line_baseline_y = extras[eidx].line_baseline_y + dy
-            }
             for rx in mut extras[eidx].column_rule_xs {
                 rx = rx + dx
             }
@@ -518,9 +570,12 @@ pub fn clone_box_tree_pools_depth(
         style_id: b.style_id
         edges_id: b.edges_id
         extra_id: new_extra_id
+        line_baseline: b.line_baseline
         rect: b.rect
         run_start: new_run_start
         run_len: new_run_len
+        line_x: b.line_x
+        line_w: b.line_w
         children: move new_children
     }
 }
@@ -696,6 +751,7 @@ priv fn aspect_ratio_content_w(s: ComputedStyle, raw_h: f64, pad: EdgeValues, bo
     }
 }
 
+@inline
 priv fn resolve_sizing_content_w(
     state: LayoutState,
     fonts: FontRegistry,
@@ -713,6 +769,21 @@ priv fn resolve_sizing_content_w(
     if !len.is_intrinsic() || len.kind == LengthKind.Content {
         return .None
     }
+    resolve_intrinsic_content_w(state, fonts, node_id, s, len, avail_w, pad, border, margin)
+}
+
+@inline(never)
+priv fn resolve_intrinsic_content_w(
+    state: LayoutState,
+    fonts: FontRegistry,
+    node_id: u32,
+    s: ComputedStyle,
+    len: Length,
+    avail_w: f64,
+    pad: EdgeValues,
+    border: EdgeValues,
+    margin: EdgeValues,
+) -> Option<f64> {
     let iw = measure_node_intrinsic_impl(state, fonts, node_id, 0u32, true)
     let pad0 = resolve_padding(s, 0.0)
     let m0 = resolve_margin(s, 0.0)
@@ -1235,21 +1306,6 @@ priv fn format_signed_list_marker(style_type: ListStyleType, index: i32) -> str 
     format_list_marker_signed(style_type, index)
 }
 
-priv fn format_counter_num(style_type: ListStyleType, val: i32) -> str {
-    if style_type == ListStyleType.None {
-        return ""
-    }
-    if val <= 0 || style_type == ListStyleType.Decimal {
-        return std.text.show(val)
-    }
-    let m = format_list_marker(style_type, val.to_u32())
-    if m.ends_with(".") && m.len() > 1u64 {
-        m[0..(m.len() - 1u64)].clone()
-    } else {
-        m
-    }
-}
-
 priv fn counters_apply_ops(mut state: LayoutState, resets: [CounterOp], increments: [CounterOp], sets: [CounterOp], cur_d: u32) -> () {
     for i in 0..resets.len() {
         let op = resets[i]
@@ -1412,6 +1468,7 @@ priv fn collect_flattened_children(state: LayoutState, parent_id: u32) -> Vec<u3
 }
 
 priv fn counters_get(state: LayoutState, name: str) -> i32 {
+    if running_page_counter(state, name) is .Some(v) { return v }
     let n = state.counters.len()
     for ri in 0..n {
         let idx = n - 1u64 - ri
@@ -1423,6 +1480,9 @@ priv fn counters_get(state: LayoutState, name: str) -> i32 {
 }
 
 priv fn counters_get_all(state: LayoutState, name: str) -> Vec<i32> {
+    if running_page_counter(state, name) is .Some(v) {
+        return [v]
+    }
     let out: Vec<i32> = []
     for i in 0..state.counters.len() {
         if state.counters[i].name == name {
@@ -1568,37 +1628,48 @@ priv fn decode_bg_tiles_for_style(
         }
     }
     if !any_url { return ([], []) }
-    let first = BackgroundImage {
-        url: st.background_image_url.clone()
-        size: st.background_size
-        position: st.background_position
-        repeat: st.background_repeat
-        origin: st.background_origin
-        clip: st.background_clip
-    }
-    let rest = st.additional_backgrounds.clone()
+    let layers = st.additional_backgrounds.len() + 1
     let tiles: Vec<BackgroundTile> = []
     let ids: Vec<u32> = []
-    for i in 0..(1u64 + rest.len()) {
-        let layer = if i == 0 { first } else { rest[i - 1] }
-        if layer.url.is_empty() {
+    // The layer above, when it has an image.
+    let above: Option<BackgroundImage> = .None
+    for i in 0..layers {
+        let st = state.styled.pool.styles[sid.to_u64()]
+        if (if i == 0 { st.background_image_url } else { st.additional_backgrounds[i - 1].url }).is_empty() {
             ids.push(BOX_EXTRA_NONE)
+            above = .None
             continue
         }
-        let (area_w, area_h) = bg_origin_area_wh(layer.origin, box_w, box_h, edges)
-        let prev = if i <= 1 { first } else { rest[i - 2] }
-        if i > 0 && !prev.url.is_empty() && layer.url == prev.url && layer.origin == prev.origin
-            && layer.size.kind == prev.size.kind
-            && len_eq(layer.size.width, prev.size.width) && len_eq(layer.size.height, prev.size.height)
-            && ids[i - 1] != BOX_EXTRA_NONE
-        {
-            ids.push(ids[i - 1])
-        } else if decode_background_tile(mut state, mut fonts, layer.url, layer.size, area_w, area_h) is .Some(tile) {
-            ids.push(tiles.len().to_u32())
-            tiles.push(move tile)
-        } else {
-            ids.push(BOX_EXTRA_NONE)
+        let layer = if i > 0 { st.additional_backgrounds[i - 1].clone() } else {
+            BackgroundImage {
+                url: st.background_image_url.clone()
+                size: st.background_size
+                position: st.background_position
+                repeat: st.background_repeat
+                origin: st.background_origin
+                clip: st.background_clip
+            }
         }
+        let same = if above is .Some(prev) {
+            layer.url == prev.url && layer.origin == prev.origin
+                && layer.size.kind == prev.size.kind
+                && len_eq(layer.size.width, prev.size.width) && len_eq(layer.size.height, prev.size.height)
+                && ids[i - 1] != BOX_EXTRA_NONE
+        } else {
+            false
+        }
+        if same {
+            ids.push(ids[i - 1])
+        } else {
+            let (area_w, area_h) = bg_origin_area_wh(layer.origin, box_w, box_h, edges)
+            if decode_background_tile(mut state, mut fonts, layer.url, layer.size, area_w, area_h) is .Some(tile) {
+                ids.push(tiles.len().to_u32())
+                tiles.push(move tile)
+            } else {
+                ids.push(BOX_EXTRA_NONE)
+            }
+        }
+        above = .Some(move layer)
     }
     (move tiles, move ids)
 }
@@ -1696,9 +1767,284 @@ priv fn resolve_quote_str(s: ComputedStyle, depth: u32, is_open: bool) -> str {
     }
 }
 
+priv fn resolve_target_anchor_id(dom: DomTree, node_id: u32, href_attr: str, literal_url: str) -> str {
+    let raw = if !href_attr.is_empty() {
+        dom.node_get_attr(node_id, href_attr) ?? ""
+    } else {
+        literal_url.clone()
+    }
+    let t = raw.trim()
+    if t.starts_with("#") && t.len() > 1u64 {
+        t[1..t.len()].clone()
+    } else {
+        let hash = std.text.find(t, "#") catch { NotFound => return "" }
+        if hash + 1u64 < t.len() { t[(hash + 1u64)..t.len()].clone() } else { "" }
+    }
+}
+
+priv fn ensure_id_node_map(mut state: LayoutState) -> () {
+    if state.id_map_built { return }
+    state.id_map_built = true
+    for ni in 0..state.dom.nodes.len() {
+        let nid = ni.to_u32()
+        if state.dom.nodes[ni].kind == NodeKind.Element {
+            if state.dom.node_get_attr(nid, "id") is .Some(idv) {
+                let idt = idv.trim()
+                if !idt.is_empty() && !state.id_node_map.contains(idt) {
+                    state.id_node_map.insert(move idt, nid)
+                }
+            }
+        }
+    }
+}
+
+priv fn collect_dom_plain_text(dom: DomTree, node_id: u32, mut out: str, depth: u32) -> () {
+    if depth >= 64u32 || node_id == DOM_NONE || node_id.to_u64() >= dom.nodes.len() { return }
+    let n = dom.nodes[node_id.to_u64()]
+    if n.kind == NodeKind.Text {
+        out.push(dom.node_text(node_id))
+        return
+    }
+    if n.kind != NodeKind.Element { return }
+    let cid = dom.first_child(node_id)
+    while cid != DOM_NONE {
+        collect_dom_plain_text(dom, cid, mut out, depth + 1u32)
+        cid = dom.next_sibling(cid)
+    }
+}
+
+priv fn eval_target_counter_stack_at(
+    dom: DomTree,
+    styled: StyledTree,
+    target_node_id: u32,
+    counter_name: str,
+) -> Vec<i32> {
+    let stack: Vec<(u32, i32)> = []
+    let scope_depth: u32 = 0u32
+    // Iterative DFS pre-order walk up to target_node_id (0 = enter, 1 = exit)
+    let work: Vec<(u32, u8)> = [(0u32, 0u8)]
+    while !work.is_empty() {
+        let top_idx = work.len() - 1u64
+        let (nid, phase) = work[top_idx]
+        work.truncate(top_idx)
+        if phase == 1u8 {
+            if scope_depth > 0u32 { scope_depth -= 1u32 }
+            while !stack.is_empty() && stack[stack.len() - 1u64].0 > scope_depth {
+                let _ = try { stack.pop()? } catch { std.NotFound { .. } => break }
+            }
+            continue
+        }
+        let nu = nid.to_u64()
+        if nu >= dom.nodes.len() { continue }
+        let n = dom.nodes[nu]
+        if n.kind == NodeKind.Element {
+            let sid = styled.node_style_id(nid)
+            let st = styled.pool.styles[sid.to_u64()]
+            if st.display == Display.None { continue }
+            for ri in 0..st.counter_reset.len() {
+                if st.counter_reset[ri].name == counter_name {
+                    let v = st.counter_reset[ri].value
+                    let replaced = for si in 0..stack.len() {
+                        let k = stack.len() - 1u64 - si
+                        if stack[k].0 < scope_depth { break false }
+                        if stack[k].0 == scope_depth {
+                            stack[k] = (scope_depth, v)
+                            break true
+                        }
+                    } else { false }
+                    if !replaced { stack.push((scope_depth, v)) }
+                }
+            }
+            for ii in 0..st.counter_increment.len() {
+                if st.counter_increment[ii].name == counter_name {
+                    let delta = st.counter_increment[ii].value
+                    if !stack.is_empty() {
+                        let last = stack.len() - 1u64
+                        stack[last] = (stack[last].0, stack[last].1 + delta)
+                    } else {
+                        stack.push((scope_depth, delta))
+                    }
+                }
+            }
+            for si in 0..st.counter_set.len() {
+                if st.counter_set[si].name == counter_name {
+                    let v = st.counter_set[si].value
+                    if !stack.is_empty() {
+                        let last = stack.len() - 1u64
+                        stack[last] = (stack[last].0, v)
+                    } else {
+                        stack.push((scope_depth, v))
+                    }
+                }
+            }
+            if nid == target_node_id {
+                let vals: Vec<i32> = []
+                for k in 0..stack.len() { vals.push(stack[k].1) }
+                return vals
+            }
+        }
+        scope_depth += 1u32
+        work.push((nid, 1u8))
+        let kids: Vec<u32> = []
+        let cid = dom.first_child(nid)
+        while cid != DOM_NONE {
+            kids.push(cid)
+            cid = dom.next_sibling(cid)
+        }
+        let ki = kids.len()
+        while ki > 0u64 {
+            ki -= 1u64
+            work.push((kids[ki], 0u8))
+        }
+    }
+    []
+}
+
+priv fn eval_target_token(mut state: LayoutState, tok: ContentToken, node_id: u32) -> str {
+    match tok {
+        ContentToken.TargetCounter { href_attr, literal_url, counter, style } => {
+            let anchor = resolve_target_anchor_id(state.dom, node_id, href_attr, literal_url)
+            if anchor.is_empty() { return "" }
+            if std.text.eq_ignore_ascii_case(counter, "page") {
+                let pg = state.target_pages.lookup(anchor) ?? 0u32
+                return format_counter_value(style, pg.to_i32())
+            }
+            ensure_id_node_map(mut state)
+            if state.id_node_map.lookup(anchor) is .Some(tid) {
+                let vals = eval_target_counter_stack_at(state.dom, state.styled, tid, counter)
+                let v = if !vals.is_empty() { vals[vals.len() - 1u64] } else { 0 }
+                return format_counter_value(style, v)
+            }
+            ""
+        }
+        ContentToken.TargetCounters { href_attr, literal_url, counter, separator, style } => {
+            let anchor = resolve_target_anchor_id(state.dom, node_id, href_attr, literal_url)
+            if anchor.is_empty() { return "" }
+            if std.text.eq_ignore_ascii_case(counter, "page") {
+                let pg = state.target_pages.lookup(anchor) ?? 0u32
+                return format_counter_value(style, pg.to_i32())
+            }
+            ensure_id_node_map(mut state)
+            if state.id_node_map.lookup(anchor) is .Some(tid) {
+                let vals = eval_target_counter_stack_at(state.dom, state.styled, tid, counter)
+                let out = ""
+                for k in 0..vals.len() {
+                    if k > 0u64 { out.push(separator) }
+                    out.push(format_counter_value(style, vals[k]))
+                }
+                return out
+            }
+            ""
+        }
+        ContentToken.TargetText { href_attr, literal_url, mode } => {
+            let anchor = resolve_target_anchor_id(state.dom, node_id, href_attr, literal_url)
+            if anchor.is_empty() { return "" }
+            ensure_id_node_map(mut state)
+            let .Some(tid) = state.id_node_map.lookup(anchor) else { return "" }
+            match mode {
+                TargetTextMode.Content => {
+                    let acc = ""
+                    collect_dom_plain_text(state.dom, tid, mut acc, 0u32)
+                    acc.trim()
+                }
+                TargetTextMode.Before => {
+                    if state.styled.before_style_id(tid) is .Some(bsid) {
+                        let bs = state.styled.pool.styles[bsid.to_u64()].clone()
+                        eval_target_pseudo_content(state, bs, bs.content.view_of(), tid)
+                    } else { "" }
+                }
+                TargetTextMode.After => {
+                    if state.styled.after_style_id(tid) is .Some(asid) {
+                        let a_s = state.styled.pool.styles[asid.to_u64()].clone()
+                        eval_target_pseudo_content(state, a_s, a_s.content.view_of(), tid)
+                    } else { "" }
+                }
+                TargetTextMode.FirstLetter => {
+                    let acc = ""
+                    collect_dom_plain_text(state.dom, tid, mut acc, 0u32)
+                    let tr = acc.trim()
+                    if !tr.is_empty() {
+                        let (_, step) = layout_utf8_next(tr, 0u64)
+                        tr[0..step].clone()
+                    } else { "" }
+                }
+            }
+        }
+        _ => ""
+    }
+}
+
+// Evaluates a target element's ::before/::after `content` using the target node's own counter stack.
+priv fn eval_target_pseudo_content(state: LayoutState, ps: ComputedStyle, tokens: [ContentToken], tid: u32) -> str {
+    let out = ""
+    let qd = state.quote_depth
+    for i in 0..tokens.len() {
+        match tokens[i] {
+            ContentToken.Text { value } => out.push(value)
+            ContentToken.Attr { name } => {
+                if state.dom.node_get_attr(tid, name) is .Some(v) {
+                    out.push(v)
+                }
+            }
+            ContentToken.Counter { name, style } => {
+                let vals = eval_target_counter_stack_at(state.dom, state.styled, tid, name)
+                let v = if !vals.is_empty() { vals[vals.len() - 1u64] } else { 0 }
+                out.push(format_counter_value(style, v))
+            }
+            ContentToken.Counters { name, separator, style } => {
+                let vals = eval_target_counter_stack_at(state.dom, state.styled, tid, name)
+                for k in 0..vals.len() {
+                    if k > 0u64 { out.push(separator) }
+                    out.push(format_counter_value(style, vals[k]))
+                }
+            }
+            ContentToken.OpenQuote => {
+                out.push(resolve_quote_str(ps, qd, true))
+                qd = qd + 1u32
+            }
+            ContentToken.CloseQuote => {
+                if qd > 0u32 { qd = qd - 1u32 }
+                out.push(resolve_quote_str(ps, qd, false))
+            }
+            ContentToken.NoOpenQuote => qd = qd + 1u32
+            ContentToken.NoCloseQuote => {
+                if qd > 0u32 { qd = qd - 1u32 }
+            }
+            _ => ()
+        }
+    }
+    out
+}
+
+// counter(page) and counter(pages) inside a running element, laid out for a page.
+priv fn running_page_counter(state: LayoutState, name: str) -> Option<i32> {
+    let .Some((page_num, total_pages)) = state.running_page else { return .None }
+    if name == "page" {
+        .Some(page_num.to_i32())
+    } else if name == "pages" {
+        .Some(total_pages.to_i32())
+    } else {
+        .None
+    }
+}
+
+priv fn page_counter_name(tok: ContentToken) -> str {
+    match tok {
+        ContentToken.CounterPage => "page"
+        ContentToken.CounterPages => "pages"
+        ContentToken.Counter { name, .. } | ContentToken.Counters { name, .. } => {
+            if name == "page" || name == "pages" { name.clone() } else { "" }
+        }
+        _ => ""
+    }
+}
+
 priv fn eval_pseudo_content_with_state(mut state: LayoutState, ps: ComputedStyle, tokens: [ContentToken], node_id: u32) -> str {
     let out = ""
     for i in 0..tokens.len() {
+        if state.in_running_layout && !page_counter_name(tokens[i]).is_empty() {
+            state.saw_page_counter = true
+        }
         match tokens[i] {
             ContentToken.Text { value } => out.push(value)
             ContentToken.Attr { name } => {
@@ -1708,7 +2054,7 @@ priv fn eval_pseudo_content_with_state(mut state: LayoutState, ps: ComputedStyle
             }
             ContentToken.Counter { name, style } => {
                 let v = counters_get(state, name)
-                out.push(format_counter_num(style, v))
+                out.push(format_counter_value(style, v))
             }
             ContentToken.Counters { name, separator, style } => {
                 let vals = counters_get_all(state, name)
@@ -1716,7 +2062,7 @@ priv fn eval_pseudo_content_with_state(mut state: LayoutState, ps: ComputedStyle
                     if k > 0u64 {
                         out.push(separator)
                     }
-                    out.push(format_counter_num(style, vals[k]))
+                    out.push(format_counter_value(style, vals[k]))
                 }
             }
             ContentToken.OpenQuote => {
@@ -1737,9 +2083,19 @@ priv fn eval_pseudo_content_with_state(mut state: LayoutState, ps: ComputedStyle
                     state.quote_depth = state.quote_depth - 1u32
                 }
             }
-            ContentToken.CounterPage
-            | ContentToken.CounterPages
-            | ContentToken.StringRef { .. } => ()
+            ContentToken.TargetCounter { .. }
+            | ContentToken.TargetCounters { .. }
+            | ContentToken.TargetText { .. } => {
+                out.push(eval_target_token(mut state, tokens[i].clone(), node_id))
+            }
+            ContentToken.CounterPage | ContentToken.CounterPages => {
+                if running_page_counter(state, page_counter_name(tokens[i])) is .Some(v) {
+                    out.push(std.text.show(v))
+                }
+            }
+            ContentToken.StringRef { .. }
+            | ContentToken.Element { .. }
+            | ContentToken.Leader { .. } => ()
         }
     }
     out
@@ -1758,7 +2114,7 @@ priv fn eval_pseudo_content_ro(state: LayoutState, ps: ComputedStyle, tokens: [C
             }
             ContentToken.Counter { name, style } => {
                 let v = counters_get(state, name)
-                out.push(format_counter_num(style, v))
+                out.push(format_counter_value(style, v))
             }
             ContentToken.Counters { name, separator, style } => {
                 let vals = counters_get_all(state, name)
@@ -1766,7 +2122,7 @@ priv fn eval_pseudo_content_ro(state: LayoutState, ps: ComputedStyle, tokens: [C
                     if k > 0u64 {
                         out.push(separator)
                     }
-                    out.push(format_counter_num(style, vals[k]))
+                    out.push(format_counter_value(style, vals[k]))
                 }
             }
             ContentToken.OpenQuote => {
@@ -1779,9 +2135,17 @@ priv fn eval_pseudo_content_ro(state: LayoutState, ps: ComputedStyle, tokens: [C
             }
             ContentToken.NoOpenQuote => { qd = qd + 1u32 }
             ContentToken.NoCloseQuote => { if qd > 0u32 { qd = qd - 1u32 } }
-            ContentToken.CounterPage
-            | ContentToken.CounterPages
-            | ContentToken.StringRef { .. } => ()
+            ContentToken.CounterPage | ContentToken.CounterPages => {
+                if running_page_counter(state, page_counter_name(tokens[i])) is .Some(v) {
+                    out.push(std.text.show(v))
+                }
+            }
+            ContentToken.StringRef { .. }
+            | ContentToken.Element { .. }
+            | ContentToken.TargetCounter { .. }
+            | ContentToken.TargetCounters { .. }
+            | ContentToken.TargetText { .. }
+            | ContentToken.Leader { .. } => ()
         }
     }
     out
@@ -1804,6 +2168,11 @@ priv fn eval_pseudo_content(dom: DomTree, tokens: [ContentToken], node_id: u32) 
             | ContentToken.CounterPage
             | ContentToken.CounterPages
             | ContentToken.StringRef { .. }
+            | ContentToken.Element { .. }
+            | ContentToken.TargetCounter { .. }
+            | ContentToken.TargetCounters { .. }
+            | ContentToken.TargetText { .. }
+            | ContentToken.Leader { .. }
             | ContentToken.Counter { .. }
             | ContentToken.Counters { .. } => ()
         }
@@ -1873,6 +2242,38 @@ priv fn empty_box_sid(kind: BoxKind, style_id: u32) -> LayoutBox {
     make_layout_box(kind, Rect.zero(), style_id, 0u32, 0u32, 0u16, [])
 }
 
+priv fn first_letter_str(raw: str) -> str {
+    let tr = raw.trim()
+    if tr.is_empty() { return "" }
+    let (_, step) = layout_utf8_next(tr, 0u64)
+    tr[0..step].clone()
+}
+
+priv fn node_pseudo_plain_text(state: LayoutState, node_id: u32, is_before: bool) -> str {
+    let ps_opt = if is_before { state.styled.before_style_id(node_id) } else { state.styled.after_style_id(node_id) }
+    if ps_opt is .Some(psid) {
+        let ps = state.styled.pool.styles[psid.to_u64()].clone()
+        if ps.has_content && ps.display != Display.None {
+            return eval_pseudo_content_ro(state, ps, ps.content.view_of(), node_id)
+        }
+    }
+    ""
+}
+
+priv fn string_set_needs_pseudo_text(ops: [StringSetOp]) -> (bool, bool) {
+    let nb = false
+    let na = false
+    for i in 0..ops.len() {
+        for ti in 0..ops[i].content.len() {
+            if ops[i].content[ti] is ContentToken.Text { value } {
+                if value == "__content_before__" { nb = true }
+                else if value == "__content_after__" { na = true }
+            }
+        }
+    }
+    (nb, na)
+}
+
 priv fn attach_node_metadata(mut state: LayoutState, mut b: LayoutBox, node_id: u32, inherited_href: str) -> () {
     let st_meta = state.styled.pool.styles[b.style_id.to_u64()]
     let z = if st_meta.position != Position.Static { st_meta.z_index } else { Z_INDEX_AUTO }
@@ -1884,15 +2285,25 @@ priv fn attach_node_metadata(mut state: LayoutState, mut b: LayoutBox, node_id: 
         && state.dom.nodes[nidx].kind == NodeKind.Element
         && state.dom.nodes[nidx].data_len > 0u32
     let tag = state.dom.node_tag(node_id)
-    let h_lvl: u8 = if tag.len() == 2u64 && tag.byte(0u64) == 104u8 {
+    let h_lvl: u8 = if st_meta.bookmark_level == 0i8 {
+        0u8
+    } else if st_meta.bookmark_level > 0i8 {
+        st_meta.bookmark_level.to_u8()
+    } else if tag.len() == 2u64 && tag.byte(0u64) == 104u8 {
         heading_level_for_tag(tag)
     } else {
         0u8
     }
+    let has_ss = !st_meta.string_set.is_empty()
+    let (need_ss_b, need_ss_a) = if has_ss {
+        string_set_needs_pseudo_text(st_meta.string_set.view_of())
+    } else {
+        (false, false)
+    }
     if !state.styled.pool.styles[b.style_id.to_u64()].anchor_name.is_empty() {
         let _ = box_extra_ensure(mut b, mut state.extras)
     }
-    if z == Z_INDEX_AUTO && !has_attrs && inherited_href.is_empty() && h_lvl == 0u8 {
+    if z == Z_INDEX_AUTO && !has_attrs && inherited_href.is_empty() && h_lvl == 0u8 && !has_ss {
         return
     }
     let anchor = if has_attrs {
@@ -1907,7 +2318,7 @@ priv fn attach_node_metadata(mut state: LayoutState, mut b: LayoutBox, node_id: 
     } else {
         ""
     }
-    if z != Z_INDEX_AUTO || !anchor.is_empty() || !href.is_empty() || h_lvl > 0u8 {
+    if z != Z_INDEX_AUTO || !anchor.is_empty() || !href.is_empty() || h_lvl > 0u8 || has_ss {
         let eidx = box_extra_ensure(mut b, mut state.extras)
         state.extras[eidx].z_index = z
         if !anchor.is_empty() {
@@ -1916,9 +2327,42 @@ priv fn attach_node_metadata(mut state: LayoutState, mut b: LayoutBox, node_id: 
         if !href.is_empty() {
             state.extras[eidx].link_href = href
         }
+        if has_ss {
+            state.extras[eidx].dom_text = dom_text_content(state.dom, node_id).trim()
+        }
+        if need_ss_b {
+            state.extras[eidx].before_text = node_pseudo_plain_text(state, node_id, true)
+        }
+        if need_ss_a {
+            state.extras[eidx].after_text = node_pseudo_plain_text(state, node_id, false)
+        }
         if h_lvl > 0u8 {
             state.extras[eidx].heading_level = h_lvl
-            state.extras[eidx].heading_text = dom_text_content(state.dom, node_id).trim()
+            let raw_dom_txt = dom_text_content(state.dom, node_id).trim()
+            let bm_lbl = if !st_meta.bookmark_label.is_empty() {
+                let lbl_toks = st_meta.bookmark_label.clone()
+                let bm_st = st_meta.clone()
+                let out = ""
+                for lti in 0..lbl_toks.len() {
+                    if lbl_toks[lti] is ContentToken.Text { value } && value == "__content__" {
+                        out.push(raw_dom_txt)
+                    } else if lbl_toks[lti] is ContentToken.Text { value } && value == "__content_before__" {
+                        out.push(node_pseudo_plain_text(state, node_id, true))
+                    } else if lbl_toks[lti] is ContentToken.Text { value } && value == "__content_after__" {
+                        out.push(node_pseudo_plain_text(state, node_id, false))
+                    } else if lbl_toks[lti] is ContentToken.Text { value } && value == "__content_first_letter__" {
+                        out.push(first_letter_str(raw_dom_txt))
+                    } else {
+                        let one: Vec<ContentToken> = [lbl_toks[lti].clone()]
+                        out.push(eval_pseudo_content_ro(state, bm_st, one.view_of(), node_id))
+                    }
+                }
+                out.trim()
+            } else {
+                raw_dom_txt
+            }
+            state.extras[eidx].heading_text = move bm_lbl
+            state.extras[eidx].bookmark_closed = st_meta.bookmark_state_closed
         }
     }
 }
@@ -2084,13 +2528,24 @@ priv fn ascii_byte_end(s: str, start: u64, sep: u8) -> u64 {
     s.len()
 }
 
+// Whether the text has no other place to break a line: ASCII without a question mark.
+priv fn text_only_breaks_at_spaces(text: [u8]) -> bool {
+    for i in 0..text.len() {
+        if text[i] >= 0x80u8 || text[i] == '?' { return false }
+    }
+    true
+}
+
 priv fn measure_text_intrinsic(
     fonts: FontRegistry,
     text_raw: str,
     s: ComputedStyle,
 ) -> IntrinsicWidths {
-    let transformed = transform_text(text_raw, s.text_transform)
-    let collapsed = collapse_whitespace_tab(transformed, s.white_space, s.tab_size)
+    let collapsed = if s.text_transform == TextTransform.None {
+        collapse_whitespace_tab(text_raw, s.white_space, s.tab_size)
+    } else {
+        collapse_whitespace_tab(transform_text(text_raw, s.text_transform), s.white_space, s.tab_size)
+    }
     if collapsed.is_empty() {
         return IntrinsicWidths { min_w: 0.0, max_w: 0.0 }
     }
@@ -2123,8 +2578,15 @@ priv fn measure_text_intrinsic(
         let first_line = line_start == 0u64
         let last_line = line_end == collapsed.len()
         line_start = line_end + 1u64
-        let lw = measure_text_with_fallback(fonts, font_id, s, line)
+        // Words of a line that needs no other font do not need one either.
+        let one_font = fonts.text_all_in_font(font_id, line)
+        let lw = if one_font {
+            fonts.measure_text(font_id, line, s.font_size, s.letter_spacing, s.ligatures)
+        } else {
+            measure_text_with_fallback(fonts, font_id, s, line)
+        }
         max_line = std.f64.max(max_line, lw)
+        let only_breaks_at_spaces = text_only_breaks_at_spaces(line)
         // Unlike break-word, anywhere adds opportunities to min-content sizing.
         if s.overflow_wrap_anywhere || s.word_break_all {
             let i = 0u64
@@ -2146,7 +2608,7 @@ priv fn measure_text_intrinsic(
             if wn == 0u64 { continue }
             let seg_s: u64 = 0
             while seg_s < wn {
-                let seg_e = seg_s
+                let seg_e = if only_breaks_at_spaces { wn } else { seg_s }
                 let shy = false
                 while seg_e < wn {
                     let (cp, step) = layout_utf8_next(word, seg_e)
@@ -2175,7 +2637,13 @@ priv fn measure_text_intrinsic(
                         }
                         hyph_w
                     } else { 0.0 }
-                    let width = measure_text_with_fallback(fonts, font_id, s, word[seg_s..seg_e]) + add_h
+                    let width = add_h + (if seg_e - seg_s == line.len() {
+                        lw
+                    } else if one_font {
+                        fonts.measure_text(font_id, word[seg_s..seg_e], s.font_size, s.letter_spacing, s.ligatures)
+                    } else {
+                        measure_text_with_fallback(fonts, font_id, s, word[seg_s..seg_e])
+                    })
                     max_word = std.f64.max(max_word, width)
                     if first_word && seg_s == 0u64 { first_w = width }
                     if last_word && seg_e == wn {
@@ -4047,11 +4515,12 @@ priv enum InlineAtomKind {
     Word { text: str }
     Space { text: str, collapsible: bool }
     Tab { tab_size: f64, is_length: bool }
+    Leader { pattern: str }
     HardBreak
     SoftBreak
-    OpenInline { rec: OpenInlineRec }
+    OpenInline { rec: Box<OpenInlineRec> }
     CloseInline { span_id: u32, pad_r: f64, mar_r: f64, pad_l: f64, mar_l: f64, clone_dec: bool, is_rtl: bool }
-    AtomicBox { box: LayoutBox, baseline_offset: f64 }
+    AtomicBox { box: Box<LayoutBox>, baseline_offset: f64 }
     Float { node_id: u32, float_kind: FloatKind, clear_kind: ClearKind, href: str }
 }
 
@@ -4079,6 +4548,9 @@ priv struct InlineAtom {
     span_pad_bottom: f64
     rel_dx: f64
     rel_dy: f64
+    footnote_id: u32 = 0xFFFF_FFFFu32
+    footnote_marker_id: u32 = 0xFFFF_FFFFu32
+    running_id: u32 = 0xFFFF_FFFFu32
 }
 
 priv fn inline_has_chrome_w(s: ComputedStyle, avail_w: f64) -> bool {
@@ -4110,6 +4582,9 @@ priv fn decoration_only_style(mut state: LayoutState, sid: u32) -> u32 {
     let st = state.styled.pool.styles[sid.to_u64()]
     if !inline_has_chrome_w(st, 1000.0) && st.display == Display.Inline {
         return sid
+    }
+    if state.last_dec_style is .Some((last_sid, dec_sid)) && last_sid == sid {
+        return dec_sid
     }
     let ms = st.clone()
     ms.display = Display.Inline
@@ -4144,7 +4619,9 @@ priv fn decoration_only_style(mut state: LayoutState, sid: u32) -> u32 {
         ms.text_overline = false
         ms.decoration_parent = sid
     }
-    state.styled.pool.intern(move ms)
+    let dec_sid = state.styled.pool.intern(move ms)
+    state.last_dec_style = .Some((sid, dec_sid))
+    dec_sid
 }
 
 @derive(Copy)
@@ -4163,6 +4640,15 @@ priv fn parent_font_ctx_of(fonts: FontRegistry, s: ComputedStyle) -> ParentFontC
         descent: -fonts.descent_pt(fid, s.font_size)
         x_height: fonts.ex_pt(fid, s.font_size)
     }
+}
+
+priv fn inline_font_ctx(mut state: LayoutState, fonts: FontRegistry, sid: u32) -> ParentFontCtx {
+    if state.last_font_ctx is .Some((last_sid, ctx)) && last_sid == sid {
+        return ctx
+    }
+    let ctx = parent_font_ctx_of(fonts, state.styled.pool.styles[sid.to_u64()])
+    state.last_font_ctx = .Some((sid, ctx))
+    ctx
 }
 
 priv fn is_english_lang(lang: str) -> bool {
@@ -4801,11 +5287,8 @@ priv fn inline_box_first_baseline(
         return .None
     }
     if b.kind == BoxKind.TextLine {
-        if b.extra_id != BOX_EXTRA_NONE && b.extra_id.to_u64() < extras.len() {
-            let lbl = extras[b.extra_id.to_u64()].line_baseline_y
-            if lbl >= 0.0 {
-                return .Some(lbl)
-            }
+        if b.line_baseline > LINE_NONE {
+            return .Some(b.rect.y + b.line_baseline)
         }
         if b.run_len > 0u16 {
             return .Some(runs.run_y(b.run_start.to_u64()))
@@ -4846,11 +5329,8 @@ priv fn inline_block_last_baseline(
                 continue
             }
             if child.kind == BoxKind.TextLine {
-                if child.extra_id != BOX_EXTRA_NONE && child.extra_id.to_u64() < extras.len() {
-                    let lbl = extras[child.extra_id.to_u64()].line_baseline_y
-                    if lbl >= 0.0 {
-                        return .Some(lbl)
-                    }
+                if child.line_baseline > LINE_NONE {
+                    return .Some(child.rect.y + child.line_baseline)
                 }
                 if child.run_len > 0u16 {
                     let last_r = child.run_start.to_u64() + child.run_len.to_u64() - 1u64
@@ -4897,7 +5377,7 @@ priv fn push_inline_atomic_atom(
     let total_h = atomic.rect.h + am.top + am.bottom
     let sid = state.styled.node_style_id(node_id)
     let s = state.styled.pool.styles[sid.to_u64()]
-    let pctx = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+    let pctx = inline_font_ctx(mut state, fonts, parent_sid)
     let font_id = fonts.resolve(s.font_family, s.font_weight, s.font_style, s.font_stretch)
     let css_lh = resolve_line_height_for_font(fonts, font_id, s)
     let is_check_or_radio = if state.dom.node_tag_is(node_id, "input") {
@@ -4914,7 +5394,7 @@ priv fn push_inline_atomic_atom(
     } else if atomic.kind == BoxKind.Table && ov_visible {
         // TXT-17: inline-table uses FIRST row baseline (Blink LogicalBoxFragment::BaselineMetrics)
         if inline_box_first_baseline(atomic, state.edges, state.runs, state.extras.view_of(), state.styled.pool.styles.view_of(), 0u32) is .Some(first_bl_y) {
-            std.f64.clamp(am.top + (first_bl_y - atomic.rect.y), 0.0, total_h)
+            am.top + (first_bl_y - atomic.rect.y)
         } else {
             total_h
         }
@@ -4925,7 +5405,7 @@ priv fn push_inline_atomic_atom(
         && !is_listbox_select
     {
         if inline_block_last_baseline(atomic, state.edges, state.runs, state.extras.view_of(), state.styled.pool.styles.view_of(), 0u32) is .Some(last_bl_y) {
-            std.f64.clamp(am.top + (last_bl_y - atomic.rect.y), 0.0, total_h)
+            am.top + (last_bl_y - atomic.rect.y)
         } else {
             total_h
         }
@@ -4938,7 +5418,7 @@ priv fn push_inline_atomic_atom(
     }
     let start_idx = atoms.len()
     atoms.push(InlineAtom {
-        kind: InlineAtomKind.AtomicBox { box: move atomic, baseline_offset: base_off }
+        kind: InlineAtomKind.AtomicBox { box: Box.new(move atomic), baseline_offset: base_off }
         props: extract_inline_props(s)
         span_style_id: STYLE_NONE
         dec_style_id: STYLE_NONE
@@ -4974,17 +5454,21 @@ priv fn push_open_inline_chrome(
     href: str,
 ) -> OpenInlineRec {
     let s = state.styled.pool.styles[sid.to_u64()]
-    let pctx = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+    let pctx = inline_font_ctx(mut state, fonts, parent_sid)
     let fid = fonts.resolve(s.font_family, s.font_weight, s.font_style)
     let asc = fonts.ascent_pt(fid, s.font_size)
     let desc = -fonts.descent_pt(fid, s.font_size)
     let lh = resolve_line_height_for_font(fonts, fid, s)
-    let pad_l = s.padding_left.resolve(avail_w) + border_side_w(s.border_left)
-    let pad_r = s.padding_right.resolve(avail_w) + border_side_w(s.border_right)
-    let pad_t = s.padding_top.resolve(avail_w) + border_side_w(s.border_top)
-    let pad_b = s.padding_bottom.resolve(avail_w) + border_side_w(s.border_bottom)
-    let mar_l = if s.margin_left.is_auto() { 0.0 } else { s.margin_left.resolve(avail_w) }
-    let mar_r = if s.margin_right.is_auto() { 0.0 } else { s.margin_right.resolve(avail_w) }
+    // Snap to layout units like the intrinsic width does. Otherwise a 1mm margin
+    // makes the line wider than the shrink-to-fit box measured for it.
+    let pad = resolve_padding(s, avail_w)
+    let mar = resolve_margin(s, avail_w)
+    let pad_l = pad.left + border_side_w(s.border_left)
+    let pad_r = pad.right + border_side_w(s.border_right)
+    let pad_t = pad.top + border_side_w(s.border_top)
+    let pad_b = pad.bottom + border_side_w(s.border_bottom)
+    let mar_l = mar.left
+    let mar_r = mar.right
     let span_id = state.next_inline_span_id
     state.next_inline_span_id = span_id + 1u32
     let rec = OpenInlineRec {
@@ -5014,7 +5498,7 @@ priv fn push_open_inline_chrome(
     }
     let start_w = if rec.is_rtl { mar_r + pad_r } else { mar_l + pad_l }
     atoms.push(InlineAtom {
-        kind: InlineAtomKind.OpenInline { rec: rec.clone() }
+        kind: InlineAtomKind.OpenInline { rec: Box.new(rec.clone()) }
         props: rec.props
         span_style_id: sid
         dec_style_id: STYLE_NONE
@@ -5076,6 +5560,80 @@ priv fn push_close_inline_chrome(mut atoms: Vec<InlineAtom>, rec: OpenInlineRec)
     })
 }
 
+priv fn push_pseudo_content_with_leaders(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    mut atoms: Vec<InlineAtom>,
+    ps: ComputedStyle,
+    ps_sid: u32,
+    parent_sid: u32,
+    node_id: u32,
+    avail_w: f64,
+    href: str,
+    mut cap_word_start: bool,
+) -> () {
+    let ps_chrome = inline_has_chrome_w(ps, avail_w)
+    let rec_opt: Option<OpenInlineRec> = if ps_chrome {
+        .Some(push_open_inline_chrome(mut state, fonts, mut atoms, ps_sid, parent_sid, avail_w, href))
+    } else {
+        .None
+    }
+    let pctx = inline_font_ctx(mut state, fonts, parent_sid)
+    let fid_l = fonts.resolve(ps.font_family, ps.font_weight, ps.font_style)
+    let asc_l = fonts.ascent_pt(fid_l, ps.font_size)
+    let desc_l = -fonts.descent_pt(fid_l, ps.font_size)
+    let lh_l = resolve_line_height_for_font(fonts, fid_l, ps)
+    let seg_buf: Vec<ContentToken> = []
+    for ti in 0..ps.content.len() {
+        if ps.content[ti] is ContentToken.Leader { pattern } {
+            if !seg_buf.is_empty() {
+                let stxt = eval_pseudo_content_with_state(mut state, ps, seg_buf.view_of(), node_id)
+                if !stxt.is_empty() {
+                    push_text_atoms_impl(mut atoms, mut fonts, stxt, state.styled.pool.styles[ps_sid.to_u64()], ps_sid, state.dom.nodes[node_id.to_u64()].pdf_tag_id, href, false, false, pctx, mut cap_word_start)
+                }
+                seg_buf.truncate(0u64)
+            }
+            let pat_w = fonts.measure_text(fid_l, pattern, ps.font_size, ps.letter_spacing, ps.ligatures)
+            atoms.push(InlineAtom {
+                kind: InlineAtomKind.Leader { pattern: pattern.clone() }
+                props: extract_inline_props(ps)
+                span_style_id: ps_sid
+                dec_style_id: STYLE_NONE
+                font_id: fid_l
+                width: pat_w
+                ascent: asc_l
+                descent: desc_l
+                line_height: lh_l
+                css_line_height: lh_l
+                parent_font_size: pctx.font_size
+                parent_ascent: pctx.ascent
+                parent_descent: pctx.descent
+                parent_x_height: pctx.x_height
+                link_href: href.clone()
+                has_span_chrome: false
+                tag_id: state.dom.nodes[node_id.to_u64()].pdf_tag_id
+                span_pad_left: 0.0
+                span_pad_right: 0.0
+                span_pad_top: 0.0
+                span_pad_bottom: 0.0
+                rel_dx: 0.0
+                rel_dy: 0.0
+            })
+        } else {
+            seg_buf.push(ps.content[ti].clone())
+        }
+    }
+    if !seg_buf.is_empty() {
+        let stxt = eval_pseudo_content_with_state(mut state, ps, seg_buf.view_of(), node_id)
+        if !stxt.is_empty() {
+            push_text_atoms_impl(mut atoms, mut fonts, stxt, state.styled.pool.styles[ps_sid.to_u64()], ps_sid, state.dom.nodes[node_id.to_u64()].pdf_tag_id, href, false, false, pctx, mut cap_word_start)
+        }
+    }
+    if rec_opt is .Some(rec) {
+        push_close_inline_chrome(mut atoms, rec)
+    }
+}
+
 priv fn push_inline_pseudo_atoms(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -5105,6 +5663,14 @@ priv fn push_inline_pseudo_atoms(
         let ps = state.styled.pool.styles[ps_sid.to_u64()].clone()
         if ps.has_content && ps.display != Display.None {
             let start_idx = atoms.len()
+            let has_leader = for ti in 0..ps.content.len() {
+                if ps.content[ti] is ContentToken.Leader { .. } { break true }
+            } else { false }
+            if has_leader {
+                push_pseudo_content_with_leaders(mut state, mut fonts, mut atoms, ps, ps_sid, parent_sid, node_id, avail_w, href, mut cap_word_start)
+                apply_relative_offset_atoms(mut atoms, start_idx, state.styled.pool.styles[ps_sid.to_u64()], avail_w, rel_cb_h, cb_is_rtl)
+                return
+            }
             let txt = eval_pseudo_content_with_state(mut state, ps, ps.content.view_of(), node_id)
             if !txt.is_empty() {
                 let ps_chrome = inline_has_chrome_w(ps, avail_w)
@@ -5113,7 +5679,7 @@ priv fn push_inline_pseudo_atoms(
                 } else {
                     .None
                 }
-                let pctx = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+                let pctx = inline_font_ctx(mut state, fonts, parent_sid)
                 push_text_atoms_impl(mut atoms, mut fonts, txt, state.styled.pool.styles[ps_sid.to_u64()], ps_sid, state.dom.nodes[node_id.to_u64()].pdf_tag_id, href, false, false, pctx, mut cap_word_start)
                 if rec_opt is .Some(rec) {
                     push_close_inline_chrome(mut atoms, rec)
@@ -5125,9 +5691,9 @@ priv fn push_inline_pseudo_atoms(
                 let th = pb.rect.h + pbm.top + pbm.bottom
                 let ps2 = state.styled.pool.styles[ps_sid.to_u64()]
                 let fid = fonts.resolve(ps2.font_family, ps2.font_weight, ps2.font_style)
-                let pctx = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+                let pctx = inline_font_ctx(mut state, fonts, parent_sid)
                 atoms.push(InlineAtom {
-                    kind: InlineAtomKind.AtomicBox { box: move pb, baseline_offset: th }
+                    kind: InlineAtomKind.AtomicBox { box: Box.new(move pb), baseline_offset: th }
                     props: extract_inline_props(ps2)
                     span_style_id: STYLE_NONE
                     dec_style_id: STYLE_NONE
@@ -5206,6 +5772,428 @@ priv fn inline_has_oof_descendant(state: LayoutState, node_id: u32, depth: u32) 
     false
 }
 
+priv fn increment_footnote_counter(mut state: LayoutState) -> u32 {
+    let n = state.counters.len()
+    for ri in 0..n {
+        let idx = n - 1u64 - ri
+        if state.counters[idx].name == "footnote" {
+            state.counters[idx].value = state.counters[idx].value + 1
+            let v = state.counters[idx].value
+            return if v > 0 { v.to_u32() } else { 1u32 }
+        }
+    }
+    state.footnote_counter = state.footnote_counter + 1u32
+    state.counters.push(CounterEntry { name: "footnote", value: state.footnote_counter.to_i32(), scope_depth: 0u32 })
+    state.footnote_counter
+}
+
+priv fn extract_footnote_counter_template(
+    state: LayoutState,
+    ps: ComputedStyle,
+    tokens: [ContentToken],
+    node_id: u32,
+) -> (bool, ListStyleType, str, str) {
+    let found = false
+    let cstyle = ListStyleType.Decimal
+    let prefix = ""
+    let suffix = ""
+    for i in 0..tokens.len() {
+        match tokens[i] {
+            ContentToken.Counter { name, style } => {
+                if !found && name == "footnote" {
+                    found = true
+                    cstyle = style
+                } else {
+                    let s = format_counter_value(style, counters_get(state, name))
+                    if found { suffix.push(s) } else { prefix.push(s) }
+                }
+            }
+            ContentToken.Text { value } => {
+                if found { suffix.push(value) } else { prefix.push(value) }
+            }
+            ContentToken.Attr { name } => {
+                if state.dom.node_get_attr(node_id, name) is .Some(v) {
+                    if found { suffix.push(v) } else { prefix.push(v) }
+                }
+            }
+            _ => {
+                let _ = ps
+            }
+        }
+    }
+    (found, cstyle, prefix, suffix)
+}
+
+priv fn find_footnote_marker_target(state: LayoutState, node_id: u32) -> u32 {
+    let first_blk = DOM_NONE
+    let cid = state.dom.first_child(node_id)
+    while cid != DOM_NONE {
+        let cn = state.dom.nodes[cid.to_u64()]
+        if cn.kind == NodeKind.Text {
+            if !state.dom.node_text(cid).trim().is_empty() {
+                return node_id
+            }
+        } else if cn.kind == NodeKind.Element && !is_skipped_tag(state.dom.node_tag(cid)) {
+            let csid = state.styled.node_style_id(cid)
+            let cdisp = state.styled.pool.styles[csid.to_u64()].display
+            if cdisp == Display.None {
+                cid = state.dom.next_sibling(cid)
+                continue
+            }
+            if cdisp == Display.Block || cdisp == Display.FlowRoot || cdisp == Display.ListItem {
+                if first_blk == DOM_NONE {
+                    first_blk = cid
+                }
+            } else {
+                return node_id
+            }
+        }
+        cid = state.dom.next_sibling(cid)
+    }
+    if first_blk != DOM_NONE { first_blk } else { node_id }
+}
+
+priv fn running_max_line_w(b: LayoutBox, edge_pool: EdgePool, runs: TextRunPool, extras: [LayoutExtra], depth: u32) -> f64 {
+    if depth >= 32u32 { return 0.0 }
+    if b.kind == BoxKind.TextLine {
+        let cr = box_content_rect(b, edge_pool, extras)
+        return cr.w
+    }
+    let best = 0.0
+    if b.children.is_empty() && b.run_len > 0u16 {
+        let rs = b.run_start.to_u64()
+        let rl = b.run_len.to_u64()
+        let total_w = 0.0
+        for ri in 0..rl {
+            total_w = total_w + runs.run_width(rs + ri)
+        }
+        best = total_w
+    }
+    for i in 0..b.children.len() {
+        let cw = running_max_line_w(b.children[i], edge_pool, runs, extras, depth + 1u32)
+        if cw > best { best = cw }
+    }
+    best
+}
+
+priv fn box_min_content_x(b: LayoutBox, edge_pool: EdgePool, runs: TextRunPool, extras: [LayoutExtra], depth: u32) -> f64 {
+    if depth >= 32u32 { return 1.0e18 }
+    if b.kind == BoxKind.TextLine {
+        let cr = box_content_rect(b, edge_pool, extras)
+        return cr.x
+    }
+    let best = 1.0e18
+    if b.children.is_empty() && b.run_len > 0u16 {
+        let rs = b.run_start.to_u64()
+        let rl = b.run_len.to_u64()
+        for ri in 0..rl {
+            let rx = runs.run_x(rs + ri)
+            if rx < best { best = rx }
+        }
+    }
+    for i in 0..b.children.len() {
+        let cx = box_min_content_x(b.children[i], edge_pool, runs, extras, depth + 1u32)
+        if cx < best { best = cx }
+    }
+    best
+}
+
+priv fn shift_box_contents_x(mut state: LayoutState, mut b: LayoutBox, dx: f64) -> () {
+    if std.f64.abs(dx) <= 0.001 { return }
+    let orig_x = b.rect.x
+    shift_box_tree(mut state, mut b, dx, 0.0)
+    b.rect.x = orig_x
+}
+
+priv fn footnote_max_line_w(b: LayoutBox, edge_pool: EdgePool, extras: [LayoutExtra], depth: u32) -> f64 {
+    if depth >= 32u32 { return 0.0 }
+    if b.kind == BoxKind.TextLine {
+        let cr = box_content_rect(b, edge_pool, extras)
+        return cr.w
+    }
+    let best = 0.0
+    for i in 0..b.children.len() {
+        let cw = footnote_max_line_w(b.children[i], edge_pool, extras, depth + 1u32)
+        if cw > best { best = cw }
+    }
+    best
+}
+
+priv fn push_footnote_marker_atoms(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    mut atoms: Vec<InlineAtom>,
+    host_node_id: u32,
+    marker_sid: u32,
+    parent_sid: u32,
+    fn_id: u32,
+    avail_w: f64,
+    href: str,
+) -> () {
+    let ms = state.styled.pool.styles[marker_sid.to_u64()].clone()
+    if !ms.has_content || ms.display == Display.None {
+        return
+    }
+    let txt = eval_pseudo_content_with_state(mut state, ms, ms.content.view_of(), host_node_id)
+    if txt.is_empty() {
+        return
+    }
+    let start_idx = atoms.len()
+    let ms_chrome = inline_has_chrome_w(ms, avail_w)
+    let rec_opt: Option<OpenInlineRec> = if ms_chrome {
+        .Some(push_open_inline_chrome(mut state, fonts, mut atoms, marker_sid, parent_sid, avail_w, href))
+    } else {
+        .None
+    }
+    let pctx = inline_font_ctx(mut state, fonts, parent_sid)
+    let cap_ws = false
+    push_text_atoms_impl(
+        mut atoms, mut fonts, txt, state.styled.pool.styles[marker_sid.to_u64()], marker_sid,
+        state.dom.nodes[host_node_id.to_u64()].pdf_tag_id, href, false, false, pctx, mut cap_ws,
+    )
+    for ai in start_idx..atoms.len() {
+        atoms[ai].footnote_marker_id = fn_id
+    }
+    if rec_opt is .Some(rec) {
+        push_close_inline_chrome(mut atoms, rec)
+    }
+}
+
+priv fn layout_footnote_entry(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    node_id: u32,
+    sid: u32,
+    parent_sid: u32,
+    avail_w: f64,
+    inherited_href: str,
+) -> u32 {
+    let _ = avail_w
+    let fn_num = increment_footnote_counter(mut state)
+    let orig_st = state.styled.pool.styles[sid.to_u64()].clone()
+    let fn_disp = orig_st.footnote_display
+    let fn_pol = orig_st.footnote_policy
+
+    let call_sid = state.styled.footnote_call_style_id(node_id) ?? parent_sid
+    let marker_sid = state.styled.footnote_marker_style_id(node_id) ?? sid
+    let call_st = state.styled.pool.styles[call_sid.to_u64()].clone()
+    let marker_st = state.styled.pool.styles[marker_sid.to_u64()].clone()
+    let (call_uses_c, call_cs, call_pre, call_suf) = extract_footnote_counter_template(state, call_st, call_st.content.view_of(), node_id)
+    let (mark_uses_c, mark_cs, mark_pre, mark_suf) = extract_footnote_counter_template(state, marker_st, marker_st.content.view_of(), node_id)
+
+    let fn_id = state.footnotes.len().to_u32()
+    state.footnotes.push(FootnoteBoxEntry {
+        id: fn_id
+        number: fn_num
+        display: fn_disp
+        policy: fn_pol
+        call_counter_style: call_cs
+        marker_counter_style: mark_cs
+        call_prefix: move call_pre
+        call_suffix: move call_suf
+        marker_prefix: move mark_pre
+        marker_suffix: move mark_suf
+        call_uses_footnote_counter: call_uses_c
+        marker_uses_footnote_counter: mark_uses_c
+        box: empty_box_sid(BoxKind.Block, sid)
+    })
+
+    let body_st = orig_st.clone()
+    body_st.is_footnote = false
+    body_st.float = FloatKind.None
+    if body_st.display == Display.Inline {
+        body_st.display = Display.Block
+    }
+    let body_sid = state.styled.pool.intern(move body_st)
+    let idx = node_id.to_u64()
+    state.styled.node_style[idx] = body_sid
+
+    let marker_target = find_footnote_marker_target(state, node_id)
+    let prev_in_fn = state.in_footnote_layout
+    let prev_m_node = state.active_footnote_marker_node
+    let prev_m_host = state.active_footnote_marker_host
+    let prev_m_sid = state.active_footnote_marker_sid
+    let prev_m_fn_id = state.active_footnote_marker_fn_id
+
+    state.in_footnote_layout = true
+    state.active_footnote_marker_node = marker_target
+    state.active_footnote_marker_host = node_id
+    state.active_footnote_marker_sid = marker_sid
+    state.active_footnote_marker_fn_id = fn_id
+
+    let fn_avail_w = std.f64.max(1.0, state.initial_cb.w - state.footnote_w_inset)
+    let fn_avail_h = std.f64.max(1.0, state.initial_cb.h)
+    let fn_box = layout_element(mut state, mut fonts, node_id, fn_avail_w, fn_avail_h, inherited_href, .None)
+
+    // Normalize footnote box origin to (0, 0) for clean placement inside @footnote area
+    if std.f64.abs(fn_box.rect.x) > 0.001 || std.f64.abs(fn_box.rect.y) > 0.001 {
+        shift_box_tree(mut state, mut fn_box, -fn_box.rect.x, -fn_box.rect.y)
+    }
+    if fn_disp == FootnoteDisplay.Inline || fn_disp == FootnoteDisplay.Compact {
+        let max_lw = footnote_max_line_w(fn_box, state.edges, state.extras.view_of(), 0u32)
+        if max_lw > 0.0 {
+            let fe = state.edges.edges[fn_box.edges_id.to_u64()]
+            let tight_w = max_lw + fe.padding.left + fe.padding.right + fe.border.left + fe.border.right
+            if tight_w < fn_box.rect.w {
+                let content_left = fn_box.rect.x + fe.border.left + fe.padding.left
+                let min_x = box_min_content_x(fn_box, state.edges, state.runs, state.extras.view_of(), 0u32)
+                if min_x < 1.0e15 && min_x > content_left + 0.01 {
+                    shift_box_contents_x(mut state, mut fn_box, content_left - min_x)
+                }
+                fn_box.rect.w = tight_w
+            }
+        }
+    }
+
+    state.styled.node_style[idx] = sid
+    state.in_footnote_layout = prev_in_fn
+    state.active_footnote_marker_node = prev_m_node
+    state.active_footnote_marker_host = prev_m_host
+    state.active_footnote_marker_sid = prev_m_sid
+    state.active_footnote_marker_fn_id = prev_m_fn_id
+
+    state.footnotes[fn_id.to_u64()].box = move fn_box
+    fn_id
+}
+
+priv fn emit_footnote_inline(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    mut atoms: Vec<InlineAtom>,
+    node_id: u32,
+    sid: u32,
+    parent_sid: u32,
+    avail_w: f64,
+    avail_h: f64,
+    inherited_href: str,
+    mut cap_word_start: bool,
+) -> () {
+    let _ = avail_h
+    let fn_id = layout_footnote_entry(mut state, mut fonts, node_id, sid, parent_sid, avail_w, inherited_href)
+    let call_sid = state.styled.footnote_call_style_id(node_id) ?? parent_sid
+    let cs = state.styled.pool.styles[call_sid.to_u64()].clone()
+    let start_idx = atoms.len()
+    if cs.has_content && cs.display != Display.None {
+        let txt = eval_pseudo_content_with_state(mut state, cs, cs.content.view_of(), node_id)
+        if !txt.is_empty() {
+            let cs_chrome = inline_has_chrome_w(cs, avail_w)
+            let rec_opt: Option<OpenInlineRec> = if cs_chrome {
+                .Some(push_open_inline_chrome(mut state, fonts, mut atoms, call_sid, parent_sid, avail_w, inherited_href))
+            } else {
+                .None
+            }
+            let pctx = inline_font_ctx(mut state, fonts, parent_sid)
+            push_text_atoms_impl(
+                mut atoms, mut fonts, txt, state.styled.pool.styles[call_sid.to_u64()], call_sid,
+                state.dom.nodes[node_id.to_u64()].pdf_tag_id, inherited_href, false, false, pctx, mut cap_word_start,
+            )
+            if rec_opt is .Some(rec) {
+                push_close_inline_chrome(mut atoms, rec)
+            }
+        }
+    }
+    if atoms.len() > start_idx {
+        for ai in start_idx..atoms.len() {
+            atoms[ai].footnote_id = fn_id
+        }
+    } else {
+        let ps = state.styled.pool.styles[parent_sid.to_u64()]
+        let fid = fonts.resolve(ps.font_family, ps.font_weight, ps.font_style)
+        let a_idx = atoms.len()
+        push_plain_atom(
+            mut atoms,
+            InlineAtomKind.Word { text: "" },
+            extract_inline_props(ps),
+            fid, 0.0, 0.0, 0.0, 0.0, inherited_href,
+        )
+        atoms[a_idx].footnote_id = fn_id
+    }
+}
+
+// The box of a running element, laid out against the page area with its corner at 0,0.
+priv fn layout_running_box(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    node_id: u32,
+    sid: u32,
+    inherited_href: str,
+) -> LayoutBox {
+    let body_st = state.styled.pool.styles[sid.to_u64()].clone()
+    let auto_width = body_st.width.is_auto()
+    let shrink_running = auto_width
+        && body_st.display != Display.Flex
+        && body_st.display != Display.InlineFlex
+        && body_st.display != Display.Grid
+        && body_st.display != Display.InlineGrid
+        && body_st.display != Display.Table
+        && body_st.display != Display.InlineTable
+    body_st.running_name = ""
+    if body_st.display == Display.Inline {
+        body_st.display = Display.Block
+    }
+    let body_sid = state.styled.pool.intern(move body_st)
+    let idx = node_id.to_u64()
+    state.styled.node_style[idx] = body_sid
+
+    let prev_in_run = state.in_running_layout
+    state.in_running_layout = true
+    let avail_w = std.f64.max(1.0, state.initial_cb.w)
+    let avail_h = std.f64.max(1.0, state.initial_cb.h)
+    let rbox = layout_element(mut state, mut fonts, node_id, avail_w, avail_h, inherited_href, .None)
+    if std.f64.abs(rbox.rect.x) > 0.001 || std.f64.abs(rbox.rect.y) > 0.001 {
+        shift_box_tree(mut state, mut rbox, -rbox.rect.x, -rbox.rect.y)
+    }
+    // Shrink auto-width running block to its natural line width so margin-box alignment works cleanly
+    if shrink_running {
+        let max_lw = running_max_line_w(rbox, state.edges, state.runs, state.extras.view_of(), 0u32)
+        if max_lw > 0.0 {
+            let re = state.edges.edges[rbox.edges_id.to_u64()]
+            let tight_w = max_lw + re.padding.left + re.padding.right + re.border.left + re.border.right
+            if tight_w < rbox.rect.w {
+                let content_left = rbox.rect.x + re.border.left + re.padding.left
+                let min_x = box_min_content_x(rbox, state.edges, state.runs, state.extras.view_of(), 0u32)
+                if min_x < 1.0e15 && min_x > content_left + 0.01 {
+                    shift_box_contents_x(mut state, mut rbox, content_left - min_x)
+                }
+                rbox.rect.w = tight_w
+            }
+        }
+    }
+    state.styled.node_style[idx] = sid
+    state.in_running_layout = prev_in_run
+    rbox
+}
+
+priv fn layout_running_entry(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    node_id: u32,
+    sid: u32,
+    inherited_href: str,
+) -> u32 {
+    let rid = state.running_elements.len().to_u32()
+    let entry = RunningPageEntry {
+        rid
+        node_id
+        style_id: sid
+        href: inherited_href.clone()
+        counters: state.counters.clone()
+        counter_depth: state.counter_depth
+        quote_depth: state.quote_depth
+    }
+    state.saw_page_counter = false
+    let rbox = layout_running_box(mut state, mut fonts, node_id, sid, inherited_href)
+    if state.saw_page_counter {
+        state.running_page_entries.push(move entry)
+    }
+    state.running_elements.push(RunningElementEntry {
+        id: rid
+        name: state.styled.pool.styles[sid.to_u64()].running_name.clone()
+        box: move rbox
+    })
+    rid
+}
+
 priv fn collect_inline_atoms_inner(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -5226,8 +6214,8 @@ priv fn collect_inline_atoms_inner(
     }
     if node.kind == NodeKind.Text {
         let txt = state.dom.node_text(node_id)
+        let pctx = inline_font_ctx(mut state, fonts, parent_sid)
         let ps = state.styled.pool.styles[parent_sid.to_u64()]
-        let pctx = parent_font_ctx_of(fonts, ps)
         push_text_atoms_impl(mut atoms, mut fonts, txt, ps, parent_sid, node.pdf_tag_id, inherited_href, false, false, pctx, mut cap_word_start)
         return
     }
@@ -5247,7 +6235,7 @@ priv fn collect_inline_atoms_inner(
         if state.styled.before_style_id(node_id).is_some() {
             push_inline_pseudo_atoms(mut state, mut fonts, mut atoms, node_id, sid, true, avail_w, avail_h, rel_cb_h, cb_is_rtl, href_c, mut cap_word_start)
         }
-        let elem_pctx_c = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+        let elem_pctx_c = inline_font_ctx(mut state, fonts, parent_sid)
         let cid_c = state.dom.first_child(node_id)
         while cid_c != DOM_NONE {
             let cn_c = state.dom.nodes[cid_c.to_u64()]
@@ -5279,6 +6267,25 @@ priv fn collect_inline_atoms_inner(
             node_id, href: inherited_href.clone(), is_pseudo: false, ps_sid: 0u32, ps_text: "",
             inline_cb_span_id: icb_id,
         })
+        return
+    }
+    let is_fn = state.styled.pool.styles[sid.to_u64()].is_footnote
+    if is_fn && !state.in_footnote_layout {
+        emit_footnote_inline(mut state, mut fonts, mut atoms, node_id, sid, parent_sid, avail_w, avail_h, inherited_href, mut cap_word_start)
+        return
+    }
+    if !state.styled.pool.styles[sid.to_u64()].running_name.is_empty() && !state.in_running_layout {
+        let rid = layout_running_entry(mut state, mut fonts, node_id, sid, inherited_href)
+        let ps = state.styled.pool.styles[parent_sid.to_u64()]
+        let fid = fonts.resolve(ps.font_family, ps.font_weight, ps.font_style)
+        let a_idx = atoms.len()
+        push_plain_atom(
+            mut atoms,
+            InlineAtomKind.Word { text: "" },
+            extract_inline_props(ps),
+            fid, 0.0, 0.0, 0.0, 0.0, inherited_href,
+        )
+        atoms[a_idx].running_id = rid
         return
     }
     let fl_kind = state.styled.pool.styles[sid.to_u64()].float
@@ -5350,7 +6357,7 @@ priv fn collect_inline_atoms_inner(
     }
 
     // Parent metrics for direct text children of this inline element come from `parent_sid` (the inline's own parent for sub/super/text-top/middle!)
-    let elem_pctx = parent_font_ctx_of(fonts, state.styled.pool.styles[parent_sid.to_u64()])
+    let elem_pctx = inline_font_ctx(mut state, fonts, parent_sid)
     let cid = state.dom.first_child(node_id)
     while cid != DOM_NONE {
         let cn = state.dom.nodes[cid.to_u64()]
@@ -5521,7 +6528,68 @@ priv fn truncate_run_with_ellipsis(
 }
 
 // TXT-05: Collapse consecutive collapsible whitespace across inline element boundaries (Blink InlineItemsBuilder)
+// Whether a collapsible space directly follows another one or precedes a forced break.
+priv fn has_cross_span_whitespace(src: [InlineAtom]) -> bool {
+    let prev_coll_space = false
+    for a in src {
+        match a.kind {
+            InlineAtomKind.Space { collapsible, .. } => {
+                if collapsible && prev_coll_space { return true }
+                prev_coll_space = collapsible
+            }
+            InlineAtomKind.HardBreak => {
+                if prev_coll_space { return true }
+            }
+            InlineAtomKind.Word { text } => {
+                if prev_coll_space && !is_all_format_ignorable(text) { prev_coll_space = false }
+            }
+            InlineAtomKind.Tab { .. } | InlineAtomKind.Leader { .. } | InlineAtomKind.AtomicBox { .. } => {
+                prev_coll_space = false
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+// Kerning between words and spaces that are drawn as one text run. Atoms are measured
+// apart, so their summed widths miss pairs such as "Y " that the intrinsic width has.
+priv fn placed_space_kerning(fonts: FontRegistry, atoms: [InlineAtom], placed: [u64]) -> f64 {
+    let total = 0.0
+    for i in 1..placed.len() {
+        let a = atoms[placed[i - 1u64]]
+        let b = atoms[placed[i]]
+        if a.font_id != b.font_id || a.span_style_id != b.span_style_id || a.props.font_size != b.props.font_size
+            || a.props.letter_spacing != b.props.letter_spacing { continue }
+        let (left, right) = match a.kind {
+            InlineAtomKind.Word { text } => {
+                if text.is_empty() || !(b.kind is InlineAtomKind.Space { .. }) { continue }
+                (text.byte(text.len() - 1u64), 32u8)
+            }
+            InlineAtomKind.Space { .. } => {
+                match b.kind {
+                    InlineAtomKind.Word { text: next } => {
+                        if next.is_empty() { continue }
+                        (32u8, next.byte(0u64))
+                    }
+                    _ => continue
+                }
+            }
+            _ => continue
+        }
+        if left >= 128u8 || right >= 128u8 { continue }
+        total += fonts.measure_pair_adjust(
+            a.font_id, left.to_u32(), right.to_u32(), a.props.font_size,
+            a.props.ligatures.enabled(a.props.letter_spacing),
+        )
+    }
+    total
+}
+
 priv fn normalize_cross_span_whitespace(move src: Vec<InlineAtom>) -> Vec<InlineAtom> {
+    if !has_cross_span_whitespace(src.view_of()) {
+        return move src
+    }
     let out: Vec<InlineAtom> = Vec.with_capacity<InlineAtom>(src.len())
     let prev_coll_space = false
     let prev_coll_nowrap = false
@@ -5577,7 +6645,7 @@ priv fn normalize_cross_span_whitespace(move src: Vec<InlineAtom>) -> Vec<Inline
                     prev_coll_nowrap = false
                 }
             }
-            InlineAtomKind.Tab { .. } | InlineAtomKind.AtomicBox { .. } => {
+            InlineAtomKind.Tab { .. } | InlineAtomKind.Leader { .. } | InlineAtomKind.AtomicBox { .. } => {
                 out.push(move a)
                 prev_coll_space = false
                 prev_coll_nowrap = false
@@ -6275,6 +7343,257 @@ priv fn balanced_line_width(atoms: [InlineAtom], width: f64) -> f64 {
     high
 }
 
+// Whether a line may break before atom `a`, given what is placed on it so far.
+@inline(never)
+priv fn soft_break_allowed_before(
+    src_atoms: [InlineAtom],
+    placed: [u64],
+    line_start: u64,
+    a: InlineAtom,
+    atom_allows_wrap: bool,
+) -> bool {
+    let cur_len = placed.len()
+    // Find the last content atom on this line (looking past intervening OpenInline/CloseInline)
+    let prev_content_idx = cur_len
+    let has_prev_content = false
+    while prev_content_idx > line_start {
+        prev_content_idx = prev_content_idx - 1u64
+        match src_atoms[placed[prev_content_idx]].kind {
+            InlineAtomKind.OpenInline { .. } | InlineAtomKind.CloseInline { .. } => continue
+            _ => { has_prev_content = true; break }
+        }
+    }
+
+    let prev_allows_wrap = if has_prev_content {
+        let pws = src_atoms[placed[prev_content_idx]].props.white_space
+        pws != WhiteSpace.Nowrap && pws != WhiteSpace.Pre
+    } else {
+        false
+    }
+
+    // Determine if a CSS Text 3 soft line-break opportunity exists BEFORE atom `a`
+    if !has_prev_content {
+        false
+    } else {
+        let prev = src_atoms[placed[prev_content_idx]]
+        let prev_is_break_after = match prev.kind {
+            InlineAtomKind.Space { .. } | InlineAtomKind.SoftBreak => true
+            InlineAtomKind.Tab { .. } => true
+            InlineAtomKind.Word { text } => {
+                let cur_starts_wj = a.kind is InlineAtomKind.Word { text: nt }
+                    && nt.len() >= 3u64
+                    && nt.byte(0u64) == 0xE2u8
+                    && nt.byte(1u64) == 0x81u8
+                    && nt.byte(2u64) == 0xA0u8
+                !cur_starts_wj && !text.is_empty() && text.byte(text.len() - 1u64) == 45u8
+            }
+            InlineAtomKind.AtomicBox { .. } => {
+                match a.kind {
+                    InlineAtomKind.Word { text } => {
+                        if text.is_empty() {
+                            true
+                        } else {
+                            let b0 = text.byte(0u64)
+                            b0 != 46u8 && b0 != 44u8 && b0 != 59u8 && b0 != 58u8 && b0 != 33u8 && b0 != 63u8 && b0 != 41u8 && b0 != 93u8
+                        }
+                    }
+                    _ => true
+                }
+            }
+            InlineAtomKind.HardBreak => true
+            _ => false
+        }
+        let cur_is_space = a.kind is InlineAtomKind.Space { .. }
+        // Allow break if:
+        // - prev was a space/break-after that allows wrap (even if `a` is nowrap -> wraps BEFORE nowrap span!)
+        // - OR cur is a space that allows wrap (even if prev was nowrap -> wraps before normal space)
+        // - OR both allow wrap
+        let ws_permits = if prev_is_break_after && prev_allows_wrap {
+            true
+        } else if cur_is_space && atom_allows_wrap {
+            true
+        } else {
+            prev_is_break_after && atom_allows_wrap && prev_allows_wrap
+        }
+        // Do not break between an OpenInline and its very first content atom (break belongs BEFORE OpenInline!)
+        let after_open = cur_len > line_start && (src_atoms[placed[cur_len - 1u64]].kind is InlineAtomKind.OpenInline { .. })
+        ws_permits && !after_open
+    }
+}
+
+@cold
+priv fn place_oof_in_inline_spans(mut state: LayoutState, mut fonts: FontRegistry, mut line_boxes: Vec<LayoutBox>) -> () {
+    // POS-04: Drain any pending abspos/fixed descendants contained by positioned/transformed inline spans on these lines!
+    if !state.inline_cb_rects.is_empty() && (!state.pending_abs.is_empty() || !state.pending_fixed.is_empty()) {
+        let icb_rects = std.mem.take(mut state.inline_cb_rects)
+        let kept_abs: Vec<PendingAbs> = []
+        let cur_abs = std.mem.take(mut state.pending_abs)
+        for pa in move cur_abs {
+            let matched_rect: Option<(Rect, bool)> = .None
+            if pa.inline_cb_span_id != 0u32 {
+                for ri in 0..icb_rects.len() {
+                    if icb_rects[ri].0 == pa.inline_cb_span_id {
+                        matched_rect = .Some((icb_rects[ri].1, icb_rects[ri].2))
+                        break
+                    }
+                }
+            }
+            if matched_rect is .Some((pr, is_r)) {
+                let ab = if pa.is_pseudo {
+                    position_absolute_pseudo_box(mut state, mut fonts, pa.ps_sid, state.dom.nodes[pa.node_id.to_u64()].pdf_tag_id, pa.ps_text, pr, pa.href, is_r, pa.has_static, pa.static_x, pa.static_y, pa.align_bias_x, pa.align_bias_y)
+                } else {
+                    position_absolute_box(mut state, mut fonts, pa.node_id, pr, pa.href, line_boxes.view_of(), is_r, pa.has_static, pa.static_x, pa.static_y, pa.align_bias_x, pa.align_bias_y)
+                }
+                line_boxes.push(move ab)
+            } else {
+                kept_abs.push(move pa)
+            }
+        }
+        for ka in move kept_abs { state.pending_abs.push(move ka) }
+
+        let kept_fix: Vec<PendingAbs> = []
+        let cur_fix = std.mem.take(mut state.pending_fixed)
+        for pf in move cur_fix {
+            let matched_rect: Option<(Rect, bool)> = .None
+            if pf.inline_cb_span_id != 0u32 {
+                for ri in 0..icb_rects.len() {
+                    if icb_rects[ri].0 == pf.inline_cb_span_id && icb_rects[ri].3 {
+                        matched_rect = .Some((icb_rects[ri].1, icb_rects[ri].2))
+                        break
+                    }
+                }
+            }
+            if matched_rect is .Some((pr, is_r)) {
+                let fb = position_absolute_box(mut state, mut fonts, pf.node_id, pr, pf.href, line_boxes.view_of(), is_r, pf.has_static, pf.static_x, pf.static_y, pf.align_bias_x, pf.align_bias_y)
+                line_boxes.push(move fb)
+            } else {
+                kept_fix.push(move pf)
+            }
+        }
+        for kf in move kept_fix { state.pending_fixed.push(move kf) }
+    } else if !state.inline_cb_rects.is_empty() {
+        state.inline_cb_rects.truncate(0u64)
+    }
+}
+
+// The width and the vertical extent of the atoms on one line.
+@derive(Copy)
+priv struct LineAtomMetrics {
+    width: f64
+    top: f64
+    bottom: f64
+    box_h: f64
+    spaces: u64
+    cjk_opps: u64
+    leaders: u64
+    sub_sup: bool
+}
+
+@inline(never)
+priv fn measure_line_atoms(
+    fonts: FontRegistry,
+    src_atoms: [InlineAtom],
+    placed: [u64],
+    ls: u64,
+    le: u64,
+    start_w: f64,
+    strut_top: f64,
+    strut_bot: f64,
+    strut_box_h: f64,
+    may_justify: bool,
+) -> LineAtomMetrics {
+    let line_w = start_w
+    let max_top = strut_top
+    let max_bot = strut_bot
+    let max_box_h = strut_box_h
+    let space_count: u64 = 0
+    let cjk_opps: u64 = 0
+    let prev_word_idx: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
+    let any_sub_sup = false
+
+    let line_leader_cnt: u64 = 0u64
+    // Neighbouring baseline-aligned text mostly has the metrics already counted here.
+    let (seen_font, seen_lh, seen_asc, seen_desc) = (0xFFFF_FFFFu32, 0.0f64, 0.0f64, 0.0f64)
+
+    for k in ls..le {
+        let a = src_atoms[placed[k]]
+        if a.kind is InlineAtomKind.SoftBreak { continue }
+        if a.kind is InlineAtomKind.OpenInline { rec: rec_box } {
+            let rec = rec_box.view()
+            line_w = line_w + (if rec.is_rtl { rec.mar_r + rec.pad_r } else { rec.mar_l + rec.pad_l })
+            continue
+        }
+        if a.kind is InlineAtomKind.CloseInline { pad_r, mar_r, pad_l, mar_l, is_rtl: ci_rtl, .. } {
+            line_w = line_w + (if ci_rtl { mar_l + pad_l } else { pad_r + mar_r })
+            continue
+        }
+        let pad_h = if a.has_span_chrome { a.span_pad_left + a.span_pad_right } else { 0.0 }
+        line_w = line_w + a.width + pad_h
+        let a_is_atomic = a.kind is InlineAtomKind.AtomicBox { .. }
+        let a_is_plain = !a_is_atomic && a.props.vertical_align == VerticalAlign.Baseline
+            && a.props.vertical_align_offset.is_auto()
+        if !(a_is_plain && a.font_id == seen_font && a.line_height == seen_lh
+            && a.ascent == seen_asc && a.descent == seen_desc)
+        {
+            let (a_asc_lead, a_desc_lead) = if a_is_atomic {
+                let half = (a.line_height - (a.ascent + a.descent)) * 0.5
+                (half, half)
+            } else {
+                blink_leading_space(fonts.is_truetype(a.font_id), a.line_height, a.ascent, a.descent)
+            }
+            let a_top = a.ascent + a_asc_lead
+            let a_bot = a.descent + a_desc_lead
+            if a.props.vertical_align == VerticalAlign.Top || a.props.vertical_align == VerticalAlign.Bottom {
+                max_box_h = std.f64.max(max_box_h, a.line_height)
+            } else {
+                if a.props.vertical_align == VerticalAlign.Super || a.props.vertical_align == VerticalAlign.Sub {
+                    any_sub_sup = true
+                }
+                let eff_css_lh = if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
+                let va_shift = compute_atom_va_shift(
+                    a.props.vertical_align, a.props.vertical_align_offset,
+                    a_top, a_bot, eff_css_lh,
+                    a.parent_font_size, a.parent_ascent, a.parent_descent, a.parent_x_height,
+                )
+                max_top = std.f64.max(max_top, a_top - va_shift)
+                max_bot = std.f64.max(max_bot, a_bot + va_shift)
+            }
+            if a_is_plain {
+                seen_font = a.font_id
+                seen_lh = a.line_height
+                seen_asc = a.ascent
+                seen_desc = a.descent
+            }
+        }
+        if a.kind is InlineAtomKind.Space { .. } {
+            space_count = space_count + 1u64
+            prev_word_idx = 0xFFFF_FFFF_FFFF_FFFFu64
+        } else if a.kind is InlineAtomKind.Word { .. } {
+            if may_justify && prev_word_idx != 0xFFFF_FFFF_FFFF_FFFFu64
+                && (word_ends_cjk_expand(src_atoms[placed[prev_word_idx]]) || word_starts_cjk_expand(a))
+            {
+                cjk_opps = cjk_opps + 1u64
+            }
+            prev_word_idx = k
+        } else {
+            if a.kind is InlineAtomKind.Leader { .. } {
+                line_leader_cnt = line_leader_cnt + 1u64
+            }
+            prev_word_idx = 0xFFFF_FFFF_FFFF_FFFFu64
+        }
+    }
+    LineAtomMetrics {
+        width: line_w
+        top: max_top
+        bottom: max_bot
+        box_h: max_box_h
+        spaces: space_count
+        cjk_opps
+        leaders: line_leader_cnt
+        sub_sup: any_sub_sup
+    }
+}
+
 priv fn layout_inline_atoms_with_mut_floats(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -6297,7 +7616,7 @@ priv fn layout_inline_atoms_with_mut_floats(
         return ([], 0.0)
     }
 
-    let block_style = state.styled.pool.styles[block_sid.to_u64()].clone()
+    let block_style = state.styled.pool.styles[block_sid.to_u64()]
     // TXT-05: collapse consecutive collapsible spaces across inline element boundaries
     let src_atoms = normalize_cross_span_whitespace(move atoms_in)
     if src_atoms.is_empty() {
@@ -6336,6 +7655,9 @@ priv fn layout_inline_atoms_with_mut_floats(
     let bs_font_size = block_style.font_size
     let bs_text_align = block_style.text_align
     let bs_text_align_last = block_style.text_align_last
+    let bs_plaintext = block_style.unicode_bidi == UnicodeBidi.Plaintext
+    let bs_dir_auto = block_style.dir_auto
+    let may_justify = bs_text_align == TextAlign.Justify || bs_text_align_last == TextAlignLast.Justify
 
     // Line-break atoms into lines (Blink LineBreaker::HandleOverflow + OpenInline/CloseInline chrome stack + float exclusions)
     let line_ranges: Vec<(u64, u64, bool, f64, f64, f64, f64)> = []
@@ -6395,7 +7717,8 @@ priv fn layout_inline_atoms_with_mut_floats(
                 while fp < n {
                     let fa_chk = src_atoms[variant + fp]
                     match fa_chk.kind {
-                        InlineAtomKind.OpenInline { rec } => {
+                        InlineAtomKind.OpenInline { rec: rec_box } => {
+                            let rec = rec_box.view()
                             first_w = first_w + (if rec.is_rtl { rec.mar_r + rec.pad_r } else { rec.mar_l + rec.pad_l })
                             fp = fp + 1u64
                         }
@@ -6552,12 +7875,13 @@ priv fn layout_inline_atoms_with_mut_floats(
                         last_break_pos = placed.len()
                         last_break_src_pos = src_pos + 1u64
                         last_break_hyphen_idx = if a.width > 0.0 { src_pos } else { 0xFFFF_FFFF_FFFF_FFFFu64 }
-                        last_break_open = lb_open.clone()
+                        if !lb_open.is_empty() || !last_break_open.is_empty() { last_break_open = lb_open.clone() }
                     }
                     src_pos = src_pos + 1u64
                     continue
                 }
-                if a.kind is InlineAtomKind.OpenInline { rec } {
+                if a.kind is InlineAtomKind.OpenInline { rec: rec_box } {
+                    let rec = rec_box.view()
                     // Record break opportunity BEFORE OpenInline if previous content ended with a break-after (e.g. Space before <span>)
                     let cur_len = placed.len()
                     if cur_len > line_start {
@@ -6578,7 +7902,7 @@ priv fn layout_inline_atoms_with_mut_floats(
                             last_break_pos = cur_len
                             last_break_src_pos = src_pos
                             last_break_hyphen_idx = 0xFFFF_FFFF_FFFF_FFFFu64
-                            last_break_open = lb_open.clone()
+                            if !lb_open.is_empty() || !last_break_open.is_empty() { last_break_open = lb_open.clone() }
                         }
                     }
                     let sw = if rec.is_rtl { rec.mar_r + rec.pad_r } else { rec.mar_l + rec.pad_l }
@@ -6590,7 +7914,7 @@ priv fn layout_inline_atoms_with_mut_floats(
                         pending_rem = .None
                         break
                     }
-                    let rec_copy = rec.clone()
+                    let rec_copy = rec_box.get()
                     placed.push(a_idx)
                     lb_open.push(move rec_copy)
                     cur_w = cur_w + sw
@@ -6642,80 +7966,15 @@ priv fn layout_inline_atoms_with_mut_floats(
             let a = src_atoms[a_idx]
 
             let cur_len = placed.len()
-            // Find the last content atom on this line (looking past intervening OpenInline/CloseInline)
-            let prev_content_idx = cur_len
-            let has_prev_content = false
-            while prev_content_idx > line_start {
-                prev_content_idx = prev_content_idx - 1u64
-                match src_atoms[placed[prev_content_idx]].kind {
-                    InlineAtomKind.OpenInline { .. } | InlineAtomKind.CloseInline { .. } => continue
-                    _ => { has_prev_content = true; break }
-                }
-            }
-
             // TXT-06: Per-atom white-space wrapping (NOT gated by block_style alone!)
             let atom_allows_wrap = a.props.white_space != WhiteSpace.Nowrap && a.props.white_space != WhiteSpace.Pre
-            let prev_allows_wrap = if has_prev_content {
-                let pws = src_atoms[placed[prev_content_idx]].props.white_space
-                pws != WhiteSpace.Nowrap && pws != WhiteSpace.Pre
-            } else {
-                false
-            }
-
-            // Determine if a CSS Text 3 soft line-break opportunity exists BEFORE atom `a`
-            let break_allowed_before = if !has_prev_content {
-                false
-            } else {
-                let prev = src_atoms[placed[prev_content_idx]]
-                let prev_is_break_after = match prev.kind {
-                    InlineAtomKind.Space { .. } | InlineAtomKind.SoftBreak => true
-                    InlineAtomKind.Tab { .. } => true
-                    InlineAtomKind.Word { text } => {
-                        let cur_starts_wj = a.kind is InlineAtomKind.Word { text: nt }
-                            && nt.len() >= 3u64
-                            && nt.byte(0u64) == 0xE2u8
-                            && nt.byte(1u64) == 0x81u8
-                            && nt.byte(2u64) == 0xA0u8
-                        !cur_starts_wj && !text.is_empty() && text.byte(text.len() - 1u64) == 45u8
-                    }
-                    InlineAtomKind.AtomicBox { .. } => {
-                        match a.kind {
-                            InlineAtomKind.Word { text } => {
-                                if text.is_empty() {
-                                    true
-                                } else {
-                                    let b0 = text.byte(0u64)
-                                    b0 != 46u8 && b0 != 44u8 && b0 != 59u8 && b0 != 58u8 && b0 != 33u8 && b0 != 63u8 && b0 != 41u8 && b0 != 93u8
-                                }
-                            }
-                            _ => true
-                        }
-                    }
-                    InlineAtomKind.HardBreak => true
-                    _ => false
-                }
-                let cur_is_space = a.kind is InlineAtomKind.Space { .. }
-                // Allow break if:
-                // - prev was a space/break-after that allows wrap (even if `a` is nowrap -> wraps BEFORE nowrap span!)
-                // - OR cur is a space that allows wrap (even if prev was nowrap -> wraps before normal space)
-                // - OR both allow wrap
-                let ws_permits = if prev_is_break_after && prev_allows_wrap {
-                    true
-                } else if cur_is_space && atom_allows_wrap {
-                    true
-                } else {
-                    prev_is_break_after && atom_allows_wrap && prev_allows_wrap
-                }
-                // Do not break between an OpenInline and its very first content atom (break belongs BEFORE OpenInline!)
-                let after_open = cur_len > line_start && (src_atoms[placed[cur_len - 1u64]].kind is InlineAtomKind.OpenInline { .. })
-                ws_permits && !after_open
-            }
+            let break_allowed_before = soft_break_allowed_before(src_atoms.view_of(), placed.view_of(), line_start, a, atom_allows_wrap)
 
             if break_allowed_before {
                 last_break_pos = cur_len
                 last_break_src_pos = src_pos
                 last_break_hyphen_idx = 0xFFFF_FFFF_FFFF_FFFFu64
-                last_break_open = lb_open.clone()
+                if !lb_open.is_empty() || !last_break_open.is_empty() { last_break_open = lb_open.clone() }
             }
 
             // Account for boundary kerning when two adjacent Word atoms share a font (e.g. hyphen split)
@@ -6760,8 +8019,15 @@ priv fn layout_inline_atoms_with_mut_floats(
 
             // TXT-06: trigger overflow rewinding even when the overflowing atom itself is `nowrap`,
             // as long as a prior break opportunity exists on the line (`last_break_pos > line_start`)!
-            let should_check_overflow = cur_w + item_w + clone_end_w > line_limit + 0.01
-                && (atom_allows_wrap || last_break_pos > line_start)
+            let can_break_overflow = atom_allows_wrap || last_break_pos > line_start
+            let overflows = can_break_overflow && (cur_w + item_w + clone_end_w > line_limit + 0.01)
+            if overflows && item_w > 0.0 {
+                placed.push(a_idx)
+                let kerning = placed_space_kerning(fonts, src_atoms.view_of(), placed[line_start..placed.len()])
+                let _ = placed.pop() catch { std.NotFound { .. } => a_idx }
+                overflows = cur_w + item_w + kerning + clone_end_w > line_limit + 0.01
+            }
+            let should_check_overflow = overflows
 
             if should_check_overflow {
                 if atom_allows_wrap && cur_len > line_start
@@ -6945,8 +8211,7 @@ priv fn layout_inline_atoms_with_mut_floats(
     // TXT-13: text-overflow: ellipsis applies whenever overflow != visible (not restricted to nowrap!)
     let do_ellipsis = bs_text_overflow == TextOverflow.Ellipsis
         && (bs_overflow != Overflow.Visible || bs_overflow_x != Overflow.Visible)
-    let bs_plaintext = block_style.unicode_bidi == UnicodeBidi.Plaintext
-    let block_base_rtl = if block_style.dir_auto && !bs_plaintext {
+    let block_base_rtl = if bs_dir_auto && !bs_plaintext {
         let auto_cps: Vec<u32> = []
         for ai in 0..placed.len() {
             if src_atoms[placed[ai]].kind is InlineAtomKind.Word { text } {
@@ -7021,7 +8286,7 @@ priv fn layout_inline_atoms_with_mut_floats(
                             push_str_cps(mut p_cps, text)
                         }
                         InlineAtomKind.Tab { .. } => { p_cps.push(9u32) }
-                        InlineAtomKind.AtomicBox { .. } => { p_cps.push(0xFFFCu32) }
+                        InlineAtomKind.AtomicBox { .. } | InlineAtomKind.Leader { .. } => { p_cps.push(0xFFFCu32) }
                         _ => ()
                     }
                 }
@@ -7062,65 +8327,18 @@ priv fn layout_inline_atoms_with_mut_floats(
             }
         }
 
-        let max_top = strut_top
-        let max_bot = strut_bot
-        let max_box_h = std.f64.max(block_lh, hard_brk_lh)
-        let space_count: u64 = 0
-        let cjk_opps: u64 = 0
-        let prev_word_idx: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
-        let any_sub_sup = false
-
-        for k in ls..le {
-            let a = src_atoms[placed[k]]
-            if a.kind is InlineAtomKind.SoftBreak { continue }
-            if a.kind is InlineAtomKind.OpenInline { rec } {
-                line_w = line_w + (if rec.is_rtl { rec.mar_r + rec.pad_r } else { rec.mar_l + rec.pad_l })
-                continue
-            }
-            if a.kind is InlineAtomKind.CloseInline { pad_r, mar_r, pad_l, mar_l, is_rtl: ci_rtl, .. } {
-                line_w = line_w + (if ci_rtl { mar_l + pad_l } else { pad_r + mar_r })
-                continue
-            }
-            let pad_h = if a.has_span_chrome { a.span_pad_left + a.span_pad_right } else { 0.0 }
-            line_w = line_w + a.width + pad_h
-            let a_is_atomic = a.kind is InlineAtomKind.AtomicBox { .. }
-            let (a_asc_lead, a_desc_lead) = if a_is_atomic {
-                let half = (a.line_height - (a.ascent + a.descent)) * 0.5
-                (half, half)
-            } else {
-                blink_leading_space(fonts.is_truetype(a.font_id), a.line_height, a.ascent, a.descent)
-            }
-            let a_top = a.ascent + a_asc_lead
-            let a_bot = a.descent + a_desc_lead
-            if a.props.vertical_align == VerticalAlign.Top || a.props.vertical_align == VerticalAlign.Bottom {
-                max_box_h = std.f64.max(max_box_h, a.line_height)
-            } else {
-                if a.props.vertical_align == VerticalAlign.Super || a.props.vertical_align == VerticalAlign.Sub {
-                    any_sub_sup = true
-                }
-                let eff_css_lh = if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
-                let va_shift = compute_atom_va_shift(
-                    a.props.vertical_align, a.props.vertical_align_offset,
-                    a_top, a_bot, eff_css_lh,
-                    a.parent_font_size, a.parent_ascent, a.parent_descent, a.parent_x_height,
-                )
-                max_top = std.f64.max(max_top, a_top - va_shift)
-                max_bot = std.f64.max(max_bot, a_bot + va_shift)
-            }
-            if a.kind is InlineAtomKind.Space { .. } {
-                space_count = space_count + 1u64
-                prev_word_idx = 0xFFFF_FFFF_FFFF_FFFFu64
-            } else if a.kind is InlineAtomKind.Word { .. } {
-                if prev_word_idx != 0xFFFF_FFFF_FFFF_FFFFu64
-                    && (word_ends_cjk_expand(src_atoms[placed[prev_word_idx]]) || word_starts_cjk_expand(a))
-                {
-                    cjk_opps = cjk_opps + 1u64
-                }
-                prev_word_idx = k
-            } else {
-                prev_word_idx = 0xFFFF_FFFF_FFFF_FFFFu64
-            }
-        }
+        let lm = measure_line_atoms(
+            fonts, src_atoms.view_of(), placed.view_of(), ls, le, line_w,
+            strut_top, strut_bot, std.f64.max(block_lh, hard_brk_lh), may_justify,
+        )
+        let line_w = lm.width
+        let max_top = lm.top
+        let max_bot = lm.bottom
+        let max_box_h = lm.box_h
+        let space_count = lm.spaces
+        let cjk_opps = lm.cjk_opps
+        let any_sub_sup = lm.sub_sup
+        let line_leader_cnt = lm.leaders
 
         let line_h = std.f64.max(max_box_h, max_top + max_bot)
         let line_has_sub_sup = any_sub_sup && (max_top > strut_top + 0.01 || max_bot > strut_bot + 0.01)
@@ -7199,6 +8417,15 @@ priv fn layout_inline_atoms_with_mut_floats(
             }
         }
 
+        let leader_extra_each = if line_leader_cnt > 0u64 {
+            start_x = band_l + (if cur_is_rtl { 0.0 } else { indent })
+            extra_space_w = 0.0
+            extra_cjk_w = 0.0
+            std.f64.max(0.0, avail_line_w - line_w) / line_leader_cnt.to_f64()
+        } else {
+            0.0
+        }
+
         // Emit coalesced text runs and inline child boxes
         let line_run_indices: Vec<u32> = []
         let line_children: Vec<LayoutBox> = []
@@ -7238,290 +8465,19 @@ priv fn layout_inline_atoms_with_mut_floats(
                 mut state, mut fonts, src_atoms.view_of(), placed.view_of(), ls, le, cur_is_rtl,
                 para_levels.view_of(), atom_cp_starts.view_of(),
                 start_opens, end_opens,
-                start_x, extra_space_w, emit_ctx, mut line_children, mut line_run_indices,
+                start_x, extra_space_w, leader_extra_each, emit_ctx, mut line_children, mut line_run_indices,
             )
         } else {
-            let pen_x = start_x
-            let k = ls
-            let prev_emit_word_k: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
-            let chrome_stack: Vec<ActiveChromeFrame> = []
-            for soi in 0..start_opens.len() {
-                let sp = start_opens[soi]
-                let has_s = sp.clone_dec
-                if has_s {
-                    pen_x = pen_x + sp.mar_l
-                }
-                let bx0 = pen_x
-                if has_s {
-                    pen_x = pen_x + sp.pad_l
-                }
-                chrome_stack.push(ActiveChromeFrame { rec: sp.clone(), has_start: has_s, box_start_x: bx0, children: [] })
-            }
-
-            while k < le {
-                let a = src_atoms[placed[k]]
-                match a.kind {
-                    InlineAtomKind.OpenInline { rec } => {
-                        pen_x = pen_x + rec.mar_l
-                        let bx0 = pen_x
-                        pen_x = pen_x + rec.pad_l
-                        chrome_stack.push(ActiveChromeFrame { rec: rec.clone(), has_start: true, box_start_x: bx0, children: [] })
-                        k = k + 1u64
-                    }
-                    InlineAtomKind.CloseInline { .. } => {
-                        let pop_c: Option<ActiveChromeFrame> = try { .Some(chrome_stack.pop()?) } catch { std.NotFound { .. } => .None }
-                        if pop_c is .Some(fr) {
-                            pen_x = pen_x + fr.rec.pad_r
-                            let bx1 = pen_x
-                            pen_x = pen_x + fr.rec.mar_r
-                            let cbox = make_chrome_span_box(mut state, fonts, fr.rec, fr.box_start_x, bx1, fr.has_start, true, emit_ctx, move fr.children)
-                            push_to_chrome_or_line(mut chrome_stack, mut line_children, move cbox)
-                        }
-                        k = k + 1u64
-                    }
-                    InlineAtomKind.Tab { .. } => {
-                        pen_x = pen_x + a.width
-                        prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
-                        k = k + 1u64
-                    }
-                    InlineAtomKind.AtomicBox { .. } => {
-                        if !chrome_stack.is_empty() {
-                            let top = chrome_stack.len() - 1u64
-                            pen_x = emit_atomic_inline_atom(mut state, a, pen_x, emit_ctx, mut chrome_stack[top].children)
-                        } else {
-                            pen_x = emit_atomic_inline_atom(mut state, a, pen_x, emit_ctx, mut line_children)
-                        }
-                        prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
-                        k = k + 1u64
-                    }
-                    InlineAtomKind.HardBreak | InlineAtomKind.SoftBreak | InlineAtomKind.Float { .. } => {
-                        k = k + 1u64
-                    }
-                    InlineAtomKind.Word { .. } | InlineAtomKind.Space { .. } => {
-                        if extra_cjk_w > 0.0 && (a.kind is InlineAtomKind.Word { .. })
-                            && prev_emit_word_k != 0xFFFF_FFFF_FFFF_FFFFu64
-                            && (word_ends_cjk_expand(src_atoms[placed[prev_emit_word_k]]) || word_starts_cjk_expand(a))
-                        {
-                            pen_x = pen_x + extra_cjk_w
-                        }
-                        let run_start_x = pen_x
-                        let run_props = a.props
-                        let run_span_sid = a.span_style_id
-                        let run_dec_sid = a.dec_style_id
-                        let run_font = a.font_id
-                        let run_href = a.link_href.clone()
-                        let run_chrome = a.has_span_chrome
-                        let run_pad_l = a.span_pad_left
-                        let run_pad_r = 0.0
-                        let run_pad_t = a.span_pad_top
-                        let run_pad_b = a.span_pad_bottom
-                        let run_lh = a.line_height
-                        let run_css_lh = if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
-                        let run_pfs = a.parent_font_size
-                        let run_pasc = a.parent_ascent
-                        let run_pdesc = a.parent_descent
-                        let run_pxh = a.parent_x_height
-                        let run_rel_dx = a.rel_dx
-                        let run_rel_dy = a.rel_dy
-
-                        let txt = ""
-                        let run_w = 0.0
-                        let justified_chrome_segs: Vec<(f64, str)> = []
-                        let seg_pen_x = run_start_x + (if run_chrome { run_pad_l } else { 0.0 })
-
-                        while k < le {
-                            let cur = src_atoms[placed[k]]
-                            if cur.kind is InlineAtomKind.SoftBreak {
-                                k = k + 1u64
-                                continue
-                            }
-                            if (run_props.emoji_gid != 0 && !txt.is_empty()) || !same_inline_atom_group(cur, run_font, run_props, run_href, run_chrome, run_span_sid, run_dec_sid, run_pfs, run_rel_dx, run_rel_dy, a.tag_id) {
-                                break
-                            }
-                            if run_chrome && (!txt.is_empty() || !justified_chrome_segs.is_empty()) && cur.span_pad_left > 0.0 {
-                                break
-                            }
-                            match cur.kind {
-                                InlineAtomKind.Word { text } => {
-                                    if extra_cjk_w > 0.0 && (!txt.is_empty() || !justified_chrome_segs.is_empty())
-                                        && prev_emit_word_k != 0xFFFF_FFFF_FFFF_FFFFu64
-                                        && (word_ends_cjk_expand(src_atoms[placed[prev_emit_word_k]]) || word_starts_cjk_expand(cur))
-                                    {
-                                        if run_chrome && run_props.emoji_gid == 0 {
-                                            seg_pen_x = seg_pen_x + extra_cjk_w
-                                        } else {
-                                            break
-                                        }
-                                    }
-                                    if run_chrome && (extra_space_w > 0.0 || extra_cjk_w > 0.0) && run_props.emoji_gid == 0 {
-                                        justified_chrome_segs.push((seg_pen_x, text.clone()))
-                                        seg_pen_x = seg_pen_x + cur.width
-                                        run_w = seg_pen_x - (run_start_x + run_pad_l)
-                                    } else {
-                                        txt.push(text)
-                                        run_w = run_w + cur.width
-                                    }
-                                    prev_emit_word_k = k
-                                    if cur.span_pad_right > 0.0 {
-                                        run_pad_r = cur.span_pad_right
-                                    }
-                                    k = k + 1u64
-                                    if run_chrome && cur.span_pad_right > 0.0 {
-                                        break
-                                    }
-                                }
-                                InlineAtomKind.Space { text, .. } => {
-                                    prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
-                                    if run_chrome && extra_space_w > 0.0 {
-                                        seg_pen_x = seg_pen_x + cur.width + extra_space_w
-                                        run_w = seg_pen_x - (run_start_x + run_pad_l)
-                                        if cur.span_pad_right > 0.0 {
-                                            run_pad_r = cur.span_pad_right
-                                        }
-                                        k = k + 1u64
-                                        if cur.span_pad_right > 0.0 {
-                                            break
-                                        }
-                                        continue
-                                    }
-                                    if extra_space_w > 0.0 && !txt.is_empty() {
-                                        break
-                                    }
-                                    if extra_space_w > 0.0 {
-                                        pen_x = pen_x + cur.width + extra_space_w
-                                        run_start_x = pen_x
-                                        k = k + 1u64
-                                        continue
-                                    }
-                                    txt.push(text)
-                                    run_w = run_w + cur.width
-                                    if cur.span_pad_right > 0.0 {
-                                        run_pad_r = cur.span_pad_right
-                                    }
-                                    k = k + 1u64
-                                    if run_chrome && cur.span_pad_right > 0.0 {
-                                        break
-                                    }
-                                }
-                                InlineAtomKind.SoftBreak => {
-                                    k = k + 1u64
-                                }
-                                _ => break
-                            }
-                        }
-
-                        if !justified_chrome_segs.is_empty() {
-                            let span_ascent = fonts.ascent_pt(run_font, run_props.font_size)
-                            let span_descent = -fonts.descent_pt(run_font, run_props.font_size)
-                            let text_y = baseline_y + compute_span_y_offset(
-                                fonts.is_truetype(run_font), run_props, span_ascent, span_descent,
-                                run_lh, run_css_lh, run_pfs, run_pasc, run_pdesc, run_pxh, emit_ctx
-                            ) + run_rel_dy
-                            let sp_r_start = state.runs.len().to_u32()
-                            let sp_r_len: u16 = 0u16
-                            for seg in move justified_chrome_segs {
-                                let (sx, stxt) = move seg
-                                let r_idx = fonts.shape_run_into(
-                                    mut state.runs,
-                                    run_font,
-                                    stxt,
-                                    run_props.font_size,
-                                    run_props.color,
-                                    sx + run_rel_dx,
-                                    text_y,
-                                    run_props.letter_spacing,
-                                    run_props.word_spacing,
-                                    true,
-                                    run_props.ligatures,
-                                    run_props.writing_mode,
-                                )
-                                state.runs.tag_run(r_idx, a.tag_id)
-                                sp_r_len = sp_r_len + 1u16
-                            }
-                            let span_w = run_w + run_pad_l + run_pad_r
-                            if !chrome_stack.is_empty() {
-                                let top = chrome_stack.len() - 1u64
-                                push_inline_span_box(
-                                    mut state, run_span_sid, run_href, run_start_x + run_rel_dx, run_start_x + run_pad_l + run_rel_dx,
-                                    text_y, span_ascent, span_descent, run_pad_t, run_pad_b,
-                                    span_w, run_w, sp_r_start, sp_r_len, emit_ctx.max_width, mut chrome_stack[top].children,
-                                )
-                            } else {
-                                push_inline_span_box(
-                                    mut state, run_span_sid, run_href, run_start_x + run_rel_dx, run_start_x + run_pad_l + run_rel_dx,
-                                    text_y, span_ascent, span_descent, run_pad_t, run_pad_b,
-                                    span_w, run_w, sp_r_start, sp_r_len, emit_ctx.max_width, mut line_children,
-                                )
-                            }
-                            pen_x = run_start_x + span_w
-                        } else if !txt.is_empty() {
-                            let force_child = !chrome_stack.is_empty()
-                            let geom_cur = InlineSpanGeom {
-                                has_chrome: run_chrome
-                                dec_style_id: run_dec_sid
-                                force_child
-                                tag_id: a.tag_id
-                                pad_l: run_pad_l
-                                pad_r: run_pad_r
-                                pad_t: run_pad_t
-                                pad_b: run_pad_b
-                                lh: run_lh
-                                css_lh: run_css_lh
-                                parent_fs: run_pfs
-                                parent_asc: run_pasc
-                                parent_desc: run_pdesc
-                                parent_xh: run_pxh
-                                est_w: run_w
-                                rel_dx: run_rel_dx
-                                rel_dy: run_rel_dy
-                            }
-                            if !chrome_stack.is_empty() {
-                                let top = chrome_stack.len() - 1u64
-                                pen_x = emit_inline_text_run(
-                                    mut state, mut fonts, run_font, txt, run_props, run_span_sid, run_href,
-                                    geom_cur, run_start_x, emit_ctx, mut chrome_stack[top].children, mut line_run_indices,
-                                )
-                            } else {
-                                pen_x = emit_inline_text_run(
-                                    mut state, mut fonts, run_font, txt, run_props, run_span_sid, run_href,
-                                    geom_cur, run_start_x, emit_ctx, mut line_children, mut line_run_indices,
-                                )
-                            }
-                        } else if k < le {
-                            match src_atoms[placed[k]].kind {
-                                InlineAtomKind.Space { .. } => {
-                                    pen_x = pen_x + src_atoms[placed[k]].width + extra_space_w
-                                    prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
-                                    k = k + 1u64
-                                }
-                                _ => ()
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Close any inline chrome spans that continue onto the next line (slice vs clone!)
-            while !chrome_stack.is_empty() {
-                let pop_c: Option<ActiveChromeFrame> = try { .Some(chrome_stack.pop()?) } catch { std.NotFound { .. } => .None }
-                let .Some(fr) = pop_c else { break }
-                let has_e = fr.rec.clone_dec
-                if has_e {
-                    pen_x = pen_x + fr.rec.pad_r
-                }
-                let bx1 = pen_x
-                if has_e {
-                    pen_x = pen_x + fr.rec.mar_r
-                }
-                let cbox = make_chrome_span_box(mut state, fonts, fr.rec, fr.box_start_x, bx1, fr.has_start, has_e, emit_ctx, move fr.children)
-                push_to_chrome_or_line(mut chrome_stack, mut line_children, move cbox)
-            }
+            emit_ltr_line_atoms(
+                mut state, mut fonts, src_atoms.view_of(), placed.view_of(), ls, le, start_opens,
+                start_x, extra_space_w, extra_cjk_w, leader_extra_each, emit_ctx, mut line_children, mut line_run_indices,
+            )
         }
 
         // TXT-13 & R2-TXT-08: Post-emission line-level ellipsis truncation (overflow or line-clamp!)
         if is_clamped_last || (do_ellipsis && line_w > avail_line_w + 0.01) {
             truncate_line_with_ellipsis(
-                mut state, mut fonts, block_font_id, block_style, cur_is_rtl,
+                mut state, mut fonts, block_font_id, state.styled.pool.styles[block_sid.to_u64()].clone(), cur_is_rtl,
                 band_l, avail_line_w, start_x, baseline_y,
                 mut line_children, mut line_run_indices,
             )
@@ -7545,7 +8501,18 @@ priv fn layout_inline_atoms_with_mut_floats(
             } else {
                 tl_run_start = state.runs.len().to_u32()
                 for ri in 0..nr {
-                    let _ = state.runs.clone_run(line_run_indices[ri].to_u64())
+                    let old_ri = line_run_indices[ri]
+                    let new_ri = state.runs.clone_run(old_ri.to_u64())
+                    if !state.footnotes.is_empty() {
+                        for fi in 0..state.footnotes.len() {
+                            if state.footnotes[fi].call_run_idx == old_ri {
+                                state.footnotes[fi].call_run_idx = new_ri
+                            }
+                            if state.footnotes[fi].marker_run_idx == old_ri {
+                                state.footnotes[fi].marker_run_idx = new_ri
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -7559,69 +8526,43 @@ priv fn layout_inline_atoms_with_mut_floats(
             tl_run_len,
             move line_children,
         )
-        box_set_content_rect(
-            mut tl_box,
-            Rect { x: start_x, y: cur_y, w: line_w, h: line_h },
-            state.edges,
-            mut state.extras,
-        )
+        tl_box.line_x = start_x - band_l
+        tl_box.line_w = std.f64.max(0.0, line_w)
         // Store line baseline for TXT-08 (propagated decoration), TXT-16 (outside marker), TXT-17 (inline-block baseline)
-        let tl_eidx = box_extra_ensure(mut tl_box, mut state.extras)
-        state.extras[tl_eidx].line_baseline_y = baseline_y
+        tl_box.line_baseline = baseline_y - cur_y
+        if !state.footnotes.is_empty() {
+            let line_fn_ids: Vec<u32> = []
+            for fk in ls..le {
+                let fid = src_atoms[placed[fk]].footnote_id
+                if fid != 0xFFFF_FFFFu32 {
+                    let dup = for existing in line_fn_ids {
+                        if existing == fid { break true }
+                    } else { false }
+                    if !dup {
+                        line_fn_ids.push(fid)
+                    }
+                }
+            }
+            if !line_fn_ids.is_empty() {
+                let tl_eidx = box_extra_ensure(mut tl_box, mut state.extras)
+                state.extras[tl_eidx].footnote_ids = move line_fn_ids
+            }
+        }
+        if !state.running_elements.is_empty() {
+            for fk in ls..le {
+                let rid = src_atoms[placed[fk]].running_id
+                if rid != 0xFFFF_FFFFu32 {
+                    let tl_eidx = box_extra_ensure(mut tl_box, mut state.extras)
+                    state.extras[tl_eidx].running_id = rid
+                }
+            }
+        }
         line_boxes.push(move tl_box)
         cur_y = cur_y + line_h
     }
 
-    // POS-04: Drain any pending abspos/fixed descendants contained by positioned/transformed inline spans on these lines!
-    if !state.inline_cb_rects.is_empty() && (!state.pending_abs.is_empty() || !state.pending_fixed.is_empty()) {
-        let icb_rects = std.mem.take(mut state.inline_cb_rects)
-        let kept_abs: Vec<PendingAbs> = []
-        let cur_abs = std.mem.take(mut state.pending_abs)
-        for pa in move cur_abs {
-            let matched_rect: Option<(Rect, bool)> = .None
-            if pa.inline_cb_span_id != 0u32 {
-                for ri in 0..icb_rects.len() {
-                    if icb_rects[ri].0 == pa.inline_cb_span_id {
-                        matched_rect = .Some((icb_rects[ri].1, icb_rects[ri].2))
-                        break
-                    }
-                }
-            }
-            if matched_rect is .Some((pr, is_r)) {
-                let ab = if pa.is_pseudo {
-                    position_absolute_pseudo_box(mut state, mut fonts, pa.ps_sid, state.dom.nodes[pa.node_id.to_u64()].pdf_tag_id, pa.ps_text, pr, pa.href, is_r, pa.has_static, pa.static_x, pa.static_y, pa.align_bias_x, pa.align_bias_y)
-                } else {
-                    position_absolute_box(mut state, mut fonts, pa.node_id, pr, pa.href, line_boxes.view_of(), is_r, pa.has_static, pa.static_x, pa.static_y, pa.align_bias_x, pa.align_bias_y)
-                }
-                line_boxes.push(move ab)
-            } else {
-                kept_abs.push(move pa)
-            }
-        }
-        for ka in move kept_abs { state.pending_abs.push(move ka) }
-
-        let kept_fix: Vec<PendingAbs> = []
-        let cur_fix = std.mem.take(mut state.pending_fixed)
-        for pf in move cur_fix {
-            let matched_rect: Option<(Rect, bool)> = .None
-            if pf.inline_cb_span_id != 0u32 {
-                for ri in 0..icb_rects.len() {
-                    if icb_rects[ri].0 == pf.inline_cb_span_id && icb_rects[ri].3 {
-                        matched_rect = .Some((icb_rects[ri].1, icb_rects[ri].2))
-                        break
-                    }
-                }
-            }
-            if matched_rect is .Some((pr, is_r)) {
-                let fb = position_absolute_box(mut state, mut fonts, pf.node_id, pr, pf.href, line_boxes.view_of(), is_r, pf.has_static, pf.static_x, pf.static_y, pf.align_bias_x, pf.align_bias_y)
-                line_boxes.push(move fb)
-            } else {
-                kept_fix.push(move pf)
-            }
-        }
-        for kf in move kept_fix { state.pending_fixed.push(move kf) }
-    } else if !state.inline_cb_rects.is_empty() {
-        state.inline_cb_rects.truncate(0u64)
+    if !state.inline_cb_rects.is_empty() {
+        place_oof_in_inline_spans(mut state, mut fonts, mut line_boxes)
     }
 
     (move line_boxes, cur_y - start_y)
@@ -7659,6 +8600,8 @@ priv struct InlineSpanGeom {
     est_w: f64
     rel_dx: f64
     rel_dy: f64
+    fn_call_id: u32 = 0xFFFF_FFFFu32
+    fn_marker_id: u32 = 0xFFFF_FFFFu32
 }
 
 @derive(Copy)
@@ -7672,6 +8615,7 @@ priv struct BidiAtomSeg {
 
 priv enum BidiVisItemKind {
     Atomic { atom_idx: u64 }
+    Leader { atom_idx: u64 }
     Gap { width: f64 }
     EmptySpan
     Run {
@@ -7690,40 +8634,380 @@ priv struct BidiVisItem {
     kind: BidiVisItemKind
 }
 
-priv fn same_inline_atom_group(
-    cur: InlineAtom,
-    run_font: u32,
-    run_props: InlineTextProps,
-    run_href: str,
-    run_chrome: bool,
-    run_span_sid: u32,
-    run_dec_sid: u32,
-    run_pfs: f64,
-    run_rel_dx: f64,
-    run_rel_dy: f64,
-    tag_id: u32,
-) -> bool {
+// One line without BiDi reordering, in source order. Kept out of
+// `layout_inline_atoms_with_mut_floats`, whose size costs its loops registers.
+@inline(never)
+priv fn emit_ltr_line_atoms(
+    mut state: LayoutState,
+    mut fonts: FontRegistry,
+    src_atoms: [InlineAtom],
+    placed: [u64],
+    ls: u64,
+    le: u64,
+    start_opens: [OpenInlineRec],
+    start_x: f64,
+    extra_space_w: f64,
+    extra_cjk_w: f64,
+    leader_extra_each: f64,
+    ctx: LineEmitCtx,
+    mut line_children: Vec<LayoutBox>,
+    mut line_run_indices: Vec<u32>,
+) -> () {
+    let pen_x = start_x
+    let k = ls
+    let prev_emit_word_k: u64 = 0xFFFF_FFFF_FFFF_FFFFu64
+    let chrome_stack: Vec<ActiveChromeFrame> = []
+    for soi in 0..start_opens.len() {
+        let sp = start_opens[soi]
+        let has_s = sp.clone_dec
+        if has_s {
+            pen_x = pen_x + sp.mar_l
+        }
+        let bx0 = pen_x
+        if has_s {
+            pen_x = pen_x + sp.pad_l
+        }
+        chrome_stack.push(ActiveChromeFrame { rec: sp.clone(), has_start: has_s, box_start_x: bx0, children: [] })
+    }
+
+    while k < le {
+        let a = src_atoms[placed[k]]
+        match a.kind {
+            InlineAtomKind.OpenInline { rec: rec_box } => {
+                let rec = rec_box.view()
+                pen_x = pen_x + rec.mar_l
+                let bx0 = pen_x
+                pen_x = pen_x + rec.pad_l
+                chrome_stack.push(ActiveChromeFrame { rec: rec_box.get(), has_start: true, box_start_x: bx0, children: [] })
+                k = k + 1u64
+            }
+            InlineAtomKind.CloseInline { .. } => {
+                let pop_c: Option<ActiveChromeFrame> = try { .Some(chrome_stack.pop()?) } catch { std.NotFound { .. } => .None }
+                if pop_c is .Some(fr) {
+                    pen_x = pen_x + fr.rec.pad_r
+                    let bx1 = pen_x
+                    pen_x = pen_x + fr.rec.mar_r
+                    let cbox = make_chrome_span_box(mut state, fonts, fr.rec, fr.box_start_x, bx1, fr.has_start, true, ctx, move fr.children)
+                    push_to_chrome_or_line(mut chrome_stack, mut line_children, move cbox)
+                }
+                k = k + 1u64
+            }
+            InlineAtomKind.Tab { .. } => {
+                pen_x = pen_x + a.width
+                prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
+                k = k + 1u64
+            }
+            InlineAtomKind.Leader { pattern } => {
+                let slot_w = a.width + leader_extra_each
+                let slot_x0 = pen_x
+                let slot_x1 = pen_x + slot_w
+                let pat_w = a.width
+                if pat_w > 0.01 && slot_w >= pat_w - 0.01 && !pattern.is_empty() {
+                    // WeasyPrint right-aligned leader grid so TOC dots align vertically across all lines
+                    let line_right = ctx.band_l + ctx.avail_line_w
+                    let k_start = std.f64.floor((line_right - slot_x0) / pat_w + 1.0e-6).to_i64()
+                    let k_stop = std.f64.ceil((line_right - slot_x1) / pat_w - 1.0e-6).to_i64()
+                    let reps_i = k_start - k_stop
+                    if reps_i > 0 {
+                        let reps = std.num.min(reps_i.to_u64(), 512u64)
+                        let x_first = line_right - (k_start.to_f64() * pat_w)
+                        let rep_str = ""
+                        for _ in 0..reps { rep_str.push(pattern) }
+                        let lgeom = InlineSpanGeom {
+                            has_chrome: false
+                            dec_style_id: STYLE_NONE
+                            force_child: !chrome_stack.is_empty()
+                            tag_id: a.tag_id
+                            pad_l: 0.0, pad_r: 0.0, pad_t: 0.0, pad_b: 0.0
+                            lh: a.line_height
+                            css_lh: if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
+                            parent_fs: a.parent_font_size
+                            parent_asc: a.parent_ascent
+                            parent_desc: a.parent_descent
+                            parent_xh: a.parent_x_height
+                            est_w: pat_w * reps.to_f64()
+                            rel_dx: a.rel_dx
+                            rel_dy: a.rel_dy
+                        }
+                        if !chrome_stack.is_empty() {
+                            let top = chrome_stack.len() - 1u64
+                            let _ = emit_inline_text_run(
+                                mut state, mut fonts, a.font_id, rep_str, a.props, a.span_style_id, a.link_href,
+                                lgeom, x_first, ctx, mut chrome_stack[top].children, mut line_run_indices,
+                            )
+                        } else {
+                            let _ = emit_inline_text_run(
+                                mut state, mut fonts, a.font_id, rep_str, a.props, a.span_style_id, a.link_href,
+                                lgeom, x_first, ctx, mut line_children, mut line_run_indices,
+                            )
+                        }
+                    }
+                }
+                pen_x = slot_x1
+                prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
+                k = k + 1u64
+            }
+            InlineAtomKind.AtomicBox { .. } => {
+                if !chrome_stack.is_empty() {
+                    let top = chrome_stack.len() - 1u64
+                    pen_x = emit_atomic_inline_atom(mut state, a, pen_x, ctx, mut chrome_stack[top].children)
+                } else {
+                    pen_x = emit_atomic_inline_atom(mut state, a, pen_x, ctx, mut line_children)
+                }
+                prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
+                k = k + 1u64
+            }
+            InlineAtomKind.HardBreak | InlineAtomKind.SoftBreak | InlineAtomKind.Float { .. } => {
+                k = k + 1u64
+            }
+            InlineAtomKind.Word { .. } | InlineAtomKind.Space { .. } => {
+                if extra_cjk_w > 0.0 && (a.kind is InlineAtomKind.Word { .. })
+                    && prev_emit_word_k != 0xFFFF_FFFF_FFFF_FFFFu64
+                    && (word_ends_cjk_expand(src_atoms[placed[prev_emit_word_k]]) || word_starts_cjk_expand(a))
+                {
+                    pen_x = pen_x + extra_cjk_w
+                }
+                let run_start_x = pen_x
+                let run_props = a.props
+                let run_span_sid = a.span_style_id
+                let run_dec_sid = a.dec_style_id
+                let run_font = a.font_id
+                let run_href = a.link_href.clone()
+                let run_chrome = a.has_span_chrome
+                let run_pad_l = a.span_pad_left
+                let run_pad_r = 0.0
+                let run_pad_t = a.span_pad_top
+                let run_pad_b = a.span_pad_bottom
+                let run_lh = a.line_height
+                let run_css_lh = if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
+                let run_pfs = a.parent_font_size
+                let run_pasc = a.parent_ascent
+                let run_pdesc = a.parent_descent
+                let run_pxh = a.parent_x_height
+                let run_rel_dx = a.rel_dx
+                let run_rel_dy = a.rel_dy
+                let run_fn_id = a.footnote_id
+                let run_fn_mid = a.footnote_marker_id
+
+                let txt = ""
+                let run_w = 0.0
+                let justified_chrome_segs: Vec<(f64, str)> = []
+                let seg_pen_x = run_start_x + (if run_chrome { run_pad_l } else { 0.0 })
+
+                while k < le {
+                    let cur = src_atoms[placed[k]]
+                    if cur.kind is InlineAtomKind.SoftBreak {
+                        k = k + 1u64
+                        continue
+                    }
+                    if (run_props.emoji_gid != 0 && !txt.is_empty()) || !same_inline_atom_group(cur, a) {
+                        break
+                    }
+                    if run_chrome && (!txt.is_empty() || !justified_chrome_segs.is_empty()) && cur.span_pad_left > 0.0 {
+                        break
+                    }
+                    match cur.kind {
+                        InlineAtomKind.Word { text } => {
+                            if extra_cjk_w > 0.0 && (!txt.is_empty() || !justified_chrome_segs.is_empty())
+                                && prev_emit_word_k != 0xFFFF_FFFF_FFFF_FFFFu64
+                                && (word_ends_cjk_expand(src_atoms[placed[prev_emit_word_k]]) || word_starts_cjk_expand(cur))
+                            {
+                                if run_chrome && run_props.emoji_gid == 0 {
+                                    seg_pen_x = seg_pen_x + extra_cjk_w
+                                } else {
+                                    break
+                                }
+                            }
+                            if run_chrome && (extra_space_w > 0.0 || extra_cjk_w > 0.0) && run_props.emoji_gid == 0 {
+                                justified_chrome_segs.push((seg_pen_x, text.clone()))
+                                seg_pen_x = seg_pen_x + cur.width
+                                run_w = seg_pen_x - (run_start_x + run_pad_l)
+                            } else {
+                                txt.push(text)
+                                run_w = run_w + cur.width
+                            }
+                            prev_emit_word_k = k
+                            if cur.span_pad_right > 0.0 {
+                                run_pad_r = cur.span_pad_right
+                            }
+                            k = k + 1u64
+                            if run_chrome && cur.span_pad_right > 0.0 {
+                                break
+                            }
+                        }
+                        InlineAtomKind.Space { text, .. } => {
+                            prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
+                            if run_chrome && extra_space_w > 0.0 {
+                                seg_pen_x = seg_pen_x + cur.width + extra_space_w
+                                run_w = seg_pen_x - (run_start_x + run_pad_l)
+                                if cur.span_pad_right > 0.0 {
+                                    run_pad_r = cur.span_pad_right
+                                }
+                                k = k + 1u64
+                                if cur.span_pad_right > 0.0 {
+                                    break
+                                }
+                                continue
+                            }
+                            if extra_space_w > 0.0 && !txt.is_empty() {
+                                break
+                            }
+                            if extra_space_w > 0.0 {
+                                pen_x = pen_x + cur.width + extra_space_w
+                                run_start_x = pen_x
+                                k = k + 1u64
+                                continue
+                            }
+                            txt.push(text)
+                            run_w = run_w + cur.width
+                            if cur.span_pad_right > 0.0 {
+                                run_pad_r = cur.span_pad_right
+                            }
+                            k = k + 1u64
+                            if run_chrome && cur.span_pad_right > 0.0 {
+                                break
+                            }
+                        }
+                        InlineAtomKind.SoftBreak => {
+                            k = k + 1u64
+                        }
+                        _ => break
+                    }
+                }
+
+                if !justified_chrome_segs.is_empty() {
+                    let span_ascent = fonts.ascent_pt(run_font, run_props.font_size)
+                    let span_descent = -fonts.descent_pt(run_font, run_props.font_size)
+                    let text_y = ctx.baseline_y + compute_span_y_offset(
+                        fonts.is_truetype(run_font), run_props, span_ascent, span_descent,
+                        run_lh, run_css_lh, run_pfs, run_pasc, run_pdesc, run_pxh, ctx
+                    ) + run_rel_dy
+                    let sp_r_start = state.runs.len().to_u32()
+                    let sp_r_len: u16 = 0u16
+                    for seg in move justified_chrome_segs {
+                        let (sx, stxt) = move seg
+                        let r_idx = fonts.shape_run_into(
+                            mut state.runs,
+                            run_font,
+                            stxt,
+                            run_props.font_size,
+                            run_props.color,
+                            sx + run_rel_dx,
+                            text_y,
+                            run_props.letter_spacing,
+                            run_props.word_spacing,
+                            true,
+                            run_props.ligatures,
+                        )
+                        state.runs.tag_run(r_idx, a.tag_id)
+                        sp_r_len = sp_r_len + 1u16
+                    }
+                    let span_w = run_w + run_pad_l + run_pad_r
+                    if !chrome_stack.is_empty() {
+                        let top = chrome_stack.len() - 1u64
+                        push_inline_span_box(
+                            mut state, run_span_sid, run_href, run_start_x + run_rel_dx, run_start_x + run_pad_l + run_rel_dx,
+                            text_y, span_ascent, span_descent, run_pad_t, run_pad_b,
+                            span_w, run_w, sp_r_start, sp_r_len, ctx.max_width, mut chrome_stack[top].children,
+                        )
+                    } else {
+                        push_inline_span_box(
+                            mut state, run_span_sid, run_href, run_start_x + run_rel_dx, run_start_x + run_pad_l + run_rel_dx,
+                            text_y, span_ascent, span_descent, run_pad_t, run_pad_b,
+                            span_w, run_w, sp_r_start, sp_r_len, ctx.max_width, mut line_children,
+                        )
+                    }
+                    pen_x = run_start_x + span_w
+                } else if !txt.is_empty() {
+                    let force_child = !chrome_stack.is_empty()
+                    let geom_cur = InlineSpanGeom {
+                        has_chrome: run_chrome
+                        dec_style_id: run_dec_sid
+                        force_child
+                        tag_id: a.tag_id
+                        pad_l: run_pad_l
+                        pad_r: run_pad_r
+                        pad_t: run_pad_t
+                        pad_b: run_pad_b
+                        lh: run_lh
+                        css_lh: run_css_lh
+                        parent_fs: run_pfs
+                        parent_asc: run_pasc
+                        parent_desc: run_pdesc
+                        parent_xh: run_pxh
+                        est_w: run_w
+                        rel_dx: run_rel_dx
+                        rel_dy: run_rel_dy
+                        fn_call_id: run_fn_id
+                        fn_marker_id: run_fn_mid
+                    }
+                    if !chrome_stack.is_empty() {
+                        let top = chrome_stack.len() - 1u64
+                        pen_x = emit_inline_text_run(
+                            mut state, mut fonts, run_font, txt, run_props, run_span_sid, run_href,
+                            geom_cur, run_start_x, ctx, mut chrome_stack[top].children, mut line_run_indices,
+                        )
+                    } else {
+                        pen_x = emit_inline_text_run(
+                            mut state, mut fonts, run_font, txt, run_props, run_span_sid, run_href,
+                            geom_cur, run_start_x, ctx, mut line_children, mut line_run_indices,
+                        )
+                    }
+                } else if k < le {
+                    match src_atoms[placed[k]].kind {
+                        InlineAtomKind.Space { .. } => {
+                            pen_x = pen_x + src_atoms[placed[k]].width + extra_space_w
+                            prev_emit_word_k = 0xFFFF_FFFF_FFFF_FFFFu64
+                            k = k + 1u64
+                        }
+                        _ => ()
+                    }
+                }
+            }
+        }
+    }
+
+    // Close any inline chrome spans that continue onto the next line (slice vs clone!)
+    while !chrome_stack.is_empty() {
+        let pop_c: Option<ActiveChromeFrame> = try { .Some(chrome_stack.pop()?) } catch { std.NotFound { .. } => .None }
+        let .Some(fr) = pop_c else { break }
+        let has_e = fr.rec.clone_dec
+        if has_e {
+            pen_x = pen_x + fr.rec.pad_r
+        }
+        let bx1 = pen_x
+        if has_e {
+            pen_x = pen_x + fr.rec.mar_r
+        }
+        let cbox = make_chrome_span_box(mut state, fonts, fr.rec, fr.box_start_x, bx1, fr.has_start, has_e, ctx, move fr.children)
+        push_to_chrome_or_line(mut chrome_stack, mut line_children, move cbox)
+    }
+}
+
+priv fn same_inline_atom_group(cur: InlineAtom, first: InlineAtom) -> bool {
     // TXT-22: include word_spacing (and dec_style_id, vertical_align_offset, parent_font_size) in coalescing!
-    cur.font_id == run_font
-        && cur.props.emoji_gid == run_props.emoji_gid
-        && cur.tag_id == tag_id
-        && cur.props.visibility == run_props.visibility
-        && cur.props.font_size == run_props.font_size
-        && cur.props.color == run_props.color
-        && cur.props.ligatures == run_props.ligatures
-        && cur.props.letter_spacing == run_props.letter_spacing
-        && cur.props.word_spacing == run_props.word_spacing
-        && cur.props.synthetic_bold == run_props.synthetic_bold
-        && cur.props.synthetic_oblique_x2000 == run_props.synthetic_oblique_x2000
-        && cur.props.vertical_align == run_props.vertical_align
-        && len_eq(cur.props.vertical_align_offset, run_props.vertical_align_offset)
-        && cur.parent_font_size == run_pfs
-        && cur.link_href == run_href
-        && cur.has_span_chrome == run_chrome
-        && cur.span_style_id == run_span_sid
-        && cur.dec_style_id == run_dec_sid
-        && cur.rel_dx == run_rel_dx
-        && cur.rel_dy == run_rel_dy
+    cur.font_id == first.font_id
+        && cur.span_style_id == first.span_style_id
+        && cur.dec_style_id == first.dec_style_id
+        && cur.tag_id == first.tag_id
+        && cur.footnote_id == first.footnote_id
+        && cur.footnote_marker_id == first.footnote_marker_id
+        && cur.has_span_chrome == first.has_span_chrome
+        && cur.parent_font_size == first.parent_font_size
+        && cur.rel_dx == first.rel_dx
+        && cur.rel_dy == first.rel_dy
+        && cur.props.emoji_gid == first.props.emoji_gid
+        && cur.props.visibility == first.props.visibility
+        && cur.props.font_size == first.props.font_size
+        && cur.props.color == first.props.color
+        && cur.props.ligatures == first.props.ligatures
+        && cur.props.letter_spacing == first.props.letter_spacing
+        && cur.props.word_spacing == first.props.word_spacing
+        && cur.props.synthetic_bold == first.props.synthetic_bold
+        && cur.props.synthetic_oblique_x2000 == first.props.synthetic_oblique_x2000
+        && cur.props.vertical_align == first.props.vertical_align
+        && len_eq(cur.props.vertical_align_offset, first.props.vertical_align_offset)
+        && cur.link_href == first.link_href
 }
 
 priv fn emit_atomic_inline_atom(
@@ -7734,7 +9018,7 @@ priv fn emit_atomic_inline_atom(
     mut line_children: Vec<LayoutBox>,
 ) -> f64 {
     if a.kind is InlineAtomKind.AtomicBox { box, baseline_offset } {
-        let ab = clone_box_tree_pools(box, mut state.runs, mut state.extras)
+        let ab = clone_box_tree_pools(box.view(), mut state.runs, mut state.extras)
         let abm = box_margin(ab, state.edges)
         let box_x = pen_x + abm.left
         let eff_css_lh = if a.css_line_height > 0.0 { a.css_line_height } else { a.line_height }
@@ -7888,6 +9172,16 @@ priv fn emit_inline_text_run(
         ri_out
     }
     state.runs.tag_run(r_idx, geom.tag_id)
+    if geom.fn_call_id != 0xFFFF_FFFFu32 && geom.fn_call_id.to_u64() < state.footnotes.len() {
+        if state.footnotes[geom.fn_call_id.to_u64()].call_run_idx == 0xFFFF_FFFFu32 {
+            state.footnotes[geom.fn_call_id.to_u64()].call_run_idx = r_idx
+        }
+    }
+    if geom.fn_marker_id != 0xFFFF_FFFFu32 && geom.fn_marker_id.to_u64() < state.footnotes.len() {
+        if state.footnotes[geom.fn_marker_id.to_u64()].marker_run_idx == 0xFFFF_FFFFu32 {
+            state.footnotes[geom.fn_marker_id.to_u64()].marker_run_idx = r_idx
+        }
+    }
     let rw_shaped = state.runs.run_width(r_idx.to_u64())
     let shaped_w = if rw_shaped > 0.0 { rw_shaped } else { geom.est_w }
 
@@ -7993,6 +9287,7 @@ priv fn emit_bidi_line_atoms(
     end_opens: [OpenInlineRec],
     start_x: f64,
     extra_space_w: f64,
+    leader_extra_each: f64,
     ctx: LineEmitCtx,
     mut line_children: Vec<LayoutBox>,
     mut line_run_indices: Vec<u32>,
@@ -8032,7 +9327,7 @@ priv fn emit_bidi_line_atoms(
                 }
                 l1_tail_start = atom_cp_starts[lk]
             }
-            InlineAtomKind.AtomicBox { .. } => break
+            InlineAtomKind.AtomicBox { .. } | InlineAtomKind.Leader { .. } => break
         }
     }
 
@@ -8053,9 +9348,10 @@ priv fn emit_bidi_line_atoms(
     for k in ls..le {
         let cp0 = atom_cp_starts[k]
         match atoms[placed[k]].kind {
-            InlineAtomKind.OpenInline { rec } => {
+            InlineAtomKind.OpenInline { rec: rec_box } => {
+                let rec = rec_box.view()
                 opened_on_line.push(rec.span_id)
-                cur_spans.push(rec.clone())
+                cur_spans.push(rec_box.get())
                 last_open_had_content.push(false)
                 cur_stack_idx = span_stacks.len()
                 span_stacks.push(cur_spans.clone())
@@ -8078,7 +9374,7 @@ priv fn emit_bidi_line_atoms(
                 let lv = if cp0 >= l1_tail_start { base_lv } else if cp0 < para_levels.len() { para_levels[cp0] } else { base_lv }
                 segs.push(BidiAtomSeg { atom_idx: k, byte_start: 0u64, byte_end: 0u64, level: lv, span_stack_idx: cur_stack_idx })
             }
-            InlineAtomKind.Tab { .. } => {
+            InlineAtomKind.Tab { .. } | InlineAtomKind.Leader { .. } => {
                 for fi in 0..last_open_had_content.len() { last_open_had_content[fi] = true }
                 let lv = if cp0 >= l1_tail_start { base_lv } else if cp0 < para_levels.len() { para_levels[cp0] } else { base_lv }
                 segs.push(BidiAtomSeg { atom_idx: k, byte_start: 0u64, byte_end: 0u64, level: lv, span_stack_idx: cur_stack_idx })
@@ -8127,6 +9423,11 @@ priv fn emit_bidi_line_atoms(
             si = si + 1u64
             continue
         }
+        if a.kind is InlineAtomKind.Leader { .. } {
+            vis_items.push(BidiVisItem { level: sg.level, anc_spans: move sg_spans, kind: BidiVisItemKind.Leader { atom_idx: sg.atom_idx } })
+            si = si + 1u64
+            continue
+        }
         if extra_space_w > 0.0 && (a.kind is InlineAtomKind.Space { .. }) && !a.has_span_chrome && sg_spans.is_empty() {
             // Standalone space at segment boundary (e.g. between different BiDi levels)
             vis_items.push(BidiVisItem { level: sg.level, anc_spans: move sg_spans, kind: BidiVisItemKind.Gap { width: a.width + extra_space_w } })
@@ -8163,8 +9464,8 @@ priv fn emit_bidi_line_atoms(
             if cs.level != run_lv { break }
             if !span_stack_ids_eq(span_stacks[cs.span_stack_idx].view_of(), sg_spans.view_of()) { break }
             let cur = atoms[placed[cs.atom_idx]]
-            if cur.kind is InlineAtomKind.AtomicBox { .. } || cur.kind is InlineAtomKind.Tab { .. } { break }
-            if (run_props.emoji_gid != 0 && !txt.is_empty()) || !same_inline_atom_group(cur, run_font, a.props, run_href, run_chrome, run_span_sid, run_dec_sid, run_pfs, run_rel_dx, run_rel_dy, a.tag_id) {
+            if cur.kind is InlineAtomKind.AtomicBox { .. } || cur.kind is InlineAtomKind.Tab { .. } || cur.kind is InlineAtomKind.Leader { .. } { break }
+            if (run_props.emoji_gid != 0 && !txt.is_empty()) || !same_inline_atom_group(cur, a) {
                 break
             }
             let seg_pl = if cs.byte_start == 0u64 { cur.span_pad_left } else { 0.0 }
@@ -8221,6 +9522,8 @@ priv fn emit_bidi_line_atoms(
                         est_w
                         rel_dx: run_rel_dx
                         rel_dy: run_rel_dy
+                        fn_call_id: a.footnote_id
+                        fn_marker_id: a.footnote_marker_id
                     }
                 }
             })
@@ -8328,6 +9631,56 @@ priv fn emit_bidi_line_atoms(
                     pen_x = emit_atomic_inline_atom(mut state, atoms[placed[atom_idx]], pen_x, ctx, mut line_children)
                 }
             }
+            BidiVisItemKind.Leader { atom_idx } => {
+                let la = atoms[placed[atom_idx]]
+                let slot_w = la.width + leader_extra_each
+                let slot_x0 = pen_x
+                let slot_x1 = pen_x + slot_w
+                if la.kind is InlineAtomKind.Leader { pattern } {
+                    let pat_w = la.width
+                    if pat_w > 0.01 && slot_w >= pat_w - 0.01 && !pattern.is_empty() {
+                        let line_right = ctx.band_l + ctx.avail_line_w
+                        let k_start = std.f64.floor((line_right - slot_x0) / pat_w + 1.0e-6).to_i64()
+                        let k_stop = std.f64.ceil((line_right - slot_x1) / pat_w - 1.0e-6).to_i64()
+                        let reps_i = k_start - k_stop
+                        if reps_i > 0 {
+                            let reps = std.num.min(reps_i.to_u64(), 512u64)
+                            let x_first = line_right - (k_start.to_f64() * pat_w)
+                            let rep_str = ""
+                            for _ in 0..reps { rep_str.push(pattern) }
+                            let lgeom = InlineSpanGeom {
+                                has_chrome: false
+                                dec_style_id: STYLE_NONE
+                                force_child: !chrome_stack.is_empty()
+                                tag_id: la.tag_id
+                                pad_l: 0.0, pad_r: 0.0, pad_t: 0.0, pad_b: 0.0
+                                lh: la.line_height
+                                css_lh: if la.css_line_height > 0.0 { la.css_line_height } else { la.line_height }
+                                parent_fs: la.parent_font_size
+                                parent_asc: la.parent_ascent
+                                parent_desc: la.parent_descent
+                                parent_xh: la.parent_x_height
+                                est_w: pat_w * reps.to_f64()
+                                rel_dx: la.rel_dx
+                                rel_dy: la.rel_dy
+                            }
+                            if !chrome_stack.is_empty() {
+                                let top = chrome_stack.len() - 1u64
+                                let _ = emit_inline_text_run(
+                                    mut state, mut fonts, la.font_id, rep_str, la.props, la.span_style_id, la.link_href,
+                                    lgeom, x_first, ctx, mut chrome_stack[top].children, mut line_run_indices,
+                                )
+                            } else {
+                                let _ = emit_inline_text_run(
+                                    mut state, mut fonts, la.font_id, rep_str, la.props, la.span_style_id, la.link_href,
+                                    lgeom, x_first, ctx, mut line_children, mut line_run_indices,
+                                )
+                            }
+                        }
+                    }
+                }
+                pen_x = slot_x1
+            }
             BidiVisItemKind.Gap { width } => {
                 pen_x = pen_x + width
             }
@@ -8433,7 +9786,7 @@ priv fn layout_atomic_inline(
         let iw = measure_node_intrinsic(state, fonts, node_id, 0u32)
         let h_margin = std.f64.max(0.0, margin.left) + std.f64.max(0.0, margin.right)
         let min_box = std.f64.max(0.0, iw.min_w - h_margin)
-        let max_box = std.f64.max(min_box, std.f64.max(0.0, iw.max_w - h_margin) + 0.05)
+        let max_box = std.f64.max(min_box, iw.max_w - h_margin)
         let max_avail = std.f64.max(0.0, avail_w - h_margin)
         let fit_box = std.f64.min(std.f64.max(min_box, max_avail), max_box)
         let cw = clamp_content_width_node(
@@ -9079,11 +10432,11 @@ priv fn apply_relative_offset_atoms(
         for i in start_idx..atoms.len() {
             atoms[i].rel_dx = atoms[i].rel_dx + dx
             atoms[i].rel_dy = atoms[i].rel_dy + dy
-            if atoms[i].kind is InlineAtomKind.OpenInline { rec } {
-                let r2 = rec.clone()
+            if atoms[i].kind is InlineAtomKind.OpenInline { rec: rec_box } {
+                let r2 = rec_box.get()
                 r2.rel_dx = r2.rel_dx + dx
                 r2.rel_dy = r2.rel_dy + dy
-                atoms[i].kind = InlineAtomKind.OpenInline { rec: move r2 }
+                atoms[i].kind = InlineAtomKind.OpenInline { rec: Box.new(move r2) }
             }
         }
     }
@@ -9288,6 +10641,14 @@ priv fn layout_block_pseudo_elem(
     let ps_disp = ps.display
     let has_vis = pseudo_box_has_visual(ps)
     let has_chrome = inline_has_chrome(ps)
+    let has_leader = for ti in 0..ps.content.len() {
+        if ps.content[ti] is ContentToken.Leader { .. } { break true }
+    } else { false }
+    if has_leader && is_inline_level_display(ps_disp) {
+        let cap_ws = false
+        push_pseudo_content_with_leaders(mut state, mut fonts, mut pending_inline, ps, ps_sid, parent_sid, node_id, flow_w, href, mut cap_ws)
+        return
+    }
     let txt = eval_pseudo_content_with_state(mut state, ps, ps.content.view_of(), node_id)
     if is_inline_level_display(ps_disp) {
         if !txt.is_empty() {
@@ -9300,7 +10661,7 @@ priv fn layout_block_pseudo_elem(
             let ps2 = state.styled.pool.styles[ps_sid.to_u64()]
             let fid = fonts.resolve(ps2.font_family, ps2.font_weight, ps2.font_style)
             push_plain_atom(
-                mut pending_inline, InlineAtomKind.AtomicBox { box: move pb, baseline_offset: th },
+                mut pending_inline, InlineAtomKind.AtomicBox { box: Box.new(move pb), baseline_offset: th },
                 extract_inline_props(ps2), fid, tw, th, 0.0, th, href,
             )
         }
@@ -10064,7 +11425,7 @@ priv fn push_summary_disclosure_atom(
     }
     let base_off = std.f64.min(ascent, sz + std.f64.max(0.0, (ascent * 0.72 - sz) * 0.5))
     push_plain_atom(
-        mut atoms, InlineAtomKind.AtomicBox { box: move marker_box, baseline_offset: base_off },
+        mut atoms, InlineAtomKind.AtomicBox { box: Box.new(move marker_box), baseline_offset: base_off },
         props, font_id, sz + gap_r, base_off, std.f64.max(0.0, sz - base_off), sz, href,
     )
 }
@@ -10216,7 +11577,7 @@ priv fn compute_block_setup(
     }
     let flow_w = if mc_cols > 1u64 { mc_col_w } else { cw }
 
-    let has_before = state.styled.before_style_id(node_id).is_some()
+    let has_before = state.styled.before_style_id(node_id).is_some() || state.active_footnote_marker_node == node_id
     let has_after = state.styled.after_style_id(node_id).is_some()
     let is_cell = is_table_cell_node(state.dom, node_id, s)
     let is_body_or_cell = tag == "body" || is_cell
@@ -10356,6 +11717,17 @@ priv fn layout_block_push_pseudo_by_id(
     active_floats: [FloatExclusion],
 ) -> () {
     let ps_sid_opt = if is_before {
+        if state.active_footnote_marker_node == node_id && state.active_footnote_marker_sid != STYLE_NONE {
+            let m_sid = state.active_footnote_marker_sid
+            let m_fn_id = state.active_footnote_marker_fn_id
+            let m_host = state.active_footnote_marker_host
+            state.active_footnote_marker_node = DOM_NONE
+            state.active_footnote_marker_sid = STYLE_NONE
+            state.active_footnote_marker_fn_id = 0xFFFF_FFFFu32
+            state.active_footnote_marker_host = DOM_NONE
+            let parent_sid_m = state.styled.node_style_id(node_id)
+            push_footnote_marker_atoms(mut state, mut fonts, mut pending_inline, m_host, m_sid, parent_sid_m, m_fn_id, flow_w, href)
+        }
         get_before_style_id(state.styled, node_id)
     } else {
         get_after_style_id(state.styled, node_id)
@@ -10548,7 +11920,7 @@ priv fn push_inside_list_marker_atoms(
             let eidx = box_extra_ensure(mut img_box, mut state.extras)
             state.extras[eidx].svg_commands = move img_cmds
             atoms.push(InlineAtom {
-                kind: InlineAtomKind.AtomicBox { box: move img_box, baseline_offset: ih }
+                kind: InlineAtomKind.AtomicBox { box: Box.new(move img_box), baseline_offset: ih }
                 props: extract_inline_props(ms)
                 span_style_id: STYLE_NONE
                 dec_style_id: STYLE_NONE
@@ -10620,7 +11992,7 @@ priv fn push_inside_list_marker_atoms(
         let base_off = std.f64.floor(asc_px * 0.45 + 0.5) * 0.75
         let tw = d + gap + 1.0
         atoms.push(InlineAtom {
-            kind: InlineAtomKind.AtomicBox { box: move bullet_box, baseline_offset: base_off }
+            kind: InlineAtomKind.AtomicBox { box: Box.new(move bullet_box), baseline_offset: base_off }
             props: extract_inline_props(ms)
             span_style_id: STYLE_NONE
             dec_style_id: STYLE_NONE
@@ -11236,16 +12608,20 @@ priv fn push_block_frame_or_leaf(
     }
 
     let sid = state.styled.node_style_id(node_id)
-    let st_enter = state.styled.pool.styles[sid.to_u64()].clone()
-    let ch_opt_cq: Option<f64> = if setup.has_def_h { .Some(setup.child_avail_h) } else { .None }
-    let pushed_container = enter_container_if_needed(mut state, node_id, st_enter, setup.cw, ch_opt_cq)
-    let prev_cdepth = counters_enter_node(mut state, st_enter, node_id)
+    let pushed_container = false
+    if state.styled.pool.styles[sid.to_u64()].container_type != ContainerType.Normal {
+        // Entering a container restyles its subtree and can grow the style pool.
+        let st_enter = state.styled.pool.styles[sid.to_u64()].clone()
+        let ch_opt_cq: Option<f64> = if setup.has_def_h { .Some(setup.child_avail_h) } else { .None }
+        pushed_container = enter_container_if_needed(mut state, node_id, st_enter, setup.cw, ch_opt_cq)
+    }
+    let prev_cdepth = counters_enter_node(mut state, state.styled.pool.styles[sid.to_u64()], node_id)
     let prev_line_clamp = state.line_clamp_remaining
     let pushed_line_clamp = false
-    if st_enter.line_clamp > 0u32
-        && (st_enter.line_clamp_standard || (st_enter.webkit_box && st_enter.webkit_box_vertical))
-    {
-        state.line_clamp_remaining = st_enter.line_clamp.to_i32()
+    let st_clamp = state.styled.pool.styles[sid.to_u64()]
+    let line_clamp = st_clamp.line_clamp
+    if line_clamp > 0u32 && (st_clamp.line_clamp_standard || (st_clamp.webkit_box && st_clamp.webkit_box_vertical)) {
+        state.line_clamp_remaining = line_clamp.to_i32()
         pushed_line_clamp = true
     }
 
@@ -11512,7 +12888,8 @@ priv fn has_meaningful_inline_atoms(atoms: [InlineAtom]) -> bool {
                 }
             }
             InlineAtomKind.SoftBreak => {}
-            InlineAtomKind.OpenInline { rec } => {
+            InlineAtomKind.OpenInline { rec: rec_box } => {
+                let rec = rec_box.view()
                 // Empty styled inline span with non-zero horizontal padding, border, or margin IS meaningful!
                 if rec.pad_l > 0.0 || rec.pad_r > 0.0 || rec.mar_l != 0.0 || rec.mar_r != 0.0 {
                     return true
@@ -11570,7 +12947,7 @@ priv fn apply_first_letter_pseudo(
                     break
                 }
             }
-            InlineAtomKind.AtomicBox { .. } => break
+            InlineAtomKind.AtomicBox { .. } | InlineAtomKind.Leader { .. } => break
             _ => ()
         }
     }
@@ -11690,7 +13067,7 @@ priv fn apply_first_letter_pseudo(
                 rel_dx: 0.0
                 rel_dy: 0.0
             }
-            push_plain_atom(mut out_atoms, InlineAtomKind.OpenInline { rec: rec.clone() }, extract_inline_props(fl_s), fid_ch, 0.0, 0.0, 0.0, 0.0, fl_href)
+            push_plain_atom(mut out_atoms, InlineAtomKind.OpenInline { rec: Box.new(rec.clone()) }, extract_inline_props(fl_s), fid_ch, 0.0, 0.0, 0.0, 0.0, fl_href)
             for fa in move fl_atoms { out_atoms.push(move fa) }
             push_plain_atom(
                 mut out_atoms,
@@ -11891,6 +13268,48 @@ priv fn layout_block_handle_oof_or_float(
             node_id: cid, href: href.clone(), is_pseudo: false, ps_sid: 0u32, ps_text: "",
             static_x: frame.setup.content_x, static_y: sy, has_static: true,
         })
+        return true
+    }
+    let cid_sid = state.styled.node_style_id(cid)
+    if !state.styled.pool.styles[cid_sid.to_u64()].running_name.is_empty() && !state.in_running_layout {
+        let rid = layout_running_entry(mut state, mut fonts, cid, cid_sid, href)
+        let anchor_y = frame.cursor_y + (if frame.has_prev_block { frame.prev_margin_strut.sum() } else { 0.0 })
+        let anchor = make_layout_box(
+            BoxKind.Block,
+            Rect { x: frame.setup.content_x, y: anchor_y, w: 0.0, h: 0.0 },
+            state.styled.pool.minimal_line_style_id,
+            0u32,
+            0u32,
+            0u16,
+            [],
+        )
+        let aeidx = box_extra_ensure(mut anchor, mut state.extras)
+        state.extras[aeidx].running_id = rid
+        frame.children_boxes.push(move anchor)
+        return true
+    }
+    if state.styled.pool.styles[cid_sid.to_u64()].is_footnote && !state.in_footnote_layout {
+        if has_meaningful_inline_atoms(frame.pending_inline.view_of()) {
+            emit_footnote_inline(
+                mut state, mut fonts, mut frame.pending_inline, cid, cid_sid, block_sid,
+                frame.setup.flow_w, frame.setup.child_avail_h, href, mut frame.cap_word_start,
+            )
+            return true
+        }
+        let fn_id = layout_footnote_entry(mut state, mut fonts, cid, cid_sid, block_sid, frame.setup.flow_w, href)
+        let anchor_y = frame.cursor_y + (if frame.has_prev_block { frame.prev_margin_strut.sum() } else { 0.0 })
+        let anchor = make_layout_box(
+            BoxKind.Block,
+            Rect { x: frame.setup.content_x, y: anchor_y, w: 0.0, h: 0.0 },
+            state.styled.pool.minimal_line_style_id,
+            0u32,
+            0u32,
+            0u16,
+            [],
+        )
+        let aeidx = box_extra_ensure(mut anchor, mut state.extras)
+        state.extras[aeidx].footnote_ids = [fn_id]
+        frame.children_boxes.push(move anchor)
         return true
     }
     if cs_float != FloatKind.None {
@@ -14392,7 +15811,9 @@ priv fn expand_grid_auto_repeats(
                 rti = rti + 1u64
             }
             for _ in 0..auto_rep_cnt {
+                if out_tracks.len() >= 256u64 { break }
                 for ri in run_start..rti {
+                    if out_tracks.len() >= 256u64 { break }
                     let concrete = raw_tracks[ri]
                     concrete.repeat_auto_fill = false
                     concrete.repeat_auto_fit = false
@@ -14401,6 +15822,7 @@ priv fn expand_grid_auto_repeats(
                 }
             }
         } else {
+            if out_tracks.len() >= 256u64 { break }
             out_tracks.push(tr)
             out_autofit.push(false)
             rti = rti + 1u64
@@ -14457,10 +15879,11 @@ priv fn grid_ensure_cols(
     explicit_cols: u64,
     grid_auto_cols: [GridTrackSize],
 ) -> u64 {
-    if needed_cols <= col_tracks.len() {
+    let capped_needed = if needed_cols > 256u64 { 256u64 } else { needed_cols }
+    if capped_needed <= col_tracks.len() {
         return col_tracks.len()
     }
-    while col_tracks.len() < needed_cols {
+    while col_tracks.len() < capped_needed {
         let signed_idx = col_tracks.len().to_i64() - col_offset.to_i64()
         let new_tr = grid_auto_track_for_signed_idx(signed_idx, explicit_cols, grid_auto_cols)
         col_tracks.push(new_tr)
@@ -14468,7 +15891,8 @@ priv fn grid_ensure_cols(
     }
     let nc = col_tracks.len()
     let rows_cap = std.num.max(num_rows, col_flow_rows)
-    let new_occ: Vec<bool> = Vec.filled<bool>(rows_cap * nc, false)
+    let raw_cells = if nc > 0u64 && rows_cap > 65536u64 / nc { 65536u64 } else { rows_cap * nc }
+    let new_occ: Vec<bool> = Vec.filled<bool>(raw_cells, false)
     for pi in 0..placed.len() {
         grid_mark_occ(mut new_occ, nc, placed[pi].row, placed[pi].col, placed[pi].row_span, placed[pi].col_span)
     }
@@ -14524,32 +15948,39 @@ priv fn grid_placement_is_explicit(pl: GridPlacement) -> bool {
     pl.start != 0 || pl.end != 0 || !pl.start_name.is_empty() || !pl.end_name.is_empty()
 }
 
+priv fn grid_clamp_signed_line(idx: i64) -> i64 {
+    if idx < -256 { -256 } else if idx > 256 { 256 } else { idx }
+}
+
 priv fn grid_resolve_axis_signed(
     pl: GridPlacement,
     explicit_count: u64,
     line_names: [Vec<str>],
 ) -> (i64, u64) {
-    let span = std.num.max(1u64, pl.span.to_u64())
+    let raw_span = std.num.max(1u64, pl.span.to_u64())
+    let span = if raw_span > 256u64 { 256u64 } else { raw_span }
     let has_start = pl.start != 0 || !pl.start_name.is_empty()
     let has_end = pl.end != 0 || !pl.end_name.is_empty()
     if has_start && has_end {
-        let s_idx = grid_resolve_line_signed(pl.start, pl.start_name, explicit_count, line_names)
-        let e_idx = grid_resolve_line_signed(pl.end, pl.end_name, explicit_count, line_names)
+        let s_idx = grid_clamp_signed_line(grid_resolve_line_signed(pl.start, pl.start_name, explicit_count, line_names))
+        let e_idx = grid_clamp_signed_line(grid_resolve_line_signed(pl.end, pl.end_name, explicit_count, line_names))
         if s_idx == e_idx {
             return (s_idx, 1u64)
         } else if s_idx < e_idx {
-            return (s_idx, (e_idx - s_idx).to_u64())
+            let d = (e_idx - s_idx).to_u64()
+            return (s_idx, if d > 256u64 { 256u64 } else { d })
         } else {
-            return (e_idx, (s_idx - e_idx).to_u64())
+            let d = (s_idx - e_idx).to_u64()
+            return (e_idx, if d > 256u64 { 256u64 } else { d })
         }
     }
     if has_start {
-        let s_idx = grid_resolve_line_signed(pl.start, pl.start_name, explicit_count, line_names)
+        let s_idx = grid_clamp_signed_line(grid_resolve_line_signed(pl.start, pl.start_name, explicit_count, line_names))
         return (s_idx, span)
     }
     if has_end {
-        let e_idx = grid_resolve_line_signed(pl.end, pl.end_name, explicit_count, line_names)
-        return (e_idx - span.to_i64(), span)
+        let e_idx = grid_clamp_signed_line(grid_resolve_line_signed(pl.end, pl.end_name, explicit_count, line_names))
+        return (grid_clamp_signed_line(e_idx - span.to_i64()), span)
     }
     (0, span)
 }
@@ -14682,7 +16113,8 @@ priv fn grid_cell_free(occ: [bool], num_cols: u64, r: u64, c: u64, rs: u64, cs: 
 }
 
 priv fn grid_mark_occ(mut occ: Vec<bool>, num_cols: u64, r: u64, c: u64, rs: u64, cs: u64) -> () {
-    let needed = (r + rs) * num_cols
+    let raw_needed = if num_cols > 0u64 && r + rs > 65536u64 / num_cols { 65536u64 } else { (r + rs) * num_cols }
+    let needed = if raw_needed > 65536u64 { 65536u64 } else { raw_needed }
     if occ.len() < needed {
         occ.reserve(needed - occ.len())
         while occ.len() < needed {
@@ -16600,6 +18032,16 @@ priv fn collect_table_group_rows(
     collect_table_rows_from_children(state, flat_rows.view_of(), sec_collapsed, mut num_cols, mut anon_pool)
 }
 
+// The display value says which section a row group is. The tag decides only when
+// the author gave it a display that is no row group, such as block.
+priv fn is_table_section(tag_matches: bool, display: Display, section: Display) -> bool {
+    display == section
+        || (tag_matches
+            && display != Display.TableRowGroup
+            && display != Display.TableHeaderGroup
+            && display != Display.TableFooterGroup)
+}
+
 priv fn collect_table_structure(state: LayoutState, child_ids: [u32]) -> TableStructure {
     let caption_ids: Vec<u32> = []
     let col_hints: Vec<Length> = []
@@ -16723,7 +18165,7 @@ priv fn collect_table_structure(state: LayoutState, child_ids: [u32]) -> TableSt
                 col_bgs.push(Color.transparent())
             }
             col_cursor = col_cursor + span
-        } else if ctag == "thead" || cs.display == Display.TableHeaderGroup {
+        } else if is_table_section(ctag == "thead", cs.display, Display.TableHeaderGroup) {
             let sec_col = cs.visibility == Visibility.Collapse
             let rows = collect_table_group_rows(state, cid, sec_col, mut num_cols, mut anon_pool)
             // R2-TBL-09: Only the FIRST <thead> is hoisted as TableHeaderGroup; subsequent ones stay in DOM order as bodies!
@@ -16739,7 +18181,7 @@ priv fn collect_table_structure(state: LayoutState, child_ids: [u32]) -> TableSt
                 }
                 body_sections.push(TableSectionInfo { kind: BoxKind.TableBodyGroup, node_id: .Some(cid), style_id: csid, rows: move rows, is_collapsed: sec_col })
             }
-        } else if ctag == "tfoot" || cs.display == Display.TableFooterGroup {
+        } else if is_table_section(ctag == "tfoot", cs.display, Display.TableFooterGroup) {
             let sec_col = cs.visibility == Visibility.Collapse
             let rows = collect_table_group_rows(state, cid, sec_col, mut num_cols, mut anon_pool)
             // R2-TBL-09: Only the FIRST <tfoot> is hoisted as TableFooterGroup; subsequent ones stay in DOM order as bodies!
@@ -19126,6 +20568,7 @@ priv fn try_layout_plain_table_cell(
         return .None
     }
     if (!state.styled.before_styles.is_empty() && state.styled.before_style_id(node_id).is_some())
+        || state.active_footnote_marker_node == node_id
         || (!state.styled.after_styles.is_empty() && state.styled.after_style_id(node_id).is_some())
     {
         return .None
@@ -19195,6 +20638,11 @@ priv fn try_layout_plain_table_cell(
     }
     let run_mark = state.runs.mark()
     let r_idx = fonts.shape_run_into(mut state.runs, font_id, collapsed, s.font_size, s.color, content_x, content_y + fm.asc_plus_lead, s.letter_spacing, 0.0, true, s.ligatures, s.writing_mode)
+    let syn_b = fonts.needs_synthetic_bold(font_id, s.font_weight)
+    let syn_t = fonts.synthetic_oblique_tan(font_id, s.font_style, s.font_oblique_deg)
+    if syn_b || syn_t != 0.0 {
+        state.runs.set_synthesis(r_idx, syn_b, syn_t)
+    }
     let text_w = state.runs.run_width(r_idx.to_u64())
     if text_w > cw + 0.01 && s.white_space != WhiteSpace.Nowrap {
         state.runs.rewind(run_mark)
@@ -20384,7 +21832,12 @@ pub fn lazy_table_layout_eof_tail(
             if sib >= min_node_id && state.dom.nodes[sib.to_u64()].kind == NodeKind.Element {
                 let s_sid = state.styled.node_style_id(sib)
                 let s_st = state.styled.pool.styles[s_sid.to_u64()]
-                if s_st.display != Display.None && (state.dom.node_tag_is(sib, "tfoot") || s_st.display == Display.TableFooterGroup) {
+                if s_st.display != Display.None && (
+                    state.dom.node_tag_is(sib, "tfoot")
+                    || s_st.display == Display.TableFooterGroup
+                    || state.dom.node_tag_is(sib, "tbody")
+                    || s_st.display == Display.TableRowGroup
+                ) {
                     let tr_ids: Vec<u32> = []
                     let rk = state.dom.first_child(sib)
                     while rk != DOM_NONE {
@@ -21210,6 +22663,13 @@ priv fn print_overflow_right(b: LayoutBox, state: LayoutState, depth: u32) -> f6
         _ => b.rect.x + b.rect.w
     }
     if depth < MAX_LAYOUT_DEPTH && style.overflow == Overflow.Visible {
+        // A block or cell with one line of plain text holds the run itself,
+        // without a line box. Text that may not wrap can be wider than it.
+        if b.kind == BoxKind.Block || b.kind == BoxKind.TableCell {
+            for i in b.run_start.to_u64()..(b.run_start.to_u64() + b.run_len.to_u64()) {
+                right = std.f64.max(right, state.runs.run_x(i) + state.runs.run_width(i))
+            }
+        }
         for child in b.children {
             right = std.f64.max(right, print_overflow_right(child, state, depth + 1u32))
         }
@@ -21298,6 +22758,8 @@ priv fn layout_document_impl(
     enable_lazy_tables: bool,
     user_scale: f64 = 1.0,
     enable_relayout: bool = false,
+    footnote_w_inset: f64 = 0.0,
+    move target_pages: Map<str, u32> = Map.new(),
 ) -> LayoutOutput {
     let base_scale = normalize_print_scale(user_scale)
     let body_id = dom_find_body(dom)
@@ -21335,6 +22797,8 @@ priv fn layout_document_impl(
     state.named_page_dims = move named_page_dims
     state.lazy_tables_enabled = enable_lazy_tables
     state.record_relayout_nodes = enable_relayout && !enable_lazy_tables
+    state.footnote_w_inset = footnote_w_inset
+    state.target_pages = move target_pages
 
     let body_sid = state.styled.node_style_id(body_id)
     let body_display = state.styled.pool.styles[body_sid.to_u64()].display
@@ -21362,6 +22826,8 @@ priv fn layout_document_impl(
             next.images = move state.images
             next.image_cache = move state.image_cache
             next.warnings = move state.warnings
+            next.target_pages = move state.target_pages
+            next.footnote_w_inset = state.footnote_w_inset
             state = move next
             root_box = layout_block_box_inner(
                 mut state, mut fonts, body_id, blink_ceil_px_pt(w / eff_scale), blink_ceil_px_pt(h / eff_scale), "", .None,
@@ -21436,6 +22902,22 @@ priv fn layout_document_impl(
     ext_images = move state.ext_images
 
     report_unresolved_images(state.unresolved, mut state.warnings)
+    let running_pages: Option<RunningPageContext> = .None
+    if !state.running_page_entries.is_empty() {
+        running_pages = .Some(RunningPageContext {
+            dom: state.dom.clone()
+            node_style: state.styled.node_style.clone()
+            before_styles: state.styled.before_styles.clone()
+            after_styles: state.styled.after_styles.clone()
+            target_pages: state.target_pages.clone()
+            viewport_w
+            viewport_h
+            initial_cb: state.initial_cb
+            images: image_headers(mut state.images)
+            image_cache: state.image_cache.clone()
+            entries: move state.running_page_entries
+        })
+    }
     let lazy_ctx: Option<LazyTableContext> = .None
     let relayout_ctx: Option<RelayoutContext> = .None
     if !state.lazy_sections.is_empty() {
@@ -21482,7 +22964,79 @@ priv fn layout_document_impl(
         warnings: move state.warnings
         lazy_ctx: move lazy_ctx
         relayout_ctx: move relayout_ctx
+        footnotes: move state.footnotes
+        running_elements: move state.running_elements
+        running_pages: move running_pages
     }
+}
+
+// Copies of `images` without their pixels: layout reads only the dimensions.
+priv fn image_headers(mut images: Vec<DecodedImage>) -> Vec<DecodedImage> {
+    let out: Vec<DecodedImage> = Vec.with_capacity<DecodedImage>(images.len())
+    for i in 0..images.len() {
+        let data = std.mem.take(mut images[i].data)
+        let alpha = std.mem.take(mut images[i].alpha)
+        out.push(images[i].clone())
+        images[i].data = move data
+        images[i].alpha = move alpha
+    }
+    out
+}
+
+/// Lays running element `rid` out again for page `page_num` of `total_pages`.
+/// `None` when it holds no page counter, so its first box serves every page.
+pub fn relayout_running_element(
+    mut ctx: RunningPageContext,
+    rid: u32,
+    page_num: u32,
+    total_pages: u32,
+    mut style_pool: StylePool,
+    mut edge_pool: EdgePool,
+    mut run_pool: TextRunPool,
+    mut extras: Vec<LayoutExtra>,
+    mut fonts: FontRegistry,
+) -> Option<LayoutBox> {
+    let found: Option<u64> = for i in 0..ctx.entries.len() {
+        if ctx.entries[i].rid == rid { break .Some(i) }
+    } else {
+        .None
+    }
+    let .Some(ei) = found else { return .None }
+    let styled = StyledTree {
+        pool: std.mem.replace(mut style_pool, StylePool.empty())
+        node_style: std.mem.take(mut ctx.node_style)
+        before_styles: std.mem.replace(mut ctx.before_styles, Map.new<u32, u32>())
+        after_styles: std.mem.replace(mut ctx.after_styles, Map.new<u32, u32>())
+    }
+    let state = new_layout_state(
+        std.mem.replace(mut ctx.dom, empty_dom_tree()), move styled, ImageCache.new(), ctx.viewport_w, ctx.viewport_h,
+    )
+    state.edges = std.mem.replace(mut edge_pool, EdgePool.empty())
+    state.runs = std.mem.replace(mut run_pool, TextRunPool.new())
+    state.extras = std.mem.take(mut extras)
+    state.images = std.mem.take(mut ctx.images)
+    state.image_cache = std.mem.replace(mut ctx.image_cache, Map.new<str, u32>())
+    state.initial_cb = ctx.initial_cb
+    state.target_pages = ctx.target_pages.clone()
+    state.counters = ctx.entries[ei].counters.clone()
+    state.counter_depth = ctx.entries[ei].counter_depth
+    state.quote_depth = ctx.entries[ei].quote_depth
+    state.running_page = .Some((page_num, total_pages))
+    let box = layout_running_box(
+        mut state, mut fonts, ctx.entries[ei].node_id, ctx.entries[ei].style_id, ctx.entries[ei].href,
+    )
+
+    ctx.dom = move state.dom
+    ctx.node_style = move state.styled.node_style
+    ctx.before_styles = move state.styled.before_styles
+    ctx.after_styles = move state.styled.after_styles
+    ctx.images = move state.images
+    ctx.image_cache = move state.image_cache
+    style_pool = move state.styled.pool
+    edge_pool = move state.edges
+    run_pool = move state.runs
+    extras = move state.extras
+    .Some(move box)
 }
 
 pub fn relayout_box_at_width(
@@ -21626,9 +23180,29 @@ pub fn layout_document_with_pages_and_cache(
     viewport_h: f64,
     sheet: Stylesheet,
     options: RenderOptions,
+    move target_pages: Map<str, u32> = Map.new(),
 ) -> LayoutOutput {
     let named_dims = build_named_page_dims(sheet, options)
     let varying = sheet_has_varying_page_widths(sheet, options)
+    let fn_w_inset = 0.0
+    let (p0_w, _) = page_area_dimensions(sheet, options, 0u32, "", false)
+    let has_footnote_area = false
+    for r in sheet.page_rules {
+        if r.footnote_area.is_some() { has_footnote_area = true }
+    }
+    if has_footnote_area {
+        let p0_spec = resolve_named_page_style(sheet, "", 0u32, PageKind.Normal, p0_w, 792.0, 0.0, 0.0, 0.0, 0.0, options.landscape)
+        if p0_spec.footnote_area is .Some(fa) {
+            let bl = if fa.border_left.style == BorderStyle.None || fa.border_left.style == BorderStyle.Hidden { 0.0 } else { std.f64.max(0.0, fa.border_left.width) }
+            let br = if fa.border_right.style == BorderStyle.None || fa.border_right.style == BorderStyle.Hidden { 0.0 } else { std.f64.max(0.0, fa.border_right.width) }
+            fn_w_inset = std.f64.max(0.0, fa.margin_left.resolve(p0_w))
+                + std.f64.max(0.0, fa.margin_right.resolve(p0_w))
+                + std.f64.max(0.0, fa.padding_left.resolve(p0_w))
+                + std.f64.max(0.0, fa.padding_right.resolve(p0_w))
+                + bl + br
+        }
+    }
+
     layout_document_impl(
         move dom,
         move styled,
@@ -21643,6 +23217,8 @@ pub fn layout_document_with_pages_and_cache(
         false,
         options.scale,
         varying,
+        fn_w_inset,
+        move target_pages,
     )
 }
 
@@ -21656,6 +23232,7 @@ pub fn layout_document_with_pages(
     viewport_h: f64,
     sheet: Stylesheet,
     options: RenderOptions,
+    move target_pages: Map<str, u32> = Map.new(),
 ) -> LayoutOutput {
     let tmp_img_cache = ImageCache.new()
     layout_document_with_pages_and_cache(
@@ -21669,6 +23246,7 @@ pub fn layout_document_with_pages(
         viewport_h,
         sheet,
         options,
+        move target_pages,
     )
 }
 
@@ -21683,6 +23261,7 @@ pub fn layout_document_with_pages_streaming_and_cache(
     viewport_h: f64,
     sheet: Stylesheet,
     options: RenderOptions,
+    move target_pages: Map<str, u32> = Map.new(),
 ) -> LayoutOutput {
     let named_dims = build_named_page_dims(sheet, options)
     layout_document_impl(
@@ -21698,6 +23277,9 @@ pub fn layout_document_with_pages_streaming_and_cache(
         move named_dims,
         true,
         options.scale,
+        false,
+        0.0,
+        move target_pages,
     )
 }
 
@@ -21711,6 +23293,7 @@ pub fn layout_document_with_pages_streaming(
     viewport_h: f64,
     sheet: Stylesheet,
     options: RenderOptions,
+    move target_pages: Map<str, u32> = Map.new(),
 ) -> LayoutOutput {
     let tmp_img_cache = ImageCache.new()
     layout_document_with_pages_streaming_and_cache(
@@ -21724,6 +23307,7 @@ pub fn layout_document_with_pages_streaming(
         viewport_h,
         sheet,
         options,
+        move target_pages,
     )
 }
 

@@ -1,0 +1,150 @@
+namespace bloodpdf.worker
+
+priv fn plot_vertical(side: str) -> bool {
+    side == "left" || side == "right"
+}
+
+// Width of a y axis, or height of an x axis, outside the plotting rectangle.
+priv fn plot_gutter(axis: std.json.Value, theme: std.json.Value) -> f64 {
+    if !chart_bool(chart_get(axis, "show"), true) { return 0.0 }
+    let labels = chart_get(axis, "axisLabel")
+    let ticks = chart_get(axis, "ticks")
+    let size = chart_num(chart_get(labels, "fontSize"), chart_num(chart_get(theme, "fontSize"), 12.0))
+    let vertical = plot_vertical(chart_str(chart_get(axis, "position"), "left"))
+    let gutter = 4.0
+    if chart_bool(chart_get(labels, "show"), true) {
+        let longest = 0u64
+        let i = 0u64
+        while i < ticks.len() {
+            let label = chart_str(chart_get(chart_at(ticks, i), "label"), "")
+            longest = std.num.max(longest, std.text.char_count(label))
+            i += 1
+        }
+        let angle = chart_num(chart_get(labels, "rotate"), 0.0) * std.f64.PI / 180.0
+        let a = std.f64.abs(std.f64.cos(angle))
+        let b = std.f64.abs(std.f64.sin(angle))
+        let w = longest.to_f64() * size * 0.6
+        gutter += chart_num(chart_get(labels, "margin"), 7.0) + (if vertical { w*a + size*b } else { w*b + size*a })
+    }
+    if !chart_str(chart_get(axis, "name"), "").is_empty() {
+        gutter += chart_num(chart_get(chart_get(axis, "nameStyle"), "fontSize"), 12.0) + 6.0
+    }
+    gutter
+}
+
+priv fn plot_axis(mut out: std.bytes.Bytes, p: XYPlot, axis: std.json.Value, theme: std.json.Value,
+        side: str, origin: f64, gutter: f64, width: f64) {
+    let vertical = plot_vertical(side)
+    let dir = if side == "left" || side == "top" { -1.0 } else { 1.0 }
+    let border = chart_get(axis, "axisLine")
+    let grid = chart_get(axis, "splitLine")
+    let tick = chart_get(axis, "axisTick")
+    let labels = chart_get(axis, "axisLabel")
+    let margin = dir * chart_num(chart_get(labels, "margin"), 7.0)
+    let size = chart_num(chart_get(labels, "fontSize"), chart_num(chart_get(theme, "fontSize"), 12.0))
+    let ticks = chart_get(axis, "ticks")
+    let skip = chart_bool(chart_get(labels, "autoSkip"), true)
+    let previous = -100000.0
+    let previous_half = 0.0
+    let i = 0u64
+    while i < ticks.len() {
+        let item = chart_at(ticks, i)
+        let at = chart_num(chart_get(item, "at"), 0.0)
+        let x = p.left + at * p.w
+        let y = p.top + (1.0 - at) * p.h
+        if chart_bool(chart_get(grid, "show"), false) {
+            let pen = chart_get(grid, "lineStyle")
+            if vertical { cart_axis_line(mut out, p.left, y, p.left+p.w, y, pen, "#dfe5ec") }
+            else { cart_axis_line(mut out, x, p.top, x, p.top+p.h, pen, "#dfe5ec") }
+        }
+        if chart_bool(chart_get(tick, "show"), true) {
+            let end = origin + dir * chart_num(chart_get(tick, "length"), 4.0)
+            let pen = chart_get(tick, "lineStyle")
+            if vertical { cart_axis_line(mut out, origin, y, end, y, pen, "#8994a5") }
+            else { cart_axis_line(mut out, x, origin, x, end, pen, "#8994a5") }
+        }
+        if chart_bool(chart_get(labels, "show"), true) {
+            let label = chart_str(chart_get(item, "label"), "")
+            let half = std.num.min(width*0.5, std.text.char_count(label).to_f64()*size*0.3 + 2.0)
+            let px = std.f64.clamp(x, half, width - half)
+            let angle = chart_num(chart_get(labels, "rotate"), 0.0)
+            let extent = if vertical { size*0.6 } else { half*std.f64.abs(std.f64.cos(angle*std.f64.PI/180.0)) }
+            let coord = if vertical { y } else { px }
+            if skip && std.f64.abs(coord-previous) < extent + previous_half + 2.0 {
+                i += 1
+                continue
+            }
+            previous = coord
+            previous_half = extent
+            if vertical {
+                let anchor = if dir < 0.0 { "end" } else { "start" }
+                chart_text(mut out, label, origin + margin, y, anchor, labels, theme, size, "#506070")
+            } else {
+                let anchor = if angle == 0.0 { "middle" } else if angle*dir > 0.0 { "end" } else { "start" }
+                chart_text(mut out, label, px, origin + margin + dir*size*0.5, anchor, labels, theme, size, "#506070")
+            }
+        }
+        i += 1
+    }
+    if chart_bool(chart_get(border, "show"), true) {
+        let pen = chart_get(border, "lineStyle")
+        if vertical { cart_axis_line(mut out, origin, p.top, origin, p.top+p.h, pen, "#8994a5") }
+        else { cart_axis_line(mut out, p.left, origin, p.left+p.w, origin, pen, "#8994a5") }
+    }
+    let name = chart_str(chart_get(axis, "name"), "")
+    if name.is_empty() { return }
+    let style = chart_get(axis, "nameStyle")
+    let pos = origin + dir*(gutter - chart_num(chart_get(style, "fontSize"), 12.0)*0.5 - 3.0)
+    if vertical {
+        let rotation = std.json.object()
+        rotation.push("rotate", std.json.Value.from_f64(-90.0*dir))
+        chart_text(mut out, name, pos, p.top+p.h*0.5, "middle", chart_merge(style, rotation.finish()), theme, 12.0, "#455566")
+    } else {
+        chart_text(mut out, name, p.left+p.w*0.5, pos, "middle", style, theme, 12.0, "#455566")
+    }
+}
+
+priv fn chart_plot_axes(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) -> XYPlot {
+    let axes = chart_get(opt, "axes")
+    let theme = chart_get(opt, "textStyle")
+    let space = chart_space(opt, width, height)
+    let margin = chart_num(chart_get(opt, "pointMargin"), 10.0)
+    let left: f64 = 0.0
+    let right: f64 = 0.0
+    let top: f64 = 0.0
+    let bottom: f64 = 0.0
+    let p = XYPlot { left: 0.0, top: 0.0, w: 1.0, h: 1.0, xmin: 0.0, xmax: 1.0, ymin: 0.0, ymax: 1.0,
+        xinterval: 1.0, yinterval: 1.0, xinverse: false, yinverse: false }
+    for draw in [false, true] {
+        left = 0.0
+        right = 0.0
+        top = 0.0
+        bottom = 0.0
+        let i = 0u64
+        while i < axes.len() {
+            let axis = chart_at(axes, i)
+            i += 1
+            let gutter = plot_gutter(axis, theme)
+            if gutter <= 0.0 { continue }
+            let side = chart_str(chart_get(axis, "position"), "left")
+            let origin = match side {
+                "left" => p.left - left
+                "right" => p.left + p.w + right
+                "top" => p.top - top
+                _ => p.top + p.h + bottom
+            }
+            if draw { plot_axis(mut out, p, axis, theme, side, origin, gutter, width) }
+            if side == "left" { left += gutter }
+            else if side == "right" { right += gutter }
+            else if side == "top" { top += gutter }
+            else { bottom += gutter }
+        }
+        if !draw {
+            p.left = space.0 + std.num.max(left, margin)
+            p.top = space.1 + std.num.max(top, margin)
+            p.w = std.num.max(1.0, space.0 + space.2 - p.left - std.num.max(right, margin))
+            p.h = std.num.max(1.0, space.1 + space.3 - p.top - std.num.max(bottom, margin))
+        }
+    }
+    p
+}

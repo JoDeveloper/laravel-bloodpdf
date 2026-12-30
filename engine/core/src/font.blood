@@ -3303,6 +3303,8 @@ priv fn font_find_best_ttf_slice(
             if score < best_score {
                 best_score = score
                 best_id = .Some(entry.id)
+                // Nothing later can beat an exact match, and the first one wins.
+                if score == 0u32 { break }
             }
         }
     }
@@ -3654,6 +3656,23 @@ pub fn FontRegistry.measure_pair_adjust(
     if font_id >= 14 {
         let idx = (font_id - 14).to_u64()
         if idx < reg.ttfs.len() {
+            let entry = reg.ttfs[idx]
+            let ascii = left_cp >= 32u32 && left_cp < 127u32 && right_cp >= 32u32 && right_cp < 127u32
+            let may_liga = ascii && allow_liga && (ttf_ascii_has_liga(entry.ttf, left_cp.to_u8())
+                || (entry.ttf.has_space_in_gsub && (left_cp == 32u32 || right_cp == 32u32)))
+            if ascii && !may_liga {
+                if !entry.ttf.has_kern { return 0.0 }
+                if !entry.ascii_kern.is_empty() {
+                    let kv = entry.ascii_kern[(left_cp - 32u32).to_u64() * 95u64 + (right_cp - 32u32).to_u64()]
+                    if kv == 0i16 { return 0.0 }
+                    if kv != -32768i16 { return (kv.to_f64() * 1000.0 / entry.ttf.units_per_em.to_f64() / 1000.0) * font_blink_effective_size(font_size) }
+                }
+                let k = font_pair_kern_1000_ro(
+                    entry, (left_cp << 8u32) | right_cp,
+                    (entry.ttf.ascii_gid[left_cp.to_u64()].to_u32() << 16u32) | entry.ttf.ascii_gid[right_cp.to_u64()].to_u32(),
+                )
+                return (k / 1000.0) * font_blink_effective_size(font_size)
+            }
             let eff_sz = font_blink_effective_size(font_size)
             let lg = ttf_cmap_lookup(reg.ttfs[idx].ttf, left_cp)
             let rg = ttf_cmap_lookup(reg.ttfs[idx].ttf, right_cp)
@@ -3951,6 +3970,27 @@ priv fn ot_collect_script_feat_lookups(
     out
 }
 
+priv const OT_GSUB_MAX_NESTED_RECS: u64 = 64
+priv const OT_GSUB_MAX_MULT_GLYPHS: u64 = 32
+priv const OT_GSUB_MAX_ITEMS_HARD: u64 = 4096
+
+priv fn ot_gsub_max_items(orig_len: u64) -> u64 {
+    let scaled = if orig_len > 512 { OT_GSUB_MAX_ITEMS_HARD } else { orig_len * 8u64 }
+    let capped = if scaled < 64u64 { 64u64 } else { scaled }
+    if capped > OT_GSUB_MAX_ITEMS_HARD { OT_GSUB_MAX_ITEMS_HARD } else { capped }
+}
+
+priv fn ot_gsub_initial_budget(item_len: u64, num_lookups: u64) -> u32 {
+    let per_glyph = if num_lookups > 16 { num_lookups * 4u64 } else { 64u64 }
+    let total = if item_len > 2048 || per_glyph > 1024 {
+        131_072u64
+    } else {
+        item_len * per_glyph
+    }
+    let floored = if total < 4096u64 { 4096u64 } else { total }
+    if floored > 131_072u64 { 131_072u32 } else { floored.to_u32() }
+}
+
 priv fn ot_gsub_apply_nested(
     ttf: ParsedTrueType,
     b: [u8],
@@ -3963,11 +4003,16 @@ priv fn ot_gsub_apply_nested(
     mut in_buf: [u64; 8],
     in_len: u64,
     depth: u8,
+    max_items: u64,
+    mut ops_budget: u32,
     mut items: Vec<ShapedGlyphItem>,
 ) -> u64 {
     let orig_first = in_buf[0]
     let orig_len = items.len()
-    for ri in 0..rec_cnt {
+    let lim_rc = if rec_cnt > OT_GSUB_MAX_NESTED_RECS { OT_GSUB_MAX_NESTED_RECS } else { rec_cnt }
+    for ri in 0..lim_rc {
+        if ops_budget == 0u32 { break }
+        ops_budget -= 1u32
         let ro = rec_off + ri * 4
         if ro + 4 > gsub_end { break }
         let seq_idx = font_u16_be(b, ro).to_u64()
@@ -3976,7 +4021,7 @@ priv fn ot_gsub_apply_nested(
         let p = in_buf[seq_idx]
         if p >= items.len() { continue }
         let before_n = items.len()
-        if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, nested_lidx, p, 0u8, depth + 1u8, mut items).is_some() {
+        if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, nested_lidx, p, 0u8, depth + 1u8, max_items, mut ops_budget, mut items).is_some() {
             let after_n = items.len()
             if after_n != before_n {
                 for m in (seq_idx + 1)..in_len {
@@ -4078,9 +4123,11 @@ priv fn ot_gsub_apply_lookup_at(
     pos: u64,
     req_mask: u8,
     depth: u8,
+    max_items: u64,
+    mut ops_budget: u32,
     mut items: Vec<ShapedGlyphItem>,
 ) -> Option<u64> {
-    if depth > 8u8 || pos >= items.len() { return .None }
+    if depth > 8u8 || pos >= items.len() || ops_budget == 0u32 { return .None }
     if req_mask != 0u8 && items[pos].feat_mask != req_mask { return .None }
     let lidx = lookup_idx.to_u64()
     if lidx >= ttf.gsub_lspan.len() { return .None }
@@ -4094,9 +4141,11 @@ priv fn ot_gsub_apply_lookup_at(
     let cur_gid = items[pos].orig_gid
 
     for si in s0..s1 {
+        if ops_budget == 0u32 { return .None }
         let sb = si * 5
         let bnd = ttf.gsub_subs[sb + 1]
         if cur_gid < (bnd >> 16).to_u16() || cur_gid > (bnd & 0xFFFFu32).to_u16() { continue }
+        ops_budget -= 1u32
         let w0 = ttf.gsub_subs[sb]
         let eff = (w0 >> 24).to_u8()
         let fmt = ((w0 >> 16) & 0xFFu32).to_u8()
@@ -4125,7 +4174,7 @@ priv fn ot_gsub_apply_lookup_at(
             let seqo = so + font_u16_be(b, so + 6 + ci.to_u64() * 2).to_u64()
             if seqo + 2 > gsub_end { continue }
             let gcnt = font_u16_be(b, seqo).to_u64()
-            if gcnt == 0 || seqo + 2 + gcnt * 2 > gsub_end { continue }
+            if gcnt == 0 || gcnt > OT_GSUB_MAX_MULT_GLYPHS || items.len() + gcnt - 1 > max_items || seqo + 2 + gcnt * 2 > gsub_end { continue }
             let orig = items[pos]
             let next_it: Vec<ShapedGlyphItem> = Vec.with_capacity<ShapedGlyphItem>(items.len() + gcnt - 1)
             for k in 0..pos { next_it.push(items[k]) }
@@ -4161,6 +4210,8 @@ priv fn ot_gsub_apply_lookup_at(
             let lig_cnt = font_u16_be(b, lso).to_u64()
             if lso + 2 + lig_cnt * 2 > gsub_end { continue }
             for lj in 0..lig_cnt {
+                if ops_budget == 0u32 { return .None }
+                ops_budget -= 1u32
                 let ligo = lso + font_u16_be(b, lso + 2 + lj * 2).to_u64()
                 if ligo + 4 > gsub_end { continue }
                 let lig_gid = font_u16_be(b, ligo)
@@ -4250,7 +4301,7 @@ priv fn ot_gsub_apply_lookup_at(
                 if rec_off + scnt * 4 > gsub_end { continue }
                 if ot_match_ctx_seq(ttf, b, gsub_end, gdef_off, gdef_end, lflag, mfs, items.view_of(), pos, 3u8, so, 0, 0, 0, bt_arr, bt_cnt, in_arr, in_cnt, la_arr, la_cnt) is .Some((in_p, in_n)) {
                     let in_pm = in_p
-                    return .Some(ot_gsub_apply_nested(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, rec_off, scnt, mut in_pm, in_n, depth, mut items))
+                    return .Some(ot_gsub_apply_nested(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, rec_off, scnt, mut in_pm, in_n, depth, max_items, mut ops_budget, mut items))
                 }
             } else if fmt == 1u8 || fmt == 2u8 {
                 let .Some(ci) = gpos_raw_coverage_index(b, cov, gsub_end, cur_gid) else { continue }
@@ -4273,6 +4324,8 @@ priv fn ot_gsub_apply_lookup_at(
                 let rcnt = font_u16_be(b, rset).to_u64()
                 if rset + 2 + rcnt * 2 > gsub_end { continue }
                 for rj in 0..rcnt {
+                    if ops_budget == 0u32 { return .None }
+                    ops_budget -= 1u32
                     let p = rset + font_u16_be(b, rset + 2 + rj * 2).to_u64()
                     let bt_cnt: u64 = 0; let bt_arr: u64 = 0
                     if is_ch {
@@ -4296,7 +4349,7 @@ priv fn ot_gsub_apply_lookup_at(
                     if rec_off + scnt * 4 > gsub_end { continue }
                     if ot_match_ctx_seq(ttf, b, gsub_end, gdef_off, gdef_end, lflag, mfs, items.view_of(), pos, fmt, so, bt_co, in_co, la_co, bt_arr, bt_cnt, in_arr, in_cnt - 1, la_arr, la_cnt) is .Some((in_p, in_n)) {
                         let in_pm = in_p
-                        return .Some(ot_gsub_apply_nested(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, rec_off, scnt, mut in_pm, in_n, depth, mut items))
+                        return .Some(ot_gsub_apply_nested(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, rec_off, scnt, mut in_pm, in_n, depth, max_items, mut ops_budget, mut items))
                     }
                 }
             }
@@ -4322,7 +4375,10 @@ priv fn ot_run_arab_stage(
     let mlen = ttf.gsub_gid_mask.len()
     let word_mask: u64 = 0u64
     let dirty_mask = mlen > 0
+    let max_items = ot_gsub_max_items(items.len())
+    let ops_budget: u32 = ot_gsub_initial_budget(items.len(), k1 - k0)
     for k in k0..k1 {
+        if ops_budget == 0u32 { break }
         let bit = 1u64 << (k & 63u64)
         if mlen > 0 {
             if dirty_mask {
@@ -4349,7 +4405,7 @@ priv fn ot_run_arab_stage(
         let sb0 = s0 * 5
         let f_eff = (ttf.gsub_subs[sb0] >> 24).to_u8()
         let pos: u64 = 0
-        while pos < items.len() {
+        while pos < items.len() && ops_budget > 0u32 {
             if req_mask != 0u8 && items[pos].feat_mask != req_mask {
                 pos += 1
                 continue
@@ -4361,7 +4417,7 @@ priv fn ot_run_arab_stage(
                     continue
                 }
             }
-            if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, lidx, pos, req_mask, 0u8, mut items) is .Some(np) {
+            if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, lidx, pos, req_mask, 0u8, max_items, mut ops_budget, mut items) is .Some(np) {
                 if mlen > 0 {
                     if f_eff >= 5u8 || s1 - s0 > 1 {
                         dirty_mask = true
@@ -4396,15 +4452,18 @@ priv fn ot_run_feats(
 ) -> bool {
     let lookups = ot_collect_script_feat_lookups(b, gsub_off, gsub_end, script_tag, feat_tags)
     if lookups.is_empty() { return false }
+    let max_items = ot_gsub_max_items(items.len())
+    let ops_budget: u32 = ot_gsub_initial_budget(items.len(), lookups.len())
     for li in 0..lookups.len() {
+        if ops_budget == 0u32 { break }
         let lidx = lookups[li]
         let pos: u64 = 0
-        while pos < items.len() {
+        while pos < items.len() && ops_budget > 0u32 {
             if req_mask != 0u8 && items[pos].feat_mask != req_mask {
                 pos += 1
                 continue
             }
-            if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, lidx, pos, req_mask, 0u8, mut items) is .Some(np) {
+            if ot_gsub_apply_lookup_at(ttf, b, gsub_off, gsub_end, gdef_off, gdef_end, lidx, pos, req_mask, 0u8, max_items, mut ops_budget, mut items) is .Some(np) {
                 pos = if np > pos { np } else { pos + 1 }
             } else {
                 pos += 1
@@ -5374,7 +5433,13 @@ priv fn font_kern_slot(left: u16, right: u16) -> u64 {
     (left.to_u64() * 97 + right.to_u64()) & 255u64
 }
 
-priv fn font_pair_kern_1000_ro(entry: RegisteredTtf, prev_ascii: u8, cur_ascii: u8, prev_gid: u16, cur_gid: u16) -> f64 {
+// Characters and glyph ids come in pairs, left one in the high half: Wasm runtimes
+// pass a fifth argument on the stack, which costs more than the table lookup.
+priv fn font_pair_kern_1000_ro(entry: RegisteredTtf, ascii_pair: u32, gid_pair: u32) -> f64 {
+    let prev_ascii = (ascii_pair >> 8u32).to_u8()
+    let cur_ascii = (ascii_pair & 0xFFu32).to_u8()
+    let prev_gid = (gid_pair >> 16u32).to_u16()
+    let cur_gid = (gid_pair & 0xFFFFu32).to_u16()
     if prev_ascii != 0u8 && cur_ascii != 0u8 && !entry.ascii_kern.is_empty() {
         let kv = entry.ascii_kern[(prev_ascii - 32u8).to_u64() * 95u64 + (cur_ascii - 32u8).to_u64()]
         if kv != -32768i16 {
@@ -5491,7 +5556,9 @@ pub fn FontRegistry.measure_text(
                 }
             }
             if has_prev && has_kern {
-                let k1000 = font_pair_kern_1000_ro(entry, prev_ascii, cur_ascii, prev_orig_gid, cur_gid)
+                let k1000 = font_pair_kern_1000_ro(
+                    entry, (prev_ascii.to_u32() << 8u32) | cur_ascii.to_u32(), (prev_orig_gid.to_u32() << 16u32) | cur_gid.to_u32(),
+                )
                 if k1000 != 0.0 {
                     total += (k1000 / 1000.0) * eff_sz
                 }

@@ -227,6 +227,7 @@ priv fn warn_accessibility_issues(
 // Only the last template in a worker batch is kept. The batch owns its
 // render options, so the same CSS always resolves against the same paper.
 priv struct BatchSheet {
+    requires_full_layout: bool
     sources: Vec<str>
     sheet: Stylesheet
     viewport_w: f64
@@ -240,6 +241,21 @@ priv struct BatchStyles {
     index: CssRuleIndex
 }
 
+priv fn sheet_requires_full_layout(sheet: Stylesheet) -> bool {
+    // Also check CSS rules for float: footnote / position: running(...) / target-counter(..., page)
+    for rule in sheet.rules {
+        for decl in rule.declarations {
+            let dn = decl.property
+            if (dn == "float" && std.text.eq_ignore_ascii_case(decl.value.trim(), "footnote"))
+                || (dn == "position" && std.text.ascii_lower_str(decl.value.trim()).starts_with("running("))
+                || (dn == "content" && (decl.value.contains("target-counter") || decl.value.contains("target-text"))) {
+                return true
+            }
+        }
+    }
+    false
+}
+
 priv fn batch_styles(move sources: Vec<str>, options: RenderOptions, mut cached: Option<BatchStyles>) -> BatchStyles {
     if std.mem.take(mut cached) is .Some(previous) {
         if str_vec_eq(previous.doc.sources.view_of(), sources.view_of()) {
@@ -247,12 +263,39 @@ priv fn batch_styles(move sources: Vec<str>, options: RenderOptions, mut cached:
         }
     }
     let (sheet, viewport_w, viewport_h, content_w, content_h) = parse_and_resolve_sheets(sources.view_of(), options)
-    let index = css_index_rules(ua_stylesheet(), sheet)
+    // Preserve the fallback decision even after the batch cache drops the raw rules.
+    let requires_full_layout = sheet_requires_full_layout(sheet)
+    let index = css_index_rules(sheet)
     if !index.has_container_features {
         sheet.rules = []
     }
-    let doc = BatchSheet { sources: move sources, sheet: move sheet, viewport_w, viewport_h, content_w, content_h }
+    let doc = BatchSheet { requires_full_layout, sources: move sources, sheet: move sheet, viewport_w, viewport_h, content_w, content_h }
     BatchStyles { doc: move doc, index: move index }
+}
+
+priv fn anchor_maps_equal(a: Map<str, u32>, b: Map<str, u32>) -> bool {
+    if a.len() != b.len() { return false }
+    for (k, v) in a.entries() {
+        if b.lookup(k) != .Some(v) { return false }
+    }
+    true
+}
+
+priv fn styled_has_page_target_counters(styled: StyledTree) -> bool {
+    for i in 0..styled.pool.styles.len() {
+        let st = styled.pool.styles[i]
+        for ti in 0..st.content.len() {
+            match st.content[ti] {
+                ContentToken.TargetCounter { counter, .. } | ContentToken.TargetCounters { counter, .. } => {
+                    if std.text.eq_ignore_ascii_case(counter, "page") {
+                        return true
+                    }
+                }
+                _ => ()
+            }
+        }
+    }
+    false
 }
 
 priv fn render_dom_impl(
@@ -298,6 +341,57 @@ priv fn render_dom_impl(
         tags = TagTree.new()
         tags.append_dom(mut dom, 0u64, styled.pool, styled.node_style.view_of())
     }
+    let target_pages: Map<str, u32> = Map.new()
+    let has_ptc = styled_has_page_target_counters(styled)
+    let p3_dom_opt: Option<DomTree> = .None
+    let p3_styled_opt: Option<StyledTree> = .None
+    let p3_fonts_opt: Option<FontRegistry> = .None
+    let p3_sheet_opt: Option<Stylesheet> = .None
+    if has_ptc {
+        let p1_dom = dom.clone()
+        let p1_styled = styled.clone()
+        let p1_fonts = fonts.clone()
+        let p1_warnings: Vec<str> = []
+        let p1_layout = layout_document_with_pages_and_cache(
+            move p1_dom,
+            move p1_styled,
+            mut p1_fonts,
+            mut ext_images,
+            content_w,
+            content_h,
+            viewport_w,
+            viewport_h,
+            sheet,
+            options,
+        )
+        let p1_templates = PageTemplates.prepare(
+            options, meta.title, measure_first_page(sheet, options), mut p1_fonts, mut ext_images, mut p1_warnings,
+        )
+        let p1_paged = paginate_document_compressed(
+            move p1_layout.root,
+            p1_layout.fixed_boxes.view_of(),
+            move p1_layout.style_pool,
+            move p1_layout.edge_pool,
+            move p1_layout.run_pool,
+            move p1_layout.extras,
+            sheet,
+            options,
+            meta.title,
+            mut p1_fonts,
+            p1_layout.images.view_of(),
+            mut p1_templates,
+            move p1_layout.relayout_ctx,
+            move p1_layout.footnotes,
+            move p1_layout.running_elements,
+            move p1_layout.running_pages,
+        )
+        target_pages = move p1_paged.anchor_pages
+        p3_dom_opt = .Some(dom.clone())
+        p3_styled_opt = .Some(styled.clone())
+        p3_fonts_opt = .Some(fonts.clone())
+        p3_sheet_opt = .Some(sheet.clone())
+    }
+    let pre_pass2_warnings_len = warnings.len()
     let layout_out = layout_document_with_pages_and_cache(
         move dom,
         move styled,
@@ -309,6 +403,7 @@ priv fn render_dom_impl(
         viewport_h,
         sheet,
         options,
+        target_pages.clone(),
     )
     for w in move layout_out.warnings {
         warnings.push(move w)
@@ -333,7 +428,56 @@ priv fn render_dom_impl(
         layout_out.images.view_of(),
         mut templates,
         move layout_out.relayout_ctx,
+        move layout_out.footnotes,
+        move layout_out.running_elements,
+        move layout_out.running_pages,
     )
+    // Fixed-point Pass 3 convergence if TOC pagination shifted any anchor's page number between Pass 1 & Pass 2
+    if has_ptc && !anchor_maps_equal(target_pages, paged.anchor_pages) {
+        if move p3_dom_opt is .Some(d3) && move p3_styled_opt is .Some(s3) && move p3_fonts_opt is .Some(f3) && move p3_sheet_opt is .Some(sh3) {
+            fonts = move f3
+            sheet = move sh3
+            warnings.truncate(pre_pass2_warnings_len)
+            layout_out = layout_document_with_pages_and_cache(
+                move d3,
+                move s3,
+                mut fonts,
+                mut ext_images,
+                content_w,
+                content_h,
+                viewport_w,
+                viewport_h,
+                sheet,
+                options,
+                move paged.anchor_pages,
+            )
+            for w in move layout_out.warnings {
+                warnings.push(move w)
+            }
+            prepare_margin_images(mut sheet, mut layout_out.images, mut ext_images, mut warnings)
+            templates = PageTemplates.prepare(
+                options, meta.title, measure_first_page(sheet, options), mut fonts, mut ext_images, mut warnings,
+            )
+            paged = paginate_document_compressed(
+                move layout_out.root,
+                layout_out.fixed_boxes.view_of(),
+                move layout_out.style_pool,
+                move layout_out.edge_pool,
+                move layout_out.run_pool,
+                move layout_out.extras,
+                sheet,
+                options,
+                meta.title,
+                mut fonts,
+                layout_out.images.view_of(),
+                mut templates,
+                move layout_out.relayout_ctx,
+                move layout_out.footnotes,
+                move layout_out.running_elements,
+                move layout_out.running_pages,
+            )
+        }
+    }
     templates.embed_images(mut layout_out.images)
     layout_out.fixed_boxes = []
     sheet.page_rules = []
@@ -445,6 +589,12 @@ pub fn StreamingRenderer.new_batch(move options: RenderOptions) -> StreamingRend
     move r
 }
 
+// A caller holding the whole document can detect late inline footnotes
+// before the streaming parser commits the first batch of table rows.
+pub fn StreamingRenderer.require_full_layout(mut r: StreamingRenderer) -> () {
+    r.parser.disable_streaming()
+}
+
 pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> RenderResult {
     while r.finish_step_with_fonts(mut fonts) {}
     let result = RenderResult {
@@ -487,9 +637,19 @@ priv fn sr_process_batch(
         let sheet = move doc.sheet
         let reusable = r.batch_options.is_some() && sheet.font_faces.is_empty() && !prepared.index.has_container_features
         // The direct writer cannot allocate shading resources for deferred
-        // margin boxes. Leave the DOM intact only for those gradients.
+        // margin boxes or handle GCPM multi-pass features (footnotes, running elements, :nth()).
         for rule in sheet.page_rules {
+            if rule.has_nth || rule.footnote_area.is_some() || rule.reset_footnote_counter {
+                r.parser.disable_streaming()
+                return
+            }
             for mb in rule.margin_boxes {
+                for tok in mb.content {
+                    if tok is ContentToken.Element { .. } {
+                        r.parser.disable_streaming()
+                        return
+                    }
+                }
                 for layer in mb.backgrounds {
                     if !layer.gradient.is_empty() {
                         r.parser.disable_streaming()
@@ -497,6 +657,10 @@ priv fn sr_process_batch(
                     }
                 }
             }
+        }
+        if doc.requires_full_layout {
+            r.parser.disable_streaming()
+            return
         }
         let dom = r.parser.preview_dom()
         register_doc_fonts(mut r.options, mut sheet, mut fonts, r.register_option_fonts, mut r.warnings)
@@ -515,6 +679,16 @@ priv fn sr_process_batch(
             node_style: std.mem.take(mut css.node_style)
             before_styles: std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
             after_styles: std.mem.replace(mut css.after_styles, Map.new<u32, u32>())
+        }
+        let has_gcpm_styles = styled_has_page_target_counters(styled) || for st in styled.pool.styles {
+            if st.is_footnote || !st.running_name.is_empty() {
+                break true
+            }
+        } else { false }
+        if has_gcpm_styles {
+            r.parser.disable_streaming()
+            fonts.reset_render_state()
+            return
         }
         if r.options.tagged {
             r.tags = TagTree.new()
@@ -834,6 +1008,29 @@ pub fn StreamingRenderer.warnings(r: StreamingRenderer) -> [str] {
     r.warnings.view_of()
 }
 
+priv fn ascii_contains_ci(haystack: str, needle_lower: str) -> bool {
+    let hn = haystack.len()
+    let nn = needle_lower.len()
+    if nn == 0 || nn > hn { return false }
+    let first = needle_lower.byte(0)
+    let lim = hn - nn
+    let i: u64 = 0
+    while i <= lim {
+        let c0 = haystack.byte(i)
+        let l0 = if c0 >= 65u8 && c0 <= 90u8 { c0 + 32u8 } else { c0 }
+        if l0 == first {
+            let matched = for j in 1..nn {
+                let cj = haystack.byte(i + j)
+                let lj = if cj >= 65u8 && cj <= 90u8 { cj + 32u8 } else { cj }
+                if lj != needle_lower.byte(j) { break false }
+            } else { true }
+            if matched { return true }
+        }
+        i += 1
+    }
+    false
+}
+
 priv fn render_html_impl(
     move html: str,
     move options: RenderOptions,
@@ -844,6 +1041,13 @@ priv fn render_html_impl(
     // Unified streaming pipeline: guarantees 100% bit-for-bit CLI === Wasm SHA-256
     // on ALL documents (51p, 101p, 1,001p, and all small docs)!
     let r = streaming_renderer_new_impl(move options, register_option_fonts)
+    if ascii_contains_ci(html, "footnote")
+        || ascii_contains_ci(html, "running(")
+        || ascii_contains_ci(html, "target-counter")
+        || ascii_contains_ci(html, "target-text")
+    {
+        r.parser.disable_streaming()
+    }
     let out = std.bytes.Bytes.new()
     let n = html.len()
     let pos: u64 = 0

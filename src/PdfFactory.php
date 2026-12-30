@@ -7,6 +7,8 @@ namespace JoDeveloper\LaravelPdf;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Support\HtmlString;
+use JoDeveloper\LaravelPdf\Charts\ChartDateAdapter;
+use JoDeveloper\LaravelPdf\Charts\ChartRegistry;
 use JoDeveloper\LaravelPdf\Charts\ECharts;
 
 final class PdfFactory
@@ -15,13 +17,14 @@ final class PdfFactory
         private readonly Renderer $renderer,
         private readonly ViewFactory $views,
         private readonly Repository $config,
+        private readonly ChartRegistry $charts = new ChartRegistry,
     ) {}
 
     public function html(string $html, ?RenderOptions $options = null): PdfDocument
     {
         return new PdfDocument(
-            $this->renderer, $html, false,
-            Mode::from($this->config->get('bloodpdf.default', 'native')),
+            $this->renderer,
+            $html,
             $options ?? new RenderOptions,
         );
     }
@@ -42,17 +45,26 @@ final class PdfFactory
         return $this->renderer->nativeBatch($documents, $options ?? new RenderOptions);
     }
 
-    /** Render trusted ECharts options as inline SVG for Blade. */
-    public function chart(array $option, int $width, int $height): HtmlString
+    /** @param callable(array, int, int): array $controller */
+    public function registerChartController(string $name, callable $controller): void
     {
-        return (new ECharts($this->config))->render($option, $width, $height);
+        $this->charts->registerController($name, $controller);
     }
 
-    /** Only pass trusted application URLs to the browser. */
-    public function url(string $url): PdfDocument
+    public function registerChartDateAdapter(string $name, ChartDateAdapter $adapter): void
     {
-        RenderOptions::validateUrl($url);
+        $this->charts->registerDateAdapter($name, $adapter);
+    }
 
-        return new PdfDocument($this->renderer, $url, true, Mode::Browser, new RenderOptions);
+    /** @param array<string, callable(array, array, int, int): array> $hooks */
+    public function registerChartPlugin(string $id, array $hooks, array $defaults = []): void
+    {
+        $this->charts->registerPlugin($id, $hooks, $defaults);
+    }
+
+    /** Render Chart.js data or a legacy series list as inline SVG for Blade. */
+    public function chart(array $option, int $width, int $height): HtmlString
+    {
+        return (new ECharts($this->config, $this->charts))->render($option, $width, $height);
     }
 }

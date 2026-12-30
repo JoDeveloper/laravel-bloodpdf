@@ -1,0 +1,182 @@
+name: Prepare BloodPDF update
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CANDIDATE_TAG: ${{ inputs.tag }}
+
+jobs:
+  merge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      status: ${{ steps.merge.outputs.status }}
+      review: ${{ steps.merge.outputs.review }}
+      patch_sha256: ${{ steps.merge.outputs.patch_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: package
+      - name: Merge upstream into the pinned package checkout
+        id: merge
+        run: php .github/scripts/merge_upstream.php
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.merge.outputs.status == 'applied'
+        with:
+          name: ${{ inputs.tag }}-source
+          path: candidate.patch
+          if-no-files-found: error
+
+  build:
+    needs: merge
+    if: needs.merge.outputs.status == 'applied' && needs.merge.outputs.patch_sha256 != ''
+    uses: ./.github/workflows/build-workers.yml
+    with:
+      prefix: ${{ inputs.tag }}-
+      patch_sha256: ${{ needs.merge.outputs.patch_sha256 }}
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      workers_sha256: ${{ steps.assemble.outputs.workers_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: ${{ inputs.tag }}-worker-*
+          path: incoming
+      - name: Require all five builds and generate the checksum manifest
+        id: assemble
+        run: php .github/scripts/update_workers.php assemble
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ inputs.tag }}-bundle
+          path: workers.tar
+          if-no-files-found: error
+
+  tests:
+    needs: [merge, bundle]
+    if: needs.bundle.outputs.workers_sha256 != '' && needs.merge.outputs.patch_sha256 != ''
+    uses: ./.github/workflows/package-tests.yml
+    with:
+      prefix: ${{ inputs.tag }}-
+      patch_sha256: ${{ needs.merge.outputs.patch_sha256 }}
+      workers_sha256: ${{ needs.bundle.outputs.workers_sha256 }}
+
+  benchmark:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      timings: ${{ steps.measure.outputs.timings }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            resources/bin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ inputs.tag }}-bundle
+      - name: Compare invoice render times on the same Linux host
+        id: measure
+        env:
+          WORKERS_SHA256: ${{ needs.bundle.outputs.workers_sha256 }}
+        run: |
+          echo "$WORKERS_SHA256  workers.tar" | sha256sum -c -
+          cp resources/bin/bloodpdf-linux-x64 baseline-worker
+          mkdir package
+          tar -xf workers.tar -C package
+          php .github/scripts/review_upstream.php benchmark
+
+  report:
+    needs: [merge, build, bundle, tests, benchmark]
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      checks: ${{ steps.report.outputs.checks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Record a single decision for this release
+        id: report
+        env:
+          REVIEW: ${{ needs.merge.outputs.review }}
+          CHECKS: ${{ needs.build.result == 'success' && needs.bundle.result == 'success' && needs.tests.result == 'success' && needs.benchmark.result == 'success' && 'success' || 'blocked' }}
+          TIMINGS: ${{ needs.benchmark.outputs.timings }}
+        run: |
+          php .github/scripts/review_upstream.php report
+          cat upstream-review-*.md >> "$GITHUB_STEP_SUMMARY"
+          echo "checks=$CHECKS" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-review-${{ inputs.tag }}
+          path: |
+            upstream-review-${{ inputs.tag }}.md
+            upstream-review-${{ inputs.tag }}.json
+          if-no-files-found: error
+
+  # The only writer. Use the trusted checkout and pinned files, never execute a candidate.
+  propose:
+    needs: [merge, bundle, benchmark, report]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'push') &&
+      needs.report.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.report.outputs.checks == 'success'
+        with:
+          name: ${{ inputs.tag }}-source
+          path: artifacts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.report.outputs.checks == 'success'
+        with:
+          name: ${{ inputs.tag }}-bundle
+          path: artifacts
+      - name: Propose the tested upgrade or open a report-only draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW: ${{ needs.merge.outputs.review }}
+          PATCH_SHA256: ${{ needs.merge.outputs.patch_sha256 }}
+          WORKERS_SHA256: ${{ needs.bundle.outputs.workers_sha256 }}
+          CHECKS: ${{ needs.report.outputs.checks }}
+          TIMINGS: ${{ needs.benchmark.outputs.timings }}
+        run: php .github/scripts/update_workers.php propose
+
+  result:
+    needs: report
+    if: ${{ !cancelled() && needs.report.outputs.checks == 'blocked' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require a clean merge and all checks
+        run: |
+          echo "::error::The update needs manual review. See the release report."
+          exit 1

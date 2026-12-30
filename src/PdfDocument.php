@@ -18,8 +18,6 @@ final class PdfDocument implements Responsable
     public function __construct(
         private readonly Renderer $renderer,
         private readonly string $source,
-        private readonly bool $isUrl,
-        private Mode $mode,
         private RenderOptions $options,
     ) {}
 
@@ -28,26 +26,9 @@ final class PdfDocument implements Responsable
         $this->options = clone $this->options;
     }
 
-    public function mode(Mode $mode): self
-    {
-        $this->mode = $mode;
-
-        return $this;
-    }
-
     public function native(): self
     {
-        return $this->mode(Mode::Native);
-    }
-
-    public function browser(): self
-    {
-        return $this->mode(Mode::Browser);
-    }
-
-    public function exact(): self
-    {
-        return $this->mode(Mode::Exact);
+        return $this;
     }
 
     public function format(string $format): self
@@ -58,9 +39,16 @@ final class PdfDocument implements Responsable
         return $this;
     }
 
-    public function paperSize(float $width, float $height, string $unit = 'mm'): self
+    /** Accept a pair such as "4in 6in" or two numbers in a shared unit. */
+    public function paperSize(float|string $width, ?float $height = null, ?string $unit = null): self
     {
-        $this->options->paperSize = compact('width', 'height', 'unit');
+        if (is_string($width) && $height === null && $unit === null) {
+            $this->options->paperSize = RenderOptions::parsePaperSize($width);
+        } elseif (is_numeric($width) && $height !== null) {
+            $this->options->paperSize = ['width' => (float) $width, 'height' => $height, 'unit' => $unit ?? 'mm'];
+        } else {
+            throw new InvalidArgumentException('Pass two numbers and an optional unit, or one paper size such as "4in 6in".');
+        }
         $this->options->format = null;
 
         return $this;
@@ -76,6 +64,14 @@ final class PdfDocument implements Responsable
     public function preferCssPageSize(bool $prefer = true): self
     {
         $this->options->preferCssPageSize = $prefer;
+
+        return $this;
+    }
+
+    /** Preserve fractional PDF points for labels and other measured stock. */
+    public function precisePaperSize(bool $enabled = true): self
+    {
+        $this->options->precisePaperSize = $enabled;
 
         return $this;
     }
@@ -116,26 +112,16 @@ final class PdfDocument implements Responsable
         return $this->footerHtml(app('view')->make($view, $data)->render());
     }
 
-    public function viewport(int $width, int $height): self
+    public function scale(float $scale): self
     {
-        $this->options->width = $width;
-        $this->options->height = $height;
+        $this->options->scale = $scale;
 
         return $this;
     }
 
-    public function fullPage(bool $enabled = true): self
+    public function tagged(bool $enabled = true): self
     {
-        $this->options->fullPage = $enabled;
-
-        return $this;
-    }
-
-    /** Readiness timeout is in milliseconds, as in Spatie Laravel PDF. */
-    public function waitUntilReady(string $expression = 'window.pdfReady === true', int $timeout = 30000): self
-    {
-        $this->options->waitForReady = $expression;
-        $this->options->waitTimeout = $timeout;
+        $this->options->tagged = $enabled;
 
         return $this;
     }
@@ -149,7 +135,7 @@ final class PdfDocument implements Responsable
 
     public function output(): string
     {
-        return $this->renderer->render($this->source, $this->isUrl, $this->mode, $this->options);
+        return $this->renderer->render($this->source, $this->options);
     }
 
     public function disk(string $name): self

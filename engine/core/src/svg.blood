@@ -2259,7 +2259,7 @@ priv fn svg_render_pattern_fill(
     mut reg: FontRegistry,
     mut cmds: Vec<DrawCommand>,
 ) {
-    if ubbox.w <= 1.0e-9 || ubbox.h <= 1.0e-9 || depth > 12 {
+    if ubbox.w <= 1.0e-9 || ubbox.h <= 1.0e-9 || depth >= 4u32 {
         return
     }
     // Resolve href inheritance chain for <pattern>
@@ -2354,13 +2354,33 @@ priv fn svg_render_pattern_fill(
         }
     }
 
-    let ix0 = std.f64.floor((min_x - px) / pw).to_i64()
-    let ix1 = std.f64.ceil((max_x - px) / pw).to_i64()
-    let iy0 = std.f64.floor((min_y - py) / ph).to_i64()
-    let iy1 = std.f64.ceil((max_y - py) / ph).to_i64()
-    let nx = if ix1 > ix0 { ix1 - ix0 } else { 0 }
-    let ny = if iy1 > iy0 { iy1 - iy0 } else { 0 }
-    if nx <= 0 || ny <= 0 || nx * ny > 4096 { return }
+    let ix0_f = std.f64.floor((min_x - px) / pw)
+    let ix1_f = std.f64.ceil((max_x - px) / pw)
+    let iy0_f = std.f64.floor((min_y - py) / ph)
+    let iy1_f = std.f64.ceil((max_y - py) / ph)
+    if std.f64.is_nan(ix0_f) || std.f64.is_infinite(ix0_f)
+        || std.f64.is_nan(ix1_f) || std.f64.is_infinite(ix1_f)
+        || std.f64.is_nan(iy0_f) || std.f64.is_infinite(iy0_f)
+        || std.f64.is_nan(iy1_f) || std.f64.is_infinite(iy1_f)
+        || ix0_f < -1.0e15 || ix0_f > 1.0e15
+        || ix1_f < -1.0e15 || ix1_f > 1.0e15
+        || iy0_f < -1.0e15 || iy0_f > 1.0e15
+        || iy1_f < -1.0e15 || iy1_f > 1.0e15
+    {
+        return
+    }
+    let span_x = ix1_f - ix0_f
+    let span_y = iy1_f - iy0_f
+    if span_x <= 0.0 || span_y <= 0.0 || span_x > 4096.0 || span_y > 4096.0 || span_x * span_y > 4096.0 {
+        return
+    }
+    let ix0 = ix0_f.to_i64()
+    let ix1 = ix1_f.to_i64()
+    let iy0 = iy0_f.to_i64()
+    let iy1 = iy1_f.to_i64()
+    let nx = ix1 - ix0
+    let ny = iy1 - iy0
+    if nx <= 0 || ny <= 0 || nx > 4096 || ny > 4096 || nx * ny > 4096 { return }
 
     let (content_m, tile_vb_w, tile_vb_h): (Matrix2D, f64, f64) = if vb_opt is .Some((vx, vy, vw, vh)) {
         (svg_viewbox_matrix(vx, vy, vw, vh, Rect { x: 0.0, y: 0.0, w: pw, h: ph }, par_str), vw, vh)
@@ -2380,9 +2400,9 @@ priv fn svg_render_pattern_fill(
 
     let base_pat_ctm = Matrix2D.mul(st.ctm, pat_tx)
     let iy = iy0
-    while iy < iy1 {
+    while iy < iy1 && defs.render_visits < SVG_MAX_RENDER_VISITS {
         let ix = ix0
-        while ix < ix1 {
+        while ix < ix1 && defs.render_visits < SVG_MAX_RENDER_VISITS {
             let ox = px + ix.to_f64() * pw
             let oy = py + iy.to_f64() * ph
             let tile_ctm = Matrix2D.mul(base_pat_ctm, Matrix2D.translate(ox, oy))

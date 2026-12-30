@@ -326,7 +326,7 @@ pub fn TagTree.append_dom(
         if n.is_svg && dom.nodes[n.parent.to_u64()].is_svg { continue }
         let sid = if i < node_style.len() { node_style[i].to_u64() } else { 0u64 }
         let styled = sid < pool.styles.len()
-        if styled && pool.styles[sid].display == Display.None { continue }
+        if styled && (pool.styles[sid].display == Display.None || !pool.styles[sid].running_name.is_empty()) { continue }
         // A fixed box can be meaningful content, such as a signature.
         // Exclude explicit running headers and footers. The paginator
         // marks later copies of other fixed boxes as artifacts.
@@ -399,6 +399,8 @@ pub fn TagTree.append_dom(
             ""
         } else if !explicit_role.is_empty() {
             explicit_role
+        } else if styled && pool.styles[sid].is_footnote {
+            "Note"
         } else if in_pres_table && (tag == "thead" || tag == "tbody" || tag == "tfoot" || tag == "tr" || tag == "th" || tag == "td" || tag == "caption") {
             ""
         } else {

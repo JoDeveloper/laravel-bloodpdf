@@ -15,7 +15,7 @@ final class ChartInstaller
         private readonly ?string $checksumsPath = null,
     ) {}
 
-    /** Keeps the previous entry point while verifying the bundled helper offline. */
+    /** Keeps the previous entry point while verifying the bundled worker offline. */
     public function install(): bool
     {
         $this->verify();
@@ -28,13 +28,13 @@ final class ChartInstaller
     {
         $binary = BundledBinaries::charts();
         if ($binary === null || ! is_executable($binary)) {
-            throw new RuntimeException('The bundled chart renderer is missing or not executable. Check the Composer install and set BLOODPDF_CHARTS_BINARY to a compatible executable if needed.');
+            throw new RuntimeException('The bundled chart renderer is missing or not executable. Check the Composer install and set BLOODPDF_BINARY to a compatible executable if needed.');
         }
 
         $checksum = $this->checksumFor(basename($binary));
         $actualChecksum = hash_file('sha256', $binary);
         if (! is_string($actualChecksum) || ! hash_equals($checksum, $actualChecksum)) {
-            throw new RuntimeException('The bundled chart renderer failed its SHA-256 check. Reinstall the package or set BLOODPDF_CHARTS_BINARY to a compatible executable.');
+            throw new RuntimeException('The bundled chart renderer failed its SHA-256 check. Reinstall the package or set BLOODPDF_BINARY to a compatible executable.');
         }
 
         return $binary;
@@ -48,12 +48,12 @@ final class ChartInstaller
             throw new RuntimeException("Chart binaries are not available for {$osFamily} {$machine}.");
         }
 
-        return 'bloodpdf-echarts-'.$platform['os'].'-'.$platform['architecture'].$platform['suffix'];
+        return 'bloodpdf-'.$platform['os'].'-'.$platform['architecture'].$platform['suffix'];
     }
 
     private function checksumFor(string $asset): string
     {
-        $path = $this->checksumsPath ?? __DIR__.'/../../resources/charts/SHA256SUMS';
+        $path = $this->checksumsPath ?? __DIR__.'/../../resources/SHA256SUMS';
         $lines = @file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if ($lines === false) {
             throw new RuntimeException('The chart binary checksum manifest is unavailable. Reinstall the package.');

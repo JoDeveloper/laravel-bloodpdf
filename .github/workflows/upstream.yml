@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       source_ref:
-        description: Laravel BloodPDF tag to replay from (defaults to the current checkout)
+        description: Optional historical package tag for the Linux-only replay
         type: string
       candidate_tag:
-        description: BloodPDF tag to review (defaults to every unreviewed stable release)
+        description: Optional BloodPDF tag (default is all unreviewed stable releases)
         type: string
 
 concurrency:
@@ -31,19 +31,23 @@ jobs:
       matrix: ${{ steps.discover.outputs.matrix }}
       has_candidates: ${{ steps.discover.outputs.has_candidates }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: |
             .github/scripts
             docs/upstream-reviews
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          coverage: none
       - name: Validate replay inputs
         if: github.event_name == 'workflow_dispatch'
         env:
           SOURCE_REF: ${{ inputs.source_ref }}
           CANDIDATE_TAG: ${{ inputs.candidate_tag }}
-        run: python3 .github/scripts/review_upstream.py validate-inputs
-      - uses: actions/checkout@v7
+        run: php .github/scripts/review_upstream.php validate-inputs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: package
           ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
@@ -56,11 +60,25 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           CANDIDATE_TAG: ${{ inputs.candidate_tag }}
           SOURCE_REF: ${{ inputs.source_ref }}
-        run: python3 .github/scripts/review_upstream.py discover
+        run: php .github/scripts/review_upstream.php discover
 
   review:
     needs: discover
-    if: needs.discover.outputs.has_candidates == 'true'
+    if: needs.discover.outputs.has_candidates == 'true' && !inputs.source_ref
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/upstream-release.yml
+    with:
+      tag: ${{ matrix.tag }}
+
+  # Historical tags predate the native-only worker and the current test matrix.
+  replay:
+    needs: discover
+    if: github.event_name == 'workflow_dispatch' && inputs.source_ref != '' && needs.discover.outputs.has_candidates == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
@@ -70,29 +88,30 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
-      - uses: actions/checkout@v7
+          sparse-checkout: |
+            .github/scripts
+            engine
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: package
           ref: ${{ inputs.source_ref && format('refs/tags/{0}', inputs.source_ref) || github.sha }}
           persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          extensions: dom, fileinfo, gd, mbstring
+          coverage: none
+          tools: composer:v2
       - name: Inspect candidate patch
         id: inspect
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           CANDIDATE_TAG: ${{ matrix.tag }}
-        run: python3 .github/scripts/review_upstream.py inspect
-      - uses: shivammathur/setup-php@v2
-        if: steps.inspect.outputs.status == 'applied'
-        with:
-          php-version: '8.5'
-          extensions: dom, fileinfo, gd, mbstring, sockets, zip
-          coverage: none
-          tools: composer:v2
+        run: php .github/scripts/review_upstream.php inspect
       - name: Install the pinned Blood compiler and PHP dependencies
         if: steps.inspect.outputs.status == 'applied'
         run: |
@@ -117,11 +136,14 @@ jobs:
             cd package/engine
             blood test
             blood build bloodpdf.worker.main --release --opt 2 --lto full --target x86_64-unknown-linux-musl -o ../resources/bin/bloodpdf-linux-x64
-            python3 smoke.py ../resources/bin/bloodpdf-linux-x64 ../resources/bin/bloodpdf-echarts-linux-x64
+            # Old replay tags predate both the PHP smoke test and new print controls.
+            smoke=(smoke.php)
+            if [[ ! -f smoke.php ]]; then smoke=(../../engine/smoke.php --legacy); fi
+            php "${smoke[@]}" ../resources/bin/bloodpdf-linux-x64
             cd ..
             php vendor/bin/phpunit --display-skipped --filter Native
           )
-          python3 .github/scripts/review_upstream.py benchmark
+          php .github/scripts/review_upstream.php benchmark
       - name: Write report and summary
         if: ${{ !cancelled() && steps.inspect.outputs.review != '' }}
         env:
@@ -129,9 +151,9 @@ jobs:
           CHECKS: ${{ steps.checks.outcome }}
           TIMINGS: ${{ steps.checks.outputs.timings }}
         run: |
-          python3 .github/scripts/review_upstream.py report
+          php .github/scripts/review_upstream.php report
           cat upstream-review-*.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() && steps.inspect.outputs.review != '' }}
         with:
           name: upstream-review-${{ matrix.tag }}
@@ -142,26 +164,3 @@ jobs:
       - name: Fail visibly when the upstream patch conflicts
         if: steps.inspect.outputs.status == 'conflict'
         run: exit 1
-
-  draft-reviews:
-    needs: [discover, review]
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'push') && needs.discover.outputs.has_candidates == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: upstream-review-${{ matrix.tag }}
-          path: review-artifacts
-      - name: Open a draft from the trusted report template
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          CANDIDATE_TAG: ${{ matrix.tag }}
-        run: python3 .github/scripts/review_upstream.py draft

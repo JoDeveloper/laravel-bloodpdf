@@ -1,12 +1,10 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade or HTML with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text, repeating headers and [page numbers](#add-page-numbers). All three modes work without Node.js, npm or Puppeteer.
-
-Need to run JavaScript or capture a dashboard? [Choose a mode](#choose-a-mode). Already using Spatie? [Keep your existing facade](#already-using-spatie-laravel-pdf).
+Generate selectable, searchable PDFs from Blade or trusted HTML with CSS, SVG and the bundled BloodPDF engine. Native rendering runs from PHP and the prebuilt Blood executable included in the Composer package. It does not require Chromium, Node.js, npm, Python, Puppeteer or network access at render time.
 
 ## Install
 
-Use Laravel 12 or 13 and PHP 8.2+ with [`sockets` enabled](docs/rendering.md#set-up-the-engines). PHP must allow `proc_open` to start the renderer.
+Use Laravel 12 or 13 and PHP 8.2+. PHP must allow `proc_open` to execute the bundled worker.
 
 ```sh
 composer require jodeveloper/laravel-bloodpdf
@@ -41,7 +39,7 @@ To preview the PDF in the browser, change `download()` to `inline()`.
 
 ## Add page numbers
 
-To number pages without Chrome, create `resources/views/footer.blade.php`.
+To number pages, create `resources/views/footer.blade.php`.
 
 ```blade
 <div style="font-size:12px;margin:auto">
@@ -53,17 +51,13 @@ In your route, call `footerView('footer')` before `download()`. The sample invoi
 
 You can also [repeat a header, use plain HTML or add page numbers with Spatie](docs/rendering.md#headers-footers-and-page-numbers).
 
-## Choose a mode
+## Native rendering
 
-Blade and HTML use Native by default. To switch modes, add `->browser()` or `->exact()` before `->download()`.
+BloodPDF is the only renderer. It preserves selectable text, clickable links and vector artwork. Headings create PDF bookmarks. Use [`->tagged()` and `->scale(0.9)`](docs/rendering.md#scale-and-document-structure) to include a structure tree and adjust the printed content size.
 
-- **Native** for invoices and reports with embedded CSS and SVG. Works offline and keeps page scripts off.
-- **Browser** for pages with JavaScript, including Chart.js and ApexCharts. Prints selectable HTML text and can split content across pages.
-- **Exact** for dashboards that change when printed. Captures the full page as one image. You can't select text or click links.
+The bundled [BloodPDF 1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0) engine supports [footnotes, running headers, cross-references and CSS bookmarks](docs/rendering.md#paged-media). See the [two-page Blade report](examples/paged-media.blade.php) for a complete example with native charts.
 
-**Browser and Exact** use an installed Chrome or Chromium. If neither is available, BloodPDF downloads a private browser on first use. The download needs internet access and PHP `zip`. [Prepare it during deployment](docs/rendering.md#prepare-the-browser-before-deployment) to avoid a delay on the first request.
-
-Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts that load data after the page opens, [wait for the chart to finish](docs/rendering.md#charts-and-fonts).
+Use trusted HTML and embedded assets. BloodPDF never navigates to a URL or runs page scripts. Prepare dynamic values in PHP before rendering. [Upgrading from Browser or Exact](docs/rendering.md#upgrade-from-1x) requires changes to those exports.
 
 ## Print a shipping label
 
@@ -71,25 +65,54 @@ This prints a 100 × 50 mm label in Native mode, even if your stylesheet specifi
 
 ```php
 return Pdf::html('Order #1001')
-    ->paperSize(100, 50, 'mm')
+    ->paperSize('100mm 50mm')
     ->preferCssPageSize(false)
+    ->precisePaperSize()
     ->margin(4)
     ->download('label.pdf');
 ```
 
-For standard paper, use `->format('A6')`. Native and Browser support A0 through A6, Letter, Legal, Tabloid and Ledger. [See how CSS and paper sizes interact](docs/rendering.md#paper-and-screen-sizes).
+For 4 × 6 inch stock, use `->paperSize('4in 6in')`, `->paperSize('4in,6in')` or `->paperSize(4, 6, 'in')`. The optional `->precisePaperSize()` preserves fractional PDF points. For standard sheets, use `->format('A6')`. [See paper sizes and CSS priority](docs/rendering.md#paper-sizes).
 
 ## Print a short dashboard
 
-For an 800 × 260 pixel dashboard, match the Browser viewport to the paper size. If a little extra padding creates a [blank last page](docs/rendering.md#paper-and-screen-sizes), Browser removes it without resizing the chart.
+Copy [dashboard.blade.php](examples/dashboard.blade.php) to `resources/views/dashboard.blade.php`. The view draws all six bars as inline SVG in Blade. [Register regular and bold fonts](docs/rendering.md#fonts) that cover the English and Arabic text.
 
 ```php
-return Pdf::view('dashboard')->browser()
-    ->viewport(800, 260)
-    ->paperSize(800, 260, 'px')
+return Pdf::view('dashboard')
+    ->paperSize('960px 600px')
+    ->tagged()
     ->margin(0)
     ->download('dashboard.pdf');
 ```
+
+## Draw a native chart
+
+[`Pdf::chart()`](docs/rendering.md#native-charts) accepts Chart.js-style PHP arrays. The same Blood worker draws the chart as inline SVG. Enable PHP DOM for SVG validation.
+
+```php
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+$chart = Pdf::chart([
+    'type' => 'bar',
+    'data' => [
+        'labels' => ['Jan', 'Feb', 'Mar'],
+        'datasets' => [
+            ['label' => 'Completed', 'data' => [9, 14, 12]],
+        ],
+    ],
+], 480, 240);
+```
+
+Use `{{ $chart }}` in Blade. The [chart gallery](examples/chart-types.blade.php) shows all eight built-in Chart.js types rendered by Blood. It draws bar, line, pie, doughnut, scatter, bubble, radar and polar area charts. You can also mix bars and lines or use the [existing series format](examples/charts.blade.php).
+
+The [advanced chart examples](examples/advanced-charts.blade.php) compare elapsed time with equally spaced dates and show logarithmic scales, two independent axes, stacked areas and stepped lines. See [supported settings and limits](docs/rendering.md#chart-scales-and-styling).
+
+Use [gradients, patterns and two-color fills](docs/rendering.md#gradients-patterns-and-area-fills) in PHP arrays. [Register a PHP controller or date adapter](docs/rendering.md#php-chart-controllers-and-date-adapters) to draw a new chart type or use a local calendar. The [example report](examples/chart-extensions.blade.php) uses [these registrations](examples/chart-extensions.php).
+
+The [ferry report](examples/chart-plugins.blade.php) shows [PNG and JPEG image patterns](docs/rendering.md#image-patterns), data labels and target annotations. Use [PHP plugin hooks](docs/rendering.md#chart-plugins) to change a chart or draw extra elements such as a doughnut total.
+
+Both formats cover a [subset of static options](docs/rendering.md#native-charts). The worker has its own layout and styling defaults. It does not execute JavaScript callbacks, third-party JavaScript plugins or interactive effects.
 
 ## Add a logo
 
@@ -97,7 +120,7 @@ Native works offline. [Embed your logo](docs/rendering.md#native-images) as a da
 
 ## Tailwind CSS and CSS3
 
-**Native renders compiled Tailwind CSS without Chrome.** Use Flexbox, Grid, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
+**Native renders compiled Tailwind CSS without a browser.** Use Flexbox, Grid, rounded corners, [container queries](docs/rendering.md#native-layout) and [modern colors](docs/rendering.md#native-colors) like `oklch()` and `color-mix()`.
 
 To style the invoice with Tailwind, replace the Blade view above with this example and rebuild your Vite assets. Use your CSS entry point if it differs from `resources/css/app.css`.
 
@@ -117,8 +140,6 @@ Native also renders text shadows, gradient masks, balanced headings and vertical
 
 Native supports [table rules and stacked labels](docs/rendering.md#native-layout). Text styled with `color: transparent` stays searchable in the PDF. Remove sensitive values from the Blade view before exporting.
 
-For Tailwind's browser script, complex backdrops or 3D perspective, use `->browser()` for selectable text or `->exact()` for a screenshot.
-
 ## Already using Spatie Laravel PDF?
 
 If you use `spatie/laravel-pdf:^2.14`, keep your Spatie facade and add `->driver('bloodpdf')` to an export.
@@ -133,23 +154,20 @@ return Pdf::view('invoice', [
     ->download('invoice.pdf');
 ```
 
-[See all three Spatie drivers](docs/rendering.md#use-spatie-laravel-pdf)
-
-In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md), Native and Browsershot both kept the cards and chart on one page. Native did it without starting a browser. DOMPDF split the cards across two pages and omitted the bars.
+[See the Spatie Native driver](docs/rendering.md#use-spatie-laravel-pdf)
 
 ## Supported systems
 
-- **Linux** supports x64 and ARM64. Browser and Exact may need [Chromium libraries](docs/rendering.md#browser-and-exact).
-- **macOS** supports Apple Silicon and Intel from macOS 14.4. Native charts on Intel require macOS 15 or later.
+- **Linux** supports x64 and ARM64.
+- **macOS** supports Apple Silicon and Intel from macOS 14.4.
 - **Windows** supports x64 with the Microsoft Visual C++ runtime.
 
 ## Examples and guides
 
-- [Render HTML, save a file or export a URL](docs/rendering.md#use-the-standalone-facade)
+- [Render HTML and save a file](docs/rendering.md#use-the-standalone-facade)
 - [Export a batch of invoices](docs/rendering.md#export-invoices-in-batches) · [View benchmark results](benchmarks/README.md)
-- [Draw charts without a browser](docs/rendering.md#native-charts) · [Download the sample PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf)
-- [Render a dashboard in all three modes](docs/rendering.md#run-the-example)
-- [Set up fonts](docs/rendering.md#charts-and-fonts) · [Change paper size and margins](docs/rendering.md#paper-and-screen-sizes)
-- [How we review new BloodPDF releases](docs/upstream.md)
+- [Draw native charts](docs/rendering.md#native-charts) · [All eight types](examples/chart-types.blade.php) · [Stacked bar report](examples/chartjs.blade.php)
+- [Set up fonts](docs/rendering.md#fonts) · [Change paper size and margins](docs/rendering.md#paper-sizes)
+- [How automatic BloodPDF upgrades work](docs/upstream.md)
 
 [Rendering guide](docs/rendering.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

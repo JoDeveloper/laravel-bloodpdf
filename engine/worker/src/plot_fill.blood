@@ -1,0 +1,98 @@
+namespace bloodpdf.worker
+
+// Two clipped paths let each series retain its own samples, gaps and curves.
+// The above fill is the part below the source and above its target. The
+// below fill uses the opposite two half-planes.
+priv fn plot_fill_complex(area: std.json.Value) -> bool {
+    area.is_object() && (!chart_get(area, "target").is_null() || !chart_get(area, "above").is_null()
+        || !chart_get(area, "below").is_null() || chart_bool(chart_get(area, "shape"), false))
+}
+
+priv fn plot_sample(horizontal: bool, item: std.json.Value, p: XYPlot) -> PlotSample {
+    let x = p.left + p.w * chart_num(chart_get(item, "x"), 0.0)
+    let y = p.top + p.h * (1.0 - chart_num(chart_get(item, "y"), 0.0))
+    let base = chart_num(chart_get(item, "base"), 0.0)
+    PlotSample {
+        index: if horizontal { y } else { x }
+        value: if horizontal { x } else { y }
+        base: if horizontal { p.left + p.w * base } else { p.top + p.h * (1.0 - base) }
+    }
+}
+
+// Each continuous run closes independently. A shape closes directly between
+// its endpoints. A comparison closes along an edge of the plot rectangle.
+priv fn plot_fill_boundary(spec: std.json.Value, p: XYPlot, horizontal: bool, first_edge: bool,
+        baseline: bool, shape: bool) -> std.bytes.Bytes {
+    let path = std.bytes.Bytes.new()
+    let edge = if horizontal { if first_edge { p.left } else { p.left + p.w } }
+        else { if first_edge { p.top } else { p.top + p.h } }
+    let step = chart_str(chart_get(spec, "stepped"), "")
+    let smooth = chart_num(chart_get(spec, "smooth"), 0.0)
+    let monotone = chart_bool(chart_get(spec, "monotone"), false)
+    let connect = chart_bool(chart_get(spec, "connectNulls"), false)
+    let points: Vec<PlotSample> = []
+    let data = chart_get(spec, "data")
+    let i = 0u64
+    while i <= data.len() {
+        if i < data.len() {
+            let item = chart_at(data, i)
+            i += 1
+            if !item.is_null() {
+                let sample = plot_sample(horizontal, item, p)
+                if baseline { sample.value = sample.base }
+                points.push(sample)
+                continue
+            }
+            if connect { continue }
+        } else { i += 1 }
+        if points.len() >= 2 && (!shape || points.len() >= 3) {
+            plot_trace(mut path, points, horizontal, false, step, smooth, monotone)
+            if !shape {
+                let first = points[0].index
+                let last = points[points.len()-1].index
+                path.push_str(" L${plot_coord(horizontal, last, edge)} L${plot_coord(horizontal, first, edge)}")
+            }
+            path.push_str(" Z")
+        }
+        points.clear()
+    }
+    path
+}
+
+priv fn plot_fill(mut out: std.bytes.Bytes, p: XYPlot, series: std.json.Value, index: u64, source: std.json.Value) {
+    let area = chart_get(source, "areaStyle")
+    if !plot_fill_complex(area) { return }
+    let horizontal = chart_bool(chart_get(source, "horizontal"), false)
+    let color = chart_str(chart_get(area, "color"), "#5070dd")
+    let opacity = chart_numstr(chart_num(chart_get(area, "opacity"), 1.0))
+    if chart_bool(chart_get(area, "shape"), false) {
+        let path = plot_fill_boundary(source, p, horizontal, false, false, true)
+        if !path.is_empty() {
+            out.push_str("<path d=\"")
+            out.push_bytes(path.view_of())
+            out.push_str("\" fill=\"${chart_xml(color)}\" fill-opacity=\"$opacity\"/>")
+        }
+        return
+    }
+    let to = chart_get(area, "target").as_u64()
+    let baseline = to.is_none()
+    let target = if to is .Some(n) { chart_at(series, n) } else { source.clone() }
+    let id = chart_xml(chart_str(chart_get(area, "id"), "bf-fill-$index"))
+    let reverse = chart_bool(chart_get(area, "reverse"), false)
+    let pass = 0u64
+    while pass < 2 {
+        let above = pass == 0
+        pass += 1
+        let side = if above { "above" } else { "below" }
+        let toward_first = (above != horizontal) != reverse
+        let clip = plot_fill_boundary(target, p, horizontal, toward_first, baseline, false)
+        let path = plot_fill_boundary(source, p, horizontal, !toward_first, false, false)
+        if clip.is_empty() || path.is_empty() { continue }
+        let paint = chart_xml(chart_str(chart_get(area, side), color))
+        out.push_str("<defs><clipPath id=\"$id-$side\"><path d=\"")
+        out.push_bytes(clip.view_of())
+        out.push_str("\"/></clipPath></defs><path d=\"")
+        out.push_bytes(path.view_of())
+        out.push_str("\" fill=\"$paint\" fill-opacity=\"$opacity\" clip-path=\"url(#$id-$side)\"/>")
+    }
+}

@@ -1,0 +1,63 @@
+namespace bloodpdf.worker
+
+// Draw the static point styles used by Chart.js. The caller supplies the
+// resolved point style and colour. `size` is the point diameter in pixels.
+// Rotation follows the SVG convention and is applied around the point.
+priv fn chart_marker(
+    mut out: std.bytes.Bytes,
+    x: f64,
+    y: f64,
+    size: f64,
+    symbol: str,
+    rotation: f64,
+    style: std.json.Value,
+    color: str,
+) {
+    if symbol == "none" || size <= 0.0 { return }
+    let half = size * 0.5
+    let angle = if symbol == "crossRot" { rotation + 45.0 } else { rotation }
+    let wrapped = angle != 0.0
+    if wrapped {
+        out.push_str("<g transform=\"rotate(${chart_numstr(angle)} ${chart_numstr(x)} ${chart_numstr(y)})\">")
+    }
+
+    if symbol == "circle" {
+        out.push_str("<circle cx=\"${chart_numstr(x)}\" cy=\"${chart_numstr(y)}\" r=\"${chart_numstr(half)}\"")
+        cart_shape_style(mut out, style, color)
+    } else if symbol == "rect" {
+        out.push_str("<rect x=\"${chart_numstr(x - half)}\" y=\"${chart_numstr(y - half)}\" width=\"${chart_numstr(size)}\" height=\"${chart_numstr(size)}\"")
+        cart_shape_style(mut out, style, color)
+    } else if symbol == "rectRot" {
+        out.push_str("<polygon points=\"${chart_numstr(x)} ${chart_numstr(y - half)} ${chart_numstr(x + half)} ${chart_numstr(y)} ${chart_numstr(x)} ${chart_numstr(y + half)} ${chart_numstr(x - half)} ${chart_numstr(y)}\"")
+        cart_shape_style(mut out, style, color)
+    } else if symbol == "rectRounded" {
+        out.push_str("<rect x=\"${chart_numstr(x - half)}\" y=\"${chart_numstr(y - half)}\" width=\"${chart_numstr(size)}\" height=\"${chart_numstr(size)}\" rx=\"${chart_numstr(size * 0.2)}\" ry=\"${chart_numstr(size * 0.2)}\"")
+        cart_shape_style(mut out, style, color)
+    } else if symbol == "triangle" {
+        out.push_str("<polygon points=\"${chart_numstr(x)} ${chart_numstr(y - half)} ${chart_numstr(x + half)} ${chart_numstr(y + half)} ${chart_numstr(x - half)} ${chart_numstr(y + half)}\"")
+        cart_shape_style(mut out, style, color)
+    } else if symbol == "star" {
+        marker_stroke(mut out, "M ${chart_numstr(x - half)} ${chart_numstr(y)} L ${chart_numstr(x + half)} ${chart_numstr(y)} M ${chart_numstr(x)} ${chart_numstr(y - half)} L ${chart_numstr(x)} ${chart_numstr(y + half)} M ${chart_numstr(x - half * 0.707)} ${chart_numstr(y - half * 0.707)} L ${chart_numstr(x + half * 0.707)} ${chart_numstr(y + half * 0.707)} M ${chart_numstr(x + half * 0.707)} ${chart_numstr(y - half * 0.707)} L ${chart_numstr(x - half * 0.707)} ${chart_numstr(y + half * 0.707)}", style, color)
+    } else if symbol == "cross" || symbol == "crossRot" {
+        marker_stroke(mut out, "M ${chart_numstr(x - half)} ${chart_numstr(y)} L ${chart_numstr(x + half)} ${chart_numstr(y)} M ${chart_numstr(x)} ${chart_numstr(y - half)} L ${chart_numstr(x)} ${chart_numstr(y + half)}", style, color)
+    } else if symbol == "dash" {
+        marker_stroke(mut out, "M ${chart_numstr(x)} ${chart_numstr(y)} L ${chart_numstr(x + half)} ${chart_numstr(y)}", style, color)
+    } else if symbol == "line" {
+        marker_stroke(mut out, "M ${chart_numstr(x - half)} ${chart_numstr(y)} L ${chart_numstr(x + half)} ${chart_numstr(y)}", style, color)
+    } else {
+        // Unknown static point styles degrade to the documented default.
+        out.push_str("<circle cx=\"${chart_numstr(x)}\" cy=\"${chart_numstr(y)}\" r=\"${chart_numstr(half)}\"")
+        cart_shape_style(mut out, style, color)
+    }
+
+    if wrapped { out.push_str("</g>") }
+}
+
+priv fn marker_stroke(mut out: std.bytes.Bytes, path: str, style: std.json.Value, color: str) {
+    let stroke = chart_xml(chart_str(chart_get(style, "borderColor"), color))
+    let width = chart_numstr(chart_num(chart_get(style, "borderWidth"), 1.0))
+    let opacity = chart_num(chart_get(style, "opacity"), 1.0)
+    out.push_str("<path d=\"$path\" fill=\"none\" stroke=\"$stroke\" stroke-width=\"$width\" stroke-linecap=\"round\"")
+    if opacity < 1.0 { out.push_str(" stroke-opacity=\"${chart_numstr(opacity)}\"") }
+    out.push_str("/>")
+}

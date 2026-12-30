@@ -1,0 +1,187 @@
+namespace bloodpdf.worker
+
+// Category and value coordinates are transposed only at the drawing boundary.
+priv struct ChartPlot {
+    left: f64
+    top: f64
+    w: f64
+    h: f64
+    horizontal: bool
+    reverse_categories: bool
+    reverse_values: bool
+    count: u64
+    gap: bool
+    low: f64
+    high: f64
+    interval: f64
+}
+
+priv struct ChartStack {
+    key: str
+    positive: Vec<f64>
+    negative: Vec<f64>
+}
+
+priv struct ChartSeries {
+    spec: std.json.Value
+    bars: bool
+    group: u64
+    offsets: Vec<f64>
+}
+
+priv fn chart_xy(p: ChartPlot, category: f64, value: f64) -> (f64, f64) {
+    if p.horizontal { (value, category) } else { (category, value) }
+}
+
+priv fn cart_axis_value(p: ChartPlot, value: f64) -> f64 {
+    let ratio = std.f64.clamp((value - p.low) / (p.high - p.low), 0.0, 1.0)
+    if p.reverse_values { ratio = 1.0 - ratio }
+    if p.horizontal { p.left + ratio * p.w } else { p.top + (1.0 - ratio) * p.h }
+}
+
+priv fn cart_slot(p: ChartPlot) -> f64 {
+    let span = if p.horizontal { p.h } else { p.w }
+    if p.gap || p.count < 2 { span / p.count.to_f64() } else { span / (p.count - 1).to_f64() }
+}
+
+priv fn cart_position(p: ChartPlot, index: u64) -> f64 {
+    let origin = if p.horizontal { p.top } else { p.left }
+    let idx = if p.reverse_categories { p.count - index - 1 } else { index }
+    let pad = if p.gap || p.count == 1 { 0.5 } else { 0.0 }
+    origin + cart_slot(p) * (idx.to_f64() + pad)
+}
+
+// Choose a readable interval and keep zero in the automatic domain.
+priv fn cart_interval(span: f64, ticks: f64) -> f64 {
+    let interval = span / std.num.max(1.0, ticks)
+    if interval <= 0.0 { return 1.0 }
+    let base = std.f64.pow(10.0, std.f64.floor(std.f64.log10(interval)))
+    let v = interval / base
+    if v <= 1.0 { base } else if v <= 2.0 { 2.0 * base }
+    else if v <= 2.5 { 2.5 * base } else if v <= 5.0 { 5.0 * base } else { 10.0 * base }
+}
+
+priv fn cart_axis_line(mut out: std.bytes.Bytes, x1: f64, y1: f64, x2: f64, y2: f64,
+        style: std.json.Value, fallback: str) {
+    let color = chart_xml(chart_str(chart_get(style, "color"), fallback))
+    let width = chart_numstr(chart_num(chart_get(style, "width"), 1.0))
+    out.push_str("<line x1=\"${chart_numstr(x1)}\" y1=\"${chart_numstr(y1)}\" x2=\"${chart_numstr(x2)}\" y2=\"${chart_numstr(y2)}\" stroke=\"$color\" stroke-width=\"$width\"")
+    if chart_get(style, "dash").is_array() { chart_pen(mut out, style) }
+    out.push_str("/>")
+}
+
+priv fn cart_axis_label(mut out: std.bytes.Bytes, p: ChartPlot, axis: std.json.Value, theme: std.json.Value,
+        value: str, coord: f64, along_x: bool) {
+    if !chart_bool(chart_get(axis, "show"), true) { return }
+    let style = chart_get(axis, "axisLabel")
+    if !chart_bool(chart_get(style, "show"), true) { return }
+    let label = chart_format(chart_get(style, "formatter"), "", value, value, "")
+    let gap = chart_num(chart_get(style, "margin"), 8.0)
+    let font = chart_num(chart_get(style, "fontSize"), chart_num(chart_get(theme, "fontSize"), 12.0))
+    if along_x {
+        chart_text(mut out, label, coord, p.top + p.h + gap + font * 0.5, "middle", style, theme, 12.0, "#506070")
+    } else {
+        chart_text(mut out, label, p.left - gap, coord, "end", style, theme, 12.0, "#506070")
+    }
+}
+
+priv fn cart_axes(mut out: std.bytes.Bytes, p: ChartPlot, categories: Vec<str>, category: std.json.Value,
+        axis: std.json.Value, theme: std.json.Value) {
+    let split = chart_get(axis, "splitLine")
+    let grid = chart_bool(chart_get(axis, "show"), true) && chart_bool(chart_get(split, "show"), true)
+    let i = 0u64
+    while i < 512u64 {
+        let value = p.low + p.interval * i.to_f64()
+        if value > p.high + p.interval * 1.0e-7 { break }
+        let pos = cart_axis_value(p, value)
+        if grid {
+            let style = chart_get(split, "lineStyle")
+            if p.horizontal { cart_axis_line(mut out, pos, p.top, pos, p.top + p.h, style, "#dfe5ec") }
+            else { cart_axis_line(mut out, p.left, pos, p.left + p.w, pos, style, "#dfe5ec") }
+        }
+        cart_axis_label(mut out, p, axis, theme, chart_numstr(value), pos, p.horizontal)
+        i += 1
+    }
+    let line = chart_get(category, "axisLine")
+    if chart_bool(chart_get(category, "show"), true) && chart_bool(chart_get(line, "show"), true) {
+        let zero = cart_axis_value(p, 0.0)
+        let style = chart_get(line, "lineStyle")
+        if p.horizontal { cart_axis_line(mut out, zero, p.top, zero, p.top + p.h, style, "#8994a5") }
+        else { cart_axis_line(mut out, p.left, zero, p.left + p.w, zero, style, "#8994a5") }
+    }
+    let tick = chart_get(category, "axisTick")
+    let spacing = chart_num(chart_get(chart_get(category, "axisLabel"), "interval"), 0.0)
+    let stride = std.f64.clamp(spacing, 0.0, 4096.0).to_u64() + 1
+    i = 0
+    while i < p.count {
+        let pos = cart_position(p, i)
+        if chart_bool(chart_get(tick, "show"), false) && chart_bool(chart_get(category, "show"), true) {
+            let len = chart_num(chart_get(tick, "length"), 4.0)
+            let style = chart_get(tick, "lineStyle")
+            if p.horizontal { cart_axis_line(mut out, p.left - len, pos, p.left, pos, style, "#8994a5") }
+            else { cart_axis_line(mut out, pos, p.top + p.h, pos, p.top + p.h + len, style, "#8994a5") }
+        }
+        cart_axis_label(mut out, p, category, theme, categories[i], pos, !p.horizontal)
+        i += stride
+    }
+    let x_axis = if p.horizontal { axis.clone() } else { category.clone() }
+    let y_axis = if p.horizontal { category.clone() } else { axis.clone() }
+    chart_text(mut out, chart_str(chart_get(x_axis, "name"), ""), p.left + p.w * 0.5, p.top + p.h + 38.0, "middle", theme, std.json.Value.Null, 12.0, "#455566")
+    let rotation = std.json.object()
+    rotation.push("rotate", std.json.Value.from_i64(90))
+    chart_text(mut out, chart_str(chart_get(y_axis, "name"), ""), 9.0, p.top + p.h * 0.5, "middle", rotation.finish(), theme, 12.0, "#455566")
+}
+
+priv fn cart_shape_style(mut out: std.bytes.Bytes, style: std.json.Value, color: str) {
+    out.push_str(" fill=\"${chart_xml(chart_str(chart_get(style, "color"), color))}\"")
+    let border = chart_num(chart_get(style, "borderWidth"), 0.0)
+    if border > 0.0 {
+        let stroke = chart_xml(chart_str(chart_get(style, "borderColor"), color))
+        out.push_str(" stroke=\"$stroke\" stroke-width=\"${chart_numstr(border)}\"")
+    }
+    let opacity = chart_num(chart_get(style, "opacity"), 1.0)
+    if opacity < 1.0 { out.push_str(" opacity=\"${chart_numstr(opacity)}\"") }
+    out.push_str("/>")
+}
+
+priv fn cart_bar(mut out: std.bytes.Bytes, x: f64, y: f64, w: f64, h: f64, style: std.json.Value, color: str) {
+    if w <= 0.0 || h <= 0.0 { return }
+    let radius = chart_get(style, "borderRadius")
+    let limit = std.num.min(w, h) * 0.5
+    if radius.is_array() && radius.len() == 4 {
+        let a = std.f64.clamp(chart_num(chart_at(radius, 0), 0.0), 0.0, limit)
+        let b = std.f64.clamp(chart_num(chart_at(radius, 1), 0.0), 0.0, limit)
+        let c = std.f64.clamp(chart_num(chart_at(radius, 2), 0.0), 0.0, limit)
+        let d = std.f64.clamp(chart_num(chart_at(radius, 3), 0.0), 0.0, limit)
+        let x0 = chart_numstr(x)
+        let x1 = chart_numstr(x + w)
+        let y0 = chart_numstr(y)
+        let y1 = chart_numstr(y + h)
+        out.push_str("<path d=\"M${chart_numstr(x+a)} $y0 H${chart_numstr(x+w-b)} Q$x1 $y0 $x1 ${chart_numstr(y+b)} V${chart_numstr(y+h-c)} Q$x1 $y1 ${chart_numstr(x+w-c)} $y1 H${chart_numstr(x+d)} Q$x0 $y1 $x0 ${chart_numstr(y+h-d)} V${chart_numstr(y+a)} Q$x0 $y0 ${chart_numstr(x+a)} $y0 Z\"")
+    } else {
+        let r = std.f64.clamp(chart_num(radius, 0.0), 0.0, limit)
+        out.push_str("<rect x=\"${chart_numstr(x)}\" y=\"${chart_numstr(y)}\" width=\"${chart_numstr(w)}\" height=\"${chart_numstr(h)}\" rx=\"${chart_numstr(r)}\"")
+    }
+    cart_shape_style(mut out, style, color)
+}
+
+priv fn cart_label(mut out: std.bytes.Bytes, style: std.json.Value, theme: std.json.Value, series: str,
+        name: str, v: f64, x: f64, y: f64, w: f64, h: f64) {
+    if !chart_bool(chart_get(style, "show"), false) { return }
+    let label = chart_format(chart_get(style, "formatter"), series, name, chart_numstr(v), "")
+    let size = chart_num(chart_get(style, "fontSize"), 12.0)
+    let dist = chart_num(chart_get(style, "distance"), 5.0)
+    let pos = chart_str(chart_get(style, "position"), "top")
+    let px = x + w * 0.5
+    let py = y + h * 0.5
+    let anchor = "middle"
+    if pos == "top" { py = y - dist - size * 0.5 }
+    if pos == "bottom" { py = y + h + dist + size * 0.5 }
+    if pos == "insideBottom" { py = y + h - dist - size * 0.5 }
+    if pos == "insideTop" { py = y + dist + size * 0.5 }
+    if pos == "left" { px = x - dist; anchor = "end" }
+    if pos == "right" { px = x + w + dist; anchor = "start" }
+    if pos == "insideLeft" { px = x + dist; anchor = "start" }
+    if pos == "insideRight" { px = x + w - dist; anchor = "end" }
+    chart_text(mut out, label, px, py, anchor, style, theme, size, "#334155")
+}

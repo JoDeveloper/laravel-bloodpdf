@@ -6,16 +6,19 @@ namespace JoDeveloper\LaravelPdf\Facades;
 
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\HtmlString;
+use JoDeveloper\LaravelPdf\Charts\ChartDateAdapter;
 use JoDeveloper\LaravelPdf\PdfDocument;
 use JoDeveloper\LaravelPdf\PdfFactory;
 use JoDeveloper\LaravelPdf\RenderOptions;
 
 /**
- * @method static PdfDocument html(string $html)
+ * @method static PdfDocument html(string $html, ?RenderOptions $options = null)
  * @method static PdfDocument view(string $view, array $data = [])
  * @method static \Generator nativeBatch(iterable $documents, ?RenderOptions $options = null)
- * @method static PdfDocument url(string $url)
  * @method static HtmlString chart(array $option, int $width, int $height)
+ * @method static void registerChartController(string $name, callable $controller)
+ * @method static void registerChartDateAdapter(string $name, ChartDateAdapter $adapter)
+ * @method static void registerChartPlugin(string $id, array $hooks, array $defaults = [])
  *
  * @see PdfFactory
  */

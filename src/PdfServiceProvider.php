@@ -6,27 +6,18 @@ namespace JoDeveloper\LaravelPdf;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
-use JoDeveloper\LaravelPdf\Browser\BrowserRuntime;
+use JoDeveloper\LaravelPdf\Charts\ChartRegistry;
 use JoDeveloper\LaravelPdf\Commands\InstallChartsCommand;
-use JoDeveloper\LaravelPdf\Commands\PrepareBrowserCommand;
-use JoDeveloper\LaravelPdf\Renderers\BrowserRenderer;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
-use JoDeveloper\LaravelPdf\Spatie\BrowserDriver;
 use Spatie\LaravelPdf\Drivers\PdfDriver;
-use Spatie\LaravelPdf\Drivers\SupportsReadiness;
 
 final class PdfServiceProvider extends ServiceProvider
 {
-    private const DRIVERS = [
-        'bloodpdf' => Mode::Native,
-        'bloodpdf-browser' => Mode::Browser,
-        'bloodpdf-exact' => Mode::Exact,
-    ];
-
     public function register(): void
     {
         $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/bloodpdf.php', 'bloodpdf');
+        $this->app->singleton(ChartRegistry::class);
 
         $this->app->bind(NativeRenderer::class, fn ($app) => new NativeRenderer(
             $app['config']->get('bloodpdf.binary'),
@@ -35,24 +26,11 @@ final class PdfServiceProvider extends ServiceProvider
             $app['events'],
         ));
 
-        $this->app->bind(BrowserRuntime::class, fn ($app) => new BrowserRuntime(
-            $app['config']->get('bloodpdf.browser.cache_path') ?? $app->storagePath('framework/bloodpdf'),
-            downloadTimeout: $app['config']->get('bloodpdf.browser.download_timeout', 180),
-        ));
-
-        $this->app->bind(BrowserRenderer::class, fn ($app) => new BrowserRenderer(
-            $app['config']->get('bloodpdf.browser'),
-            $app->make(BrowserRuntime::class),
-        ));
-
-        if (! interface_exists(PdfDriver::class) || ! interface_exists(SupportsReadiness::class)) {
+        if (! interface_exists(PdfDriver::class)) {
             return;
         }
 
-        foreach (self::DRIVERS as $name => $mode) {
-            $class = $mode === Mode::Native ? BloodPdfDriver::class : BrowserDriver::class;
-            $this->app->bind("laravel-pdf.driver.{$name}", fn ($app) => new $class($app->make(PdfFactory::class), $mode));
-        }
+        $this->app->bind('laravel-pdf.driver.bloodpdf', fn ($app) => new BloodPdfDriver($app->make(PdfFactory::class)));
     }
 
     public function boot(): void
@@ -67,7 +45,7 @@ final class PdfServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallChartsCommand::class, PrepareBrowserCommand::class]);
+            $this->commands([InstallChartsCommand::class]);
         }
 
         $this->publishes([__DIR__.'/../config/bloodpdf.php' => config_path('bloodpdf.php')], 'bloodpdf-config');
@@ -75,8 +53,8 @@ final class PdfServiceProvider extends ServiceProvider
         // Spatie resolves its configured default from a fixed list. Override that
         // binding only for an explicitly selected BloodPDF driver.
         $default = $this->app['config']->get('laravel-pdf.driver');
-        if (isset(self::DRIVERS[$default]) && $this->app->bound("laravel-pdf.driver.{$default}")) {
-            $this->app->bind(PdfDriver::class, fn ($app) => $app->make("laravel-pdf.driver.{$default}"));
+        if ($default === 'bloodpdf' && $this->app->bound('laravel-pdf.driver.bloodpdf')) {
+            $this->app->bind(PdfDriver::class, fn ($app) => $app->make('laravel-pdf.driver.bloodpdf'));
         }
     }
 }

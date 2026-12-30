@@ -1,0 +1,209 @@
+namespace bloodpdf.worker
+
+// One bounded UTF-8 request on stdin. The normal PDF stream never enters this mode.
+priv fn render_chart_command() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let input = std.bytes.Bytes.with_capacity(4096u64)
+    while std.sys.Stdio.read_in_max(mut input, 65536u64)? > 0u64 {
+        if input.len() > 1048576u64 {
+            std.sys.Stdio.eprintln("chart input exceeds 1 MiB")
+            return 2
+        }
+    }
+    let payload = try { std.json.Value.parse_bytes(input.view_of())? } catch {
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("invalid chart JSON")
+            return 2
+        }
+    }
+    let svg = chart_render(payload)
+    if svg.is_empty() || svg.len() > 16777216u64 {
+        std.sys.Stdio.eprintln("invalid chart request or output size")
+        return 2
+    }
+    std.sys.Stdio.write_out(svg.view_of())?
+    0
+}
+
+priv fn chart_render(payload: std.json.Value) -> std.bytes.Bytes {
+    let w = chart_get(payload, "width").as_u64() ?? 0u64
+    let h = chart_get(payload, "height").as_u64() ?? 0u64
+    let opt = chart_get(payload, "option")
+    let series = chart_get(opt, "series")
+    if w == 0 || h == 0 || w > 4096 || h > 4096 || !series.is_array() || series.len() == 0 {
+        return std.bytes.Bytes.new()
+    }
+    let width = w.to_f64()
+    let height = h.to_f64()
+    let out = std.bytes.Bytes.new()
+    out.push_str("<svg width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" xmlns=\"http://www.w3.org/2000/svg\">")
+    chart_paints(mut out, chart_get(opt, "paints"))
+    let background = chart_str(chart_get(opt, "backgroundColor"), "transparent")
+    if background != "transparent" {
+        out.push_str("<rect width=\"$w\" height=\"$h\" fill=\"${chart_xml(background)}\"/>")
+    }
+    chart_drawing(mut out, chart_get(opt, "beforeDraw"))
+    let cartesian = false
+    let numeric = chart_str(chart_get(chart_get(opt, "xAxis"), "type"), "") == "value"
+        && chart_str(chart_get(chart_get(opt, "yAxis"), "type"), "") == "value"
+    let radial = false
+    let i = 0u64
+    while i < series.len() {
+        let s = chart_at(series, i)
+        let kind = chart_str(chart_get(s, "type"), "")
+        if kind == "bar" || kind == "line" {
+            cartesian = true
+        } else if kind == "scatter" || kind == "bubble" {
+            numeric = true
+            cartesian = true
+        } else if kind == "polarArea" || kind == "radar" {
+            radial = true
+        } else if kind != "custom" && kind != "pie" {
+            return std.bytes.Bytes.new()
+        }
+        i += 1
+    }
+    if cartesian {
+        if chart_get(opt, "axes").is_array() { chart_plot(mut out, opt, width, height) }
+        else if numeric { chart_xy_series(mut out, opt, width, height) }
+        else { chart_cartesian(mut out, opt, width, height) }
+    }
+    if radial { chart_radial(mut out, opt, width, height) }
+    if !cartesian && !radial { chart_drawing(mut out, chart_get(opt, "beforeDatasetsDraw")) }
+    i = 0
+    while i < series.len() {
+        let s = chart_at(series, i)
+        if chart_str(chart_get(s, "type"), "") == "pie" {
+            chart_pie(mut out, opt, s, width, height)
+        } else if chart_str(chart_get(s, "type"), "") == "custom" {
+            chart_drawing(mut out, chart_get(s, "drawing"))
+        }
+        i += 1
+    }
+    chart_drawing(mut out, chart_get(opt, "afterDatasetsDraw"))
+    chart_title(mut out, opt, width, height)
+    chart_legend(mut out, opt, series, width, height)
+    chart_drawing(mut out, chart_get(opt, "afterDraw"))
+    out.push_str("</svg>")
+    out
+}
+
+priv fn chart_align(setting: std.json.Value, available: f64, size: f64, fallback: f64) -> f64 {
+    let keyword = chart_str(setting, "")
+    if keyword == "center" || keyword == "middle" { return (available - size) * 0.5 }
+    if keyword == "right" || keyword == "bottom" { return available - size - 6.0 }
+    if keyword == "left" || keyword == "top" { return 6.0 }
+    chart_size(setting, available, fallback)
+}
+
+priv fn chart_title(mut out: std.bytes.Bytes, opt: std.json.Value, width: f64, height: f64) {
+    let title = chart_get(opt, "title")
+    if !title.is_object() || !chart_bool(chart_get(title, "show"), true) { return }
+    let base = chart_get(opt, "textStyle")
+    let style = chart_get(title, "textStyle")
+    let text = chart_str(chart_get(title, "text"), "")
+    let sub = chart_str(chart_get(title, "subtext"), "")
+    let sub_style = chart_get(title, "subtextStyle")
+    let size = chart_num(chart_get(style, "fontSize"), 18.0)
+    let sub_size = chart_num(chart_get(sub_style, "fontSize"), 12.0)
+    let block = if sub.is_empty() { size } else { size + sub_size + 6.0 }
+    let left = chart_get(title, "left")
+    let anchor = match chart_str(left, "") {
+        "center" => "middle"
+        "right" => "end"
+        _ => "start"
+    }
+    let x = chart_align(left, width, 0.0, 6.0)
+    let y = chart_align(chart_get(title, "top"), height, block, 6.0)
+    let defaults = std.json.object()
+    defaults.push("fontWeight", std.json.Value.Str { value: "bold" })
+    defaults.push("fontSize", std.json.Value.from_f64(size))
+    let theme = chart_merge(base, defaults.finish())
+    chart_text(mut out, text, x, y + size * 0.5, anchor, style, theme, size, "#303340")
+    chart_text(mut out, sub, x, y + size + 6.0 + sub_size * 0.5, anchor, sub_style, base, sub_size, "#64748b")
+}
+
+priv struct LegendKey {
+    name: str
+    color: str
+}
+
+priv fn chart_keys(opt: std.json.Value, series: std.json.Value) -> Vec<LegendKey> {
+    let keys: Vec<LegendKey> = []
+    let i = 0u64
+    while i < series.len() {
+        let s = chart_at(series, i)
+        let kind = chart_str(chart_get(s, "type"), "")
+        if kind == "pie" || kind == "polarArea" {
+            if i == 0 {
+                let data = chart_get(s, "data")
+                let j = 0u64
+                while j < data.len() {
+                    let item = chart_at(data, j)
+                    let name = chart_str(chart_get(item, "name"), "")
+                    let style = chart_merge(chart_get(s, "itemStyle"), chart_get(item, "itemStyle"))
+                    let color = chart_str(chart_get(style, "color"), chart_color(opt, j))
+                    if !name.is_empty() { keys.push(LegendKey { name: move name, color: move color }) }
+                    j += 1
+                }
+            }
+        } else {
+            let name = chart_str(chart_get(s, "name"), "")
+            let item = chart_get(s, "itemStyle")
+            let line = chart_get(s, "lineStyle")
+            let color = chart_str(chart_get(line, "color"), chart_str(chart_get(item, "color"), chart_color(opt, i)))
+            if !name.is_empty() { keys.push(LegendKey { name: move name, color: move color }) }
+        }
+        i += 1
+    }
+    keys
+}
+
+priv fn chart_legend(mut out: std.bytes.Bytes, opt: std.json.Value, series: std.json.Value, width: f64, height: f64) {
+    let legend = chart_get(opt, "legend")
+    if !legend.is_object() || !chart_bool(chart_get(legend, "show"), true) { return }
+    let keys = chart_keys(opt, series)
+    let data = chart_get(legend, "data")
+    let style = chart_merge(chart_get(opt, "textStyle"), chart_get(legend, "textStyle"))
+    let size = chart_num(chart_get(style, "fontSize"), 12.0)
+    let sw = chart_num(chart_get(legend, "itemWidth"), 14.0)
+    let sh = chart_num(chart_get(legend, "itemHeight"), 10.0)
+    let gap = chart_num(chart_get(legend, "itemGap"), 14.0)
+    let vertical = chart_str(chart_get(legend, "orient"), "horizontal") == "vertical"
+    let row_h = std.num.max(sh, size)
+    let total_w = 0.0
+    let total_h = 0.0
+    let visible: Vec<u64> = []
+    let i = 0u64
+    let n = if data.is_array() { data.len() } else { keys.len() }
+    while i < n {
+        let idx = i
+        if data.is_array() {
+            let name = chart_str(chart_at(data, i), "")
+            idx = 0
+            while idx < keys.len() && keys[idx].name != name { idx += 1 }
+        }
+        if idx < keys.len() {
+            let advance = sw + 5.0 + std.text.char_count(keys[idx].name).to_f64() * size * 0.58
+            let spacing = if visible.len() == 0 { 0.0 } else { gap }
+            total_w = if vertical { std.num.max(total_w, advance) } else { total_w + advance + spacing }
+            total_h = if vertical { total_h + row_h + spacing } else { row_h }
+            visible.push(idx)
+        }
+        i += 1
+    }
+    let x = chart_align(chart_get(legend, "left"), width, total_w, (width - total_w) * 0.5)
+    let bottom = chart_get(legend, "bottom")
+    let default_y = 6.0 + chart_title_height(opt)
+    let top = chart_get(legend, "top")
+    let y = if !bottom.is_null() { height - chart_size(bottom, height, 6.0) - total_h }
+        else if chart_str(top, "") == "top" { default_y }
+        else { chart_align(top, height, total_h, default_y) }
+    for idx in visible {
+        let center_y = y + row_h * 0.5
+        let color = chart_xml(keys[idx].color)
+        out.push_str("<rect x=\"${chart_numstr(x)}\" y=\"${chart_numstr(center_y - sh * 0.5)}\" width=\"${chart_numstr(sw)}\" height=\"${chart_numstr(sh)}\" rx=\"2\" fill=\"$color\"/>")
+        chart_text(mut out, keys[idx].name, x + sw + 5.0, center_y, "start", style, std.json.Value.Null, size, "#334155")
+        if vertical { y += row_h + gap }
+        else { x += sw + 5.0 + std.text.char_count(keys[idx].name).to_f64() * size * 0.58 + gap }
+    }
+}

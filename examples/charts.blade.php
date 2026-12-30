@@ -107,7 +107,7 @@
             @endforeach
         </section>
     </div>
-    <footer>Sample data &nbsp; / &nbsp; Apache ECharts &nbsp; / &nbsp; Laravel BloodPDF Native</footer>
+    <footer>Sample data &nbsp; / &nbsp; Native vector charts &nbsp; / &nbsp; Laravel BloodPDF Native</footer>
 </main>
 </body>
 </html>
