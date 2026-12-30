@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.2
+
+- Upgrade Native to [BloodPDF 1.5.4](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.4). Stacked labels take the width of the widest item, HTML table rules draw borders and transparent text stays searchable. The engine limits repeated expansion of CSS variables and SVG references.
+- Fix a [blank final page](docs/rendering.md#paper-and-screen-sizes) caused by small amounts of whitespace on custom Browser paper sizes.
+- Rebuild the PDF and chart workers for Linux and macOS on x64 and ARM64, and Windows on x64.
+- [Check upstream releases hourly](docs/upstream.md). Each new stable version gets its own report. Conflicts fail the check and list the files that need attention.
+
 ## v1.8.1
 
 - Upgrade to [BloodPDF 1.5.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.5.2). Native print margins now round down to whole points like Chromium. CSS `@page` margins keep their existing precision.

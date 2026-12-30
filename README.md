@@ -65,6 +65,18 @@ Blade and HTML use Native by default. To switch modes, add `->browser()` or `->e
 
 Use only [trusted HTML and URLs](docs/rendering.md#trusted-input). For charts that load data after the page opens, [wait for the chart to finish](docs/rendering.md#charts-and-fonts).
 
+## Print a short dashboard
+
+For an 800 × 260 pixel dashboard, match the Browser viewport to the paper size. If a little extra padding creates a [blank last page](docs/rendering.md#paper-and-screen-sizes), Browser removes it without resizing the chart.
+
+```php
+return Pdf::view('dashboard')->browser()
+    ->viewport(800, 260)
+    ->paperSize(800, 260, 'px')
+    ->margin(0)
+    ->download('dashboard.pdf');
+```
+
 ## Add a logo
 
 Native works offline. [Embed your logo](docs/rendering.md#native-images) as a data URI or inline SVG. If a logo has no size and fails to load, Native shows its `alt` text. Use `alt=""` to leave no gap. You can also listen for `NativeImageWarning` to catch missing images in an invoice batch.
@@ -88,6 +100,8 @@ To style the invoice with Tailwind, replace the Blade view above with this examp
 `Vite::content()` embeds your stylesheet in the PDF template. The example uses Tailwind v4 to draw a blue gradient and a ring around the invoice header.
 
 Native also renders text shadows, gradient masks, balanced headings and vertical labels. [See which effects work](docs/rendering.md#native-css-effects).
+
+Native supports [table rules and stacked labels](docs/rendering.md#native-layout). Text styled with `color: transparent` stays searchable in the PDF. Remove sensitive values from the Blade view before exporting.
 
 For Tailwind's browser script, complex backdrops or 3D perspective, use `->browser()` for selectable text or `->exact()` for a screenshot.
 
@@ -122,6 +136,6 @@ In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/bl
 - [Draw charts without a browser](docs/rendering.md#native-charts) · [Download the sample PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf)
 - [Render a dashboard in all three modes](docs/rendering.md#run-the-example)
 - [Set up fonts](docs/rendering.md#charts-and-fonts) · [Change paper size and margins](docs/rendering.md#paper-and-screen-sizes)
-- [How we review BloodPDF updates](docs/upstream.md)
+- [How we check for BloodPDF updates every hour](docs/upstream.md)
 
 [Rendering guide](docs/rendering.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

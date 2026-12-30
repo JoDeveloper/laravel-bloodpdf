@@ -217,6 +217,10 @@ The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()`
 
 The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Embed the compiled stylesheet in your HTML. Native does not run Tailwind's browser script.
 
+When you stack inline labels in a column Flexbox or single-column Grid, Native measures the widest label to size the column. This leaves room for neighboring invoice totals. For older HTML templates, `<table rules="rows">` adds lines between rows. Native also supports `cols`, `groups`, `all` and `none`.
+
+Native keeps `color: transparent` text in the PDF text layer. Use this for searchable document references. Anyone who can open the PDF can extract those values, so omit confidential data from the HTML.
+
 To start each invoice group on a new page, put each group in a separate `<tbody>` and use the rule below. The engine repeats the table header on the next page.
 
 ```css
@@ -298,6 +302,8 @@ Native mode accepts local TrueType fonts through `->font('My Family', resource_p
 Native and Browser default to A4. Use `format('Letter')`, `landscape()`, `paperSize(210, 297, 'mm')` or `margins(10, 8, 10, 8)`. Sizes and margins accept `mm`, `cm`, `in` and `px`. Native supports A3, A4, A5, Letter and Legal. Custom native sizes use CSS `@page` and must be at least one inch in each direction. Avoid conflicting `@page` rules.
 
 Since v1.8.1, Native rounds `margin()` and `margins()` down to whole PDF points like Chromium's print settings. For example, `->margin(15)` gives 42 pt on each side. CSS `@page` margins keep their fractional precision. Check page breaks when upgrading tightly packed invoices.
+
+For short Browser exports, [match the paper size to the viewport](../README.md#print-a-short-dashboard). When the body overflows by up to 24 CSS pixels and Chromium produces an empty or plain white last page, Browser prints the same page range again without that final sheet. Paper dimensions stay the same. Content, links, explicit page breaks and unfamiliar PDF structures keep the last page. Specifying a page range, header or footer disables this check.
 
 Exact uses a 1280 × 800 viewport and captures the full page by default. Use `viewport($width, $height)->fullPage(false)` for a fixed crop. The equivalent `paperSize($width, $height, 'px')` also works through Spatie. Use whole pixels, at least 96 × 96. Print formats, landscape and nonzero margins are rejected. Large pages require more memory and can exceed Chromium or PDF viewer limits.
 
