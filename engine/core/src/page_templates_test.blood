@@ -1,0 +1,179 @@
+namespace bloodpdf
+
+// Header and footer templates, against the document Chrome prints them from. The positions
+// are Chrome's own for an A4 page of 595.92 x 841.92pt with margins of 40, 13, 30 and 13mm.
+
+const TPL_SMALL: str = "<div style=\"font-size:9pt\">"
+
+priv fn tpl_options(header: str, footer: str) -> RenderOptions {
+    let o = RenderOptions.default()
+    o.page_width = 595.92
+    o.page_height = 841.92
+    o.margin_top = 113.386
+    o.margin_right = 36.85
+    o.margin_bottom = 85.039
+    o.margin_left = 36.85
+    o.header_template = header.clone()
+    o.footer_template = footer.clone()
+    o
+}
+
+priv fn tpl_spec(o: RenderOptions) -> ResolvedPageStyle {
+    let no_sheets: Vec<Stylesheet> = []
+    resolve_page_geometry(merge_stylesheets(no_sheets), o, 0u32)
+}
+
+priv fn tpl_paint(o: RenderOptions, spec: ResolvedPageStyle, page: u32, total: u32) -> Vec<DrawCommand> {
+    let fonts = FontRegistry.new()
+    let cache = ImageCache.new()
+    let warnings: Vec<str> = []
+    let t = PageTemplates.prepare(o, "My Title", spec, mut fonts, mut cache, mut warnings)
+    let cmds: Vec<DrawCommand> = []
+    let links: Vec<RawLink> = []
+    t.paint(spec, page, total, 7u32, mut fonts, mut cmds, mut links)
+    cmds
+}
+
+// All text of `cmds`, and the baseline of the run that holds `needle`
+priv fn tpl_text(cmds: [DrawCommand]) -> str {
+    let out = ""
+    for i in 0..cmds.len() {
+        if cmds[i] is DrawCommand.DrawText { run } { out.push(run.text) }
+    }
+    out
+}
+
+priv fn tpl_baseline(cmds: [DrawCommand], needle: str) -> f64 {
+    for i in 0..cmds.len() {
+        if cmds[i] is DrawCommand.DrawText { run } {
+            if run.text.contains(needle) { return run.y }
+        }
+    }
+    -1.0
+}
+
+priv fn tpl_near(a: f64, b: f64) -> bool {
+    std.f64.abs(a - b) < 1.0
+}
+
+test "templates print at the paper's edges with Chrome's 15pt of padding" {
+    // 1px text, as Chrome starts from: baselines 15.8 from the top and 827.2
+    let o = tpl_options("<div>HEAD</div>", "<div>FOOT</div>")
+    let cmds = tpl_paint(o, tpl_spec(o), 1u32, 1u32)
+    assert tpl_near(tpl_baseline(cmds, "HEAD"), 15.8)
+    assert tpl_near(tpl_baseline(cmds, "FOOT"), 827.2)
+
+    // A box keeps its size: 50mm x 20mm from y 15, and 5mm that ends 15pt from the bottom
+    let boxes = tpl_options(
+        "<div style=\"width:50mm;height:20mm;background:#0a5\"></div>",
+        "<div style=\"width:50mm;height:5mm;background:#05a\"></div>",
+    )
+    let rects: Vec<Rect> = []
+    for c in move tpl_paint(boxes, tpl_spec(boxes), 1u32, 1u32) {
+        if c is DrawCommand.FillRect { rect, .. } { rects.push(rect) }
+    }
+    assert rects.len() == 2u64
+    assert tpl_near(rects[0].y, 15.0) && tpl_near(rects[0].w, 141.7) && tpl_near(rects[0].h, 56.7)
+    assert tpl_near(rects[1].y + rects[1].h, 827.2) && tpl_near(rects[1].h, 14.2)
+}
+
+test "pageNumber totalPages and title are filled in, date and url keep the template's text" {
+    let o = tpl_options(
+        "${TPL_SMALL}<b class=\"title\">x</b>|<span class=\"big pageNumber\">old <i>text</i></span>/<span class=\"totalPages\"></span></div>",
+        "${TPL_SMALL}<span class=\"date\">today</span>|<span class=\"url\">here</span>|<span class=\"pageNumbers\">kept</span></div>",
+    )
+    assert tpl_text(tpl_paint(o, tpl_spec(o), 2u32, 13u32)).replace(" ", "") == "MyTitle|2/13today|here|kept"
+    assert tpl_text(tpl_paint(o, tpl_spec(o), 13u32, 13u32)).contains("13")
+}
+
+test "a template is a fragment: document tags drop, styles reach both, unclosed tags end with it" {
+    let whole = tpl_options(
+        "<!DOCTYPE html><html><head><style>body{padding-left:20mm}#header{padding-top:20mm}p{margin:0;font-size:10pt;background:#eee}</style></head><body><p>DOC</p></body></html>",
+        "<p>DOCF</p>",
+    )
+    let boxes: u64 = 0
+    for c in move tpl_paint(whole, tpl_spec(whole), 1u32, 1u32) {
+        match c {
+            DrawCommand.FillRect { rect, .. } => {
+                assert tpl_near(rect.x, 56.7) && (boxes > 0u64 || tpl_near(rect.y, 56.7))
+                boxes += 1u64
+            }
+            DrawCommand.DrawText { run } => { assert run.font_size == 10.0 }
+            _ => ()
+        }
+    }
+    assert boxes == 2u64
+
+    let open = tpl_options("${TPL_SMALL}<b>open <i>tags", "${TPL_SMALL}foot")
+    let open_cmds = tpl_paint(open, tpl_spec(open), 1u32, 1u32)
+    assert tpl_baseline(open_cmds, "open") < 40.0
+    assert tpl_baseline(open_cmds, "foot") > 800.0
+}
+
+test "a page with other margins gets the templates laid out for them" {
+    let o = tpl_options("", "${TPL_SMALL}F</div>")
+    let first = tpl_spec(o)
+    let fonts = FontRegistry.new()
+    let cache = ImageCache.new()
+    let warnings: Vec<str> = []
+    let t = PageTemplates.prepare(o, "", first, mut fonts, mut cache, mut warnings)
+    let small = first.clone()
+    small.width = 400.0
+    small.height = 300.0
+    let cmds: Vec<DrawCommand> = []
+    let links: Vec<RawLink> = []
+    t.paint(small, 1u32, 2u32, 0u32, mut fonts, mut cmds, mut links)
+    assert tpl_near(tpl_baseline(cmds, "F"), 300.0 - 17.7)
+    let back: Vec<DrawCommand> = []
+    t.paint(first, 2u32, 2u32, 0u32, mut fonts, mut back, mut links)
+    assert tpl_near(tpl_baseline(back, "F"), 841.92 - 17.7)
+}
+
+test "templates number every page of a streamed and of a whole-document render" {
+    let html = "<title>Doc</title><p style=\"break-after:page\">a</p><p style=\"break-after:page\">b</p><p>c</p>"
+    // An opacity group is what the page-by-page writer cannot draw
+    for style in ["", "opacity:.5;"] {
+        let o = tpl_options("<div style=\"font-size:9pt;${style}\">P<span class=\"pageNumber\"></span> of <span class=\"totalPages\"></span></div>", "")
+        o.compress = false
+        assert o.templates_need_writer_objects() == !style.is_empty()
+        let res = render_html_to_pdf(html, o)
+        assert res.page_count == 3u32
+        let pdf = std.text.from_utf8_lossy(res.pdf_bytes)
+        for n in 1..4 {
+            assert pdf.contains("P$n of 3")
+        }
+        assert render_html_to_pdf(html, o).pdf_bytes == res.pdf_bytes
+    }
+}
+
+test "template images follow the page's own and are embedded once" {
+    let png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    let o = tpl_options("<img src=\"$png\" style=\"width:20mm;height:10mm\">", "")
+    let ids: Vec<u32> = []
+    for c in move tpl_paint(o, tpl_spec(o), 1u32, 1u32) {
+        if c is DrawCommand.DrawImage { image_id, .. } { ids.push(image_id) }
+    }
+    assert ids.len() == 1u64 && ids[0] > 7u32
+
+    o.compress = false
+    let two = "<p style=\"break-after:page\">a</p><p>b</p>"
+    let pdf = std.text.from_utf8_lossy(render_html_to_pdf(two, o).pdf_bytes)
+    let bare = std.text.from_utf8_lossy(render_html_to_pdf(two, tpl_options("", "")).pdf_bytes)
+    assert !bare.contains("/Subtype /Image")
+    // The colour plane and its alpha mask, however many pages draw them
+    assert pdf.split("/Subtype /Image").len() == 3u64
+}
+
+test "template links are clickable on every page, streamed or not" {
+    let o = tpl_options("<div style=\"font-size:9pt\"><a href=\"https://example.com/\">site</a> <a href=\"#x\">anchor</a></div>", "")
+    o.compress = false
+    let rows = ""
+    for i in 0..200 { rows.push("<tr><td>row $i</td></tr>") }
+    // A top-level table streams page by page, plain paragraphs go through the whole document
+    for body in ["<p style=\"break-after:page\">a</p><p>b</p>", "<table>$rows</table>"] {
+        let res = render_html_to_pdf(body, o)
+        assert res.page_count > 1u32
+        let pdf = std.text.from_utf8_lossy(res.pdf_bytes)
+        assert pdf.split("/URI (https://example.com/)").len() == res.page_count.to_u64() + 1u64
+    }
+}

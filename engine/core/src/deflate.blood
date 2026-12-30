@@ -222,8 +222,15 @@ priv fn lsb_decode_sym(mut r: LsbReader, src: [u8], tbl: DeflateTable) -> u32 fa
 }
 
 pub fn inflate_raw(src: [u8]) -> Vec<u8> fails { PdfError } {
+    inflate_raw_bounded(src, MAX_INFLATE_BYTES)?
+}
+
+pub fn inflate_raw_bounded(src: [u8], max_out: u64) -> Vec<u8> fails { PdfError } {
+    let limit = if max_out < MAX_INFLATE_BYTES { max_out } else { MAX_INFLATE_BYTES }
     let r = LsbReader { pos: 0, end: src.len(), bit_buf: 0, bits: 0, eof_hit: false }
-    let out: Vec<u8> = Vec.with_capacity<u8>(src.len() * 2 + 64)
+    let est = src.len() * 2 + 64
+    let init_cap = if est < limit { est } else { limit }
+    let out: Vec<u8> = Vec.with_capacity<u8>(init_cap)
 
     let bfinal: u32 = 0
     while bfinal == 0 {
@@ -253,7 +260,7 @@ pub fn inflate_raw(src: [u8]) -> Vec<u8> fails { PdfError } {
             if r.pos + len > r.end {
                 fail PdfError { message: "DEFLATE stored block exceeds input" }
             }
-            if out.len() + len > MAX_INFLATE_BYTES {
+            if len > limit || out.len() > limit - len {
                 fail PdfError { message: "DEFLATE output exceeds maximum size" }
             }
             for i in 0..len {
@@ -322,7 +329,7 @@ pub fn inflate_raw(src: [u8]) -> Vec<u8> fails { PdfError } {
             while true {
                 let sym = lsb_decode_sym(mut r, src, lit_tbl)?
                 if sym < 256 {
-                    if out.len() >= MAX_INFLATE_BYTES {
+                    if out.len() >= limit {
                         fail PdfError { message: "DEFLATE output exceeds maximum size" }
                     }
                     out.push(sym.to_u8())
@@ -344,7 +351,7 @@ pub fn inflate_raw(src: [u8]) -> Vec<u8> fails { PdfError } {
                     if dist == 0 || dist > out.len() {
                         fail PdfError { message: "DEFLATE back-reference out of bounds" }
                     }
-                    if out.len() + length > MAX_INFLATE_BYTES {
+                    if length > limit || out.len() > limit - length {
                         fail PdfError { message: "DEFLATE output exceeds maximum size" }
                     }
                     let cp = out.len() - dist
@@ -363,6 +370,10 @@ pub fn inflate_raw(src: [u8]) -> Vec<u8> fails { PdfError } {
 }
 
 pub fn zlib_decompress(src: [u8]) -> Vec<u8> fails { PdfError } {
+    zlib_decompress_bounded(src, MAX_INFLATE_BYTES)?
+}
+
+pub fn zlib_decompress_bounded(src: [u8], max_out: u64) -> Vec<u8> fails { PdfError } {
     if src.len() < 6 {
         fail PdfError { message: "Truncated zlib stream" }
     }
@@ -374,13 +385,11 @@ pub fn zlib_decompress(src: [u8]) -> Vec<u8> fails { PdfError } {
     if ((cmf << 8) | flg) % 31 != 0 {
         fail PdfError { message: "Invalid zlib header checksum" }
     }
-    let has_dict = (flg & 0x20) != 0
-    let data_start: u64 = if has_dict { 6 } else { 2 }
-    if src.len() < data_start + 4 {
-        fail PdfError { message: "Truncated zlib payload" }
+    if (flg & 0x20) != 0 {
+        fail PdfError { message: "Unsupported zlib preset dictionary (FDICT)" }
     }
     let data_end = src.len() - 4
-    let inflated = inflate_raw(src[data_start..data_end])?
+    let inflated = inflate_raw_bounded(src[2..data_end], max_out)?
     let expected_adler = (src[data_end].to_u32() << 24)
         | (src[data_end + 1].to_u32() << 16)
         | (src[data_end + 2].to_u32() << 8)

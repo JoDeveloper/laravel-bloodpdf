@@ -1132,6 +1132,24 @@ test "truetype malformed missing required tables" {
     }
 }
 
+test "fractional tracking preserves subpixel advances and pair positioning" {
+    let reg = FontRegistry.new()
+    let id = try {
+        reg.register_ttf(FontInput {
+            family: "Test", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let run = reg.shape_run(id, "AVA", 10.0, Color.black(), 0.0, 0.0, 0.0162, 0.0)
+    let em = 13.328125 * 0.75
+    let expected = 2.02 * em - 0.080 * run.font_size + 3.0 * 0.0162
+    assert std.f64.abs(run.width - expected) < 0.00001
+    assert std.f64.abs(reg.measure_text(id, "AVA", 10.0, 0.0162) - expected) < 0.00001
+    let plain = reg.shape_run(id, "AVA", 10.0, Color.black(), 0.0, 0.0, 0.0, 0.0, FontLigatures.None)
+    assert std.f64.abs(plain.width - (expected - 3.0 * 0.0162)) < 0.00001
+    assert std.f64.abs(reg.measure_text(id, "AVA", 10.0, 0.0, FontLigatures.None) - plain.width) < 0.00001
+    assert std.f64.abs((680.0 + run.kerns[0]) * run.font_size / 1000.0 - (0.68 * em - 0.08 * run.font_size)) < 0.00001
+}
+
 test "truetype malformed bad table offsets zero upem and invalid loca format" {
     let valid = font_test_build_synthetic_ttf()
     let parsed = try { parse_truetype(valid)? } catch { PdfError { .. } => { assert false; return } }
@@ -1429,6 +1447,34 @@ test "blink trailing letter-spacing additivity and ligature ToUnicode expansion"
     assert cmap.contains("<0005> <00660069>")
     assert cmap.contains("<0006> <0066006C>")
     assert cmap.contains("<0007> <00660066>")
+}
+
+test "font-variant-ligatures affects measurement and shaping while preserving kerning" {
+    let reg = FontRegistry.new()
+    let fid = try {
+        reg.register_ttf(FontInput {
+            family: "Test", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    // Give the synthetic font an optional AV substitution with a 900-unit advance.
+    reg.ttfs[0].ttf.gsub_ligas.push(GsubLigaEntry { key: 0x0001_0002u32, lig_gid: 18u16, delta: -440i16 })
+    font_init_ascii_caches(mut reg.ttfs[0].ttf)
+    assert std.f64.abs(reg.measure_text(fid, "AV", 10.0, 0.0) - 9.0) < 0.01
+    assert std.f64.abs(reg.measure_text_mut(fid, "AV", 10.0, 0.0, FontLigatures.None) - 12.6) < 0.01
+
+    let dom = parse_html("<div>AV</div><div>AV<span>AV</span>AV</div>")
+    let sheet = parse_stylesheet("div { font:10pt Test; font-variant-ligatures:none } span { font-variant-ligatures:normal }")
+    let styled = compute_styles(dom, sheet, 200.0, 200.0)
+    let lo = layout_document(move dom, move styled, mut reg, 200.0, 200.0, 200.0, 200.0)
+    assert lo.run_pool.len() == 4
+    for i in 0..4u64 {
+        let run = lo.run_pool.get(i)
+        if i == 2 {
+            assert run.gid_len == 1 && std.f64.abs(run.width.to_f64() - 9.0) < 0.01
+        } else {
+            assert run.gid_len == 2 && std.f64.abs(run.width.to_f64() - 12.6) < 0.01
+        }
+    }
 }
 
 test "ligatures without a unicode codepoint keep both letters in ToUnicode" {
@@ -2019,4 +2065,325 @@ test "issue11 s1 silent gids empty-outline marks mirrored brackets and word cach
     let r_waqf = reg2.shape_run(fid2, waqf_line, 12.0, Color.black(), 0.0, 0.0, 0.0, 0.0)
     assert std.f64.abs(r_waqf.width - w_waqf_uncached) < 0.001
     assert r_waqf.pos_marks
+}
+
+test "pooled TrueType word spacing survives disabled ligatures without retaining text" {
+    let reg = FontRegistry.new()
+    let id = try {
+        reg.register_ttf(FontInput {
+            family: "Test", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let pool = TextRunPool.new()
+    let i = reg.shape_run_into(mut pool, id, "AV AV", 10.0, Color.black(), 0.0, 0.0, 0.0, 8.0, true, FontLigatures.None)
+    let run = pool.materialize(i.to_u64())
+    let plain = reg.shape_run(id, "AV AV", 10.0, Color.black(), 0.0, 0.0, 0.0, 0.0, FontLigatures.None)
+    assert run.text.is_empty() && run.word_spacing == 0.0
+    assert std.f64.abs(run.width - plain.width - 8.0) < 0.00001
+    assert std.f64.abs((run.kerns[2] - plain.kerns[2]) * run.font_size / 1000.0 - 8.0) < 0.00001
+}
+
+test "codepoint wrapping uses the same advances as tracked and unligated runs" {
+    let reg = FontRegistry.new()
+    let id = try {
+        reg.register_ttf(FontInput {
+            family: "Test", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let style = ComputedStyle.default()
+    for i in 0..2u64 {
+        style.letter_spacing = if i == 0 { 0.1 } else { 0.0 }
+        style.ligatures = if i == 0 { FontLigatures.Normal } else { FontLigatures.None }
+        let word = "AAAAAAAAAA"
+        let width = reg.measure_text(id, word, 10.0, style.letter_spacing, style.ligatures)
+        let lines = wrap_text(reg, id, word, 10.0, width + 0.005, style)
+        assert lines.len() == 1
+        assert std.f64.abs(lines[0].width - width) < 0.00001
+    }
+}
+
+test "non-ASCII pair cache distinguishes colliding glyph keys across subset resets" {
+    let reg = FontRegistry.new()
+    let _ = try {
+        reg.register_ttf_owned(FontInput {
+            family: "Pairs", weight: 400, style: FontStyle.Normal, data: font_test_build_synthetic_ttf()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    // Zero ASCII hints select the glyph-pair path, even for the synthetic A/V pair.
+    assert font_kern_slot(1, 2) == font_kern_slot(1, 258)
+    assert font_pair_kern_1000_mut(mut reg.ttfs[0], 0, 0, 1, 2) == -80.0
+    reg.reset_render_state()
+    assert font_pair_kern_1000_ro(reg.ttfs[0], 0, 0, 1, 2) == -80.0
+    assert font_pair_kern_1000_mut(mut reg.ttfs[0], 0, 0, 1, 258) == 0.0
+    assert font_pair_kern_1000_ro(reg.ttfs[0], 0, 0, 1, 2) == -80.0
+}
+
+priv fn font_test_ttf_to_woff1(ttf: [u8]) -> (Vec<u8>, u64) {
+    let flavor = font_u32_be(ttf, 0)
+    let num_tables_u16 = font_u16_be(ttf, 4)
+    let num_tables = num_tables_u16.to_u64()
+    let tags: Vec<u32> = []
+    let csums: Vec<u32> = []
+    let orig_lens: Vec<u32> = []
+    let payloads: Vec<Vec<u8>> = []
+    let compressed_count: u64 = 0
+
+    let total_sfnt: u64 = 12 + num_tables * 16
+    for i in 0..num_tables {
+        let toff = 12 + i * 16
+        let tag = font_u32_be(ttf, toff)
+        let csum = font_u32_be(ttf, toff + 4)
+        let off = font_u32_be(ttf, toff + 8).to_u64()
+        let len = font_u32_be(ttf, toff + 12)
+        let len_u = len.to_u64()
+        let raw_slice = ttf[off..off + len_u]
+        let comp = zlib_compress(raw_slice)
+        let stored: Vec<u8> = if comp.len() < len_u {
+            compressed_count += 1
+            move comp
+        } else {
+            let v: Vec<u8> = Vec.with_capacity<u8>(len_u)
+            for k in 0..len_u { v.push(raw_slice[k]) }
+            move v
+        }
+        tags.push(tag)
+        csums.push(csum)
+        orig_lens.push(len)
+        payloads.push(move stored)
+        total_sfnt += (len_u + 3u64) & 0xFFFF_FFFF_FFFF_FFFCu64
+    }
+
+    let data_off: u64 = 44 + num_tables * 20
+    let offsets: Vec<u32> = []
+    let cur = data_off
+    for i in 0..num_tables {
+        offsets.push(cur.to_u32())
+        let cl = payloads[i].len()
+        cur += (cl + 3u64) & 0xFFFF_FFFF_FFFF_FFFCu64
+    }
+    let total_woff = cur
+
+    let out = std.bytes.Bytes.with_capacity(total_woff)
+    out.push_u32_be(0x774F_4646u32) // "wOFF"
+    out.push_u32_be(flavor)
+    out.push_u32_be(total_woff.to_u32())
+    out.push_u16_be(num_tables_u16)
+    out.push_u16_be(0u16) // reserved
+    out.push_u32_be(total_sfnt.to_u32())
+    out.push_u16_be(1u16) // majorVersion
+    out.push_u16_be(0u16) // minorVersion
+    out.push_u32_be(0u32); out.push_u32_be(0u32); out.push_u32_be(0u32) // meta
+    out.push_u32_be(0u32); out.push_u32_be(0u32) // priv
+
+    for i in 0..num_tables {
+        out.push_u32_be(tags[i])
+        out.push_u32_be(offsets[i])
+        out.push_u32_be(payloads[i].len().to_u32())
+        out.push_u32_be(orig_lens[i])
+        out.push_u32_be(csums[i])
+    }
+    for i in 0..num_tables {
+        out.push_bytes(payloads[i].view_of())
+        while (out.len() & 3u64) != 0 {
+            out.push_byte(0u8)
+        }
+    }
+    (out.into_vec(), compressed_count)
+}
+
+priv fn font_test_b64_encode(data: [u8]) -> str {
+    let alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    let out = std.bytes.Bytes.with_capacity(((data.len() + 2) / 3) * 4)
+    let i: u64 = 0
+    while i < data.len() {
+        let b0 = data[i].to_u32()
+        let has1 = i + 1 < data.len()
+        let has2 = i + 2 < data.len()
+        let b1 = if has1 { data[i + 1].to_u32() } else { 0u32 }
+        let b2 = if has2 { data[i + 2].to_u32() } else { 0u32 }
+        let tri = (b0 << 16) | (b1 << 8) | b2
+        out.push_byte(alpha.byte(((tri >> 18) & 63u32).to_u64()))
+        out.push_byte(alpha.byte(((tri >> 12) & 63u32).to_u64()))
+        out.push_byte(if has1 { alpha.byte(((tri >> 6) & 63u32).to_u64()) } else { '=' })
+        out.push_byte(if has2 { alpha.byte((tri & 63u32).to_u64()) } else { '=' })
+        i += 3
+    }
+    out.into_str_lossy()
+}
+
+test "issue 43 woff1 decoder register_ttf_owned @font-face and woff2 error" {
+    let ttf_raw = font_test_build_synthetic_ttf()
+    let (woff_bytes, comp_cnt) = font_test_ttf_to_woff1(ttf_raw.view_of())
+    assert woff_bytes.len() >= 44
+    assert comp_cnt > 0 // Verify zlib_decompress path is actually exercised
+
+    // 1. Register WOFF1 directly via register_ttf_owned and verify exact metric parity with TTF
+    let reg_ttf = FontRegistry.new()
+    let reg_woff = FontRegistry.new()
+    let fid_ttf = try {
+        reg_ttf.register_ttf_owned(FontInput {
+            family: "SynthParity", weight: 400, style: FontStyle.Normal, data: ttf_raw
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let fid_woff = try {
+        reg_woff.register_ttf_owned(FontInput {
+            family: "SynthParity", weight: 400, style: FontStyle.Normal, data: woff_bytes.clone()
+        })?
+    } catch { PdfError { .. } => { assert false; return } }
+    assert reg_ttf.measure_text(fid_ttf, "AV ğüşöç €₺✓", 14.0, 0.0) == reg_woff.measure_text(fid_woff, "AV ğüşöç €₺✓", 14.0, 0.0)
+    let _ = reg_woff.shape_run(fid_woff, "AV ğüşöç", 14.0, Color.black(), 0.0, 0.0, 0.0, 0.0)
+    let res = reg_woff.finalize_resources()
+    assert res.len() == 1 && !res[0].ttf_bytes.is_empty()
+
+    // 2. Full render_html_to_pdf with @font-face data:font/woff;base64,... and data:application/font-woff;base64,...
+    let woff_b64 = font_test_b64_encode(woff_bytes.view_of())
+    let html1 = """
+        <style>
+            @font-face {
+                font-family: "WoffDirect";
+                src: url("data:font/woff;base64,$woff_b64") format("woff");
+            }
+            @font-face {
+                font-family: "WoffAppFallback";
+                src: url("data:font/woff2;base64,d09GMg==") format("woff2"),
+                     url("data:application/font-woff;base64,$woff_b64") format("woff");
+            }
+        </style>
+        <p style="font-family: 'WoffDirect'">AV ğüşöç</p>
+        <p style="font-family: 'WoffAppFallback'">AV €₺✓</p>
+    """
+    let r1 = render_html_to_pdf_default(html1)
+    assert r1.warnings.is_empty()
+    assert r1.page_count == 1
+    let pdf_txt = std.text.from_utf8_lossy(r1.pdf_bytes.view_of())
+    assert pdf_txt.starts_with("%PDF-1.7")
+    assert pdf_txt.contains("/Subtype /Type0")
+
+    // 3. Raw WOFF2 ("wOF2") emits helpful PdfError message
+    let woff2_stub: Vec<u8> = [0x77u8, 0x4Fu8, 0x46u8, 0x32u8, 0u8, 1u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8]
+    let woff2_err = try {
+        let _ = parse_truetype_owned(move woff2_stub)?
+        ""
+    } catch { PdfError { message } => message }
+    assert woff2_err.contains("WOFF2") && woff2_err.contains("fontDecoder")
+
+    // 4. WOFF1 with CFF 'OTTO' flavor is rejected cleanly
+    let woff_otto = woff_bytes.clone()
+    woff_otto[4] = 0x4Fu8; woff_otto[5] = 0x54u8; woff_otto[6] = 0x54u8; woff_otto[7] = 0x4Fu8
+    let otto_err = try {
+        let _ = parse_truetype_owned(move woff_otto)?
+        ""
+    } catch { PdfError { message } => message }
+    assert otto_err.contains("OTTO")
+
+    // 5. Truncated WOFF1 is rejected cleanly
+    let woff_trunc: Vec<u8> = [0x77u8, 0x4Fu8, 0x46u8, 0x46u8, 0u8, 1u8, 0u8, 0u8]
+    let trunc_err = try {
+        let _ = parse_truetype_owned(move woff_trunc)?
+        ""
+    } catch { PdfError { message } => message }
+    assert !trunc_err.is_empty()
+
+    // 6. Chromium OTS edge cases: metadata + private blocks accepted; bad reserved/trailing/totalSfnt/align/tags/ttcf/zlib-bomb rejected
+    // 6a. Valid WOFF1 with XML metadata block and private data block
+    let meta_xml_src = std.bytes.of_str("<metadata version=\"1.0\"/>")
+    let meta_xml = zlib_compress(meta_xml_src.view_of())
+    let priv_data: Vec<u8> = [0xDEu8, 0xADu8, 0xBEu8, 0xEFu8]
+    let woff_meta = woff_bytes.clone()
+    let meta_off = woff_meta.len().to_u32()
+    let meta_len = meta_xml.len().to_u32()
+    for b in meta_xml { woff_meta.push(b) }
+    while (woff_meta.len() & 3u64) != 0 { woff_meta.push(0u8) }
+    let priv_off = woff_meta.len().to_u32()
+    for b in priv_data { woff_meta.push(b) }
+    let new_len = woff_meta.len().to_u32()
+    woff_meta[8] = ((new_len >> 24) & 0xFFu32).to_u8()
+    woff_meta[9] = ((new_len >> 16) & 0xFFu32).to_u8()
+    woff_meta[10] = ((new_len >> 8) & 0xFFu32).to_u8()
+    woff_meta[11] = (new_len & 0xFFu32).to_u8()
+    woff_meta[24] = ((meta_off >> 24) & 0xFFu32).to_u8()
+    woff_meta[25] = ((meta_off >> 16) & 0xFFu32).to_u8()
+    woff_meta[26] = ((meta_off >> 8) & 0xFFu32).to_u8()
+    woff_meta[27] = (meta_off & 0xFFu32).to_u8()
+    woff_meta[28] = ((meta_len >> 24) & 0xFFu32).to_u8()
+    woff_meta[29] = ((meta_len >> 16) & 0xFFu32).to_u8()
+    woff_meta[30] = ((meta_len >> 8) & 0xFFu32).to_u8()
+    woff_meta[31] = (meta_len & 0xFFu32).to_u8()
+    woff_meta[35] = 25u8 // metaOrigLength = 25
+    woff_meta[36] = ((priv_off >> 24) & 0xFFu32).to_u8()
+    woff_meta[37] = ((priv_off >> 16) & 0xFFu32).to_u8()
+    woff_meta[38] = ((priv_off >> 8) & 0xFFu32).to_u8()
+    woff_meta[39] = (priv_off & 0xFFu32).to_u8()
+    woff_meta[43] = 4u8 // privLength = 4
+    let ok_meta = try {
+        let _ = parse_truetype_owned(move woff_meta)?
+        true
+    } catch { PdfError { .. } => false }
+    assert ok_meta
+
+    // 6b. Non-zero reserved field rejected
+    let woff_res = woff_bytes.clone()
+    woff_res[15] = 1u8
+    let res_err = try { let _ = parse_truetype_owned(move woff_res)?; "" } catch { PdfError { message } => message }
+    assert res_err.contains("reserved")
+
+    // 6c. Trailing junk (woff_len != file size) rejected
+    let woff_junk = woff_bytes.clone()
+    woff_junk.push(0u8)
+    let junk_err = try { let _ = parse_truetype_owned(move woff_junk)?; "" } catch { PdfError { message } => message }
+    assert junk_err.contains("length")
+
+    // 6d. totalSfntSize mismatch rejected
+    let woff_sfnt = woff_bytes.clone()
+    woff_sfnt[19] = woff_sfnt[19] ^ 4u8
+    let sfnt_err = try { let _ = parse_truetype_owned(move woff_sfnt)?; "" } catch { PdfError { message } => message }
+    assert sfnt_err.contains("totalSfntSize")
+
+    // 6e. Misaligned table offset (off % 4 != 0) rejected
+    let woff_align = woff_bytes.clone()
+    woff_align[51] = woff_align[51] | 1u8
+    let align_err = try { let _ = parse_truetype_owned(move woff_align)?; "" } catch { PdfError { message } => message }
+    assert align_err.contains("offset")
+
+    // 6f. Duplicate/unsorted table tags rejected
+    let woff_dup = woff_bytes.clone()
+    woff_dup[64] = woff_dup[44]; woff_dup[65] = woff_dup[45]
+    woff_dup[66] = woff_dup[46]; woff_dup[67] = woff_dup[47]
+    let dup_err = try { let _ = parse_truetype_owned(move woff_dup)?; "" } catch { PdfError { message } => message }
+    assert dup_err.contains("unique")
+
+    // 6g. TrueType collection ('ttcf') flavor rejected clearly
+    let woff_ttcf = woff_bytes.clone()
+    woff_ttcf[4] = 0x74u8; woff_ttcf[5] = 0x74u8; woff_ttcf[6] = 0x63u8; woff_ttcf[7] = 0x66u8
+    let ttcf_err = try { let _ = parse_truetype_owned(move woff_ttcf)?; "" } catch { PdfError { message } => message }
+    assert ttcf_err.contains("ttcf")
+
+    // 6h. Zlib bomb: compressed table expanding past origLength aborts early at origLength without OOM
+    let bomb_raw = Vec.filled<u8>(65536, 0x41u8)
+    let bomb_z = zlib_compress(bomb_raw.view_of())
+    assert bomb_z.len() < 1024
+    let bomb_err = try { let _ = zlib_decompress_bounded(bomb_z.view_of(), 128)?; "" } catch { PdfError { message } => message }
+    assert bomb_err.contains("exceeds maximum size")
+
+    // 7. Arabic OpenType (GSUB/GPOS/RTL/tashkeel/ligatures) WOFF1 roundtrip parity with TTF
+    let ar_ttf = font_test_build_arabic_ot_ttf()
+    let (ar_woff, ar_comp) = font_test_ttf_to_woff1(ar_ttf.view_of())
+    assert ar_comp > 0
+    let reg_ar_ttf = FontRegistry.new()
+    let reg_ar_woff = FontRegistry.new()
+    let fid_ar_ttf = try {
+        reg_ar_ttf.register_ttf_owned(FontInput { family: "ArWoff", weight: 400, style: FontStyle.Normal, data: ar_ttf })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let fid_ar_woff = try {
+        reg_ar_woff.register_ttf_owned(FontInput { family: "ArWoff", weight: 400, style: FontStyle.Normal, data: ar_woff })?
+    } catch { PdfError { .. } => { assert false; return } }
+    let ar_sample = "لَا بَـبِ (ب) ﴿ب﴾"
+    assert reg_ar_ttf.measure_text(fid_ar_ttf, ar_sample, 14.0, 0.0) == reg_ar_woff.measure_text(fid_ar_woff, ar_sample, 14.0, 0.0)
+    let s_ttf = reg_ar_ttf.shape_run(fid_ar_ttf, ar_sample, 14.0, Color.black(), 0.0, 0.0, 0.0, 0.0)
+    let s_woff = reg_ar_woff.shape_run(fid_ar_woff, ar_sample, 14.0, Color.black(), 0.0, 0.0, 0.0, 0.0)
+    assert s_ttf.width == s_woff.width
+    assert s_ttf.pos_marks == s_woff.pos_marks
+    assert s_ttf.gids.len() == s_woff.gids.len()
+    assert s_ttf.kerns.len() == s_woff.kerns.len()
+    assert s_ttf.y_offsets.len() == s_woff.y_offsets.len()
 }

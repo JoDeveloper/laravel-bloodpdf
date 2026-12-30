@@ -231,6 +231,30 @@ test "engine pseudo elements transforms opacity and clipping" {
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/GS")
 }
 
+test "engine counter-increment on ::before counts once per element" {
+    let html = "<html><head><style>body{counter-reset:n}.i::before{counter-increment:n;content:\"N\" counter(n) \"N \"}.col{display:flex;flex-direction:column}.g{display:grid;grid-template-columns:1fr 1fr}</style></head><body><div class=\"col\"><div class=\"i\">a</div><div class=\"i\">b</div></div><div class=\"g\"><div class=\"i\">c</div><div class=\"i\">d</div></div></body></html>"
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    let b = res.pdf_bytes.view_of()
+    assert engine_test_bytes_contains_ascii(b, "N1N")
+    assert engine_test_bytes_contains_ascii(b, "N2N")
+    assert engine_test_bytes_contains_ascii(b, "N3N")
+    assert engine_test_bytes_contains_ascii(b, "N4N")
+    assert !engine_test_bytes_contains_ascii(b, "N0N")
+    assert !engine_test_bytes_contains_ascii(b, "N5N")
+}
+
+test "engine absolutely positioned ::before with text gets its own box" {
+    let html = "<html><head><style>.s{position:relative;padding-left:30pt}.s::before{content:\"PSX\";position:absolute;left:0;top:0;width:24px;height:24px;background:#00f;color:#fff}</style></head><body><div class=\"s\">body text</div></body></html>"
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    let b = res.pdf_bytes.view_of()
+    assert engine_test_bytes_contains_ascii(b, " 18 18 re")
+    assert engine_test_bytes_contains_ascii(b, "PSX")
+}
+
 test "engine 50-page table stress test" {
     let sb = std.bytes.Bytes.with_capacity(131072u64)
     sb.push_str("<!doctype html><html><head><title>50-Page Stress</title><style>")
@@ -255,6 +279,54 @@ test "engine 50-page table stress test" {
     assert res.pdf_bytes.len() > 10000u64
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%PDF-1.7")
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "rejected streaming batches keep the first rows and trailing content" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<body><table><tbody><tr><td>FIRSTMARK</td></tr>")
+    for _ in 0..150u64 { b.push_str("<tr><td>Row</td></tr>") }
+    b.push_str("</tbody></table><p>TAILMARK</p></body>")
+    let html = b.to_str()?
+    for css in ["tr { break-after: avoid }", "body { background: red }"] {
+        let opts = RenderOptions.default()
+        opts.compress = false
+        opts.extra_css = css.clone()
+        let res = render_html_to_pdf(html, opts)
+        assert engine_test_count_ascii(res.pdf_bytes.view_of(), "(Row)") == 150u32
+        assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "FIRSTMARK")
+        assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "TAILMARK")
+    }
+}
+
+test "engine keeps tfoot and trailing content after a long streamed table" {
+    // The tail after a streamed table (extra <tfoot> rows and the <body>
+    // content after </table>) is laid out before the last rows. A table page
+    // break in those rows used to rewind the text-run pool past it.
+    let opts = RenderOptions.default()
+    opts.compress = false
+    for n in [120u64, 158u64, 200u64, 300u64] {
+        let sb = std.bytes.Bytes.new()
+        sb.push_str("<html><body><table><thead><tr><th>H</th><th>V</th></tr></thead><tbody>")
+        for i in 1..(n + 1u64) {
+            sb.push_str("<tr><td>R")
+            sb.push_u64(i)
+            sb.push_str("</td><td>Q")
+            sb.push_u64(i * 7u64)
+            sb.push_str("</td></tr>")
+        }
+        sb.push_str("</tbody><tfoot><tr><td>FOOTMARKER</td><td>Z</td></tr></tfoot></table><p>TAILMARKER</p></body></html>")
+        let html = sb.to_str()?
+        let res = render_html_to_pdf(html, opts)
+        assert res.page_count >= 3u32
+        assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "FOOTMARKER")
+        assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "TAILMARKER")
+        let last = std.bytes.Bytes.new()
+        last.push_str("(Q")
+        last.push_u64(n * 7u64)
+        last.push_str(")")
+        let last_s = last.to_str()?
+        assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), last_s)
+    }
 }
 
 // ============================================================================
@@ -556,6 +628,26 @@ test "engine compressed pdf is smaller than uncompressed with FlateDecode" {
     assert engine_test_bytes_contains_ascii(r_c.pdf_bytes.view_of(), "/Filter /FlateDecode")
 }
 
+test "only gradients inside page margin boxes defer streamed table output" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<style>@page { margin: 20pt } .unused { background: linear-gradient(red, blue) }</style><body><table><tbody>")
+    for _ in 0..300u64 { b.push_str("<tr><td>Row</td></tr>") }
+    b.push_str("</tbody></table></body>")
+    let raw = std.bytes.Bytes.into_vec(move b)
+    let streamed = StreamingRenderer.new(RenderOptions.default())
+    streamed.push_html_chunk(raw.view_of())
+    assert streamed.output_len() > 0u64
+
+    let opts = RenderOptions.default()
+    opts.extra_css = "@page :first { @top-center { content: 'Title'; background: linear-gradient(red, blue) } }"
+    let deferred = StreamingRenderer.new(move opts)
+    deferred.push_html_chunk(raw.view_of())
+    assert deferred.output_len() == 0u64
+    while deferred.finish_step() {}
+    let pdf = deferred.take_output_chunk()
+    assert engine_test_bytes_contains_ascii(pdf.view_of(), "/ShadingType 2")
+}
+
 test "engine end-to-end 3-page document with margin box counters and fixed watermark" {
     let html = """
     <!doctype html><html><head><title>3-Page Counters</title><style>
@@ -615,6 +707,17 @@ test "engine wave2 viewport-aware @media queries respond to @page size and lands
     assert !engine_test_bytes_contains_ascii(res_p.pdf_bytes.view_of(), "LANDSCAPE-ACTIVE")
 }
 
+test "unsupported sizing expressions warn once on matched rules only" {
+    let html = "<style>
+        aside { height:calc-size(max-content, size) } span { width:round(bogus, 20pt, 3pt) }
+        footer { width:calc-size(auto, size) }
+        </style><aside>A</aside><span>B</span>"
+    let res = render_html_to_pdf(html, RenderOptions.default())
+    assert res.warnings.len() == 2
+    let valid = render_html_to_pdf("<div style='height:calc-size(auto, round(up, size, 1pt))'>OK</div>", RenderOptions.default())
+    assert valid.warnings.is_empty()
+}
+
 test "engine wave2 ua cascade does not override author rules without important" {
     let html = """
     <!doctype html><html><head><style>
@@ -649,6 +752,19 @@ test "engine wave2 text-decoration styles wavy double dashed dotted render clean
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Wavy")
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "Double")
     assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "%%EOF")
+}
+
+test "unsupported color interpolation warns once on matched rules only" {
+    let html = "<style>
+        div { color:color-mix(in bogusspace, red, blue) }
+        footer { color:color-mix(in bogusspace, red, blue) }
+        </style><div>A</div><div>B</div>"
+    let res = render_html_to_pdf(html, RenderOptions.default())
+    assert res.warnings.len() == 1
+    let unmatched = render_html_to_pdf("<style>footer { color:color-mix(in bogusspace, red, blue) }</style><p>A</p>", RenderOptions.default())
+    assert unmatched.warnings.is_empty()
+    let valid = render_html_to_pdf("<div style='color:color-mix(in oklab, red, blue)'>OK</div>", RenderOptions.default())
+    assert valid.warnings.is_empty()
 }
 
 test "engine wave2 full html5 css3 conformance kitchen sink deterministic pdf" {
@@ -752,6 +868,18 @@ test "engine p0 deep nested divs depth 120 and depth 500 render cleanly" {
     assert engine_test_bytes_contains_ascii(r500.pdf_bytes.view_of(), "%%EOF")
 }
 
+test "print overflow warnings respect the rounded layout band and final clip" {
+    for width in ["100pt", "100.49pt"] {
+        let fit = render_html_to_pdf("<style>@page { size:$width 200pt; margin:0 }
+            body { margin:0 } main { width:120.2pt }</style><main>Fits</main>", RenderOptions.default())
+        assert fit.warnings.is_empty()
+    }
+    let clipped = render_html_to_pdf("<style>@page { size:100pt 200pt; margin:0 }
+        body { margin:0 } main { width:190pt }</style><main>Wide</main>", RenderOptions.default())
+    assert clipped.warnings.len() == 1
+    assert clipped.warnings[0].contains("shrink-to-fit")
+}
+
 test "engine overflow-wrap break-word wraps 200-char unbroken URL onto multiple lines inside 320px box" {
     let html = """
     <!doctype html>
@@ -783,6 +911,40 @@ test "engine overflow-wrap break-word wraps 200-char unbroken URL onto multiple 
         }
     }
     assert pos_count >= 4u64
+}
+
+test "MathML warnings survive lazy table batches and the final partial batch" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<html><body><table style='width:100%'><tbody>")
+    for i in 0..300u64 {
+        if i == 5 || i == 157 || i == 297 {
+            b.push_str("<tr><td><math><mfrac><mn>1</mn></mfrac></math></td></tr>")
+        } else {
+            b.push_str("<tr><td>ok</td></tr>")
+        }
+    }
+    b.push_str("</tbody></table></body></html>")
+    let raw = std.bytes.Bytes.into_vec(move b)
+    let sr = StreamingRenderer.new(RenderOptions.default())
+    sr.push_html_chunk(raw.view_of())
+    assert sr.warnings().len() == 2u64
+    while sr.finish_step() { let _ = sr.take_output_chunk() }
+    assert sr.page_count() > 1u32
+    let warnings = sr.warnings()
+    assert warnings.len() == 3u64
+    for warning in warnings { assert warning.starts_with("MathML:") }
+}
+
+test "MathML page retries report each malformed formula only once" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("<html><body><table style='width:100%'><tbody>")
+    for _ in 0..150u64 {
+        b.push_str("<tr><td><math><msup><mi>x</mi></msup></math></td></tr>")
+    }
+    b.push_str("</tbody></table><p><math><mfrac></mfrac></math></p></body></html>")
+    let result = render_html_to_pdf_default(b.into_str_lossy())
+    assert result.page_count > 1u32
+    assert result.warnings.len() == 151u64
 }
 
 test "streaming renderer 300-row table produces bit-identical PDF across arbitrary chunk sizes" {
@@ -839,6 +1001,17 @@ test "streaming renderer 300-row table produces bit-identical PDF across arbitra
     assert engine_test_bytes_equal(res_wasm.pdf_bytes.view_of(), pdf_cli.view_of())
     assert engine_test_bytes_contains_ascii(pdf_cli.view_of(), "/Resources 6 0 R")
     assert engine_test_bytes_contains_ascii(pdf_cli.view_of(), "%%EOF")
+}
+
+test "unresolved anchors warn once on matched rules only" {
+    let html = "<style>
+        main { position:absolute; top:anchor(--missing bottom) }
+        footer { anchor-name:bad }
+        </style><main>A</main>"
+    let res = render_html_to_pdf(html, RenderOptions.default())
+    assert res.warnings.len() == 1
+    let valid = render_html_to_pdf("<div style='position:absolute;top:anchor(--missing bottom, 1pt)'>OK</div>", RenderOptions.default())
+    assert valid.warnings.is_empty()
 }
 
 test "engine render_html_to_pdf_with_registries resolves registered images and caches repeated renders" {
@@ -928,6 +1101,28 @@ test "engine gh5 missing glyph warnings deduplicated across wasm non-streaming a
     assert sw[0] == "no glyph for U+2605"
 }
 
+test "engine margin box paints first-page image over a gradient in the deferred overlay" {
+    let png = engine_test_make_png_uri()
+    let html = """
+    <style>
+      @page { size: 360pt 450pt; margin: 45pt 30pt;
+        @top-right { content: ""; width: 90pt; }
+      }
+      @page :first {
+        @top-right { background: url("$png") no-repeat right 6pt bottom 3pt / 21pt auto,
+                                 linear-gradient(to right, #00aaff, #001144) }
+      }
+    </style><p>One</p><p style="break-before:page">Two</p>
+    """
+    let opts = RenderOptions.default()
+    opts.compress = false
+    let res = render_html_to_pdf(html, opts)
+    assert res.page_count == 2u32
+    assert engine_test_count_ascii(res.pdf_bytes.view_of(), "/Im1 Do") == 1u32
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "21 0 0 21 303 408 cm")
+    assert engine_test_bytes_contains_ascii(res.pdf_bytes.view_of(), "/ShadingType 2")
+}
+
 test "engine gh6 soft hyphen pdf output unbroken vs narrow broken" {
     let opts = RenderOptions.default()
     opts.compress = false
@@ -947,4 +1142,107 @@ test "engine gh6 soft hyphen pdf output unbroken vs narrow broken" {
     assert r_narrow.page_count == 1u32
     assert engine_test_bytes_contains_ascii(r_narrow.pdf_bytes.view_of(), "(soft-)")
     assert engine_test_bytes_contains_ascii(r_narrow.pdf_bytes.view_of(), "(hyphen)")
+}
+
+test "engine gh32 and gh35 split list marker and rtl list markers end to end" {
+    let opts = RenderOptions.default()
+    opts.compress = false
+
+    // Issue #32: split bare-text <li> keeps marker 9. in rendered PDF
+    let b = std.bytes.Bytes.new()
+    b.push_str("<!doctype html><html><head><style>@page{size:A4;margin:20mm;}body{margin:0;font-family:Helvetica;font-size:11pt;line-height:1.4;}</style></head><body><div style=\"height:225mm\"></div><ol start=\"8\"><li>Short item.</li><li>")
+    for _ in 0..16u32 {
+        b.push_str("Long bare text wrapping across page boundary cleanly. ")
+    }
+    b.push_str("</li><li>Last item.</li></ol></body></html>")
+    let hv = std.bytes.Bytes.into_vec(move b)
+    let html32 = std.bytes.to_str(hv.view_of())?
+    let res32 = render_html_to_pdf(html32, opts)
+    assert res32.page_count == 2u32
+    assert engine_test_bytes_contains_ascii(res32.pdf_bytes.view_of(), "(8. )")
+    assert engine_test_bytes_contains_ascii(res32.pdf_bytes.view_of(), "(9. )")
+    assert engine_test_bytes_contains_ascii(res32.pdf_bytes.view_of(), "(10. )")
+
+    // Issue #35: RTL list renders outer and nested markers cleanly in PDF
+    let html35 = "<html lang=\"he\" dir=\"rtl\"><body style=\"font-family:Helvetica;font-size:12pt\"><section style=\"direction:rtl\"><ol style=\"margin:0;padding:0 1.5rem\"><li>First item</li><li>Second item<ol><li>Nested item</li></ol></li></ol></section></body></html>"
+    let res35 = render_html_to_pdf(html35, opts)
+    assert res35.page_count == 1u32
+    assert engine_test_bytes_contains_ascii(res35.pdf_bytes.view_of(), "(.1)")
+    assert engine_test_bytes_contains_ascii(res35.pdf_bytes.view_of(), "(.2)")
+}
+
+priv fn engine_test_bytes_rfind_ascii(haystack: [u8], needle: str) -> i64 {
+    let nb = std.bytes.of_str(needle)
+    let n = haystack.len()
+    let m = nb.len()
+    if m == 0u64 || m > n {
+        return -1
+    }
+    let last: i64 = -1
+    for i in 0..(n - m + 1u64) {
+        let ok = true
+        for j in 0..m {
+            if haystack[i + j] != nb[j] {
+                ok = false
+                break
+            }
+        }
+        if ok {
+            last = i.to_i64()
+        }
+    }
+    last
+}
+
+test "engine gh39 gh41 gh52 tbody break paint order and wrapped table pagination end to end" {
+    let opts = RenderOptions.default()
+    opts.compress = false
+
+    // 1. Issue #39: break-before: page on <tbody> -> 2 PDF pages with A and B
+    let r39 = render_html_to_pdf(
+        "<table><tbody><tr><td>A</td></tr></tbody><tbody style=\"break-before: page\"><tr><td>B</td></tr></tbody></table>",
+        opts,
+    )
+    assert r39.page_count == 2u32
+    assert engine_test_bytes_contains_ascii(r39.pdf_bytes.view_of(), "(A)")
+    assert engine_test_bytes_contains_ascii(r39.pdf_bytes.view_of(), "(B)")
+
+    // 2. Issue #41: positioned badge emitted AFTER row 2's #fd9 background and both (next) cells in compressed/streaming PDF path
+    let html41 = """
+    <table style="width: 100%; margin-top: 40px">
+      <tr style="background: #9bf">
+        <td>x</td>
+        <td style="position: relative; width: 300px">
+          <div style="position: absolute; top: -10px; left: 0; width: 100px; height: 40px; border: 1px solid red; background: #fff">badge</div>
+        </td>
+      </tr>
+      <tr style="background: #fd9"><td>next</td><td>next</td></tr>
+    </table>
+    """
+    let r41 = render_html_to_pdf(html41, opts)
+    assert r41.page_count == 1u32
+    let p_next_last = engine_test_bytes_rfind_ascii(r41.pdf_bytes.view_of(), "(next)")
+    let p_badge = engine_test_bytes_rfind_ascii(r41.pdf_bytes.view_of(), "(badge)")
+    assert p_next_last >= 0
+    assert p_badge > p_next_last
+
+    // 3. Issue #52: 80-row table inside <figure style="display: table"> -> 2 PDF pages, all 80 rows + Before + After
+    let b52 = std.bytes.Bytes.new()
+    b52.push_str("<!doctype html><html><body><h1>Before</h1><figure style=\"display: table\"><table>")
+    for i in 1..81u64 {
+        b52.push_str("<tr><td>Row ")
+        b52.push_u64(i)
+        b52.push_str("</td></tr>")
+    }
+    b52.push_str("</table></figure><h1>After</h1></body></html>")
+    let hv52 = std.bytes.Bytes.into_vec(move b52)
+    let html52 = std.bytes.to_str(hv52.view_of())?
+    let r52 = render_html_to_pdf(html52, opts)
+    assert r52.page_count == 2u32
+    assert engine_test_bytes_contains_ascii(r52.pdf_bytes.view_of(), "(Before)")
+    assert engine_test_bytes_contains_ascii(r52.pdf_bytes.view_of(), "(After)")
+    for i in 1..81u64 {
+        let tok = "(Row ${i})"
+        assert engine_test_bytes_contains_ascii(r52.pdf_bytes.view_of(), tok)
+    }
 }

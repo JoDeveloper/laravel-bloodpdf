@@ -156,7 +156,7 @@ priv fn decode_data_uri_impl(id: u32, uri: str, allow_passthrough: bool) -> Data
 
     let is_base64 = false
     let mime = "text/plain"
-    let parts = meta_raw.split(";")
+    let parts = split_ascii_byte(meta_raw, ';')
     for pi in 0..parts.len() {
         let part = parts[pi].trim()
         if pi == 0 {
@@ -276,9 +276,7 @@ priv fn png_unfilter_scanline(
     mut out: Vec<u8>,
 ) fails { PdfError } {
     if filter_type == 0 {
-        for x in 0..stride {
-            out[x] = raw[raw_off + x]
-        }
+        let _ = std.slice.copy_bytes(mut out.view_of_mut(), raw[raw_off..raw_off + stride])
     } else if filter_type == 1 {
         for x in 0..stride {
             let left: u8 = if x >= bpp { out[x - bpp] } else { 0 }
@@ -510,25 +508,19 @@ priv fn img_pow_01(x: f64, exp: f64) -> f64 {
     std.f64.clamp(er, 0.0, 1.0)
 }
 
-// Shared by PNG gamma correction and CSS color conversion. The PDF color
-// model stores 8-bit sRGB, so clip out-of-gamut channels before encoding.
-priv fn linear_to_srgb_u8(lin: f64) -> u8 {
-    if lin <= 0.0 { return 0 }
-    if lin >= 1.0 { return 255 }
-    let srgb = if lin <= 0.0031308 {
-        12.92 * lin
-    } else {
-        1.055 * img_pow_01(lin, 1.0 / 2.4) - 0.055
-    }
-    std.f64.round(srgb * 255.0).to_u8()
-}
-
 priv fn img_build_gama_to_srgb_lut(gama_val: u32) -> Vec<u8> {
     let lut = Vec.filled<u8>(256, 0)
     let inv_gamma = 100000.0 / gama_val.to_f64()
     for i in 0u64..256u64 {
         let x = i.to_f64() / 255.0
-        lut[i] = linear_to_srgb_u8(img_pow_01(x, inv_gamma))
+        let lin = img_pow_01(x, inv_gamma)
+        let srgb = if lin <= 0.0031308 {
+            12.92 * lin
+        } else {
+            1.055 * img_pow_01(lin, 1.0 / 2.4) - 0.055
+        }
+        let q = std.f64.round(std.f64.clamp(srgb, 0.0, 1.0) * 255.0).to_i32()
+        lut[i] = if q < 0 { 0u8 } else if q > 255 { 255u8 } else { q.to_u8() }
     }
     lut
 }
@@ -729,12 +721,22 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
                 mut curr,
             )?
             let curr_view = curr.view_of()
-            for x in 0..width.to_u64() {
-                png_write_pixel(meta, curr_view, x, x, y, is_gray, has_alpha, mut color_out, mut alpha_out)
+            if color_type == 6 && bit_depth == 8 {
+                // Split contiguous RGBA rows directly into the PDF color and mask planes.
+                let base = y * width.to_u64()
+                for x in 0..width.to_u64() {
+                    let dst = (base + x) * 3
+                    color_out[dst] = curr_view[x * 4]
+                    color_out[dst + 1] = curr_view[x * 4 + 1]
+                    color_out[dst + 2] = curr_view[x * 4 + 2]
+                    alpha_out[base + x] = curr_view[x * 4 + 3]
+                }
+            } else {
+                for x in 0..width.to_u64() {
+                    png_write_pixel(meta, curr_view, x, x, y, is_gray, has_alpha, mut color_out, mut alpha_out)
+                }
             }
-            for k in 0..stride {
-                prior[k] = curr[k]
-            }
+            curr = std.mem.replace(mut prior, move curr)
         }
     } else {
         // Adam7 interlaced PNG
@@ -777,9 +779,7 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
                     let dst_x = x0 + px * xs
                     png_write_pixel(meta, curr_view, px, dst_x, dst_y, is_gray, has_alpha, mut color_out, mut alpha_out)
                 }
-                for k in 0..stride {
-                    prior[k] = curr[k]
-                }
+                curr = std.mem.replace(mut prior, move curr)
             }
         }
     }
@@ -814,7 +814,8 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
     if color_type == 6 && !is_gray && !final_alpha.is_empty() {
         let w64 = width.to_u64()
         let h64 = height.to_u64()
-        let src_rgb = color_out.clone()
+        // Only fully transparent pixels change, and the samples below all
+        // have nonzero alpha. No modified pixel can feed a later average.
         for y in 0..h64 {
             for x in 0..w64 {
                 let p = y * w64 + x
@@ -822,7 +823,7 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
                     continue
                 }
                 let p3 = p * 3
-                if src_rgb[p3] != 0 || src_rgb[p3 + 1] != 0 || src_rgb[p3 + 2] != 0 {
+                if color_out[p3] != 0 || color_out[p3 + 1] != 0 || color_out[p3 + 2] != 0 {
                     continue
                 }
                 let sr: u32 = 0
@@ -840,9 +841,9 @@ priv fn decode_png_impl(id: u32, bytes: [u8], allow_passthrough: bool) -> Decode
                         let np = ny * w64 + nx
                         if final_alpha[np] > 0 {
                             let np3 = np * 3
-                            sr += src_rgb[np3].to_u32()
-                            sg += src_rgb[np3 + 1].to_u32()
-                            sb += src_rgb[np3 + 2].to_u32()
+                            sr += color_out[np3].to_u32()
+                            sg += color_out[np3 + 1].to_u32()
+                            sb += color_out[np3 + 2].to_u32()
                             cnt += 1
                         }
                         nx += 1
@@ -1315,15 +1316,24 @@ pub fn ImageCache.register_named(mut c: ImageCache, name: str, move bytes: Vec<u
     if trimmed.is_empty() || bytes.is_empty() {
         return -1
     }
-    let bv = bytes.view_of()
-    let img = try {
-        decode_image_bytes(0, bv, true)?
-    } catch {
-        PdfError { .. } => return -1
-    }
-    img_preencode_for_cache(mut img)
-    let h = img_fnv1a_bytes(bv)
+    let h = img_fnv1a_bytes(bytes.view_of())
     let rl = bytes.len()
+    let img = if img_cache_lookup_registered(c, h, bytes.view_of()) is .Some(hit) {
+        hit
+    } else {
+        let decoded = try {
+            decode_image_bytes(0, bytes.view_of(), true)?
+        } catch {
+            PdfError { .. } => return -1
+        }
+        // JPEG streams are already PDF-ready. Do not retain two copies of
+        // every photo at the expense of images that need recompression.
+        if decoded.format != ImageFormat.Jpeg {
+            img_preencode_for_cache(mut decoded)
+            img_cache_store(mut c, h, rl, ImageCacheKey.Registered { bytes: move bytes }, decoded)
+        }
+        decoded
+    }
     for i in 0..c.named.len() {
         if c.named[i].name == trimmed {
             c.named[i] = NamedImageEntry { name: trimmed.clone(), hash: h, raw_len: rl, image: move img }
@@ -1346,26 +1356,34 @@ pub fn ImageCache.lookup_named(c: ImageCache, src: str, id: u32) -> Option<Decod
     .None
 }
 
-priv fn img_cache_lookup_hash(c: ImageCache, h: u64, raw_len: u64, id: u32) -> Option<DecodedImage> {
-    for i in 0..c.cached.len() {
-        if c.cached[i].hash == h && c.cached[i].raw_len == raw_len {
-            return .Some(img_clone_with_id(c.cached[i].image, id))
-        }
-    }
-    for i in 0..c.named.len() {
-        if c.named[i].hash == h && c.named[i].raw_len == raw_len {
-            return .Some(img_clone_with_id(c.named[i].image, id))
+// A hash only narrows the search. Verify the entire source and keep
+// registered bytes separate from data URIs, even after names are cleared.
+priv fn img_cache_lookup_registered(c: ImageCache, h: u64, raw: [u8]) -> Option<DecodedImage> {
+    for entry in c.cached {
+        if entry.hash != h || entry.raw_len != raw.len() { continue }
+        if entry.key is ImageCacheKey.Registered { bytes } {
+            let same = for i in 0..raw.len() {
+                if bytes[i] != raw[i] { break false }
+            } else { true }
+            if same { return .Some(img_clone_with_id(entry.image, 0)) }
         }
     }
     .None
 }
 
-priv fn img_cache_store(mut c: ImageCache, h: u64, raw_len: u64, move img: DecodedImage) {
-    let cost = img.data.len() + img.alpha.len() + img.palette.len()
-    if cost > c.max_bytes { return }
-    for i in 0..c.cached.len() {
-        if c.cached[i].hash == h && c.cached[i].raw_len == raw_len { return }
+priv fn img_cache_lookup_uri(c: ImageCache, h: u64, src: str, id: u32) -> Option<DecodedImage> {
+    for entry in c.cached {
+        if entry.hash != h || entry.raw_len != src.len() { continue }
+        if entry.key is ImageCacheKey.DataUri { uri } {
+            if uri == src { return .Some(img_clone_with_id(entry.image, id)) }
+        }
     }
+    .None
+}
+
+priv fn img_cache_store(mut c: ImageCache, h: u64, raw_len: u64, move key: ImageCacheKey, img: DecodedImage) {
+    let cost = raw_len + img.data.len() + img.alpha.len() + img.palette.len()
+    if c.max_entries == 0 || cost > c.max_bytes { return }
     // FIFO eviction keeping memory strictly bounded
     let drop_n: u64 = 0
     while drop_n < c.cached.len()
@@ -1376,18 +1394,15 @@ priv fn img_cache_store(mut c: ImageCache, h: u64, raw_len: u64, move img: Decod
     }
     if drop_n > 0 {
         let kept: Vec<CachedImageEntry> = Vec.with_capacity<CachedImageEntry>(c.cached.len() - drop_n + 1)
-        for i in drop_n..c.cached.len() {
-            kept.push(CachedImageEntry {
-                hash: c.cached[i].hash
-                raw_len: c.cached[i].raw_len
-                byte_cost: c.cached[i].byte_cost
-                image: img_clone_with_id(c.cached[i].image, 0)
-            })
+        let old = std.mem.take(mut c.cached)
+        for entry in move old {
+            if drop_n > 0 { drop_n -= 1; continue }
+            kept.push(move entry)
         }
         c.cached = move kept
     }
     c.cached_bytes += cost
-    c.cached.push(CachedImageEntry { hash: h, raw_len, byte_cost: cost, image: move img })
+    c.cached.push(CachedImageEntry { key: move key, hash: h, raw_len, byte_cost: cost, image: img_clone_with_id(img, 0) })
 }
 
 pub fn ImageCache.resolve_src(mut c: ImageCache, assigned_id: u32, src: str) -> Option<DataUriPayload> fails { PdfError } {
@@ -1400,7 +1415,7 @@ pub fn ImageCache.resolve_src(mut c: ImageCache, assigned_id: u32, src: str) -> 
 
     let uri_h = img_fnv1a_str(trimmed)
     let uri_len = trimmed.len()
-    if img_cache_lookup_hash(c, uri_h, uri_len, assigned_id) is .Some(hit) {
+    if img_cache_lookup_uri(c, uri_h, trimmed, assigned_id) is .Some(hit) {
         return .Some(DataUriPayload.Image { image: hit })
     }
 
@@ -1409,10 +1424,32 @@ pub fn ImageCache.resolve_src(mut c: ImageCache, assigned_id: u32, src: str) -> 
         DataUriPayload.Image { image } => {
             let img = image
             img_preencode_for_cache(mut img)
-            let cached_copy = img_clone_with_id(img, 0)
-            img_cache_store(mut c, uri_h, uri_len, move cached_copy)
+            if uri_len <= c.max_bytes {
+                img_cache_store(mut c, uri_h, uri_len, ImageCacheKey.DataUri { uri: trimmed.clone() }, img)
+            }
             .Some(DataUriPayload.Image { image: img })
         }
         other => .Some(other)
+    }
+}
+
+/// Pure, side-effect-free natural size lookup for intrinsic layout sizing (GH #62).
+/// Returns `.Some((nat_w_pt, nat_h_pt, svg_source_opt))` for registered images and `data:` URIs.
+pub fn ImageCache.peek_src_size(c: ImageCache, src: str) -> Option<DataUriPayload> {
+    if c.lookup_named(src, 0u32) is .Some(img) {
+        return .Some(DataUriPayload.Image { image: img })
+    }
+    let trimmed = src.trim()
+    if trimmed.len() < 5 { return .None }
+    if img_ascii_lower_str(trimmed[0..5]) != "data:" { return .None }
+
+    let uri_h = img_fnv1a_str(trimmed)
+    if img_cache_lookup_uri(c, uri_h, trimmed, 0u32) is .Some(hit) {
+        return .Some(DataUriPayload.Image { image: hit })
+    }
+    try {
+        .Some(decode_data_uri_fast(0u32, trimmed)?)
+    } catch {
+        PdfError { .. } => .None
     }
 }

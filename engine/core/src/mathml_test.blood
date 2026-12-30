@@ -1,0 +1,72 @@
+namespace bloodpdf
+
+priv fn math_test_box(source: str) -> MathFormula {
+    let dom = parse_html(source)
+    let fonts = FontRegistry.new()
+    let style = ComputedStyle.default()
+    for i in 0..dom.nodes.len() {
+        if dom.node_tag_is(i.to_u32(), "math") {
+            return mathml_layout(dom, i.to_u32(), fonts, mathml_font(fonts, style), 16.0)
+        }
+    }
+    assert false
+    mathml_layout(dom, dom.root, fonts, 0u32, 16.0)
+}
+
+test "MathML fraction and radical grow above and below the axis" {
+    let num = math_test_box("<math><mn>2</mn></math>")
+    let frac = math_test_box("<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>")
+    let rad = math_test_box("<math><msqrt><mfrac><mn>2</mn><mn>3</mn></mfrac></msqrt></math>")
+    assert num.valid && frac.valid && rad.valid
+    assert frac.above > num.above && frac.below > num.below
+    assert rad.width > frac.width && rad.above > frac.above && rad.below > frac.below
+}
+
+test "MathML scripts, indexed roots, limits and annotations" {
+    let base = math_test_box("<math><mi>x</mi></math>")
+    let scripts = math_test_box("<math><msubsup><mi>x</mi><mi>j</mi><mn>4</mn></msubsup></math>")
+    assert scripts.valid && scripts.above > base.above && scripts.below > base.below
+    let lim = math_test_box("<math><munderover><mo>∑</mo><mn>0</mn><mi>n</mi></munderover></math>")
+    assert lim.valid && lim.above > scripts.above && lim.below > scripts.below
+    assert math_test_box("<math><mroot><mi>x</mi><mn>3</mn></mroot></math>").valid
+    let sem = math_test_box("<math><semantics><mi>x</mi><annotation>ignored</annotation></semantics></math>")
+    assert sem.valid && sem.width == base.width
+    let xml = math_test_box("<math><semantics><mi>x</mi><annotation-xml><mi>y</mi></annotation-xml></semantics></math>")
+    assert xml.valid && xml.width == base.width
+    assert math_test_box("<math><mover><mi>a</mi><mo>+</mo></mover></math>").valid
+    assert math_test_box("<math><munder><mi>a</mi><mo>+</mo></munder></math>").valid
+}
+
+test "MathML empty tokens have no ink or advance" {
+    let base = math_test_box("<math><mi>x</mi></math>")
+    let extra = math_test_box("<math><mi>x</mi><mtext></mtext><mo> </mo><mn></mn><mi></mi></math>")
+    assert extra.valid && extra.width == base.width
+    assert extra.above == base.above && extra.below == base.below
+    let empty = math_test_box("<math><mtext></mtext></math>")
+    assert empty.valid && empty.width == 0.0 && empty.above == 0.0 && empty.below == 0.0
+}
+
+test "MathML empty rows can be operands without suppressing scripts" {
+    let empty = math_test_box("<math><mrow></mrow></math>")
+    assert empty.valid && empty.width == 0.0
+    let sup = math_test_box("<math><msup><mrow></mrow><mn>2</mn></msup></math>")
+    assert sup.valid && sup.width > 0.0 && sup.above > 0.0
+    let both = math_test_box("<math><msubsup><mrow/><mn>1</mn><mn>2</mn></msubsup></math>")
+    assert both.valid && both.above > 0.0 && both.below > 0.0
+}
+
+test "MathML rejects bad argument counts, unknown structure and excessive depth" {
+    assert !math_test_box("<math><msup><mi>x</mi></msup></math>").valid
+    assert !math_test_box("<math><mfrac><mi>x</mi></mfrac></math>").valid
+    assert !math_test_box("<math><mfrac><mn>1</mn><mn>2</mn><mn>3</mn></mfrac></math>").valid
+    assert !math_test_box("<math><mtable><mtr></mtr></mtable></math>").valid
+    assert !math_test_box("<math><mrow>raw text</mrow></math>").valid
+    assert !math_test_box("<math><mroot><mn>8</mn></mroot></math>").valid
+    let buf = std.bytes.Bytes.with_capacity(512)
+    buf.push_str("<math>")
+    for i in 0..30 { let _ = i; buf.push_str("<mrow>") }
+    buf.push_str("<mn>3</mn>")
+    for i in 0..30 { let _ = i; buf.push_str("</mrow>") }
+    buf.push_str("</math>")
+    assert !math_test_box(buf.into_str_lossy()).valid
+}

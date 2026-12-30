@@ -171,6 +171,18 @@ test "html5 attributes quoted unquoted boolean and data uri img" {
     }
 }
 
+test "MathML self-closing operands leave siblings intact without changing HTML slash handling" {
+    let tree = parse_html("<math><msubsup><mrow/><mn>1</mn><mn>2</mn></msubsup><mi /></math><math/><div/>after</div>")
+    let scripts = dom_find_first_tag(tree, "msubsup") ?? DOM_NONE
+    assert scripts != DOM_NONE && tree.child_count(scripts) == 3
+    let base = tree.first_child(scripts)
+    assert tree.node_tag_is(base, "mrow") && tree.child_count(base) == 0
+    let div = dom_find_first_tag(tree, "div") ?? DOM_NONE
+    assert div != DOM_NONE && dom_text_content(tree, div) == "after"
+    let math = dom_find_first_tag(tree, "math") ?? DOM_NONE
+    assert math != DOM_NONE && tree.node_parent(div) == tree.node_parent(math)
+}
+
 test "html5 all void elements produce zero children and do not capture siblings" {
     let html = """
         <div id="box">
@@ -806,4 +818,46 @@ test "html5 whitespace and bidi named entities Tab NewLine lrm rlm" {
     let dom = parse_html("<p>a&Tab;b&NewLine;c&lrm;d&rlm;e</p>")
     let txt = dom_text_content(dom, dom.root)
     assert txt == "a\tb\nc\u{200E}d\u{200F}e"
+}
+
+test "html5 trailing content stays in the first document body" {
+    let tree = parse_html("<html><body><p>First</p></body></html><!doctype html><HTML><HEAD><style>p{color:blue}</style></HEAD><BODY hidden><p>Second</p></BODY></HTML>End")
+    let body = dom_find_body(tree)
+    assert dom_text_content(tree, body) == "Firstp{color:blue}SecondEnd"
+    assert tree.styles.len() == 1
+    let children = tree.node_children(body)
+    assert children.len() == 4
+    assert tree.node_tag(children[0]) == "p"
+    assert tree.node_tag(children[1]) == "style"
+    assert tree.node_tag(children[2]) == "p"
+    assert tree.nodes[children[3].to_u64()].kind == NodeKind.Text
+    let fragment = parse_html("<body>One</body><body>Two</body><p>Three</p>")
+    assert dom_text_content(fragment, dom_find_body(fragment)) == "OneTwoThree"
+}
+
+test "r2_html_01_02_04 nested_a implicit_td_tbody template_inert_style and table_foster_parenting" {
+    // R2-HTML-01: nested <a> auto-closes outer <a>; direct <td> under <table> inserts implicit <tbody><tr>
+    let t1 = parse_html("<body><a href=\"#1\"></a><a href=\"#2\"><a href=\"#3\"></a><table><td>1<td>2<tr><td>3<td>4</table></body>")
+    let body1 = dom_find_body(t1)
+    let kids1 = t1.node_children(body1)
+    assert kids1.len() == 4 // 3 sibling <a> elements + 1 <table> (NOT nested!)
+    assert t1.node_tag(kids1[0]) == "a" && t1.node_tag(kids1[1]) == "a" && t1.node_tag(kids1[2]) == "a" && t1.node_tag(kids1[3]) == "table"
+    let tbl_kids = t1.node_children(kids1[3])
+    assert tbl_kids.len() == 1 && t1.node_tag(tbl_kids[0]) == "tbody"
+    let rows = t1.node_children(tbl_kids[0])
+    assert rows.len() == 2 && t1.node_tag(rows[0]) == "tr" && t1.node_tag(rows[1]) == "tr"
+    assert dom_text_content(t1, rows[0]) == "12" && dom_text_content(t1, rows[1]) == "34"
+
+    // R2-HTML-02: <style> inside <template> does NOT leak into document styles
+    let t2 = parse_html("<html><head><style>.ok{color:green}</style></head><body><template><style>.t1{color:red}</style></template><div class=\"t1\"></div></body></html>")
+    assert t2.styles.len() == 1
+    assert !t2.styles[0].contains(".t1")
+
+    // R2-HTML-04: table foster parenting moves non-table <div> BEFORE <table>
+    let t4 = parse_html("<body><table><div class=\"foster\">F</div><tr><td>A</td><td>B</td></tr></table></body>")
+    let body4 = dom_find_body(t4)
+    let kids4 = t4.node_children(body4)
+    assert kids4.len() == 2
+    assert t4.node_tag(kids4[0]) == "div" && dom_text_content(t4, kids4[0]) == "F"
+    assert t4.node_tag(kids4[1]) == "table"
 }
