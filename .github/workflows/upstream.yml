@@ -1,8 +1,10 @@
 name: Review BloodPDF releases
 
 on:
+  push:
+    branches: [main]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
       source_ref:
@@ -11,6 +13,10 @@ on:
       candidate_tag:
         description: BloodPDF tag to review (defaults to every unreviewed stable release)
         type: string
+
+concurrency:
+  group: upstream-review-${{ github.workflow }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -139,7 +145,7 @@ jobs:
 
   draft-reviews:
     needs: [discover, review]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.discover.outputs.has_candidates == 'true' }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'push') && needs.discover.outputs.has_candidates == 'true' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}

@@ -4,7 +4,7 @@ Composer installs the engine bundled with your Laravel BloodPDF version. A new u
 
 ## Automatic checks
 
-[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) runs on an hourly schedule at 17 minutes past the hour, UTC. GitHub can delay a scheduled run. Each run looks for **every stable release** newer than the embedded engine. A recorded report or an open or closed review pull request marks that tag as reviewed.
+[Review BloodPDF releases](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/upstream.yml) checks on every push to `main` and at 17 and 47 minutes past each hour, UTC. GitHub can delay or skip [scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). The push trigger catches up even when the schedule is delayed. Automatic reviews run one at a time to prevent duplicate drafts. Each run looks for **every stable release** newer than the embedded engine. A recorded report or an open or closed review pull request marks that tag as reviewed.
 
 Each release gets its own check and report. If two releases arrive between checks, both are compared with the embedded engine.
 

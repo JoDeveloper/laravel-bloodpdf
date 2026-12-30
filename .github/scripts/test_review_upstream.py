@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -25,6 +26,17 @@ class UpstreamReviewTest(unittest.TestCase):
         (self.core / "package.blood").write_text('version: "1.5.2"')
         self.data = dict(base="v1.5.2", candidate="v1.5.4", status="conflict",
                          paths=["engine/core/<bad>.blood"], conflicts=["engine/core/<bad>.blood"])
+
+    def test_workflow_rechecks_on_main_push_and_twice_hourly_without_manual_drafts(self):
+        root = Path(review.__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/upstream.yml").read_text()
+        self.assertRegex(workflow, r"(?m)^  push:\n    branches: \[main\]")
+        self.assertIn("cron: '17,47 * * * *'", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
+        draft_condition = re.search(r"(?m)^    if: (.*)$", workflow[workflow.index("  draft-reviews:"):]).group(1)
+        self.assertIn("github.event_name == 'push'", draft_condition)
+        self.assertIn("github.event_name == 'schedule'", draft_condition)
+        self.assertNotIn("workflow_dispatch", draft_condition)
 
     def output(self, key):
         return json.loads(dict(line.split("=", 1) for line in Path("output").read_text().splitlines())[key])

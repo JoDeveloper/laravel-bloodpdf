@@ -136,6 +136,6 @@ In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/bl
 - [Draw charts without a browser](docs/rendering.md#native-charts) · [Download the sample PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf)
 - [Render a dashboard in all three modes](docs/rendering.md#run-the-example)
 - [Set up fonts](docs/rendering.md#charts-and-fonts) · [Change paper size and margins](docs/rendering.md#paper-and-screen-sizes)
-- [How we check for BloodPDF updates every hour](docs/upstream.md)
+- [How we review new BloodPDF releases](docs/upstream.md)
 
 [Rendering guide](docs/rendering.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
