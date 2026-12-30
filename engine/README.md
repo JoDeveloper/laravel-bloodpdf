@@ -1,8 +1,10 @@
 # Native renderer
 
-Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.5.0](https://github.com/ilyasakin/bloodpdf/tree/195008534c01de59e3af4b2c121c92b6913836a3) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
+Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.5.1](https://github.com/ilyasakin/bloodpdf/tree/13dfce6ee011888beb13c447016655af2696d6b5) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
+
+With `--templates 1`, stdin starts with two HTML fragments, header first and footer second. Prefix each with a four-byte unsigned big-endian byte count. Use zero for an absent fragment. Send both once per worker before the usual HTML or batch input. An incomplete fragment exits with code 2.
 
 With `--batch 1`, each HTML input and each PDF output starts with a four-byte unsigned big-endian byte count. EOF between documents ends the batch. An incomplete header or document exits with code 2. The worker parses configured fonts once, then starts a fresh renderer and resets document fonts and glyph subsets for each PDF.
 

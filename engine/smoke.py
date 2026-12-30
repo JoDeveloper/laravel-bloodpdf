@@ -40,4 +40,19 @@ result = subprocess.run(batch, input=b"".join(map(frame, documents)), capture_ou
 assert result.stdout == expected, "batch differs from single-document rendering"
 for broken in [b"\x00\x00", frame(small)[:-1]]:
     assert subprocess.run(batch, input=broken, capture_output=True, timeout=5).returncode == 2
+
+templates = [*args, "--templates", "1"]
+header = b"<!--" + b" " * 70000 + b"--><div style='font-size:10px;position:fixed;top:4px'>Invoice</div>"
+footer = b"<div style='font-size:10px'>Page <span class=pageNumber></span> of <span class=totalPages></span></div>"
+prefix = frame(header) + frame(footer)
+docs = [small, stream, small]
+single = [subprocess.run(templates, input=prefix + doc, capture_output=True, check=True, timeout=15).stdout
+          for doc in docs]
+assert single[0] != subprocess.run(args, input=small, capture_output=True, check=True, timeout=15).stdout
+result = subprocess.run([*templates, "--batch", "1"], input=prefix + b"".join(map(frame, docs)),
+                        capture_output=True, check=True, timeout=15)
+assert result.stdout == b"".join(map(frame, single)), "template state leaked between documents"
+for broken in [b"\xff" * 4, frame(header)[:-1], frame(b"") + b"\0", prefix[:-1]]:
+    result = subprocess.run(templates, input=broken, capture_output=True, timeout=5)
+    assert result.returncode == 2 and not result.stdout and b"truncated" in result.stderr
 print(f"{worker.name} rendered a {len(pdf)} byte PDF with a vector chart")

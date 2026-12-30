@@ -14,6 +14,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let render_opts = bloodpdf.RenderOptions.default()
         let font_specs: Vec<FontSpec> = []
         let batch = false
+        let templates = false
         let i: u64 = 0
         while i < args.len() {
             let key = args[i]
@@ -35,6 +36,8 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 continue
             } else if key == "--batch" && value == "1" {
                 batch = true
+            } else if key == "--templates" && value == "1" {
+                templates = true
             } else if key == "--font" {
                 font_specs.push(parse_font_spec(value))
             } else if key == "--page-size" {
@@ -63,6 +66,21 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 }
             } else {
                 std.sys.Stdio.eprintln("unsupported render option $key")
+                return 2
+            }
+        }
+
+        if templates {
+            if read_template()? is .Some(header) {
+                render_opts.header_template = move header
+            } else {
+                std.sys.Stdio.eprintln("truncated header template")
+                return 2
+            }
+            if read_template()? is .Some(footer) {
+                render_opts.footer_template = move footer
+            } else {
+                std.sys.Stdio.eprintln("truncated footer template")
                 return 2
             }
         }
@@ -124,6 +142,27 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         }
         0
     }
+}
+
+// With --templates, two length-prefixed HTML fragments precede the document(s).
+// Grow only as data arrives, even if a pipe closes after a very large length.
+priv fn read_template() -> Option<str> needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let input = std.bytes.Bytes.with_capacity(4u64)
+    while input.len() < 4u64 {
+        let left = 4u64 - input.len()
+        if std.sys.Stdio.read_in_max(mut input, left)? == 0u64 {
+            return .None
+        }
+    }
+    let length = std.bytes.load_u32_be(input.view_of(), 0u64).to_u64()
+    input.clear()
+    while input.len() < length {
+        let left = std.num.min(length - input.len(), 65536u64)
+        if std.sys.Stdio.read_in_max(mut input, left)? == 0u64 {
+            return .None
+        }
+    }
+    .Some(std.text.from_utf8_lossy(input.view_of()))
 }
 
 // Each HTML document and each PDF starts with its byte length as a big-endian u32.
