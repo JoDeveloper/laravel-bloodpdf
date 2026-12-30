@@ -328,7 +328,10 @@ priv fn measure_first_page(sheet: Stylesheet, options: RenderOptions) -> Resolve
 // - CSS `@page { size }` (when prefer_css_page_size is true) rounds to nearest whole PDF point first
 //   (e.g. A4 -> 595x842 -> 594.96x841.92; 100x50mm -> 283x142 -> 282.96x142.08).
 priv fn blink_snap_300dpi_pt(whole_pt: f64) -> f64 {
-    std.f64.floor(whole_pt / 0.24 + 0.5) * 0.24
+    // Match Chromium's single-precision device scale at half-dot boundaries.
+    // A 260px sheet is 195pt and rounds to 812 dots, not 813.
+    let dots = whole_pt.to_f32() * (300.0f32 / 72.0f32)
+    std.f64.floor(dots.to_f64() + 0.5) * 0.24
 }
 
 priv fn blink_snap_paper_option_pt(pt: f64) -> f64 {

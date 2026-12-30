@@ -27,6 +27,8 @@ def paper(size, *flags, content=b"<p>Label</p>"):
 
 
 assert b"/MediaBox [0 0 283.92 142.08]" in paper("100mm,50mm")
+assert b"/MediaBox [0 0 600 194.88]" in paper("800px,260px")
+assert b"/MediaBox [0 0 75.12 98.88]" in paper("100px,132px")
 assert b"/MediaBox [0 0 288 432]" in paper("4in,6in")
 assert b"/MediaBox [0 0 792 1224]" in paper("Tabloid")
 label = b"<style>@page {size:100mm 50mm}</style>Order"
