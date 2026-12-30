@@ -733,6 +733,15 @@ pub enum TextTransform {
     Capitalize
 }
 
+// Native PDF writing mode rotates Latin text into a vertical column. The
+// current line breaker still measures source text horizontally.
+@derive(Copy, Eq, Show)
+pub enum WritingMode {
+    HorizontalTb
+    VerticalRl
+    VerticalLr
+}
+
 @derive(Copy, Eq, Show)
 pub enum WhiteSpace {
     Normal
@@ -1308,8 +1317,18 @@ pub fn BorderSide.none() -> BorderSide {
     BorderSide { width: 0.0, style: BorderStyle.None, color: Color.transparent() }
 }
 
+@derive(Copy, Eq, Show)
+pub enum GradientSpace {
+    Srgb
+    SrgbLinear
+    Oklab
+    Oklch
+}
+
 @derive(Copy)
 pub struct GradientStop {
+    // Interpolation from the preceding stop until resolved to PDF sRGB.
+    pub space: GradientSpace = GradientSpace.Srgb
     pub offset: f64
     pub color: Color
     // Keep length and percentage terms separate until the gradient line is known.
@@ -1403,9 +1422,9 @@ pub fn blink_bevel_dark(c: Color) -> Color {
 pub fn resolve_gradient_stops(mut stops: Vec<GradientStop>, line_length: f64) -> () {
     let span = std.f64.max(0.000001, line_length)
     let prev: u64 = 0
-    let any_hint = false
+    let expand = false
     for i in 0..stops.len() {
-        if stops[i].has_hint { any_hint = true }
+        if stops[i].has_hint || stops[i].space != GradientSpace.Srgb { expand = true }
         if stops[i].auto_offset { continue }
         let pos = stops[i].offset + stops[i].offset_pt / span
         stops[i].offset_pt = 0.0
@@ -1419,13 +1438,22 @@ pub fn resolve_gradient_stops(mut stops: Vec<GradientStop>, line_length: f64) ->
         }
         prev = i
     }
-    if any_hint && stops.len() >= 2 {
+    if expand && stops.len() >= 2 {
         let expanded: Vec<GradientStop> = Vec.with_capacity<GradientStop>(stops.len() * 4u64)
         expanded.push(GradientStop { offset: stops[0].offset, color: stops[0].color })
         let ts: [f64; 13] = [0.015, 0.04, 0.08, 0.14, 0.22, 0.32, 0.42, 0.52, 0.64, 0.75, 0.85, 0.92, 0.97]
         for i in 1..stops.len() {
             let cur = stops[i]
-            if cur.has_hint {
+            if cur.space != GradientSpace.Srgb && !cur.has_hint {
+                let prev = stops[i - 1]
+                if cur.offset > prev.offset + 1.0e-6 {
+                    for k in 1..16u64 {
+                        let t = k.to_f64() / 16.0
+                        let col = css_color_in_gradient_space(prev.color, cur.color, t, cur.space)
+                        expanded.push(GradientStop { offset: prev.offset + t * (cur.offset - prev.offset), color: col })
+                    }
+                }
+            } else if cur.has_hint {
                 let p0 = stops[i - 1].offset
                 let p1 = cur.offset
                 let c0 = stops[i - 1].color
@@ -1443,7 +1471,7 @@ pub fn resolve_gradient_stops(mut stops: Vec<GradientStop>, line_length: f64) ->
                         for k in 0..13u64 {
                             let t = ts[k]
                             let w = std.f64.clamp(std.f64.exp2(exp * std.f64.log2(t)), 0.0, 1.0)
-                            let col = color_lerp_premul(c0, c1, w)
+                            let col = css_color_in_gradient_space(c0, c1, w, cur.space)
                             expanded.push(GradientStop { offset: p0 + t * seg, color: col })
                         }
                     }
@@ -1777,6 +1805,12 @@ pub struct ComputedStyle {
     pub background_color: Color
     pub background_gradient: Option<LinearGradient>
     pub box_shadows: Vec<BoxShadow>
+    pub text_shadows: Vec<BoxShadow> = []
+    pub backdrop_filters: Vec<FilterOp> = []
+    pub background_blends: Vec<BlendMode> = []
+    pub mask_image: str = ""
+    pub mask_intersect: bool = false
+    pub border_image: str = ""
     pub transforms: Vec<TransformOp>
     pub translate_prop: Option<TransformOp> = .None
     pub rotate_prop: Option<TransformOp> = .None
@@ -1802,8 +1836,10 @@ pub struct ComputedStyle {
     pub word_spacing: f64
     pub text_align: TextAlign
     pub text_transform: TextTransform
+    pub writing_mode: WritingMode = WritingMode.HorizontalTb
     pub text_indent: f64
     pub white_space: WhiteSpace
+    pub balance_text: bool = false
     pub tab_size: f64
     pub tab_size_is_length: bool = false
     pub vertical_align: VerticalAlign
@@ -1935,6 +1971,15 @@ pub struct ComputedStyle {
 
 pub const Z_INDEX_AUTO: i32 = -2_000_000_000i32
 
+pub fn ComputedStyle.has_paint_effects(s: ComputedStyle) -> bool {
+    !s.mask_image.is_empty() || !s.backdrop_filters.is_empty()
+}
+
+pub fn ComputedStyle.needs_effect_writer(s: ComputedStyle) -> bool {
+    s.has_paint_effects() || !s.text_shadows.is_empty() || !s.border_image.is_empty() || !s.background_blends.is_empty()
+        || s.writing_mode != WritingMode.HorizontalTb
+}
+
 pub fn ComputedStyle.has_any_transform(s: ComputedStyle) -> bool {
     !s.transforms.is_empty()
         || s.translate_prop.is_some()
@@ -1997,6 +2042,7 @@ pub fn ComputedStyle.default() -> ComputedStyle {
         word_spacing: 0.0
         text_align: TextAlign.Start
         text_transform: TextTransform.None
+        writing_mode: WritingMode.HorizontalTb
         text_indent: 0.0
         white_space: WhiteSpace.Normal
         tab_size: 8.0
@@ -2184,7 +2230,7 @@ priv fn corner_radii_eq(a: CornerRadii, b: CornerRadii) -> bool {
 priv fn stops_eq(a: [GradientStop], b: [GradientStop]) -> bool {
     if a.len() != b.len() { return false }
     for i in 0..a.len() {
-        if a[i].offset != b[i].offset || a[i].color != b[i].color
+        if a[i].space != b[i].space || a[i].offset != b[i].offset || a[i].color != b[i].color
             || a[i].offset_pt != b[i].offset_pt || a[i].auto_offset != b[i].auto_offset
             || a[i].has_hint != b[i].has_hint || a[i].hint_offset != b[i].hint_offset
             || a[i].hint_pt != b[i].hint_pt
@@ -2516,8 +2562,8 @@ pub fn computed_style_eq(a: ComputedStyle, b: ComputedStyle) -> bool {
     if a.line_height != b.line_height || a.line_height_is_mult != b.line_height_is_mult
         || a.line_height_is_normal != b.line_height_is_normal
         || a.letter_spacing != b.letter_spacing || a.word_spacing != b.word_spacing
-        || a.text_transform != b.text_transform || a.text_indent != b.text_indent
-        || a.text_indent_pct != b.text_indent_pct || a.white_space != b.white_space
+        || a.text_transform != b.text_transform || a.writing_mode != b.writing_mode || a.text_indent != b.text_indent
+        || a.text_indent_pct != b.text_indent_pct || a.white_space != b.white_space || a.balance_text != b.balance_text
         || a.tab_size != b.tab_size || a.tab_size_is_length != b.tab_size_is_length
         || a.overflow_x != b.overflow_x || a.overflow_y != b.overflow_y
         || a.decoration_parent != b.decoration_parent
@@ -2595,6 +2641,13 @@ pub fn computed_style_eq(a: ComputedStyle, b: ComputedStyle) -> bool {
         || a.additional_backgrounds.len() != b.additional_backgrounds.len() {
         return false
     }
+    if a.mask_image != b.mask_image || a.mask_intersect != b.mask_intersect
+        || a.border_image != b.border_image || a.background_blends.len() != b.background_blends.len() {
+        return false
+    }
+    for i in 0..a.background_blends.len() {
+        if a.background_blends[i] != b.background_blends[i] { return false }
+    }
     for i in 0..a.additional_backgrounds.len() {
         let x = a.additional_backgrounds[i]
         let y = b.additional_backgrounds[i]
@@ -2613,6 +2666,8 @@ pub fn computed_style_eq(a: ComputedStyle, b: ComputedStyle) -> bool {
         && opt_rad_grad_eq(a.background_radial_gradient, b.background_radial_gradient)
         && opt_conic_grad_eq(a.background_conic_gradient, b.background_conic_gradient)
         && shadows_eq(a.box_shadows.view_of(), b.box_shadows.view_of())
+        && shadows_eq(a.text_shadows.view_of(), b.text_shadows.view_of())
+        && filters_eq(a.backdrop_filters.view_of(), b.backdrop_filters.view_of())
         && transforms_eq(a.transforms.view_of(), b.transforms.view_of())
         && opt_transform_op_eq(a.translate_prop, b.translate_prop)
         && opt_transform_op_eq(a.rotate_prop, b.rotate_prop)
@@ -2671,6 +2726,8 @@ priv fn computed_style_hash(s: ComputedStyle) -> u64 {
         TextAlign.Start => 4, TextAlign.End => 5, TextAlign.WebkitCenter => 6
     }
     h = fnv_mix_u64(h, ta_u)
+    let wm_u: u64 = match s.writing_mode { WritingMode.HorizontalTb => 0, WritingMode.VerticalRl => 1, WritingMode.VerticalLr => 2 }
+    h = fnv_mix_u64(h, wm_u)
     h = fnv_mix_len(h, s.width)
     h = fnv_mix_len(h, s.height)
     h = fnv_mix_len(h, s.margin_top)
@@ -2692,6 +2749,10 @@ priv fn computed_style_hash(s: ComputedStyle) -> u64 {
     h = fnv_mix_u64(h, if s.has_content { 1 } else { 0 })
     h = fnv_mix_u64(h, s.content.len())
     h = fnv_mix_u64(h, s.box_shadows.len())
+    if !s.text_shadows.is_empty() { h = fnv_mix_u64(h, s.text_shadows.len() * 113u64) }
+    if !s.backdrop_filters.is_empty() { h = fnv_mix_u64(h, s.backdrop_filters.len() * 157u64) }
+    if !s.mask_image.is_empty() { h = fnv_mix_str(h, s.mask_image) }
+    if !s.border_image.is_empty() { h = fnv_mix_str(h, s.border_image) }
     h = fnv_mix_u64(h, s.transforms.len())
     if s.translate_prop.is_some() { h = fnv_mix_u64(h, 0x101u64) }
     if s.rotate_prop.is_some() { h = fnv_mix_u64(h, 0x202u64) }
@@ -2944,6 +3005,7 @@ pub struct TextRun {
     pub kerns: Vec<f64> = []
     pub snap_y: bool = true
     pub actual_text: bool = false
+    pub decorative: bool = false
     pub y_offsets: Vec<f32> = []
     pub pos_marks: bool = false
     pub stroke_color: Option<Color> = .None
@@ -2952,6 +3014,7 @@ pub struct TextRun {
     pub paint_order_stroke_first: bool = false
     pub synthetic_bold: bool = false
     pub synthetic_oblique_tan: f64 = 0.0
+    pub writing_mode: WritingMode = WritingMode.HorizontalTb
 }
 
 // ============================================================================
@@ -3264,6 +3327,7 @@ pub struct RunStyle {
     pub spacing_idx: u16
     pub flags: u16
     pub oblique_tan: f32 = 0.0f32
+    pub writing_mode: WritingMode = WritingMode.HorizontalTb
 }
 
 // Keep the structure owner on each run, separate from the shared visual style.
@@ -3324,13 +3388,14 @@ pub fn TextRunPool.intern_run_style(
     spacing_idx: u16,
     flags: u16,
     oblique_tan: f32 = 0.0f32,
+    writing_mode: WritingMode = WritingMode.HorizontalTb,
 ) -> u16 {
     let n = pool.run_styles.len()
     let mru = pool.last_rs_idx.to_u64()
     if mru < n {
         let s = pool.run_styles[mru]
         if s.font_id == font_id && s.font_size == font_size && s.color == color
-            && s.spacing_idx == spacing_idx && s.flags == flags && s.oblique_tan == oblique_tan
+            && s.spacing_idx == spacing_idx && s.flags == flags && s.oblique_tan == oblique_tan && s.writing_mode == writing_mode
         {
             return pool.last_rs_idx
         }
@@ -3343,6 +3408,7 @@ pub fn TextRunPool.intern_run_style(
             && s.spacing_idx == spacing_idx
             && s.flags == flags
             && s.oblique_tan == oblique_tan
+            && s.writing_mode == writing_mode
         {
             pool.last_rs_idx = i.to_u16()
             return pool.last_rs_idx
@@ -3351,7 +3417,7 @@ pub fn TextRunPool.intern_run_style(
     if n >= 65535 {
         return 0u16
     }
-    pool.run_styles.push(RunStyle { font_size, color, font_id, spacing_idx, flags, oblique_tan })
+    pool.run_styles.push(RunStyle { font_size, color, font_id, spacing_idx, flags, oblique_tan, writing_mode })
     pool.last_rs_idx = n.to_u16()
     pool.last_rs_idx
 }
@@ -3367,7 +3433,7 @@ pub fn TextRunPool.set_synthesis(mut pool: TextRunPool, run_idx: u32, synth_bold
     let r = pool.run_chunks[ri >> TEXT_RUN_CHUNK_SHIFT][ri & TEXT_RUN_CHUNK_MASK]
     let rs = pool.get_run_style(r.run_style_idx)
     let new_flags = if synth_bold { rs.flags | COMPACT_RUN_FLAG_SYNTH_BOLD } else { rs.flags }
-    let new_rs = pool.intern_run_style(rs.font_size, rs.color, rs.font_id, rs.spacing_idx, new_flags, oblique_tan.to_f32())
+    let new_rs = pool.intern_run_style(rs.font_size, rs.color, rs.font_id, rs.spacing_idx, new_flags, oblique_tan.to_f32(), rs.writing_mode)
     pool.run_chunks[ri >> TEXT_RUN_CHUNK_SHIFT][ri & TEXT_RUN_CHUNK_MASK].run_style_idx = new_rs
 }
 
@@ -3700,7 +3766,7 @@ pub fn TextRunPool.push_text_run(mut pool: TextRunPool, run: TextRun) -> u32 {
         | (if run.pos_marks { COMPACT_RUN_FLAG_POS_MARKS } else { 0u16 })
         | (if run.synthetic_bold { COMPACT_RUN_FLAG_SYNTH_BOLD } else { 0u16 })
     let run_style_idx = pool.intern_run_style(
-        run.font_size.to_f32(), run.color, run.font_id.to_u16(), spacing_idx, flags, run.synthetic_oblique_tan.to_f32()
+        run.font_size.to_f32(), run.color, run.font_id.to_u16(), spacing_idx, flags, run.synthetic_oblique_tan.to_f32(), run.writing_mode
     )
     let idx = pool.push_compact(CompactTextRun {
         tag_id: run.tag_id
@@ -3774,6 +3840,7 @@ pub fn TextRunPool.materialize(pool: TextRunPool, run_idx: u64) -> TextRun {
         pos_marks: (rs.flags & COMPACT_RUN_FLAG_POS_MARKS) != 0u16
         synthetic_bold: (rs.flags & COMPACT_RUN_FLAG_SYNTH_BOLD) != 0u16
         synthetic_oblique_tan: rs.oblique_tan.to_f64()
+        writing_mode: rs.writing_mode
     }
 }
 

@@ -39,6 +39,44 @@ test "css3 colors hex rgb rgba hsl hsla named and gradients" {
     }
 }
 
+test "gradient interpolation clauses and static media preferences" {
+    let oklab = parse_sized_linear_gradient("linear-gradient(to right in oklab, #000, #fff)", Color.black(), 120.0, 40.0)
+    assert oklab is .Some(_)
+    if oklab is .Some(g) {
+        assert css_test_approx(g.angle_deg, 90.0)
+        assert g.stops.len() > 2
+        assert g.stops[8].color.r > 90u8 && g.stops[8].color.r < 110u8
+    }
+    let linear = parse_sized_linear_gradient("linear-gradient(in srgb-linear to right, #000, #fff)", Color.black(), 120.0, 40.0)
+    assert linear is .Some(_)
+    if linear is .Some(g) { assert g.stops[8].color.r > 180u8 }
+    let default_space = parse_sized_linear_gradient("linear-gradient(to right, #000, #fff)", Color.black(), 120.0, 40.0)
+    assert default_space is .Some(_)
+    if default_space is .Some(g) { assert g.stops.len() == 2 }
+    let translucent = parse_sized_linear_gradient("linear-gradient(in oklab, #0000, #fff)", Color.black(), 120.0, 40.0)
+    assert translucent is .Some(_)
+    if translucent is .Some(g) { assert g.stops[8].color.r > 250u8 && g.stops[8].color.a > 120u8 && g.stops[8].color.a < 136u8 }
+
+    let dom = parse_html("<div id='dark'></div><div id='light'></div><div id='motion'></div><div id='unknown'></div><div id='ring'></div><div id='shadow'></div>")
+    let css = """
+        @property --ring-offset-width { syntax: '<length>'; inherits: false; initial-value: 0; }
+        #ring { width: calc(4px + var(--ring-offset-width)); }
+        #shadow { box-shadow: 0 0 0 calc(4px + var(--ring-offset-width)) #dc2626; }
+        @media (prefers-color-scheme: dark) { #dark { color: #dc2626; } }
+        @media (prefers-color-scheme: light) { #light { color: #16a34a; } }
+        @media (prefers-reduced-motion: reduce) { #motion { color: #dc2626; } }
+        @media (prefers-reduced-motion: no-preference) { #motion { background: #16a34a; } }
+        @media (made-up-feature: yes) { #unknown { color: #dc2626; } }
+    """
+    let styles = compute_styles(dom, parse_stylesheet(css), 400.0, 300.0)
+    assert styles.style_of(css_find_id(dom, "dark")).color == Color.black()
+    assert styles.style_of(css_find_id(dom, "light")).color == Color.rgb(0x16, 0xa3, 0x4a)
+    assert styles.style_of(css_find_id(dom, "motion")).background_color == Color.rgb(0x16, 0xa3, 0x4a)
+    assert styles.style_of(css_find_id(dom, "unknown")).color == Color.black()
+    assert css_test_approx(styles.style_of(css_find_id(dom, "ring")).width.resolve(0.0), 3.0)
+    assert styles.style_of(css_find_id(dom, "shadow")).box_shadows.len() == 1
+}
+
 test "css3 units and calc expression evaluator" {
     let px = parse_length_value("16px", 12.0, 12.0, 600.0, 800.0)
     assert px is .Some(_)
@@ -3438,4 +3476,40 @@ test "R2-PAG-13..14 @page percentage margins resolve against cascaded size and m
     let p_wide_right = resolve_named_page_style(sheet, "wide", 2u32, PageKind.Normal, 300.0, 225.0, 15.0, 15.0, 15.0, 15.0, false)
     assert p_wide_right.margin_boxes.len() == 1
     assert css_test_approx(p_wide_right.margin_boxes[0].border_radius.tl, 9.0)
+}
+
+test "R3-TRF-01 3D axis rotations flatten to orthographic PDF transforms" {
+    let html = "<div id='ry'></div><div id='rx'></div><div id='r3'></div><div id='persp'></div>"
+    let css = "#ry { transform: rotateY(60deg); } #rx { transform: rotateX(30deg); } #r3 { transform: rotate3d(0, 1, 0, 60deg); } #persp { transform: perspective(600px) rotateY(60deg); }"
+    let dom = parse_html(html)
+    let st = compute_styles(dom, parse_stylesheet(css), PAGE_A4_WIDTH, PAGE_A4_HEIGHT)
+
+    let sy = st.style_of(css_find_id(dom, "ry"))
+    assert sy.transforms.len() == 1
+    assert sy.transforms[0] is TransformOp.Scale { x, y } && css_test_approx(x, 0.5) && css_test_approx(y, 1.0)
+
+    let sx = st.style_of(css_find_id(dom, "rx"))
+    assert sx.transforms.len() == 1
+    assert sx.transforms[0] is TransformOp.Scale { x, y } && css_test_approx(x, 1.0) && css_test_approx(y, 0.8660254037844386)
+
+    let s3 = st.style_of(css_find_id(dom, "r3"))
+    assert s3.transforms.len() == 1
+    assert s3.transforms[0] is TransformOp.Scale { x, y } && css_test_approx(x, 0.5) && css_test_approx(y, 1.0)
+
+    // The affine PDF backend can preserve the rotation but cannot yet retain perspective depth.
+    let sp = st.style_of(css_find_id(dom, "persp"))
+    assert sp.transforms.len() == 1
+    assert sp.transforms[0] is TransformOp.Scale { x, y } && css_test_approx(x, 0.5) && css_test_approx(y, 1.0)
+}
+
+test "R3-TXT-01 vertical writing modes retain inherited style state" {
+    let dom = parse_html("<div id='rtl'><span id='inherited'>Label</span></div><div id='ltr'>Label</div>")
+    let sheet = parse_stylesheet("#rtl { writing-mode: vertical-rl; } #ltr { writing-mode: vertical-lr; }")
+    let st = compute_styles(dom, sheet, PAGE_A4_WIDTH, PAGE_A4_HEIGHT)
+    let rtl = st.style_of(css_find_id(dom, "rtl"))
+    let inherited = st.style_of(css_find_id(dom, "inherited"))
+    let ltr = st.style_of(css_find_id(dom, "ltr"))
+    assert rtl.writing_mode == WritingMode.VerticalRl
+    assert inherited.writing_mode == WritingMode.VerticalRl
+    assert ltr.writing_mode == WritingMode.VerticalLr
 }

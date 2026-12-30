@@ -1,0 +1,49 @@
+namespace bloodpdf
+
+test "gradient interpolation reaches CSS backgrounds and deferred length stops" {
+    let dom = parse_html("<div id='card'></div>")
+    let sheet = parse_stylesheet("#card { background:linear-gradient(to right in oklab, black, white); }")
+    let st = compute_styles(dom, sheet, 320.0, 160.0)
+    let card = st.style_of(css_find_id(dom, "card"))
+    assert card.background_gradient is .Some(g) && g.stops.len() == 17 && g.stops[8].color.r < 110u8
+    let sized = parse_sized_linear_gradient("linear-gradient(in oklab, black 10px, white 90px)", Color.black(), 75.0, 75.0)
+    assert sized is .Some(g) && g.stops.len() == 17 && css_test_approx(g.stops[8].offset, 0.5)
+}
+
+test "CSS paint effects inherit and reset independently" {
+    let dom = parse_html("<div id='card'><span id='title'>Title</span><span id='reset'></span></div>")
+    let css = """
+        #card {
+            text-wrap: balance;
+            text-shadow: 2px 2px 4px red, 1px 1px blue;
+            background-blend-mode: multiply, screen;
+            backdrop-filter: grayscale(1);
+            mask-image: linear-gradient(black, transparent);
+            mask-composite: intersect;
+            border-image: linear-gradient(red, blue) 1;
+        }
+        #title { text-shadow: inset 1px 1px; text-shadow: 1px 1px 2px 1px; }
+        #reset { text-shadow: none; text-wrap: nowrap; }
+    """
+    let styles = compute_styles(dom, parse_stylesheet(css), 320.0, 160.0)
+    let card = styles.style_of(css_find_id(dom, "card"))
+    assert card.text_shadows.len() == 2 && card.backdrop_filters.len() == 1
+    assert card.background_blends.len() == 2 && card.background_blends[0] == BlendMode.Multiply
+    assert card.mask_intersect && !card.mask_image.is_empty() && !card.border_image.is_empty()
+    let title = styles.style_of(css_find_id(dom, "title"))
+    assert title.text_shadows.len() == 2 && title.balance_text
+    assert title.backdrop_filters.is_empty() && title.mask_image.is_empty() && title.background_blends.is_empty()
+    let reset = styles.style_of(css_find_id(dom, "reset"))
+    assert reset.text_shadows.is_empty() && !reset.balance_text && reset.white_space == WhiteSpace.Nowrap
+}
+
+test "vertical logical dimensions resolve before layout regardless of declaration order" {
+    let dom = parse_html("<div id='label'></div>")
+    let css = "#label { inline-size:64px; block-size:180px; padding-block-start:8px; writing-mode:vertical-rl; transform:rotate3d(1,1,0,90deg); }"
+    let st = compute_styles(dom, parse_stylesheet(css), 320.0, 160.0)
+    let label = st.style_of(css_find_id(dom, "label"))
+    assert css_test_approx(label.width.resolve(0.0), 135.0)
+    assert css_test_approx(label.height.resolve(0.0), 48.0)
+    assert css_test_approx(label.padding_right.resolve(0.0), 6.0)
+    assert label.transforms.len() == 1 && label.transforms[0] is TransformOp.Matrix { m } && css_test_approx(m.a, 0.5)
+}

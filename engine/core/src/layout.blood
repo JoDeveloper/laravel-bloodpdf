@@ -150,7 +150,7 @@ priv struct PendingAbs {
 
 priv fn is_fixed_cb_style(s: ComputedStyle) -> bool {
     s.has_any_transform()
-        || !s.filters.is_empty()
+        || !s.filters.is_empty() || !s.backdrop_filters.is_empty()
         || s.contain_paint
         || s.contain_layout
         || s.will_change_fixed_cb
@@ -3833,6 +3833,7 @@ priv struct InlineTextProps {
     overflow_wrap_break: bool
     hyphens_auto: bool = false
     synthetic_bold: bool = false
+    writing_mode: WritingMode = WritingMode.HorizontalTb
 }
 
 priv fn extract_inline_props_synth(fonts: FontRegistry, font_id: u32, s: ComputedStyle) -> InlineTextProps {
@@ -3858,6 +3859,7 @@ priv fn extract_inline_props(s: ComputedStyle) -> InlineTextProps {
         word_break_all: s.word_break_all
         overflow_wrap_break: s.overflow_wrap_break
         hyphens_auto: s.hyphens_auto
+        writing_mode: s.writing_mode
     }
 }
 
@@ -3930,7 +3932,7 @@ priv fn inline_has_chrome_w(s: ComputedStyle, avail_w: f64) -> bool {
         || s.background_gradient.is_some()
         || s.background_radial_gradient.is_some()
         || !s.background_image_url.is_empty()
-        || !s.box_shadows.is_empty()
+        || !s.box_shadows.is_empty() || s.needs_effect_writer()
         || border_side_w(s.border_top) > 0.0
         || border_side_w(s.border_right) > 0.0
         || border_side_w(s.border_bottom) > 0.0
@@ -6076,6 +6078,49 @@ priv fn layout_inline_atoms_with_floats(
     (move lines, lh)
 }
 
+// Find the narrowest measure that preserves the original line count for
+// short, space-separated headings. Keep alignment relative to the full box.
+priv fn balanced_line_count(atoms: [InlineAtom], width: f64) -> u32 {
+    let lines = 1u32
+    let used: f64 = 0.0
+    let gap: f64 = 0.0
+    for a in atoms {
+        match a.kind {
+            InlineAtomKind.Space { collapsible, .. } => {
+                if !collapsible { return 7u32 }
+                if used > 0.0 { gap = a.width }
+            }
+            InlineAtomKind.Word { .. } => {
+                if a.width > width || a.props.white_space != WhiteSpace.Normal { return 7u32 }
+                if used + gap + a.width > width {
+                    if gap <= 0.0 { return 7u32 }
+                    lines += 1u32
+                    if lines > 6u32 { return lines }
+                    used = 0.0
+                    gap = 0.0
+                }
+                used += gap + a.width
+                gap = 0.0
+            }
+            _ => return 7u32
+        }
+    }
+    lines
+}
+
+priv fn balanced_line_width(atoms: [InlineAtom], width: f64) -> f64 {
+    let lines = balanced_line_count(atoms, width)
+    if lines < 2u32 || lines > 6u32 { return width }
+    let low: f64 = 0.0
+    let high = width
+    for _ in 0..16u64 {
+        if high - low < 0.125 { break }
+        let mid = (low + high) * 0.5
+        if balanced_line_count(atoms, mid) > lines { low = mid } else { high = mid }
+    }
+    high
+}
+
 priv fn layout_inline_atoms_with_mut_floats(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -6112,6 +6157,10 @@ priv fn layout_inline_atoms_with_mut_floats(
     let atoms: Vec<InlineAtom> = Vec.with_capacity<InlineAtom>(src_atoms.len())
 
     let resolved_indent = block_style.text_indent + (block_style.text_indent_pct / 100.0) * max_width
+    let wrap_width = if block_style.balance_text && resolved_indent == 0.0 && first_line_sid.is_none()
+        && active_floats.is_empty() && !block_style.word_break_all && !block_style.overflow_wrap_break {
+        balanced_line_width(src_atoms.view_of(), max_width)
+    } else { max_width }
     let block_font_id = fonts.resolve(block_style.font_family, block_style.font_weight, block_style.font_style)
     let block_ascent = fonts.ascent_pt(block_font_id, block_style.font_size)
     let block_descent = -fonts.descent_pt(block_font_id, block_style.font_size)
@@ -6222,7 +6271,7 @@ priv fn layout_inline_atoms_with_mut_floats(
             }
         }
 
-        let line_limit = std.f64.max(1.0, band_w - indent)
+        let line_limit = std.f64.max(1.0, std.f64.min(band_w, wrap_width) - indent)
         let cur_w = 0.0
         let clone_end_w = 0.0
         for oi in 0..lb_open.len() {
@@ -7222,6 +7271,7 @@ priv fn layout_inline_atoms_with_mut_floats(
                                     run_props.word_spacing,
                                     true,
                                     run_props.ligatures,
+                                    run_props.writing_mode,
                                 )
                                 state.runs.tag_run(r_idx, a.tag_id)
                                 sp_r_len = sp_r_len + 1u16
@@ -7650,6 +7700,7 @@ priv fn emit_inline_text_run(
     let r_idx: u32 = if run_props.emoji_gid != 0 {
         let shaped = shape_emoji_run(mut fonts, run_font, run_props, txt, text_x, text_y)
         shaped.snap_y = do_snap
+        shaped.writing_mode = run_props.writing_mode
         state.runs.push_text_run(shaped)
     } else {
         let ri_out = fonts.shape_run_into(
@@ -7664,6 +7715,7 @@ priv fn emit_inline_text_run(
             run_props.word_spacing,
             do_snap,
             run_props.ligatures,
+            run_props.writing_mode,
         )
         if ctx.do_ellipsis {
             state.runs.record_text_span(ri_out, txt)
@@ -8990,25 +9042,32 @@ priv fn layout_block_fast_leaf_text(
     let color = s.color
     let letter_spacing = s.letter_spacing
     let run_mark = state.runs.mark()
-    let r_idx = fonts.shape_run_into(mut state.runs, font_id, collapsed, font_size, color, content_x, baseline_y, letter_spacing, 0.0, true, s.ligatures)
+    let r_idx = fonts.shape_run_into(mut state.runs, font_id, collapsed, font_size, color, content_x, baseline_y, letter_spacing, 0.0, true, s.ligatures, s.writing_mode)
     let syn_b = fonts.needs_synthetic_bold(font_id, s.font_weight)
     let syn_t = fonts.synthetic_oblique_tan(font_id, s.font_style, s.font_oblique_deg)
     if syn_b || syn_t != 0.0 {
         state.runs.set_synthesis(r_idx, syn_b, syn_t)
     }
     let text_w = state.runs.run_width(r_idx.to_u64())
-    if text_w > cw + 0.01 && s.white_space != WhiteSpace.Nowrap {
+    let vertical = s.writing_mode != WritingMode.HorizontalTb
+    let natural_h = if vertical { text_w } else { line_h }
+    let final_ch = resolve_block_final_ch(is_cell, s, natural_h, cw, avail_h, pad, border, true)
+    let measure = if vertical { final_ch } else { cw }
+    if text_w > measure + 0.01 && s.white_space != WhiteSpace.Nowrap {
         state.runs.rewind(run_mark)
         return .None
     }
-    if eff_align != TextAlign.Left {
+    if vertical {
+        let inset = if s.writing_mode == WritingMode.VerticalRl { cw - line_h } else { 0.0 }
+        let advance = align_line_x(0.0, final_ch, text_w, eff_align)
+        state.runs.shift_run(r_idx.to_u64(), inset + line_h - fm.asc_plus_lead, advance + font_size - fm.asc_plus_lead)
+    } else if eff_align != TextAlign.Left {
         let tx = align_line_x(content_x, cw, text_w, eff_align)
         if tx != content_x {
             state.runs.shift_run(r_idx.to_u64(), tx - content_x, 0.0)
         }
     }
     state.runs.tag_run(r_idx, state.dom.nodes[only_cid.to_u64()].pdf_tag_id)
-    let final_ch = resolve_block_final_ch(is_cell, s, line_h, cw, avail_h, pad, border, true)
     if is_cell && final_ch > line_h {
         let vs = cell_valign_shift(s.vertical_align, final_ch - line_h)
         if vs > 0.0 {
@@ -10686,6 +10745,7 @@ priv struct BlockFrame {
     fixed_mark: u64
     pending_child_abs_mark: u64 = 0u64
     pending_child_fixed_mark: u64 = 0u64
+    vertical_advance: f64 = 0.0
     cursor_y: f64
     has_inflow_content: bool
     has_prev_block: bool
@@ -10820,6 +10880,29 @@ priv fn finish_block_child(
     let parent_st = state.styled.pool.styles[state.styled.node_style_id(f.node_id).to_u64()]
     let parent_is_rtl = parent_st.direction == Direction.Rtl
     let eff_flow_w = if child_avail_w > 0.0 { child_avail_w } else { f.setup.flow_w }
+
+    // Vertical block progression is horizontal. Keep physical dimensions
+    // and advance along the parent's block axis for each in-flow sibling.
+    if parent_st.writing_mode != WritingMode.HorizontalTb && f.active_floats.is_empty() {
+        let r = f.children_boxes[last_idx].rect
+        let left = if parent_st.writing_mode == WritingMode.VerticalRl {
+            f.setup.flow_w - f.vertical_advance - mr - r.w
+        } else { f.vertical_advance + ml }
+        let top = if parent_is_rtl && f.setup.has_def_h { f.setup.child_avail_h - mb - r.h } else { mt }
+        let dx = f.setup.content_x + left - r.x
+        let dy = f.setup.content_y + top - r.y
+        shift_box_tree(mut state, mut f.children_boxes[last_idx], dx, dy)
+        shift_pending_abs_static(mut state, f.pending_child_abs_mark, f.pending_child_fixed_mark, dx, dy)
+        let rel_h = if f.setup.has_def_h { f.setup.child_avail_h } else { -1.0 }
+        apply_relative_offset(mut state, mut f.children_boxes[last_idx], f.setup.flow_w, rel_h, parent_is_rtl)
+        f.vertical_advance += ml + r.w + mr
+        f.cursor_y = std.f64.max(f.cursor_y, f.setup.content_y + top + r.h + mb)
+        f.has_inflow_content = true
+        f.has_non_self_collapsing_child = true
+        f.has_prev_block = true
+        f.prev_margin_strut = MarginStrut.zero()
+        return
+    }
 
     if child_is_self_collapsing {
         let self_strut = MarginStrut.merge(mt_strut, mb_strut)
@@ -18919,7 +19002,7 @@ priv fn try_layout_plain_table_cell(
         return .None
     }
     let run_mark = state.runs.mark()
-    let r_idx = fonts.shape_run_into(mut state.runs, font_id, collapsed, s.font_size, s.color, content_x, content_y + fm.asc_plus_lead, s.letter_spacing, 0.0, true, s.ligatures)
+    let r_idx = fonts.shape_run_into(mut state.runs, font_id, collapsed, s.font_size, s.color, content_x, content_y + fm.asc_plus_lead, s.letter_spacing, 0.0, true, s.ligatures, s.writing_mode)
     let text_w = state.runs.run_width(r_idx.to_u64())
     if text_w > cw + 0.01 && s.white_space != WhiteSpace.Nowrap {
         state.runs.rewind(run_mark)

@@ -5683,6 +5683,7 @@ pub fn FontRegistry.shape_run_into(
     word_spacing: f64,
     snap_y: bool,
     ligatures: FontLigatures = FontLigatures.Normal,
+    writing_mode: WritingMode = WritingMode.HorizontalTb,
 ) -> u32 {
     let gid_start = pool.gid_count.to_u32()
     let kern_start_raw = pool.kern_count.to_u32()
@@ -6057,7 +6058,7 @@ pub fn FontRegistry.shape_run_into(
         | (if has_y_off { COMPACT_RUN_FLAG_HAS_Y_OFF } else { 0u16 })
         | (if pos_marks { COMPACT_RUN_FLAG_POS_MARKS } else { 0u16 })
     let run_style_idx = pool.intern_run_style(
-        eff_font_size.to_f32(), color, font_id.to_u16(), spacing_idx, flags
+        eff_font_size.to_f32(), color, font_id.to_u16(), spacing_idx, flags, 0.0f32, writing_mode
     )
     let run_idx = pool.push_compact(CompactTextRun {
         y

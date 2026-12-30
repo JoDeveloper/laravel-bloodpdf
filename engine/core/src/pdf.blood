@@ -2479,7 +2479,7 @@ priv fn emit_text_run(
         .None => 1.0
     }
     let has_alpha = (has_fill && run.color.a < 255) || (has_stroke && stroke_a < 0.999)
-    let has_actual_text = run.actual_text && !run.text.is_empty()
+    let has_actual_text = run.decorative || (run.actual_text && !run.text.is_empty())
     let isolated = has_alpha || has_actual_text || has_stroke || has_oblique
     let need_q = has_alpha || has_stroke || has_oblique
     if isolated {
@@ -2493,7 +2493,8 @@ priv fn emit_text_run(
         }
         if has_actual_text {
             s.push_str("/Span << /ActualText ")
-            push_pdf_utf16be_hex(mut s, run.text)
+            // Poppler also visits text inside soft masks. Exclude decorative glyph copies.
+            if run.decorative { s.push_str("<FEFF>") } else { push_pdf_utf16be_hex(mut s, run.text) }
             s.push_str(" >> BDC\n")
         }
         if has_fill {

@@ -1,0 +1,195 @@
+namespace bloodpdf
+
+// A luminosity mask keeps alpha independent of a gradient's original hue.
+// In grayscale, multiply implements intersect and screen implements source-over.
+priv fn mask_stops(mut stops: Vec<GradientStop>) -> () {
+    for i in 0..stops.len() {
+        let a = stops[i].color.a
+        stops[i].color = Color.rgb(a, a, a)
+        stops[i].space = GradientSpace.Srgb
+    }
+}
+
+priv fn paint_effect_gradient(mut out: Vec<DrawCommand>, layer: BackgroundImage, rect: Rect, mask: bool) -> () {
+    let radii = CornerRadii.zero()
+    if layer.linear_gradient is .Some(src) {
+        let gradient = src.clone()
+        if mask { mask_stops(mut gradient.stops) }
+        out.push(DrawCommand.FillLinearGradient { rect, radii, gradient: move gradient })
+    } else if layer.radial_gradient is .Some(src) {
+        let gradient = src.clone()
+        if mask { mask_stops(mut gradient.stops) }
+        out.push(DrawCommand.FillRadialGradient { rect, radii, gradient: move gradient })
+    } else if layer.conic_gradient is .Some(src) {
+        let gradient = src.clone()
+        if mask { mask_stops(mut gradient.stops) }
+        out.push(DrawCommand.FillConicGradient { rect, radii, gradient: move gradient })
+    }
+}
+
+priv fn begin_gradient_mask(mut cmds: Vec<DrawCommand>, st: ComputedStyle, rect: Rect) -> () {
+    let mask_cmds: Vec<DrawCommand> = []
+    let layers = css_effect_gradients(st.mask_image, st.color, st.font_size, rect)
+    if layers.is_empty() {
+        mask_cmds.push(DrawCommand.FillRect { rect, radii: CornerRadii.zero(), color: Color.white() })
+    }
+    for i in 0..layers.len() {
+        if i > 0 {
+            let mode = if st.mask_intersect { BlendMode.Multiply } else { BlendMode.Screen }
+            mask_cmds.push(DrawCommand.BeginBlendGroup { alpha: 1.0, blend_mode: mode })
+        }
+        paint_effect_gradient(mut mask_cmds, layers[i], rect, true)
+        if i > 0 { mask_cmds.push(DrawCommand.EndBlendGroup) }
+    }
+    cmds.push(DrawCommand.BeginSoftMask { is_alpha: false, mask_cmds: move mask_cmds })
+    // Composite descendants together before masking. A nested shadow may set its own SMask.
+    cmds.push(DrawCommand.BeginOpacityGroup { alpha: 1.0 })
+}
+
+priv fn paint_gradient_border(mut cmds: Vec<DrawCommand>, st: ComputedStyle, rect: Rect, edges: EdgeValues) -> bool {
+    let layers = css_effect_gradients(st.border_image, st.color, st.font_size, rect)
+    if layers.is_empty() { return false }
+    let ops: Vec<PathOp> = []
+    let inner = inset_background_rect(rect, edges)
+    push_rounded_rect_path_ops(mut ops, rect, CornerRadii.zero())
+    if inner.w > 0.0 && inner.h > 0.0 { push_rounded_rect_path_ops(mut ops, inner, CornerRadii.zero()) }
+    cmds.push(DrawCommand.SaveState)
+    cmds.push(DrawCommand.ClipPath { ops: move ops, fill_rule: FillRule.EvenOdd })
+    paint_effect_gradient(mut cmds, layers[0], rect, false)
+    cmds.push(DrawCommand.RestoreState)
+    true
+}
+
+// Keep auxiliary glyphs inside a PDF mask so copy/paste only sees the source text.
+// For blur, sample a bounded Gaussian disk independently of the page resolution.
+priv fn paint_glyph_mask(mut out: Vec<DrawCommand>, run: TextRun, dx: f64, dy: f64, sigma: f64, color: Color) -> () {
+    if color.is_transparent() || (run.gids.is_empty() && run.text.is_empty()) { return }
+    let mask_cmds: Vec<DrawCommand> = []
+    let count = if sigma <= 0.125 { 1u64 } else { 37u64 }
+    for i in 0..count {
+        let layer = run.clone()
+        layer.tag_id = 0u32
+        layer.decorative = true
+        layer.stroke_color = .None
+        layer.x += dx
+        layer.y += dy
+        layer.color = Color.white()
+        if count > 1 {
+            let t = (i.to_f64() + 0.5) / count.to_f64()
+            let dist = sigma * std.f64.sqrt(-2.0 * std.f64.ln(1.0 - t))
+            let angle = i.to_f64() * 2.399963229728653
+            layer.x += dist * std.f64.cos(angle)
+            layer.y += dist * std.f64.sin(angle)
+            layer.snap_y = false
+            layer.color.a = 9u8
+        }
+        mask_cmds.push(DrawCommand.DrawText { run: move layer })
+    }
+    let pad = run.font_size * 1.5 + sigma * 3.0
+    let rect = Rect { x: run.x + dx - pad, y: run.y + dy - pad, w: run.width + pad * 2.0, h: pad * 2.0 }
+    out.push(DrawCommand.BeginSoftMask { is_alpha: true, mask_cmds: move mask_cmds })
+    out.push(DrawCommand.FillRect { rect, radii: CornerRadii.zero(), color })
+    out.push(DrawCommand.EndSoftMask)
+}
+
+priv fn paint_text_shadows(mut out: Vec<DrawCommand>, run: TextRun, shadows: [BoxShadow]) -> () {
+    for i in 0..shadows.len() {
+        let sh = shadows[shadows.len() - 1u64 - i]
+        paint_glyph_mask(mut out, run, sh.offset_x, sh.offset_y, sh.blur * 0.5, sh.color)
+    }
+}
+
+priv fn backdrop_intersects(r: Rect, area: Rect) -> bool {
+    r.x < area.x + area.w && r.y < area.y + area.h && r.x + r.w > area.x && r.y + r.h > area.y
+}
+
+// Replay simple painted backgrounds through the existing filter pipeline. Do not
+// copy text or replay commands from inside masks, transforms or clipped groups.
+priv fn paint_backdrop(mut cmds: Vec<DrawCommand>, rect: Rect, radii: CornerRadii, filters: [FilterOp]) -> () {
+    let fills: Vec<DrawCommand> = []
+    let depth: u64 = 0
+    let blocked: u64 = 0
+    for i in 0..cmds.len() {
+        match cmds[i] {
+            DrawCommand.SaveState => { depth += 1u64 }
+            DrawCommand.BeginSoftMask { .. } | DrawCommand.BeginBlendGroup { .. } | DrawCommand.BeginOpacityGroup { .. } => {
+                depth += 1u64
+                if blocked == 0 { blocked = depth }
+            }
+            DrawCommand.EndSoftMask | DrawCommand.EndBlendGroup | DrawCommand.EndOpacityGroup | DrawCommand.RestoreState => {
+                if blocked == depth { blocked = 0 }
+                if depth > 0 { depth -= 1u64 }
+            }
+            DrawCommand.Transform { .. } | DrawCommand.ClipPath { .. } | DrawCommand.ClipText { .. } => {
+                if blocked == 0 { blocked = depth }
+            }
+            DrawCommand.ClipRect { rect: clip, radii: cr } => {
+                if blocked == 0 && (!cr.is_zero() || clip.x > rect.x || clip.y > rect.y
+                    || clip.x + clip.w < rect.x + rect.w || clip.y + clip.h < rect.y + rect.h) {
+                    blocked = depth
+                }
+            }
+            // Repainting opaque fills over existing artwork would erase it.
+            // Leave complex backdrops intact instead.
+            DrawCommand.DrawText { run } => {
+                let bounds = Rect { x: run.x, y: run.y - run.font_size, w: run.width, h: run.font_size * 1.5 }
+                if backdrop_intersects(bounds, rect) { return }
+            }
+            DrawCommand.DrawImage { rect: r, .. } | DrawCommand.FillLinearGradient { rect: r, .. }
+            | DrawCommand.FillRadialGradient { rect: r, .. } | DrawCommand.FillConicGradient { rect: r, .. }
+            | DrawCommand.StrokeRect { rect: r, .. } => {
+                if backdrop_intersects(r, rect) { return }
+            }
+            DrawCommand.DrawPath { .. } => return
+            DrawCommand.FillRect { rect: r, radii: rad, color } => {
+                if !backdrop_intersects(r, rect) { continue }
+                if blocked != 0 || color.a != 255u8 { return }
+                if fills.len() >= 128 { return }
+                fills.push(DrawCommand.FillRect { rect: r, radii: rad, color })
+            }
+            _ => {}
+        }
+    }
+    if fills.is_empty() { return }
+    // Clamp sampling at the backdrop boundary. For adjoining opaque panels
+    // extend the lower panel under its neighbour to avoid a pale seam.
+    let pad = 0.0
+    for op in filters {
+        if op is FilterOp.Blur { radius } { pad += 3.0 * radius }
+    }
+    if pad > 0.0 {
+        for i in 0..fills.len() {
+            if fills[i] is DrawCommand.FillRect { rect: r, radii: rad, color } {
+                if !rad.is_zero() { continue }
+                let x0 = r.x
+                let y0 = r.y
+                let x1 = r.x + r.w
+                let y1 = r.y + r.h
+                for j in (i + 1u64)..fills.len() {
+                    if fills[j] is DrawCommand.FillRect { rect: next, radii: nr, color: nc } {
+                        if nc.a != 255u8 || !nr.is_zero() { continue }
+                        if next.y <= r.y && next.y + next.h >= r.y + r.h {
+                            if next.x == r.x + r.w { x1 = next.x + next.w }
+                            if next.x + next.w == r.x { x0 = next.x }
+                        }
+                        if next.x <= r.x && next.x + next.w >= r.x + r.w {
+                            if next.y == r.y + r.h { y1 = next.y + next.h }
+                            if next.y + next.h == r.y { y0 = next.y }
+                        }
+                    }
+                }
+                if x0 <= rect.x { x0 -= pad }
+                if y0 <= rect.y { y0 -= pad }
+                if x1 >= rect.x + rect.w { x1 += pad }
+                if y1 >= rect.y + rect.h { y1 += pad }
+                let ext = Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+                fills[i] = DrawCommand.FillRect { rect: ext, radii: rad, color }
+            }
+        }
+    }
+    apply_css_filters(mut fills, 0u64, filters)
+    cmds.push(DrawCommand.SaveState)
+    cmds.push(DrawCommand.ClipRect { rect, radii })
+    for fill in move fills { cmds.push(move fill) }
+    cmds.push(DrawCommand.RestoreState)
+}

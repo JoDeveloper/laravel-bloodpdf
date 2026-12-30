@@ -482,6 +482,7 @@ priv fn PageBuilder.print_transform(pb: PageBuilder) -> Matrix2D {
 }
 
 priv fn style_needs_writer_bg(st: ComputedStyle) -> bool {
+    if st.needs_effect_writer() { return true }
     if st.background_gradient.is_some()
         || st.background_radial_gradient.is_some()
         || st.background_conic_gradient.is_some()
@@ -602,7 +603,7 @@ priv fn is_plain_table_style(st: ComputedStyle) -> bool {
         && st.visibility == Visibility.Visible
         && !st.has_any_transform()
         && no_clip
-        && st.filters.is_empty()
+        && st.filters.is_empty() && !st.needs_effect_writer()
         && st.mix_blend_mode == BlendMode.Normal
         && !st.will_change_sc
         && !st.contain_paint
@@ -1621,7 +1622,7 @@ priv fn min_keep_height_for_next(b: LayoutBox, style_pool: StylePool, edge_pool:
     }
     if b.kind == BoxKind.Block {
         let st_b = style_pool.styles[b.style_id.to_u64()]
-        let is_mono = st_b.has_any_transform() || !st_b.filters.is_empty()
+        let is_mono = st_b.has_any_transform() || !st_b.filters.is_empty() || st_b.has_paint_effects()
             || st_b.overflow != Overflow.Visible || st_b.opacity < 0.999
         if !is_mono {
             if b.run_len == 0u16 {
@@ -1793,7 +1794,7 @@ priv fn has_visible_chrome(b: LayoutBox, style_pool: StylePool, edge_pool: EdgeP
         || st.background_conic_gradient.is_some()
         || !st.additional_backgrounds.is_empty()
         || extra_chrome
-        || !st.box_shadows.is_empty()
+        || !st.box_shadows.is_empty() || st.needs_effect_writer()
         || has_box_border
         || (st.outline.width > 0.0 && st.outline.style != BorderStyle.None && st.outline.style != BorderStyle.Hidden)
         || !(st.clip_path is ClipPathSpec.None)
@@ -1802,7 +1803,7 @@ priv fn has_visible_chrome(b: LayoutBox, style_pool: StylePool, edge_pool: EdgeP
         || st.overflow_y != Overflow.Visible
         || st.opacity < 1.0
         || st.has_any_transform()
-        || !st.filters.is_empty()
+        || !st.filters.is_empty() || st.has_paint_effects()
         || st.mix_blend_mode != BlendMode.Normal
         || st.isolation_isolate
 }
@@ -1897,7 +1898,7 @@ priv fn Paginator.place_abs_slot(
         let pg_u = page_idx.to_u64()
         let local_y = (box.rect.y + dy) - p.pages[pg_u].content_y
         let frag_h = p.pages[pg_u].fragment_h
-        let is_mono = st.has_any_transform() || st.overflow != Overflow.Visible || st.opacity < 0.999 || !st.filters.is_empty() || st.mix_blend_mode != BlendMode.Normal
+        let is_mono = st.has_any_transform() || st.overflow != Overflow.Visible || st.opacity < 0.999 || !st.filters.is_empty() || st.has_paint_effects() || st.mix_blend_mode != BlendMode.Normal
         let can_frag = !is_atomic_kind(box.kind)
             && !is_mono
             && st.break_inside != BreakValue.Avoid
@@ -2795,7 +2796,7 @@ priv fn Paginator.try_dispatch_or_push_frame(
             clone_decoration = p.style_pool.styles[sid].clone_decoration
             box_orphans = std.num.max(1u64, p.style_pool.styles[sid].orphans.to_u64())
             box_widows = std.num.max(1u64, p.style_pool.styles[sid].widows.to_u64())
-            is_monolithic = p.style_pool.styles[sid].has_any_transform() || !p.style_pool.styles[sid].filters.is_empty()
+            is_monolithic = p.style_pool.styles[sid].has_any_transform() || !p.style_pool.styles[sid].filters.is_empty() || p.style_pool.styles[sid].has_paint_effects()
                 || p.style_pool.styles[sid].overflow != Overflow.Visible
                 || p.style_pool.styles[sid].opacity < 0.999
             box_h = box.rect.h
@@ -3520,7 +3521,7 @@ priv fn mc_pag_can_split_box(b: LayoutBox, style_pool: StylePool, edge_pool: Edg
     let st = style_pool.styles[b.style_id.to_u64()]
     if st.break_inside == BreakValue.Avoid
         || st.has_any_transform()
-        || !st.filters.is_empty()
+        || !st.filters.is_empty() || st.has_paint_effects()
         || st.overflow != Overflow.Visible
         || st.opacity < 0.999
     {
@@ -4476,7 +4477,7 @@ priv fn finish_parallel_fragments(
 priv fn item_has_splittable_content(item: LayoutBox, style_pool: StylePool, edge_pool: EdgePool, depth: u32) -> bool {
     if depth >= 16u32 || is_atomic_kind(item.kind) { return false }
     let st = style_pool.styles[item.style_id.to_u64()]
-    if st.break_inside == BreakValue.Avoid || st.has_any_transform() || !st.filters.is_empty()
+    if st.break_inside == BreakValue.Avoid || st.has_any_transform() || !st.filters.is_empty() || st.has_paint_effects()
         || st.overflow != Overflow.Visible || st.opacity < 0.999
     {
         return false
@@ -6699,10 +6700,14 @@ pub fn compose_style_transforms(st: ComputedStyle, rect: Rect) -> Matrix2D {
     if st.translate_prop is .Some(t) { ops.push(t) }
     if st.rotate_prop is .Some(r) { ops.push(r) }
     if st.scale_prop is .Some(sc) { ops.push(sc) }
-    for i in 0..st.transforms.len() {
-        ops.push(st.transforms[i])
-    }
+    for i in 0..st.transforms.len() { ops.push(st.transforms[i]) }
     compose_transforms(ops.view_of(), rect, st.transform_origin)
+}
+
+priv fn writing_mode_text_matrix(run: TextRun, mode: WritingMode) -> Option<Matrix2D> {
+    if mode == WritingMode.HorizontalTb || run.width <= 0.0 || run.font_size <= 0.0 { return .None }
+    // Latin labels read from top to bottom in both vertical block directions.
+    .Some(Matrix2D { a: 0.0, b: 1.0, c: -1.0, d: 0.0, e: run.x + run.y, f: run.y - run.font_size - run.x })
 }
 
 priv fn push_rounded_rect_path_ops(mut ops: Vec<PathOp>, rect: Rect, radii: CornerRadii) -> () {
@@ -7323,6 +7328,7 @@ priv fn paint_all_background_layers(
         if clip_r.w <= 0.0 || clip_r.h <= 0.0 { continue }
 
         let (rx_s, ry_s) = rep.axes()
+        let blend = if style.background_blends.is_empty() { BlendMode.Normal } else { style.background_blends[i % style.background_blends.len()] }
 
         if !url.is_empty() {
             if !has_ex { continue }
@@ -7336,6 +7342,7 @@ priv fn paint_all_background_layers(
             let (x0, step_x, rx) = compute_bg_axis_tiling(rx_s, origin.x, origin.w, clip_r.x, w, pos.x)
             let (y, step_y, ry) = compute_bg_axis_tiling(ry_s, origin.y, origin.h, clip_r.y, h, pos.y)
             if x0 + w <= clip_r.x + 0.01 || y + h <= clip_r.y + 0.01 { continue }
+            if blend != BlendMode.Normal { cmds.push(DrawCommand.BeginBlendGroup { alpha: 1.0, blend_mode: blend }) }
             cmds.push(DrawCommand.SaveState)
             cmds.push(DrawCommand.ClipRect { rect: clip_r, radii: clip_rad })
             let guard: u32 = 0
@@ -7369,6 +7376,7 @@ priv fn paint_all_background_layers(
             let exact_fit = std.f64.abs(raw_x0 - clip_r.x) < 0.01 && std.f64.abs(raw_y0 - clip_r.y) < 0.01
                 && std.f64.abs(w - clip_r.w) < 0.01 && std.f64.abs(h - clip_r.h) < 0.01
             if exact_fit {
+                if blend != BlendMode.Normal { cmds.push(DrawCommand.BeginBlendGroup { alpha: 1.0, blend_mode: blend }) }
                 if lin_opt is .Some(g) {
                     cmds.push(DrawCommand.FillLinearGradient { rect: clip_r, radii: clip_rad, gradient: g.clone() })
                 } else if rad_opt is .Some(rg) {
@@ -7390,6 +7398,7 @@ priv fn paint_all_background_layers(
                     compute_bg_axis_tiling(ry_s, g_origin.y, g_origin.h, clip_r.y, h, pos.y)
                 }
                 if x0 + w <= clip_r.x + 0.01 || y + h <= clip_r.y + 0.01 { continue }
+                if blend != BlendMode.Normal { cmds.push(DrawCommand.BeginBlendGroup { alpha: 1.0, blend_mode: blend }) }
                 cmds.push(DrawCommand.SaveState)
                 cmds.push(DrawCommand.ClipRect { rect: clip_r, radii: clip_rad })
                 let guard: u32 = 0
@@ -7415,6 +7424,7 @@ priv fn paint_all_background_layers(
                 cmds.push(DrawCommand.RestoreState)
             }
         }
+        if blend != BlendMode.Normal { cmds.push(DrawCommand.EndBlendGroup) }
     }
 }
 
@@ -7776,7 +7786,7 @@ priv fn background_covered(b: LayoutBox, area: Rect, styles: StylePool) -> bool 
     cs.visibility == Visibility.Visible && cs.opacity == 1.0 && cs.background_color.a == 255u8
         && cs.background_clip == BackgroundClip.BorderBox && cs.border_radius.is_zero()
         && !cs.has_any_transform() && (cs.clip_path is ClipPathSpec.None)
-        && cs.filters.is_empty() && cs.mix_blend_mode == BlendMode.Normal
+        && cs.filters.is_empty() && !cs.has_paint_effects() && cs.mix_blend_mode == BlendMode.Normal
 }
 
 priv fn emit_rounded_ring_fill(
@@ -8029,7 +8039,7 @@ priv fn is_paint_barrier_style(st: ComputedStyle, z: i32) -> bool {
         || has_clip
         || st.isolation_isolate
         || st.mix_blend_mode != BlendMode.Normal
-        || !st.filters.is_empty()
+        || !st.filters.is_empty() || st.has_paint_effects()
         || st.will_change_sc
         || st.contain_paint
         || st.contain_layout
@@ -9198,6 +9208,13 @@ priv fn apply_css_filters(mut cmds: Vec<DrawCommand>, start_idx: u64, filters: [
                             DrawCommand.FillRect { rect, radii, color } => {
                                 emit_gaussian_blur_rect(mut blurred, rect, radii, color, radius)
                             }
+                            DrawCommand.DrawText { run } => {
+                                paint_glyph_mask(mut blurred, run, 0.0, 0.0, radius, run.color)
+                                // Retain a single searchable source run behind the blurred rendering.
+                                blurred.push(DrawCommand.BeginOpacityGroup { alpha: 0.0 })
+                                blurred.push(DrawCommand.DrawText { run: move run })
+                                blurred.push(DrawCommand.EndOpacityGroup)
+                            }
                             other => blurred.push(move other)
                         }
                     }
@@ -9314,6 +9331,9 @@ priv fn run_paint_stack(
                 } else {
                     false
                 }
+                if !style_pool.styles[sid].mask_image.is_empty() {
+                    begin_gradient_mask(mut cmds, style_pool.styles[sid], paint_r)
+                }
                 let has_filter = !style_pool.styles[sid].filters.is_empty()
                 let filter_cmd_start = cmds.len()
                 let pushed_line_baseline = false
@@ -9347,6 +9367,11 @@ priv fn run_paint_stack(
                         let sh_th = if has_extra { extras[b.extra_id.to_u64()].slice_stitched_total_h } else { 0.0 }
                         paint_box_shadows(mut cmds, paint_r, radii, style_pool.styles[sid].box_shadows.view_of(), sh_cut, sh_yoff, sh_th)
                     }
+                    if !style_pool.styles[sid].backdrop_filters.is_empty() {
+                        paint_backdrop(mut cmds, paint_r, radii, style_pool.styles[sid].backdrop_filters.view_of())
+                    }
+                    let blend_bg = !style_pool.styles[sid].background_blends.is_empty()
+                    if blend_bg { cmds.push(DrawCommand.BeginOpacityGroup { alpha: 1.0 }) }
                     let bg_r = paint_r
                     let bg_rad = radii
                     if !radii.is_zero() && !is_collapsed_cell && !is_collapsed_table {
@@ -9426,6 +9451,7 @@ priv fn run_paint_stack(
                             box_paint_raw, edges, radii, bg_r, bg_rad, false,
                         )
                     }
+                    if blend_bg { cmds.push(DrawCommand.EndOpacityGroup) }
                     if !style_pool.styles[sid].box_shadows.is_empty() {
                         // PNT-06: Inset box-shadow clips strictly to the rounded padding-box!
                         let inset_pad_r = snap_rect_px(inset_background_rect(box_paint_raw, edges.border))
@@ -9476,7 +9502,7 @@ priv fn run_paint_stack(
                                 }
                             }
                         }
-                    } else {
+                    } else if st.border_image.is_empty() || !paint_gradient_border(mut cmds, st, paint_r, clip_edges.border) {
                         paint_borders_sides(mut cmds, paint_r, radii, st.border_top, st.border_right, st.border_bottom, st.border_left)
                     }
                 }
@@ -9580,6 +9606,14 @@ priv fn run_paint_stack(
                                     run.y = blink_snap_px_pt(run.y)
                                 }
                             }
+                            let writing_matrix = writing_mode_text_matrix(run, run.writing_mode)
+                            if writing_matrix is .Some(wm) {
+                                cmds.push(DrawCommand.SaveState)
+                                cmds.push(DrawCommand.Transform { matrix: wm })
+                            }
+                            if !style_pool.styles[sid].text_shadows.is_empty() {
+                                paint_text_shadows(mut cmds, run, style_pool.styles[sid].text_shadows.view_of())
+                            }
                             paint_color_glyphs(fonts, mut run)
                             if !decorations.is_empty() {
                                 let rx = run.x
@@ -9618,6 +9652,7 @@ priv fn run_paint_stack(
                             } else {
                                 cmds.push(DrawCommand.DrawText { run: move run })
                             }
+                            if writing_matrix.is_some() { cmds.push(DrawCommand.RestoreState) }
                         }
                     }
 
@@ -9786,6 +9821,10 @@ priv fn run_paint_stack(
                 }
                 if has_filter {
                     apply_css_filters(mut cmds, filter_cmd_start, style_pool.styles[filter_sid.to_u64()].filters.view_of())
+                }
+                if !style_pool.styles[filter_sid.to_u64()].mask_image.is_empty() {
+                    cmds.push(DrawCommand.EndOpacityGroup)
+                    cmds.push(DrawCommand.EndSoftMask)
                 }
                 if pushed_clip_path {
                     cmds.push(DrawCommand.RestoreState)
