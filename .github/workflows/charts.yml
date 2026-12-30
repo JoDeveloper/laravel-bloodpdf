@@ -37,6 +37,9 @@ jobs:
       - name: Build and test on host
         if: matrix.target != 'windows-x64.exe'
         run: |
+          if [[ "$BINARY" == bloodpdf-echarts-macos-arm64 ]]; then
+            export MACOSX_DEPLOYMENT_TARGET=14.4
+          fi
           charts/build.sh "$BINARY"
           python3 charts/smoke.py "$BINARY"
       - uses: actions/upload-artifact@v4
