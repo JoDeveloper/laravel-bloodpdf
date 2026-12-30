@@ -130,7 +130,7 @@ Use the optional second argument to pass one `JoDeveloper\LaravelPdf\RenderOptio
 
 Each group shares a worker, configured fonts and one process timeout. A group contains up to 32 documents or 2 MiB of source HTML. A single document or a larger input runs on its own. The output buffer spills to temporary storage above 1 MiB. If a later document fails, files you already saved remain in place.
 
-Since v1.6.0, consecutive documents with the same embedded stylesheets can also share compiled CSS. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Each PDF has its own layout and font subsets.
+Consecutive documents with the same embedded stylesheets can share compiled CSS. This includes long tables from v1.6.1 onward. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Stylesheets with `@font-face` or container queries skip reuse. Each PDF has its own layout and font subsets.
 
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
 
@@ -160,7 +160,17 @@ If you set `BLOODPDF_BINARY` to an older external build, the PHP fallback conver
 
 The included chart helper runs Apache ECharts 6.0.0 in QuickJS. See the [helper source](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v1.2.0/charts) and [third-party licenses](../resources/charts/licenses).
 
-Copy [charts.blade.php](../examples/charts.blade.php) to `resources/views/charts.blade.php`. The sample uses Arial regular and bold. Register these fonts or change the font family in the CSS and ECharts options to one you have.
+Enable PHP DOM for SVG validation. To add a bar chart to a Blade view, pass the data and the chart dimensions in pixels to `Pdf::chart()`.
+
+```blade
+{{ \JoDeveloper\LaravelPdf\Facades\Pdf::chart([
+    'xAxis' => ['type' => 'category', 'data' => ['Jan', 'Feb', 'Mar']],
+    'yAxis' => ['type' => 'value'],
+    'series' => [['type' => 'bar', 'data' => [9, 14, 12]]],
+], 480, 240) }}
+```
+
+For the [full chart report (PDF)](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.2.0/charts.pdf), copy [charts.blade.php](../examples/charts.blade.php) to `resources/views/charts.blade.php`. The sample uses Arial regular and bold. Register these fonts or change the font family in the CSS and ECharts options to one you have.
 
 ```php
 use JoDeveloper\LaravelPdf\Facades\Pdf;
@@ -170,7 +180,7 @@ return Pdf::view('charts')->native()
     ->download('charts.pdf');
 ```
 
-In Blade, `{{ \JoDeveloper\LaravelPdf\Facades\Pdf::chart($option, 480, 240) }}` inserts inline SVG. In a Spatie application, use the same Blade call and select `->driver('bloodpdf')` on Spatie's PDF builder. Each chart runs in its own process.
+The helper inserts inline SVG. In a Spatie application, use the same Blade call and select `->driver('bloodpdf')` on Spatie's PDF builder. Each chart runs in its own process.
 
 - Pass trusted, JSON-compatible arrays. Use a non-empty `series` list with `bar`, `line` or `pie`. For a doughnut, set `'radius' => ['50%', '80%']` on a pie series.
 - Width and height are integers from 1 to 4096 pixels. The JSON request is limited to 1 MiB. The default timeout is five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
@@ -216,6 +226,8 @@ Pdf::view('reports.monthly', $data)
 Existing Spatie defaults stay in place unless you set `LARAVEL_PDF_DRIVER` to one of these names. The drivers work with Spatie's named queued jobs. Use the package's browser configuration for these drivers. Spatie's built-in Browsershot callbacks and Lambda settings apply to its own Browsershot driver. Use the standalone facade for live URLs.
 
 ## Run the example
+
+[Original screen](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/reference.png) · [Native PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/native.pdf) · [Browser PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/browser.pdf) · [Exact PDF](https://github.com/JoDeveloper/laravel-bloodpdf/releases/download/v1.0.1/exact.pdf)
 
 Copy [examples/dashboard.blade.php](../examples/dashboard.blade.php) to `resources/views/dashboard.blade.php`. It uses inline SVG in Native mode and draws the same six values on a JavaScript canvas in Browser and Exact modes. For the Arabic heading, configure an Arabic-capable font in the browser and native font list. The sample CSS uses Arial.
 
