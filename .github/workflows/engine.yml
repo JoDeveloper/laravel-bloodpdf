@@ -68,8 +68,10 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then
+            python charts/smoke.py "resources/bin/bloodpdf-echarts-$TARGET"
             python engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
           else
+            python3 charts/smoke.py "resources/bin/bloodpdf-echarts-$TARGET"
             python3 engine/smoke.py "bloodpdf-$TARGET" "resources/bin/bloodpdf-echarts-$TARGET"
             file "bloodpdf-$TARGET"
             if readelf -l "bloodpdf-$TARGET" | grep -q INTERP; then exit 1; fi
