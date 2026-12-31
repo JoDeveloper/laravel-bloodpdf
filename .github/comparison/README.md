@@ -2,6 +2,8 @@
 
 The [published results](../../README.md#laravel-pdf-package-comparison) compare eight renderers on the same two invoices. We recorded 15 exports per renderer and invoice size.
 
+See the [separate WeasyPrint comparison](weasyprint/README.md) for BloodPDF 2.4.0, its PHP fallback, WeasyPrint 70.0 and `pontedilana/php-weasyprint`. That run used the same invoices on another machine.
+
 | File | Contents |
 | --- | --- |
 | [Measurements](invoice-results.csv) | All 240 exports, with render time, bytes and page count |

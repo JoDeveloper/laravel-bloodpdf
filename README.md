@@ -27,6 +27,18 @@ On the same text-only invoice, BloodPDF was fastest at both sizes. Dompdf’s sh
 
 Medians of 15 runs on an Apple M4 with PHP 8.4. BloodPDF used its bundled executable. The PHP fallback is slower. Each export includes startup, with a fresh browser for Chrome drivers. Fonts and pagination varied. [See all 240 measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
 
+### Performance comparison with WeasyPrint
+
+| Renderer | 8 items | 160 items |
+| --- | ---: | ---: |
+| **BloodPDF executable** | **7.14 ms** | **7.26 ms** |
+| BloodPDF in PHP | 99.48 ms | 359.05 ms |
+| WeasyPrint CLI | 617.91 ms | 747.27 ms |
+| pontedilana/php-weasyprint | 617.35 ms | 758.40 ms |
+| WeasyPrint in a running Python process | 78.31 ms | 200.94 ms |
+
+We repeated the same invoice test on an Apple M3 Max. Each time is the median of 15 exports. The CLI and PHP wrapper start WeasyPrint on every export. The last row reuses one Python process. [Measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/weasyprint/README.md)
+
 ## Install
 
 Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
