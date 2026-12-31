@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.0
+
+- Generate PDFs on shared hosting with [the built-in PHP renderer](https://jodeveloper.github.io/laravel-bloodpdf/#permissions). It activates automatically when process functions are disabled or bundled executables are unavailable. Set `BLOODPDF_RUNTIME=php` to select it explicitly.
+- Render supported Chart.js and ECharts configurations as SVG and decode static TrueType WOFF2 fonts in PHP. The PHP decoder supports up to 2 MiB per font, compressed and decoded.
+- Load the PHP engine on demand, share memory checks and render batches one document at a time. Existing installations keep using the faster executable when available.
+
 ## v2.3.0
 
 - `Pdf::route()` automatically decodes WOFF2 fonts with TrueType outlines using the bundled decoder. Local fonts work offline.

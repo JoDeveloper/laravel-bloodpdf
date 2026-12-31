@@ -21,7 +21,7 @@
   <header>
     <div class="wrap bar">
       <a class="brand" href="./"><img src="mark.svg" width="30" height="34" alt="">Laravel BloodPDF</a>
-      <a class="version" href="https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v2.3.0">v2.3.0</a>
+      <a class="version" href="https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v2.4.0">v2.4.0</a>
       <nav aria-label="Main">
         <a href="#examples">Examples</a>
         <a href="playground/">Playground</a>
@@ -78,7 +78,7 @@
             <strong>On this page</strong>
             <a href="#install">Quick start</a>
             <a href="#playground">Use the playground</a>
-            <a href="#permissions">PHP permissions</a>
+            <a href="#permissions">Shared hosting and PHP</a>
             <a href="#run">Run the examples</a>
             <a href="#route">Export a route</a>
             <a href="#assets">CSS, images and fonts</a>
@@ -91,7 +91,7 @@
           <section id="install">
             <h2>Quick start</h2>
             <p>Try the <a href="playground/">live playground</a> to edit HTML and CSS and download a PDF in your browser. To generate PDFs in a Laravel app, follow the steps below.</p>
-            <p>Use Laravel 12 or 13 with PHP 8.2 or later. PHP uses <code>proc_open</code> to start the PDF engine on your server. <a href="#permissions">Check that it’s enabled and PHP can run the engine</a>.</p>
+            <p>Use Laravel 12 or 13 with 64-bit PHP 8.2 or later. BloodPDF automatically selects its bundled executable or the in-process PHP renderer. <a href="#permissions">Read the PHP setup and memory guidance</a>.</p>
             <div class="codebox"><pre><code>composer require jodeveloper/laravel-bloodpdf</code></pre></div>
             <p>Add this route to <code>routes/web.php</code>. Keep only one copy of each import.</p>
             <div class="codebox"><pre><code><span class="kw">use</span> Illuminate\Support\Facades\Route;
@@ -131,26 +131,29 @@ Route::get(<span class="str">'/hello.pdf'</span>, <span class="kw">fn</span> () 
           </section>
 
           <section id="permissions">
-            <h2>PHP permissions</h2>
-            <p>When you install the package with Composer, you get the PDF engine compiled from Blood. Laravel prepares the HTML. Symfony Process uses PHP’s <a href="https://www.php.net/manual/en/function.proc-open.php"><code>proc_open</code></a> to start the executable for your server, send it the HTML and read back the PDF. You don’t need a Blood compiler or a separate service.</p>
-            <h3>1. Check and enable <code>proc_open</code></h3>
+            <h2>Shared hosting and PHP</h2>
+            <p><strong>You can keep <code>proc_open</code> disabled.</strong> BloodPDF uses its faster executable when available. If PHP process functions are disabled or the bundled file lacks execute permission, the same engine runs in PHP. This works for downloads, saved files and queued jobs.</p>
+            <p>On hosts that block startup even when files look executable, add this line to <code>.env</code> and refresh Laravel’s configuration cache.</p>
+            <div class="codebox"><pre><code>BLOODPDF_RUNTIME=php</code></pre></div>
+            <p>We translate the engine from WebAssembly to PHP before release. Your server needs no WebAssembly extension, FFI, Node.js or Chrome. Enable OPcache for faster repeated exports. Start with a 128 MiB PHP memory limit for simple PDFs or 256 MiB for larger reports and test your largest document.</p>
+            <p>Use <code>Pdf::chart()</code> with supported Chart.js or ECharts settings as PHP arrays. Enable PHP DOM for SVG validation. Page scripts do not run. <a href="#assets">WOFF2 fonts</a> work in both runtimes.</p>
+            <h3>Optional setup for the faster executable</h3>
             <p>Run these commands on the server or in the container that generates your PDFs.</p>
             <div class="codebox"><pre><code>php -r "echo function_exists('proc_open') ? 'enabled' : 'disabled', PHP_EOL;"
 php --ini</code></pre></div>
-            <p>If you see <strong>enabled</strong>, try <a href="#install">the sample PDF</a>. If it downloads, you’re done. If you see <strong>disabled</strong>, follow these steps.</p>
+            <p>If you see <strong>enabled</strong>, try <a href="#install">the sample PDF</a>. If it downloads, you’re done. If you see <strong>disabled</strong>, you can keep using PHP. To enable the executable on a server you manage, follow these steps.</p>
             <ol>
               <li>Open the file listed under <strong>Loaded Configuration File</strong>. Check any additional <code>.ini</code> files listed too.</li>
               <li>Find <a href="https://www.php.net/manual/en/ini.core.php#ini.disable-functions"><code>disable_functions</code></a>. Remove only <code>proc_open</code>. For example, change <code>disable_functions = exec,proc_open,shell_exec</code> to <code>disable_functions = exec,shell_exec</code>. If it was the only entry, leave the value empty. Save the file.</li>
               <li>Reload PHP-FPM or Apache if it runs PHP. Restart long-running queue workers. Run the check again and open <code>/hello.pdf</code>.</li>
             </ol>
             <p><strong>Works in the terminal but fails on the web?</strong> The command checks CLI PHP. Your site may use a <a href="https://www.php.net/manual/en/configuration.file.php">different configuration</a>. Check the site’s PHP settings in your hosting panel or inspect <code>php_ini_loaded_file()</code> and <code>function_exists('proc_open')</code> in a private diagnostic request. Check PHP-FPM pool restrictions too.</p>
-            <p><strong>Shared hosting?</strong> Ask your provider to allow <code>proc_open</code> and local executables for this site. Laravel’s <code>.env</code> cannot override a server restriction.</p>
-            <h3>2. Fix “Permission denied”</h3>
-            <p>The PHP account needs read and execute access to the PDF engine and, for WOFF2 fonts, the font decoder. If deployment removed execute permissions on <strong>Linux or macOS</strong>, restore them from the Laravel project root. This example is for Linux x64. Replace <code>linux-x64</code> in both filenames with <code>linux-arm64</code>, <code>macos-arm64</code> or <code>macos-x64</code> for your server.</p>
+            <h3>Fix “Permission denied”</h3>
+            <p>To use the executables, the PHP account needs read and execute access to the PDF engine and, for WOFF2 fonts, the font decoder. If deployment removed execute permissions on <strong>Linux or macOS</strong>, restore them from the Laravel project root. This example is for Linux x64. Replace <code>linux-x64</code> in both filenames with <code>linux-arm64</code>, <code>macos-arm64</code> or <code>macos-x64</code> for your server.</p>
             <div class="codebox"><pre><code>chmod 755 vendor/jodeveloper/laravel-bloodpdf/resources/bin/bloodpdf-linux-x64
 chmod 755 vendor/jodeveloper/laravel-bloodpdf/resources/woff2/bin/woff2-linux-x64</code></pre></div>
             <p>On <strong>Windows</strong>, open each <code>.exe</code> file’s Properties → Security and grant <strong>Read &amp; execute</strong> to the account running PHP. The files are <code>bloodpdf-windows-x64.exe</code> and <code>woff2-windows-x64.exe</code> in the folders above.</p>
-            <p>Retry <code>/hello.pdf</code> through the web app. If execution is still blocked, ask your administrator to check the filesystem’s <code>noexec</code> setting and the host’s application policy.</p>
+            <p>Retry <code>/hello.pdf</code> through the web app. If execution is still blocked, use <code>BLOODPDF_RUNTIME=php</code>.</p>
           </section>
 
           <section id="run">
@@ -196,7 +199,7 @@ cp -n vendor/jodeveloper/laravel-bloodpdf/examples/gallery/*.blade.php resources
             <h2>CSS, images and fonts</h2>
             <p><code>Pdf::route()</code> embeds local stylesheets, images and supported fonts in a copy of your page. For Tailwind, deploy your compiled CSS and Vite manifest. Keep the original Blade template unchanged.</p>
             <h3>WOFF2 fonts</h3>
-            <p>Local WOFF2 fonts work offline. Use static fonts with TrueType outlines and a separate file for each weight. Collections and CFF outlines are unsupported.</p>
+            <p>Local WOFF2 fonts work offline. Use static fonts with TrueType outlines and a separate file for each weight. Collections and CFF outlines are unsupported. The PHP decoder accepts up to 2 MiB per font, both compressed and decoded. Add a TrueType source after the WOFF2 file as a fallback for larger fonts.</p>
             <h3>Google Fonts and CDNs</h3>
             <p>Remote downloads are off by default. Enable PHP cURL and list trusted public HTTPS hosts in <code>.env</code>. Google Fonts uses one host for styles and another for the fonts.</p>
             <div class="codebox"><pre><code>BLOODPDF_REMOTE_ASSET_HOSTS=fonts.googleapis.com,fonts.gstatic.com</code></pre></div>

@@ -19,6 +19,8 @@ The repository needs GitHub Actions enabled and [permission for Actions to creat
 
 Conflicting edits, removed native tests, changed core capabilities, a different compiler requirement or license changes require review. The workflow also stops for a failed build, smoke test, checksum or package test. For a blocked merge or failed candidate check, the workflow fails visibly and opens a **report-only draft** without changing the shipped source or binaries. Infrastructure errors that prevent a report leave the tag eligible for the next check.
 
+Before merging an engine upgrade, [rebuild and test the PHP renderer](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/php-engine/README.md). The worker build only refreshes the platform executables.
+
 Review the upstream release notes for new CLI options and APIs that may need a Laravel wrapper. Automated tests cover known behavior and cannot guarantee every application renders identically. If multiple releases arrive together, prefer the newest passing update that includes the required fixes. Recheck any PR that falls behind `main`.
 
 For a conflict, resolve the listed files on a `build/engine-*` branch based on current `main`. Keep the local behavior, update the version pins and commit the merged source. The [engine workflow](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/workflows/engine.yml) rebuilds all workers on that branch. Run the package tests on the resulting commit before merging. A report or closed PR prevents duplicate proposals for that tag. An explicit manual run can still retest it.

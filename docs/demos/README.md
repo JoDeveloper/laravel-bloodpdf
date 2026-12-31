@@ -11,7 +11,7 @@
 
 ## Run a demo in Laravel
 
-1. Use Laravel 12 or 13 with PHP 8.2 or later. Allow `proc_open` and enable the PHP DOM extension for the dashboard.
+1. Use Laravel 12 or 13 with 64-bit PHP 8.2 or later. Enable the PHP DOM extension for the dashboard. BloodPDF selects an executable automatically or uses its in-process PHP renderer when process functions are disabled or the bundled files lack execute permission.
 2. Run `composer require jodeveloper/laravel-bloodpdf` in your application. If your app already uses `^2.0`, run `composer update jodeveloper/laravel-bloodpdf` to get the bundled examples.
 3. Copy the Blade files you want from `vendor/jodeveloper/laravel-bloodpdf/examples/gallery/` into `resources/views/demos/`. Create the directory if needed and keep the filenames unchanged. Edit your copies so Composer updates preserve your changes.
 4. Add the following to `routes/web.php`. Keep only one copy of each import.
@@ -171,7 +171,7 @@ Edit `$palette` to change the series colors and legend together. The [native cha
 | Store a copy | Call `$pdf->disk('local')->save('reports/july.pdf')` on the configured document. |
 | Attach a PDF to mail | Use `$pdf->output()` to get the PDF bytes. |
 | Demo URL returns 404 | Check the local environment, allowed name and exact filename in `resources/views/demos/`. Refresh cached routes after editing them. |
-| Worker fails to start | Check `proc_open`, the supported platform and execute permission on the [bundled worker](../rendering.md#set-up-the-native-engine). |
+| PDF export fails | Check the PHP renderer setup, host memory and asset limits in the [rendering guide](../rendering.md#set-up-the-native-engine). |
 | Chart validation fails | Enable PHP DOM in the PHP process serving the request. |
 | Characters are missing | [Register a TrueType font](../rendering.md#fonts) that covers the language you use. |
 | Content flows onto a second page | Keep `margin(0)` for these layouts. Longer tables can span pages. Check the longest real example and [add page numbers](../rendering.md#headers-footers-and-page-numbers) as needed. |

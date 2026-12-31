@@ -6,9 +6,9 @@ For working examples, [render a report, invoice, sales dashboard or bilingual bo
 
 ## Set up the Native engine
 
-Composer installs a prebuilt BloodPDF executable for each supported system. PHP uses `proc_open` to run the one for your server. Symfony Process sends HTML through standard input and reads PDF bytes from standard output. Rendering works offline.
+On a supported platform, Composer installs a prebuilt BloodPDF executable. PHP runs it with `proc_open`, sending HTML through standard input and reading the PDF from standard output. If process functions are disabled or the bundled executable is missing or lacks execute permission, BloodPDF automatically uses its in-process PHP renderer. Both renderers work offline.
 
-[Check and enable `proc_open` and fix executable permissions](https://jodeveloper.github.io/laravel-bloodpdf/#permissions) if PHP cannot start the worker. Check the PHP runtime serving the request or queue job, which can use a different `php.ini` from the terminal.
+[Check the PHP permissions and choose a renderer](https://jodeveloper.github.io/laravel-bloodpdf/#permissions) if you need to configure the host. Check the PHP runtime serving the request or queue job, which can use a different `php.ini` from the terminal.
 
 | System | BloodPDF worker |
 | --- | --- |
@@ -16,9 +16,11 @@ Composer installs a prebuilt BloodPDF executable for each supported system. PHP 
 | macOS | Apple Silicon and Intel from macOS 14.4 |
 | Windows | x64 with the Microsoft Visual C++ runtime |
 
-Preserve execute permissions for the worker in `vendor/jodeveloper/laravel-bloodpdf/resources/bin` and the [WOFF2 decoder](../engine/woff2/README.md) in `resources/woff2/bin` under the same package. Composer includes both for every supported platform.
+For executable mode, preserve execute permissions for the worker in `vendor/jodeveloper/laravel-bloodpdf/resources/bin` and the [WOFF2 decoder](../engine/woff2/README.md) in `resources/woff2/bin`. Composer includes both for every supported platform. WOFF2 fonts can also use the in-process PHP decoder when the bundled decoder is missing or lacks execute permission.
 
-`Pdf::chart()` uses the same executable with `--chart`. Enable PHP DOM to validate the returned SVG.
+`Pdf::chart()` accepts supported Chart.js and ECharts-style PHP arrays and returns SVG. It never runs JavaScript. The in-process renderer supports these chart configurations too. Enable PHP DOM to validate returned SVG.
+
+Set `BLOODPDF_RUNTIME=php` to force the in-process renderer. This is useful on shared hosting and `noexec` mounts. We translate the engine from WebAssembly to PHP at build time. You need 64-bit PHP 8.2 or later. There is no runtime dependency on `proc_open`, FFI or a WebAssembly extension. Refresh cached configuration and restart long-running queue workers after switching. PHP OPcache improves repeated requests. Allow 128 MiB PHP memory for simple PDFs and 256 MiB for larger reports with charts or embedded fonts. Each translated module has a separate 64 MiB linear memory limit. PHP also needs memory for Laravel, compiled code and your data. Test large exports against both limits.
 
 Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config`. Set `BLOODPDF_BINARY` only for a compatible custom executable and use a trusted absolute path. The existing `php artisan bloodpdf:install-charts` command now verifies the bundled worker against its [checksum](../resources/SHA256SUMS) offline. See the [build guide](../engine/README.md).
 
@@ -52,7 +54,7 @@ return Pdf::view('invoices.show')
 
 Use `Pdf::html($html)` for an HTML string or `Pdf::view($view, $data)` for a Blade view. Get bytes with `->output()`, save with `->save($path)` or `->disk('local')->save($path)`, or return `->download()` or `->inline()` from a controller. Clone the document before changing options if you need two variants.
 
-The Native worker accepts trusted HTML and local, embedded assets. It does not navigate to URLs, fetch remote assets or execute page scripts.
+The Native renderer accepts trusted HTML and local, embedded assets. It does not navigate to URLs, fetch remote assets or execute page scripts. Chart.js and ECharts JavaScript are not evaluated. Pass chart options as PHP arrays to `Pdf::chart()` instead.
 
 ## Export a Laravel route
 
@@ -98,6 +100,8 @@ BloodPDF looks for files under `public/` and Laravel’s standard `public/storag
 Use a static font for each weight and style you need. WOFF2 collections and fonts with CFF outlines are unsupported. If a font is missing or cannot be decoded, Native can use a later supported source or a [registered TrueType font](#fonts). Missing images may leave gaps. Native [CSS support](#native-css-effects) still applies.
 
 Each export has a 16 MiB asset budget, including repeated references and base64 expansion. It can load up to 128 linked stylesheets with 16 levels of imports and attempt up to 64 WOFF2 conversions. Exceeding these limits raises `RenderException`.
+
+The PHP decoder skips WOFF2 files larger than 2 MiB compressed or decoded. Add a TrueType source next in your CSS for larger fonts. A local font registered with `->font()` can be up to 12 MiB in PHP mode.
 
 ### Remote assets
 
@@ -196,7 +200,7 @@ Footnotes, running elements and target references can require the entire documen
 
 ## Export invoices in batches
 
-Available since v1.3.0 on Linux, macOS and Windows. Use the bundled worker to render multiple PDFs in one process. Custom executables and older workers render one document at a time through the same API.
+The same batch API works with the bundled executable and the PHP renderer.
 
 Pass HTML strings keyed by invoice ID to the standalone facade. Each result has the original key and its own PDF bytes. Use a lazy collection to keep a large export out of memory.
 
@@ -233,9 +237,9 @@ foreach (Pdf::nativeBatch($documents, $options) as $id => $pdf) {
 
 To repeat the same footer across a batch, set `$options->footerHtml = view('pdf.footer')->render();` and pass `$options` to `Pdf::nativeBatch($documents, $options)`. Each PDF starts at page 1 and has its own total. Use `$options->headerHtml` for a shared header.
 
-Each group shares a worker, configured fonts and one process timeout. A group contains up to 32 documents or 2 MiB of source HTML. A single document or a larger input runs on its own. The output buffer spills to temporary storage above 1 MiB. If a later document fails, files you already saved remain in place.
+The executable renderer groups up to 32 documents or 2 MiB of source HTML in one worker process. The PHP renderer consumes the iterable lazily and renders one document at a time. If a document fails, rendering raises an exception. It does not retry automatically with another renderer.
 
-Consecutive documents with the same embedded stylesheets can share compiled CSS. This includes long tables from v1.6.1 onward. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Stylesheets with `@font-face` or container queries skip reuse. Each PDF has its own layout and font subsets.
+Within a bundled worker process, consecutive documents with the same embedded stylesheets can share compiled CSS. This includes long tables from v1.6.1 onward. Keep the CSS in a shared Blade template and put invoice data in the markup. Changes to the stylesheets trigger a fresh compilation. Stylesheets with `@font-face` or container queries skip reuse. Each PDF has its own layout and font subsets.
 
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
 
@@ -377,7 +381,7 @@ In a Spatie application, pass the same chart value to a view and select `->drive
 | Points and scales | Use `pointStyle`, `pointRotation`, `pointRadius`, point colors and borders. Numeric axes support `min`, `max`, `suggestedMin`, `suggestedMax`, `beginAtZero`, `reverse`, grid styling and tick intervals. |
 | Existing series format | See [charts.blade.php](../examples/charts.blade.php) for grid spacing, axes, bar and line styles, label formatters and a doughnut with a center label. |
 
-Build the settings in your app and validate incoming data. Each chart runs in its own worker process. Dimensions range from 1 to 4096 pixels. Lists can contain up to 4096 entries and each text setting can use up to 4096 UTF-8 bytes. Both the input and converted JSON request must fit in 1 MiB. The timeout defaults to five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
+Build the settings in your app and validate incoming data. Each chart runs in a new worker process or an isolated instance of the PHP renderer. Dimensions range from 1 to 4096 pixels. Lists can contain up to 4096 entries and each text setting can use up to 4096 UTF-8 bytes. Both the input and converted JSON request must fit in 1 MiB. The timeout defaults to five seconds per chart, configurable with `BLOODPDF_CHARTS_TIMEOUT`.
 
 Use `options.datasets` for type-specific defaults and `options.elements` for shared point, line, bar or arc styles. Dataset settings take precedence. Use `options.layout.padding` for extra space around the plot.
 

@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate searchable PDFs from Laravel routes, Blade views or HTML. The bundled engine runs offline without Chrome, Node.js or Puppeteer.
+Generate searchable PDFs from Laravel routes, Blade views or HTML. The engine runs offline without Chrome, Node.js or Puppeteer.
 
 **[Try the live playground](https://jodeveloper.github.io/laravel-bloodpdf/playground/)** · [PDF examples](https://jodeveloper.github.io/laravel-bloodpdf/) · [Documentation](https://jodeveloper.github.io/laravel-bloodpdf/#install)
 
@@ -25,13 +25,13 @@ On the same text-only invoice, BloodPDF was fastest at both sizes. Dompdf’s sh
 | Spatie with Chrome PHP | 315.11 ms | 49.67 KiB | 337.52 ms | 159.46 KiB |
 | Spatie with Browsershot | 687.62 ms | 49.68 KiB | 820.14 ms | 159.50 KiB |
 
-Medians of 15 runs on an Apple M4 with PHP 8.4. Each export includes startup, with a fresh browser for Chrome drivers. Fonts and pagination varied. [See all 240 measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
+Medians of 15 runs on an Apple M4 with PHP 8.4. BloodPDF used its bundled executable. The PHP fallback is slower. Each export includes startup, with a fresh browser for Chrome drivers. Fonts and pagination varied. [See all 240 measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
 
 ## Install
 
-Laravel 12 or 13 · PHP 8.2+ · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
+Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
 
-PHP needs `proc_open` and permission to run the bundled executables. [Check and enable both](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
+**Shared hosting works too.** When `proc_open` is disabled or the bundled files lack execute permission, BloodPDF runs in PHP, including charts and WOFF2 fonts. [Shared hosting setup](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
 
 ```sh
 composer require jodeveloper/laravel-bloodpdf
