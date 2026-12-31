@@ -3,6 +3,9 @@
     "description": "Generate searchable PDFs from Laravel Blade and HTML with the bundled native BloodPDF renderer.",
     "type": "library",
     "license": "MIT",
+    "support": {
+        "docs": "https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md"
+    },
     "keywords": ["laravel", "pdf", "bloodpdf", "native", "blade"],
     "require": {
         "php": "^8.2",

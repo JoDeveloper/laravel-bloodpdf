@@ -11,8 +11,8 @@ These three examples use the same PHP facade and native BloodPDF worker. Each Bl
 ## Run a demo in Laravel
 
 1. Use Laravel 12 or 13 with PHP 8.2 or later. Allow `proc_open` and enable the PHP DOM extension for the dashboard.
-2. Run `composer require jodeveloper/laravel-bloodpdf` in your application.
-3. Open a Blade template from the table. On GitHub, select **Raw** and save the file in `resources/views/demos/` with the exact name shown. Create the directory if needed.
+2. Run `composer require jodeveloper/laravel-bloodpdf` in your application. If your app already uses `^2.0`, run `composer update jodeveloper/laravel-bloodpdf` to get the bundled examples.
+3. Copy the Blade files you want from `vendor/jodeveloper/laravel-bloodpdf/examples/gallery/` into `resources/views/demos/`. Create the directory if needed and keep the filenames unchanged. Edit your copies so Composer updates preserve your changes.
 4. Add the following to `routes/web.php`. Keep only one copy of each import.
 
 ```php
@@ -33,6 +33,8 @@ if (app()->isLocal()) {
 ```
 
 Start your local app and open the URL for the file you copied. For example, with `php artisan serve`, visit `http://127.0.0.1:8000/pdf-demos/invoice`. The route is limited to the local environment and the three named views. Keep your own customer exports behind your app’s authorization checks.
+
+The original PDFs and PNG previews are in `vendor/jodeveloper/laravel-bloodpdf/docs/demos/`. You can compare them with your output offline.
 
 The templates set their own padding. Zero print margins let the dashboard header extend to the paper edges. The `tagged()` option adds a document structure tree. The text is selectable and the graphics stay sharp when you zoom.
 
