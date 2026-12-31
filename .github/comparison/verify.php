@@ -31,7 +31,7 @@ function replayNative(string $workerHash, int $rounds): void
     $app = Application::create();
     $app->register(PdfServiceProvider::class);
     $app['view']->addNamespace('comparison', __DIR__);
-    config(['bloodpdf.binary' => null, 'bloodpdf.fonts' => [], 'bloodpdf.runtime' => 'auto']);
+    config(['bloodpdf.binary' => null, 'bloodpdf.fonts' => [], 'bloodpdf.runtime' => 'auto', 'bloodpdf.reuse_worker' => false]);
     $sameWorker = hash_file('sha256', BundledBinaries::bloodpdf()) === $workerHash;
     foreach ([8, 160] as $rows) {
         $times = $sizes = [];

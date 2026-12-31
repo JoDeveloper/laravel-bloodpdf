@@ -9,6 +9,7 @@ use Illuminate\View\Compilers\BladeCompiler;
 use JoDeveloper\LaravelPdf\Charts\ChartRegistry;
 use JoDeveloper\LaravelPdf\Commands\InstallChartsCommand;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
+use JoDeveloper\LaravelPdf\Renderers\NativeWorker;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
 use Spatie\LaravelPdf\Drivers\PdfDriver;
 
@@ -18,12 +19,15 @@ final class PdfServiceProvider extends ServiceProvider
     {
         $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/bloodpdf.php', 'bloodpdf');
         $this->app->singleton(ChartRegistry::class);
+        $this->app->scoped(NativeWorker::class);
 
         $this->app->bind(NativeRenderer::class, fn ($app) => new NativeRenderer(
             $app['config']->get('bloodpdf.binary'),
             $app['config']->get('bloodpdf.timeout'),
             $app['config']->get('bloodpdf.fonts'),
             $app['events'],
+            // A cached facade can outlive the current HTTP request or queue job.
+            static fn () => config('bloodpdf.reuse_worker', true) ? app(NativeWorker::class) : null,
         ));
 
         if (! interface_exists(PdfDriver::class)) {

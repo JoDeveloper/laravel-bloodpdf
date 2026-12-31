@@ -1,6 +1,23 @@
 # Native invoice benchmark
 
-[Batching](../docs/rendering.md#export-invoices-in-batches) shares worker startup, font parsing and stylesheet compilation across separate PDFs. Small invoices benefit most. A single invoice still starts one worker, and large tables still need layout for every row.
+## Repeated exports in one Laravel request or queue job
+
+On Linux and macOS, ordinary `Pdf::html($html)->output()` calls can [reuse the bundled worker](../docs/rendering.md#repeated-exports). The first export still starts a process. Each later export renders a new PDF. The same optimization applies to the Spatie BloodPDF driver.
+
+| Items per invoice | First PDF with reuse | 16 PDFs, fresh processes | 16 PDFs, one process | Speedup for 16 |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 4.63 ms | 82.60 ms | 7.49 ms | 11.02× |
+| 160 | 5.29 ms | 89.27 ms | 12.10 ms | 7.38× |
+
+We measured 15 rounds on an Apple M3 Max with PHP 8.4.28, CLI OPcache off and Laravel 13.49.0. Each round used 16 different [invoices](../.github/comparison/invoice.blade.php) and a new Laravel scope for each mode. The [script](native-worker.php) alternates the order after one warm-up. The totals include process startup and shutdown. Blade rendering and output checks run outside the timer. All 16 PDFs in each round were distinct and matched the fresh processes byte for byte.
+
+Run this from a source checkout with development dependencies installed. The optional CSV path must be new.
+
+```sh
+php benchmarks/native-worker.php timings.csv
+```
+
+[Raw timings](native-worker.csv) · [Single-export comparison with other packages](../README.md#laravel-pdf-package-comparison)
 
 ## Large invoices in v1.6.1
 

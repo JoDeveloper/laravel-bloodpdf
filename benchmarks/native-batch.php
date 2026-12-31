@@ -11,7 +11,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app = Application::create();
 $app->register(PdfServiceProvider::class);
 $app['view']->addNamespace('bench', __DIR__);
-config(['bloodpdf.binary' => null, 'bloodpdf.fonts' => isset($argv[1])
+config(['bloodpdf.binary' => null, 'bloodpdf.reuse_worker' => false, 'bloodpdf.fonts' => isset($argv[1])
     ? [['family' => 'Arial', 'path' => $argv[1]]] : []]);
 
 function invoices(int $count, int $round, int $rows): Generator

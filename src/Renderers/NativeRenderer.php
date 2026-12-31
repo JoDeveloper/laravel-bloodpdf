@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Renderers;
 
+use Closure;
 use Generator;
 use Illuminate\Contracts\Events\Dispatcher;
 use InvalidArgumentException;
@@ -18,18 +19,16 @@ use Throwable;
 
 final class NativeRenderer
 {
-    private const BATCH_DOCUMENTS = 32;
-
-    private const BATCH_BYTES = 2_097_152;
-
     /**
      * @param  list<array{family: string, path: string}>  $fonts
+     * @param  (Closure(): ?NativeWorker)|null  $worker
      */
     public function __construct(
         private readonly ?string $binary = null,
         private readonly int $timeout = 60,
         private readonly array $fonts = [],
         private readonly ?Dispatcher $events = null,
+        private readonly ?Closure $worker = null,
     ) {
         if ($binary === '') {
             throw new InvalidArgumentException('The BloodPDF binary path cannot be empty.');
@@ -91,7 +90,7 @@ final class NativeRenderer
             }
 
             foreach ($group as [$key, $html]) {
-                yield $key => $this->renderHtml($html, $options, $documentOffset, $key);
+                yield $key => $this->renderHtml($html, $options, $documentOffset, $key, reuseWorker: false);
                 $documentOffset++;
             }
         }
@@ -109,14 +108,14 @@ final class NativeRenderer
             if (! is_string($html)) {
                 throw new InvalidArgumentException('Each native batch document must be an HTML string.');
             }
-            if ($pending !== [] && $bytes + strlen($html) > self::BATCH_BYTES) {
+            if ($pending !== [] && $bytes + strlen($html) > NativeWorker::MAX_BYTES) {
                 yield $pending;
                 $pending = [];
                 $bytes = 0;
             }
             $pending[] = [$key, $html];
             $bytes += strlen($html);
-            if (count($pending) === self::BATCH_DOCUMENTS || $bytes >= self::BATCH_BYTES) {
+            if (count($pending) === NativeWorker::MAX_DOCUMENTS || $bytes >= NativeWorker::MAX_BYTES) {
                 yield $pending;
                 $pending = [];
                 $bytes = 0;
@@ -172,6 +171,7 @@ final class NativeRenderer
         RenderOptions $options,
         int $documentIndex = 0,
         int|string|null $documentKey = null,
+        bool $reuseWorker = true,
     ): string {
         if (! $this->usesBundledBinary()) {
             $html = NativeColors::convert($html);
@@ -182,6 +182,14 @@ final class NativeRenderer
         }
         if ($this->usesBundledBinary()) {
             $this->selectLayout($arguments, $html, 0);
+            if ($reuseWorker && $this->worker !== null && NativeWorker::supports($arguments, $html)) {
+                $response = ($this->worker)()?->render($arguments, $html, $this->timeout);
+                if ($response !== null) {
+                    [$pdf, $stderr, $index] = $response;
+
+                    return $this->completeDocument($pdf, $this->imageWarnings($stderr)[$index] ?? [], $documentIndex, $documentKey);
+                }
+            }
         }
         $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html);
         $this->checkExit($process);

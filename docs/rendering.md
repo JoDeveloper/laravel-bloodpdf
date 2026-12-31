@@ -198,6 +198,14 @@ Use CSS inside the document when each chapter needs a different header, footnote
 
 Footnotes, running elements and target references can require the entire document in memory, including long tables. Cross-references can require multiple layout passes. The package makes this choice separately for each document in a batch.
 
+## Repeated exports
+
+On Linux and macOS, the first PDF in a Laravel request or queue job starts the bundled worker. Later calls with the same print settings can use it again. This works with both `Pdf::html()` and the Spatie BloodPDF driver. The worker renders each document from its own HTML. It never caches completed PDFs.
+
+Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
+
+Windows, custom binaries, registered font files, header and footer templates, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. The PHP fallback continues to run in process.
+
 ## Export invoices in batches
 
 The same batch API works with the bundled executable and the PHP renderer.

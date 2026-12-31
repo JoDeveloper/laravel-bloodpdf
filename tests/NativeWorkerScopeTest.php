@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace JoDeveloper\LaravelPdf\Tests;
+
+use Illuminate\Support\Facades\Event;
+use JoDeveloper\LaravelPdf\BundledBinaries;
+use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+use JoDeveloper\LaravelPdf\NativeRuntime;
+use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
+use JoDeveloper\LaravelPdf\Renderers\NativeWorker;
+use JoDeveloper\LaravelPdf\RenderOptions;
+use WeakReference;
+
+final class NativeWorkerScopeTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (! NativeWorker::supports([], '') || ! NativeRuntime::canExecute(BundledBinaries::bloodpdf())) {
+            self::markTestSkipped('Requires a bundled executable and selectable process pipes.');
+        }
+        config(['bloodpdf.binary' => null, 'bloodpdf.reuse_worker' => true]);
+    }
+
+    public function test_facade_reuses_the_scoped_worker_and_matches_a_cold_render(): void
+    {
+        $html = '<!doctype html><style>body{margin:0}</style><h1>Scoped invoice</h1>';
+        $expected = (new NativeRenderer)->render($html, new RenderOptions);
+
+        self::assertFalse(app()->resolved(NativeWorker::class));
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        self::assertTrue(app()->resolved(NativeWorker::class));
+        $worker = app(NativeWorker::class);
+
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        self::assertSame($worker, app(NativeWorker::class));
+    }
+
+    public function test_changed_render_options_match_cold_renders_on_the_same_scoped_worker(): void
+    {
+        $html = '<!doctype html><style>body{margin:0}</style><p>Option change</p>';
+        $first = new RenderOptions;
+        $first->paperSize = ['width' => 100, 'height' => 50, 'unit' => 'mm'];
+        $first->preferCssPageSize = false;
+        $first->scale = 0.8;
+        $second = new RenderOptions;
+        $second->paperSize = ['width' => 180, 'height' => 80, 'unit' => 'mm'];
+        $second->preferCssPageSize = false;
+        $second->scale = 1.1;
+
+        $expectedFirst = (new NativeRenderer)->render($html, clone $first);
+        $expectedSecond = (new NativeRenderer)->render($html, clone $second);
+
+        self::assertSame($expectedFirst, Pdf::html($html, $first)->native()->output());
+        self::assertSame($expectedSecond, Pdf::html($html, $second)->native()->output());
+        self::assertNotSame($expectedFirst, $expectedSecond);
+        self::assertTrue(app()->resolved(NativeWorker::class));
+    }
+
+    public function test_image_warnings_belong_only_to_the_current_document(): void
+    {
+        Event::fake([NativeImageWarning::class]);
+        $clean = '<!doctype html><p>Clean document</p>';
+        $missing = '<!doctype html><img src="/bloodpdf-worker-scope-missing-image.png" alt="Missing">';
+
+        self::assertStringStartsWith('%PDF-', Pdf::html($clean)->native()->output());
+        Event::assertNotDispatched(NativeImageWarning::class);
+        self::assertStringStartsWith('%PDF-', Pdf::html($missing)->native()->output());
+        self::assertStringStartsWith('%PDF-', Pdf::html($clean)->native()->output());
+
+        Event::assertDispatchedTimes(NativeImageWarning::class, 1);
+        Event::assertDispatched(NativeImageWarning::class, fn (NativeImageWarning $event): bool => $event->reason === 'image-unresolved'
+            && $event->documentIndex === 0 && $event->documentKey === null);
+    }
+
+    public function test_explicit_batches_templates_and_full_document_layout_bypass_worker_reuse(): void
+    {
+        iterator_to_array(Pdf::nativeBatch(['one']));
+        Pdf::html('<p>Body</p>')->headerHtml('<div>Private</div>')->output();
+        Pdf::html('<p>Note<span style="float:footnote">Details</span></p>')->output();
+        self::assertFalse(app()->resolved(NativeWorker::class));
+    }
+
+    public function test_changes_to_styles_and_content_are_isolated_between_exports(): void
+    {
+        $fresh = new NativeRenderer;
+        foreach (['red', 'blue', 'red'] as $index => $color) {
+            $html = "<style>p{color:$color}</style><p>Order $index</p>";
+            self::assertSame($fresh->render($html, new RenderOptions), Pdf::html($html)->output());
+        }
+    }
+
+    public function test_oversized_documents_bypass_the_scoped_worker(): void
+    {
+        $html = '<!--'.str_repeat('x', NativeWorker::MAX_BYTES).'--><p>Byte boundary</p>';
+        $expected = (new NativeRenderer)->render($html, new RenderOptions);
+
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        self::assertFalse(app()->resolved(NativeWorker::class));
+    }
+
+    public function test_reuse_can_be_disabled_without_resolving_a_scoped_worker(): void
+    {
+        $html = '<!doctype html><p>Reuse disabled</p>';
+        $expected = (new NativeRenderer)->render($html, new RenderOptions);
+        config(['bloodpdf.reuse_worker' => false]);
+
+        self::assertFalse(app()->resolved(NativeWorker::class));
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        self::assertFalse(app()->resolved(NativeWorker::class));
+    }
+
+    public function test_forgetting_scoped_instances_gives_the_next_request_a_new_worker(): void
+    {
+        $html = '<!doctype html><p>New request scope</p>';
+        $expected = (new NativeRenderer)->render($html, new RenderOptions);
+
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        $oldWorker = WeakReference::create(app(NativeWorker::class));
+        app()->forgetScopedInstances();
+
+        self::assertNull($oldWorker->get());
+        $newWorker = app(NativeWorker::class);
+        self::assertSame($expected, Pdf::html($html)->native()->output());
+        self::assertSame($newWorker, app(NativeWorker::class));
+    }
+}

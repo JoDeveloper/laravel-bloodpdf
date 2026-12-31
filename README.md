@@ -12,7 +12,7 @@ Generate searchable PDFs from Laravel routes, Blade views or HTML. The engine ru
 
 ## Laravel PDF package comparison
 
-For both invoice sizes, median render time was **under 7 ms** with the BloodPDF executable, whether called directly or through Spatie. The PHP fallback produced identical PDFs.
+In v2.4.0, median render time was **under 7 ms** for both invoice sizes with a fresh BloodPDF process. The PHP fallback produced identical PDFs.
 
 | Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
 | --- | ---: | ---: | ---: | ---: |
@@ -32,6 +32,8 @@ For both invoice sizes, median render time was **under 7 ms** with the BloodPDF 
 We rendered the same text-only invoices on one Apple M3 Max with PHP 8.4.28. The table shows medians from 15 exports per case, sorted by time for 160 items. Both Chrome drivers started a fresh browser per export. The WeasyPrint CLI and PHP wrapper started Python each time. Fonts and pagination varied.
 
 [See all 360 measurements, sample PDFs and test setup](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md)
+
+**Exporting several invoices at once?** On Linux and macOS, `main` reuses the worker within a request or queue job. Our [16-invoice benchmark](benchmarks/README.md) on macOS ran **7.4–11× faster** than starting a process per PDF, including startup and shutdown.
 
 ## Install
 
