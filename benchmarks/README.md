@@ -1,4 +1,23 @@
-# Native invoice benchmark
+# Native invoice benchmarks
+
+We tested [`main` at 26076fd](https://github.com/JoDeveloper/laravel-bloodpdf/tree/26076fda047d9edb0e0bfddb0246cf6d773fe664) on an Apple M4 running macOS 27.4, PHP 8.4.29 with CLI OPcache off, Laravel 13.50.0 and Spatie Laravel PDF 2.14.1. Both tests used the [same Blade invoice](../.github/comparison/invoice.blade.php) and the [bundled macOS ARM64 worker](../resources/SHA256SUMS). Each test ran one warm-up round and **300 measured rounds** per invoice size. Each median averages the 150th and 151st sorted times.
+
+## Fresh and reused workers
+
+The [README comparison](../README.md#laravel-pdf-package-comparison) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. The [script](native-facades.php) gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled.
+
+- **Fresh worker** measures the first PDF, including worker startup.
+- **Reused worker** measures the second PDF. The worker renders a different invoice before the timer starts.
+
+Each round sends the same HTML to all four cases and changes the invoice number for the next round. The order of the facades and worker modes alternates over blocks of four rounds. Timing starts at the facade call and ends when the PDF bytes return. Blade rendering, worker shutdown and checks run outside the timer. The script verifies the worker’s document count and checks that all four PDFs match byte for byte.
+
+The [raw CSV](native-facades.csv) contains four timings per row, for 2,400 measured exports. Run the benchmark from a source checkout with development dependencies installed on Linux or macOS. Use a new path for each CSV.
+
+```sh
+php -d opcache.enable_cli=0 benchmarks/native-facades.php facades.csv
+```
+
+Run `php .github/comparison/verify.php` to check the published tables against the recorded timings without rerunning the benchmarks.
 
 ## Repeated exports in one Laravel request or queue job
 
@@ -6,18 +25,16 @@ On Linux and macOS, ordinary `Pdf::html($html)->output()` calls can [reuse the b
 
 | Items per invoice | First PDF with reuse | 16 PDFs, fresh processes | 16 PDFs, one process | Speedup for 16 |
 | ---: | ---: | ---: | ---: | ---: |
-| 8 | 4.63 ms | 82.60 ms | 7.49 ms | 11.02× |
-| 160 | 5.29 ms | 89.27 ms | 12.10 ms | 7.38× |
+| 8 | 3.21 ms | 56.33 ms | 6.70 ms | 8.41× |
+| 160 | 3.84 ms | 64.50 ms | 12.47 ms | 5.17× |
 
-We measured 15 rounds on an Apple M3 Max with PHP 8.4.28, CLI OPcache off and Laravel 13.49.0. Each round used 16 different [invoices](../.github/comparison/invoice.blade.php) and a new Laravel scope for each mode. The [script](native-worker.php) alternates the order after one warm-up. The totals include process startup and shutdown. Blade rendering and output checks run outside the timer. All 16 PDFs in each round were distinct and matched the fresh processes byte for byte.
+The [script](native-worker.php) renders 16 different invoices through Laravel BloodPDF in a new scope for each mode. It alternates which mode runs first. With reuse disabled, each PDF starts a separate process. With reuse enabled, all 16 share one worker. The totals include startup and shutdown. Blade rendering and output checks run outside the timer. All 16 PDFs in each round were distinct and matched the fresh processes byte for byte.
 
-Run this from a source checkout with development dependencies installed. The optional CSV path must be new.
+The [raw timings](native-worker.csv) include the first export and the total for each mode in each of the 300 rounds.
 
 ```sh
-php benchmarks/native-worker.php timings.csv
+php -d opcache.enable_cli=0 benchmarks/native-worker.php timings.csv
 ```
-
-[Raw timings](native-worker.csv) · [Single-export comparison with other packages](../README.md#laravel-pdf-package-comparison)
 
 ## Large invoices in v1.6.1
 

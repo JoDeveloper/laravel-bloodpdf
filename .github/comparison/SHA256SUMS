@@ -1,5 +1,5 @@
 1681353088969129f7cf3885ade79bc9fe3ac8e9c048737ba9a0adbf7d52af76  compare.php
-87a5602943a138484522a39ee44b07d1f809dc0a0157b33ceded2fb5fd82f48c  invoice-checks.php
+fe8cd7eca5e6784cf37ca0afbd0fea19f97c36b3f284787f7f1b62b3247286c0  invoice-checks.php
 a83ad92fe67dec8c0e8c2373908b5bc27ac79c77de7a9e88f62b2cd7f9a98ca6  invoice.blade.php
 952b41c454b806609dee5043027874926cb88f4f913b72888c48ef9a1e702945  invoice-results.json
 bdbf26148a3f548cda8660364441f7259d5375b69ef28269e14c987d8a3521b7  invoice-results.csv
@@ -28,3 +28,7 @@ bda5ff0572354f75bad08322ebca73083d607e9d67f155f4dee62143122cdce8  samples/spatie
 57fbe1c651383ed01aee358420d83983a48b64bf99066fc68852e5f0a66341ee  samples/weasyprint-cli-160.pdf
 57fbe1c651383ed01aee358420d83983a48b64bf99066fc68852e5f0a66341ee  samples/php-weasyprint-160.pdf
 57fbe1c651383ed01aee358420d83983a48b64bf99066fc68852e5f0a66341ee  samples/weasyprint-python-160.pdf
+03f02d4a5ebd6638acb0f4061a08fdd7e288933df3e7f1e1baf01d28a7d259a8  ../../benchmarks/native-facades.php
+c392a703ba9a01736438a53ed374bc701e9e2fcf37d98360f67a7e3d00a58108  ../../benchmarks/native-facades.csv
+4f59338dfa17eba2857b48cd4c364262290663eecb1b5514f84e1480c8a87279  ../../benchmarks/native-worker.php
+21b7a97034512661512a34fded948e3cf616d09c73380ee22e56fd8fcae39ca3  ../../benchmarks/native-worker.csv

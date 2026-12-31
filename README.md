@@ -12,6 +12,22 @@ Generate searchable PDFs from Laravel routes, Blade views or HTML. The engine ru
 
 ## Laravel PDF package comparison
 
+Both packages use the same native BloodPDF engine. These are median times per PDF over **300 rounds** on an Apple M4 with PHP 8.4.29. Each round produced byte-identical PDFs across all four cases.
+
+| Invoice | Package and driver | Fresh worker | Reused worker |
+| ---: | --- | ---: | ---: |
+| 8 items | Laravel BloodPDF | 3.07 ms | 0.28 ms |
+| 8 items | Spatie with BloodPDF | 3.13 ms | 0.34 ms |
+| 160 items | Laravel BloodPDF | 3.55 ms | 0.62 ms |
+| 160 items | Spatie with BloodPDF | 3.60 ms | 0.68 ms |
+
+On Linux and macOS, `main` can reuse a worker within a request or queue job. **Fresh worker** includes startup for the first PDF. **Reused worker** measures the next PDF after the worker rendered a different invoice.
+
+[All 2,400 timings](benchmarks/native-facades.csv) · [Test setup and 16-invoice results](benchmarks/README.md)
+
+<details>
+<summary>Earlier comparison of 12 configurations with BloodPDF v2.4.0 (15 rounds)</summary>
+
 In v2.4.0, median render time was **under 7 ms** for both invoice sizes with a fresh BloodPDF process. The PHP fallback produced identical PDFs.
 
 | Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
@@ -33,7 +49,7 @@ We rendered the same text-only invoices on one Apple M3 Max with PHP 8.4.28. The
 
 [See all 360 measurements, sample PDFs and test setup](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md)
 
-**Exporting several invoices at once?** On Linux and macOS, `main` reuses the worker within a request or queue job. Our [16-invoice benchmark](benchmarks/README.md) on macOS ran **7.4–11× faster** than starting a process per PDF, including startup and shutdown.
+</details>
 
 ## Install
 

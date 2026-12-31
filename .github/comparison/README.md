@@ -1,6 +1,8 @@
-# Laravel PDF invoice comparison
+# Laravel PDF invoice comparison for v2.4.0
 
-The [README table](../../README.md#laravel-pdf-package-comparison) shows median render times and file sizes for 12 configurations on one Apple M3 Max. We used the same [Blade invoice](invoice.blade.php) throughout. It has two text columns, A4 paper and 12 mm margins. The results cover text invoices only. Charts, images, custom fonts and complex layouts can change the results.
+The [earlier comparison in the README](../../README.md#laravel-pdf-package-comparison) covers 12 configurations over 15 rounds on one Apple M3 Max. The [300-round worker benchmarks](../../benchmarks/README.md) measure the newer code on `main` separately.
+
+We used the same [Blade invoice](invoice.blade.php) throughout. It has two text columns, A4 paper and 12 mm margins. The results cover text invoices only. Charts, images, custom fonts and complex layouts can change the results.
 
 [All 360 measurements (CSV)](invoice-results.csv) · [Environment and raw data (JSON)](invoice-results.json) · [Benchmark script](compare.php) · [Checksums](SHA256SUMS)
 
@@ -45,7 +47,7 @@ WeasyPrint 70.0 used Python 3.15.3. The CLI and PHP wrapper launched a new proce
 
 For example, filter the [CSV](invoice-results.csv) to `bloodpdf` and 160 items. Sort the 15 times in ascending order. The eighth value is **6.7618 ms**, which rounds to **6.76 ms**. Sorting the byte counts separately gives **6,013 bytes**, or **5.87 KiB**.
 
-Run the following from a source checkout with PHP 8.2 or later. The first check needs no Composer packages. It reconciles the CSV and JSON, all 48 values in the README, the sample sizes, timing ranges and SHA-256 checksums.
+Run the following from a source checkout with PHP 8.2 or later. The first check needs no Composer packages. It reconciles the CSV and JSON, all 48 values in the v2.4.0 table, the sample sizes, timing ranges and SHA-256 checksums. It also checks the fresh and reused worker results against both 300-round CSVs.
 
 ```sh
 php .github/comparison/verify.php

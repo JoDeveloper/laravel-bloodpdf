@@ -24,6 +24,48 @@ const RENDERERS = [
 
 require __DIR__.'/invoice-checks.php';
 
+function verifyWorkerBenchmarks(string $readme): void
+{
+    $facades = file('../../benchmarks/native-facades.csv', FILE_IGNORE_NEW_LINES);
+    $batches = file('../../benchmarks/native-worker.csv', FILE_IGNORE_NEW_LINES);
+    $guide = file_get_contents('../../benchmarks/README.md');
+    check(array_shift($facades) === 'items,round,direct_fresh_ms,spatie_fresh_ms,direct_reused_ms,spatie_reused_ms', 'Unexpected facade CSV header.');
+    check(array_shift($batches) === 'items,round,mode,first_ms,total_ms', 'Unexpected worker CSV header.');
+    check(count($facades) === 600 && count($batches) === 1200, 'Expected 300 rounds per worker case.');
+    check(str_contains($readme, '300 rounds') && str_contains($readme, '| Invoice | Package and driver | Fresh worker | Reused worker |'),
+        'Missing 300-round worker comparison.');
+
+    $i = $j = 0;
+    foreach ([8, 160] as $items) {
+        $times = $first = $totals = [];
+        for ($round = 1; $round <= 300; $round++) {
+            $row = explode(',', $facades[$i++]);
+            check(count($row) === 6 && $row[0] === (string) $items && $row[1] === (string) $round, "Invalid facade row $i.");
+            foreach (array_slice($row, 2) as $column => $ms) {
+                check(is_numeric($ms) && is_finite((float) $ms) && $ms > 0, "Invalid time in facade row $i.");
+                $times[$column][] = (float) $ms;
+            }
+            foreach ($round % 2 ? ['reuse', 'fresh'] : ['fresh', 'reuse'] as $mode) {
+                $row = explode(',', $batches[$j++]);
+                check(count($row) === 5 && array_slice($row, 0, 3) === [(string) $items, (string) $round, $mode], "Invalid batch row $j.");
+                check(is_numeric($row[3]) && is_numeric($row[4]) && is_finite((float) $row[4])
+                    && $row[3] > 0 && $row[4] > $row[3], "Invalid times in batch row $j.");
+                $first[$mode][] = (float) $row[3];
+                $totals[$mode][] = (float) $row[4];
+            }
+        }
+        foreach (['Laravel BloodPDF', 'Spatie with BloodPDF'] as $index => $label) {
+            $row = sprintf('| %d items | %s | %.2f ms | %.2f ms |', $items, $label,
+                median($times[$index]), median($times[$index + 2]));
+            check(str_contains($readme, $row), "README mismatch. Expected $row");
+        }
+        $fresh = median($totals['fresh']);
+        $reuse = median($totals['reuse']);
+        $row = sprintf('| %d | %.2f ms | %.2f ms | %.2f ms | %.2f× |', $items, median($first['reuse']), $fresh, $reuse, $fresh / $reuse);
+        check(str_contains($guide, $row), "Batch benchmark mismatch. Expected $row");
+    }
+}
+
 // A new local timing is informational. Only the original worker should reproduce the original bytes.
 function replayNative(string $workerHash, int $rounds): void
 {
@@ -64,11 +106,18 @@ try {
     $readme = file_get_contents('../../README.md');
     $table = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', str_replace('**', '', $readme));
     check(preg_match('/^## Laravel PDF package comparison\R(.*?)(?=^## |\z)/ms', $table, $section) === 1, 'Missing README comparison.');
-    check(preg_match_all('/^\|.*\|$/m', $section[1], $lines) === count(RENDERERS) + 2, 'Expected one table of 12 configurations.');
+    $comparisons = explode('<details>', $section[1], 2);
+    check(count($comparisons) === 2, 'Missing earlier package comparison.');
+    verifyWorkerBenchmarks($comparisons[0]);
+    check(preg_match_all('/^\|.*\|$/m', $comparisons[1], $lines) === count(RENDERERS) + 2, 'Expected one table of 12 configurations.');
     $tableRows = array_slice($lines[0], 2);
     $guide = file_get_contents('README.md');
     $csv = ['items,round,invoice,renderer,ms,bytes,pages'];
     $files = [
+        '../../benchmarks/native-facades.php',
+        '../../benchmarks/native-facades.csv',
+        '../../benchmarks/native-worker.php',
+        '../../benchmarks/native-worker.csv',
         'compare.php',
         'invoice-checks.php',
         'invoice.blade.php',
@@ -121,7 +170,7 @@ try {
         check(in_array($row, $tableRows, true), "README mismatch. Expected $row");
     }
     foreach ([8, 160] as $rows) {
-        if (preg_match('/under (\d+(?:\.\d+)?) ms/', $section[1], $claim)) {
+        if (preg_match('/under (\d+(?:\.\d+)?) ms/', $comparisons[1], $claim)) {
             check(max($times[$rows]['bloodpdf'], $times[$rows]['spatie-bloodpdf']) < (float) $claim[1], 'Check the median time claim.');
         }
         foreach (['spatie-bloodpdf', 'bloodpdf-php'] as $name) {
@@ -133,7 +182,8 @@ try {
     sort($hashes);
     sort($recorded);
     check($hashes === $recorded, 'SHA256SUMS does not match the benchmark inputs and outputs.');
-    echo "Verified 360 exports, 48 README medians, 24 sample sizes, timing ranges and SHA-256 checksums.\n";
+    echo "Verified 2,400 facade timings and 1,200 sets of 16 invoices across 300 rounds per case.\n";
+    echo "Verified 360 earlier exports, 48 v2.4.0 medians, 24 sample sizes, timing ranges and SHA-256 checksums.\n";
     if (in_array('--pdf', $argv, true)) {
         echo "Verified all sample pages, products, prices and totals using Poppler.\n";
     }

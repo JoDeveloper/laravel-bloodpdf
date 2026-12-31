@@ -28,7 +28,7 @@ if ($csv) {
 printf("PHP %s, Laravel %s, %s %s\n", PHP_VERSION, $app->version(), PHP_OS_FAMILY, php_uname('m'));
 foreach ([8, 160] as $items) {
     $totals = $first = [];
-    for ($round = 0; $round <= 15; $round++) {
+    for ($round = 0; $round <= 300; $round++) {
         $documents = [];
         for ($i = 0; $i < 16; $i++) {
             $documents[] = view('comparison::invoice', invoice($items, 16 * $round + $i))->render();

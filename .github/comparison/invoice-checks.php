@@ -12,8 +12,9 @@ function check(bool $ok, string $message): void
 function median(array $values): float
 {
     sort($values, SORT_NUMERIC);
+    $count = count($values);
 
-    return $values[intdiv(count($values), 2)];
+    return ($values[intdiv($count - 1, 2)] + $values[intdiv($count, 2)]) / 2;
 }
 
 function invoice(int $rows, int $round): array
