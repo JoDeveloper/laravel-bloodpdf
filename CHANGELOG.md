@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.0.1
+
+- Open the report, invoice and sales dashboard PDFs from the README. Composer now includes the [demo guide](docs/demos/README.md), all three Blade templates, rendered PDFs and PNG previews.
+- Added the [rendering guide](docs/rendering.md) to Composer’s documentation metadata.
+- Native workers and runtime requirements are unchanged from v2.0.0.
+
 ## v2.0.0
 
 Laravel BloodPDF now renders PDFs and charts with PHP and the bundled native BloodPDF engine. Read the [upgrade guide](docs/rendering.md#upgrade-from-1x) before migrating from 1.x.

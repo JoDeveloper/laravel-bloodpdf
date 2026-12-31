@@ -12,7 +12,7 @@ composer require jodeveloper/laravel-bloodpdf
 
 ## Sample PDFs
 
-Select a preview to open the full A4 PDF.
+Select a preview to open the full A4 PDF. Composer installs the three Blade templates in `vendor/jodeveloper/laravel-bloodpdf/examples/gallery/`.
 
 | Monthly report | Invoice | Sales dashboard |
 | :---: | :---: | :---: |
