@@ -57,7 +57,9 @@ return Pdf::route('invoices.show', ['invoice' => $invoice])
 
 You can also pass `Pdf::route(route('invoices.show', $invoice))`. Use a [named GET route](docs/rendering.md#export-a-laravel-route) in the same app that returns HTML.
 
-`Pdf::route()` is available in v2.1.0 and later. Apps on 1.x can use [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0).
+**Keep your Blade page unchanged.** Starting in v2.2.0, `Pdf::route()` automatically includes local stylesheets, compiled Tailwind, images and supported fonts in the PDF. If you use `@vite`, deploy the production build with your app. [See which assets work offline](docs/rendering.md#automatic-route-assets).
+
+Route export is also available in v2.1.0 and [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0). Those releases require embedded assets.
 
 ## Common tasks
 
@@ -70,7 +72,7 @@ Use `$pdf` from the example above. Set the paper size before you save or downloa
 | Get the PDF bytes | `$bytes = $pdf->output();` |
 | Set a 100 × 50 mm label | `$pdf->paperSize('100mm 50mm')->precisePaperSize()->margin(4);` |
 
-Embed images and compiled CSS in the view. BloodPDF does not fetch URLs or run JavaScript.
+For `Pdf::view()` and `Pdf::html()`, embed images and compiled CSS yourself. BloodPDF does not download remote files or run JavaScript.
 
 The [rendering guide](docs/rendering.md) covers page numbers, fonts, charts, Tailwind, Spatie, batch exports and upgrading from 1.x.
 

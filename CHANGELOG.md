@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.2.0
+
+- `Pdf::route()` now includes [local stylesheets, compiled Tailwind, images and supported fonts](docs/rendering.md#automatic-route-assets) automatically. Your existing Blade page stays unchanged.
+- If the Vite development server is running, route exports use the latest local build when available. Deploy an up-to-date manifest and compiled assets with your app.
+
 ## v2.1.0
 
 - [Export an existing Laravel page](docs/rendering.md#export-a-laravel-route) with `Pdf::route()`. Pass a route name and parameters or a URL from Laravel’s `route()` helper. Laravel runs the page’s middleware and route bindings with the current user and session.
