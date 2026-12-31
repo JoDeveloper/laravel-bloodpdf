@@ -1,4 +1,5 @@
-import { render, limitMessage } from './engine.js'
+import { renderBytes } from './engine.js'
+import { prepare } from './prepare.js'
 
 let compiled
 async function load() {
@@ -9,7 +10,7 @@ async function load() {
   return module
 }
 
-self.onmessage = async ({ data: { id, source } }) => {
+self.onmessage = async ({ data: { id, html, css, selected } }) => {
   let module
   try {
     compiled ??= load()
@@ -19,12 +20,19 @@ self.onmessage = async ({ data: { id, source } }) => {
     self.postMessage({ id, error: 'Could not load BloodPDF. Check your connection and reload the page.' })
     return
   }
+  let document
+  try {
+    document = await prepare(html, css, selected)
+  } catch (error) {
+    self.postMessage({ id, error: error.message || 'Check your HTML and CSS.' })
+    return
+  }
   try {
     const start = performance.now()
-    const bytes = render(module, source)
-    self.postMessage({ id, bytes, duration: performance.now() - start }, [bytes.buffer])
+    const bytes = renderBytes(module, new TextEncoder().encode(document.source))
+    self.postMessage({ id, bytes, ...document, duration: performance.now() - start }, [bytes.buffer])
   } catch (error) {
-    self.postMessage({ id, error: error.message === limitMessage ? limitMessage
+    self.postMessage({ id, error: error instanceof RangeError ? error.message
       : 'Could not render this document. Try simplifying the HTML or CSS.' })
   }
 }

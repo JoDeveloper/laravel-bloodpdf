@@ -41,6 +41,9 @@
       <select id="example" aria-label="Example">
         <option value="invoice">Invoice</option>
         <option value="report">Trail report</option>
+        <option value="tailwind">Tailwind CSS</option>
+        <option value="chart">Chart.js</option>
+        <option value="remote">Remote files</option>
         <option value="starter">Hello world</option>
       </select>
       <button id="reset" title="Reset example" aria-label="Reset example"><svg aria-hidden="true"><use href="#undo"/></svg><span>Reset</span></button>
@@ -70,7 +73,7 @@
           <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="CSS" aria-describedby="note"></textarea>
         </div>
       </section>
-      <p id="note"><svg aria-hidden="true"><use href="#lock"/></svg> Runs locally. No uploads, scripts, Blade or remote assets.</p>
+      <p id="note"><svg aria-hidden="true"><use href="#lock"/></svg> Renders locally. Only loads remote files you approve.</p>
     </div>
     <section class="viewer" aria-label="PDF preview">
       <div class="tools">
@@ -83,6 +86,14 @@
         <button id="fit" aria-label="Fit page" title="Fit page" disabled>Fit</button>
         <button id="plus" aria-label="Zoom in" disabled>+</button>
         <button id="expand-view" aria-label="Expand preview" aria-pressed="false" title="Expand preview"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      </div>
+      <div id="assets" hidden>
+        <details>
+          <summary id="file-count"></summary>
+          <p>Loading contacts these hosts directly, without cookies. Only load files you trust.</p>
+          <ul id="file-list"></ul>
+        </details>
+        <button id="load-files" type="button">Load files</button>
       </div>
       <div id="viewport" tabindex="0" aria-label="PDF page">
         <div id="paper"></div>

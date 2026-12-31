@@ -117,6 +117,68 @@ div {
 }
 section { break-before: page; }`,
   },
+  tailwind: {
+    html: `<section class="bg-slate-900 text-white p-10 rounded-2xl">
+  <div class="text-teal-300 font-bold">STUDIO NORTH</div>
+  <div class="text-4xl font-bold mt-8">Design review</div>
+  <div class="mt-3 text-slate-200">Wednesday, April 22</div>
+  <div class="flex justify-between bg-teal-300 text-slate-900 p-5 mt-10 rounded-xl">
+    <b>Studio A</b>
+    <span>10:30 AM</span>
+  </div>
+</section>
+<p class="text-slate-600 mt-6">
+  Bring your sketches and a notebook.
+</p>`,
+    css: `@page { size: A5; margin: 12mm; }
+body { font: 18px/1.4 Helvetica, sans-serif; }
+
+/* Try changing bg-teal-300 to bg-amber-300. */`,
+  },
+  chart: {
+    html: `<small>STUDIO NORTH / QUARTERLY REPORT</small>
+<h1>Orders by month</h1>
+<canvas id="orders" width="620" height="330"></canvas>
+<script>
+new Chart(document.getElementById('orders'), {
+  type: 'bar',
+  data: {
+    labels: ['January', 'February', 'March'],
+    datasets: [{
+      label: 'Orders',
+      data: [140, 185, 245],
+      backgroundColor: ['#9ad8c7', '#328576', '#135e50'],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } }
+  }
+})
+</script>`,
+    css: `@page { size: A4; margin: 16mm; }
+body { font: 20px/1.4 Helvetica, sans-serif; color: #143e35; }
+small { font-weight: bold; color: #328576; }
+h1 { margin: 14px 0 36px; font-size: 48px; }`,
+  },
+  remote: {
+    html: `<img width="60" height="66" alt=""
+  src="https://raw.githubusercontent.com/JoDeveloper/laravel-bloodpdf/v2.3.0/docs/mark.svg">
+
+<h1>Laravel BloodPDF</h1>
+<p>One PDF, ready to share.</p>
+<footer>IBM Plex Sans / Regular</footer>`,
+    css: `@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.2/files/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@page { size: A5; margin: 16mm; }
+body { font: 24px/1.4 'IBM Plex Sans', sans-serif; color: #19191f; }
+h1 { font-size: 42px; font-weight: 400; margin: 56px 0 0; }
+p { margin-top: 8px; }
+footer { color: #c91b34; margin-top: 120px; border-top: 3px solid; padding-top: 18px; font-size: 16px; }`,
+  },
   starter: {
     html: `<h1>Hello, Laravel!</h1>
 <p>This PDF updates as you type.</p>`,

@@ -5,7 +5,13 @@ export const limitMessage = 'Keep the HTML and CSS under 256 KiB.'
 export function render(module, source) {
   const input = new TextEncoder().encode(source)
   if (input.length > maxInput) throw new RangeError(limitMessage)
+  return renderBytes(module, input)
+}
 
+// Chart images, compiled utilities and embedded font data do not count toward
+// the editor limit. Bound the expanded input separately before allocating it.
+export function renderBytes(module, input) {
+  if (input.length > 6 * 1024 * 1024) throw new RangeError('Use fewer or smaller images and fonts.')
   const wasm = new WebAssembly.Instance(module).exports
   wasm.__wasm_call_ctors()
   const handle = wasm.bloodpdf_create()

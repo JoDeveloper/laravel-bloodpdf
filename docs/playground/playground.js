@@ -1,13 +1,14 @@
-import { examples, documentSource } from './examples.js'
+import { examples } from './examples.js'
 import { editor } from './editor.js'
 import { limitMessage, maxInput } from './engine.js'
 
 const el = id => document.getElementById(id)
 const html = editor('html', schedule)
 const css = editor('css', schedule)
-const source = () => documentSource(html.value, css.value)
 const viewport = el('viewport')
 const templates = el('example')
+const requested = new URL(location.href).searchParams.get('example')
+if (Object.hasOwn(examples, requested)) templates.value = requested
 const drafts = new Map()
 const viewer = import('./preview.js').catch(() => null)
 let example = templates.value
@@ -49,6 +50,35 @@ function previewFailed() {
   message('Preview unavailable. Download the PDF to view your changes.')
 }
 
+function showFiles(files) {
+  const panel = el('assets')
+  panel.hidden = files.length === 0
+  if (!files.length) return
+  const pending = files.filter(file => !file.loaded && !file.blocked)
+  const errors = files.filter(file => file.error)
+  const hosts = [...new Set(pending.map(file => new URL(file.url).hostname))]
+  const label = files.length === 1 ? 'file' : 'files'
+  el('file-count').textContent = errors.length ? errors.length + ' unavailable · Review files'
+    : pending.length ? pending.length + ' remote ' + (pending.length === 1 ? 'file' : 'files') +
+      (hosts.length === 1 ? ' from ' + hosts[0] : ' from ' + hosts.length + ' hosts')
+      : files.length + ' ' + label + ' loaded'
+  panel.querySelector('details').open = errors.length > 0
+  el('file-list').replaceChildren(...files.map(file => {
+    const item = document.createElement('li')
+    item.textContent = (file.loaded ? 'Loaded · ' : '') + file.url
+    if (file.error) {
+      const warning = document.createElement('strong')
+      warning.textContent = file.error
+      item.append(warning)
+    }
+    return item
+  }))
+  const button = el('load-files')
+  button.hidden = !pending.length
+  button.textContent = pending.some(file => file.error) ? 'Retry' : 'Load files'
+  button.onclick = () => schedule(0, pending.map(file => file.key))
+}
+
 async function paint() {
   const ticket = ++paintId
   const result = current
@@ -73,6 +103,8 @@ async function receive({ data }) {
   if (data.id !== revision) return
   if (data.error) return fail(data.error)
   current = data
+  showFiles(data.assets)
+  el('copy-code').disabled = false
   el('download').disabled = false
   try {
     const { openPdf } = await viewer
@@ -93,7 +125,7 @@ function stopRenderer() {
   renderer = null
 }
 
-function generate() {
+function generate(selected) {
   // A slow render must not keep the next edit queued behind it.
   if (watchdog) stopRenderer()
   if (html.value.length + css.value.length > maxInput) return fail(limitMessage)
@@ -106,7 +138,7 @@ function generate() {
         fail('Could not start the renderer. Reload the page in a modern browser.')
       }
     }
-    renderer.postMessage({ id: revision, source: source() })
+    renderer.postMessage({ id: revision, html: html.value, css: css.value, selected })
     const id = revision
     watchdog = setTimeout(() => {
       stopRenderer()
@@ -117,13 +149,15 @@ function generate() {
   }
 }
 
-function schedule(delay = 150) {
+function schedule(delay = 150, selected = []) {
   revision++
   paintId++
   clearTimeout(timer)
   current?.pdf?.destroy()
   current = null
   controls()
+  el('assets').hidden = true
+  el('copy-code').disabled = true
   el('download').disabled = true
   if (!html.value.trim()) {
     if (watchdog) stopRenderer()
@@ -131,8 +165,8 @@ function schedule(delay = 150) {
     message('Type HTML to generate a PDF.')
     return
   }
-  status('Rendering…')
-  timer = setTimeout(generate, delay)
+  status(selected.length ? 'Loading files…' : 'Rendering…')
+  timer = setTimeout(() => generate(selected), delay)
 }
 
 function loadExample() {
@@ -167,7 +201,7 @@ el('download').onclick = () => {
 let feedbackTimer
 el('copy-code').onclick = async () => {
   try {
-    await navigator.clipboard.writeText(source())
+    await navigator.clipboard.writeText(current.source)
     el('feedback').textContent = 'Copied HTML and CSS'
   } catch {
     el('feedback').textContent = 'Clipboard unavailable. Select and copy from the editors.'

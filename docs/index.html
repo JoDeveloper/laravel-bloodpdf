@@ -78,6 +78,7 @@
             <strong>On this page</strong>
             <a href="#install">Quick start</a>
             <a href="#playground">Use the playground</a>
+            <a href="#permissions">PHP permissions</a>
             <a href="#run">Run the examples</a>
             <a href="#route">Export a route</a>
             <a href="#assets">CSS, images and fonts</a>
@@ -90,7 +91,7 @@
           <section id="install">
             <h2>Quick start</h2>
             <p>Try the <a href="playground/">live playground</a> to edit HTML and CSS and download a PDF in your browser. To generate PDFs in a Laravel app, follow the steps below.</p>
-            <p>Use Laravel 12 or 13 with PHP 8.2 or later. PHP needs <code>proc_open</code> and permission to run the bundled executables.</p>
+            <p>Use Laravel 12 or 13 with PHP 8.2 or later. PHP uses <code>proc_open</code> to start the PDF engine on your server. <a href="#permissions">Check that it’s enabled and PHP can run the engine</a>.</p>
             <div class="codebox"><pre><code>composer require jodeveloper/laravel-bloodpdf</code></pre></div>
             <p>Add this route to <code>routes/web.php</code>. Keep only one copy of each import.</p>
             <div class="codebox"><pre><code><span class="kw">use</span> Illuminate\Support\Facades\Route;
@@ -114,10 +115,42 @@ Route::get(<span class="str">'/hello.pdf'</span>, <span class="kw">fn</span> () 
 
           <section id="playground">
             <h2>Use the playground</h2>
-            <p>Open the <a href="playground/">playground</a> and change “Studio North” in the invoice. In CSS, change <code>--accent</code> to <code>#c91b34</code>. The preview updates as you type. Choose the trail report to try page breaks.</p>
-            <p>Choose <strong>Download PDF</strong> to save the preview. To reuse your own template in Laravel, choose <strong>Copy code</strong> and paste the HTML and CSS into <code>resources/views/invoice.blade.php</code>. Only use trusted code in Blade. In your download action, return the view as a PDF.</p>
+            <p>Open the <a href="playground/">invoice</a> and change “Studio North” or the <code>--accent</code> color. The PDF updates as you type. Your browser runs the BloodPDF engine using WebAssembly. You don’t need PHP or any other installation.</p>
+            <ul>
+              <li><a href="playground/?example=tailwind">Tailwind CSS</a> — Change <code>bg-teal-300</code> to <code>bg-amber-300</code>. The playground compiles Tailwind 4 classes locally. Add custom colors with <code>@theme</code> in the CSS editor.</li>
+              <li><a href="playground/?example=chart">Chart.js</a> — Edit the numbers in <code>data</code> or switch <code>bar</code> to <code>line</code>. Write the data and options directly inside <code>new Chart(...)</code>. The playground reads these values without running pasted scripts, variables or callbacks.</li>
+              <li><a href="playground/?example=remote">Remote images and fonts</a> — Review the URLs above the preview and choose <strong>Load files</strong>. The browser contacts those hosts without cookies. A linked font stylesheet needs a second click for the fonts it lists.</li>
+            </ul>
+            <details>
+              <summary>Supported files and limits</summary>
+              <p>Use direct public HTTPS links that allow cross-origin requests (CORS). Redirects are blocked. Use PNG, JPEG, GIF, WebP or SVG images and static TrueType, WOFF or WOFF2 fonts. Linked stylesheets supply only <code>@font-face</code> rules. If a file fails, expand the list to see why, then fix the URL or retry.</p>
+              <p>Keep HTML and CSS under 256 KiB. You can use up to four charts and 12 remote files. Each image or font can be up to 2 MiB, with 5 MiB total after embedding. Previews use the <a href="#assets">CSS supported by BloodPDF</a>. The playground skips Tailwind plugins and Blade directives. Your edits last until you reload.</p>
+            </details>
+            <p>Choose <strong>Download PDF</strong> to save the preview. <strong>Copy code</strong> includes the compiled CSS, chart images and files you loaded. To reuse a trusted template in Laravel, paste it into <code>resources/views/invoice.blade.php</code> and return the view in your download action.</p>
             <div class="codebox"><pre><code><span class="kw">return</span> Pdf::view(<span class="str">'invoice'</span>)-&gt;download(<span class="str">'invoice.pdf'</span>);</code></pre></div>
-            <p>The playground runs BloodPDF in your browser. Edits stay in the tab until you reload. Use self-contained HTML and CSS up to 256 KiB. The playground cannot run page scripts or Blade directives. Use Laravel for <a href="#route">routes</a> and <a href="#assets">linked assets</a>.</p>
+          </section>
+
+          <section id="permissions">
+            <h2>PHP permissions</h2>
+            <p>When you install the package with Composer, you get the PDF engine compiled from Blood. Laravel prepares the HTML. Symfony Process uses PHP’s <a href="https://www.php.net/manual/en/function.proc-open.php"><code>proc_open</code></a> to start the executable for your server, send it the HTML and read back the PDF. You don’t need a Blood compiler or a separate service.</p>
+            <h3>1. Check and enable <code>proc_open</code></h3>
+            <p>Run these commands on the server or in the container that generates your PDFs.</p>
+            <div class="codebox"><pre><code>php -r "echo function_exists('proc_open') ? 'enabled' : 'disabled', PHP_EOL;"
+php --ini</code></pre></div>
+            <p>If you see <strong>enabled</strong>, try <a href="#install">the sample PDF</a>. If it downloads, you’re done. If you see <strong>disabled</strong>, follow these steps.</p>
+            <ol>
+              <li>Open the file listed under <strong>Loaded Configuration File</strong>. Check any additional <code>.ini</code> files listed too.</li>
+              <li>Find <a href="https://www.php.net/manual/en/ini.core.php#ini.disable-functions"><code>disable_functions</code></a>. Remove only <code>proc_open</code>. For example, change <code>disable_functions = exec,proc_open,shell_exec</code> to <code>disable_functions = exec,shell_exec</code>. If it was the only entry, leave the value empty. Save the file.</li>
+              <li>Reload PHP-FPM or Apache if it runs PHP. Restart long-running queue workers. Run the check again and open <code>/hello.pdf</code>.</li>
+            </ol>
+            <p><strong>Works in the terminal but fails on the web?</strong> The command checks CLI PHP. Your site may use a <a href="https://www.php.net/manual/en/configuration.file.php">different configuration</a>. Check the site’s PHP settings in your hosting panel or inspect <code>php_ini_loaded_file()</code> and <code>function_exists('proc_open')</code> in a private diagnostic request. Check PHP-FPM pool restrictions too.</p>
+            <p><strong>Shared hosting?</strong> Ask your provider to allow <code>proc_open</code> and local executables for this site. Laravel’s <code>.env</code> cannot override a server restriction.</p>
+            <h3>2. Fix “Permission denied”</h3>
+            <p>The PHP account needs read and execute access to the PDF engine and, for WOFF2 fonts, the font decoder. If deployment removed execute permissions on <strong>Linux or macOS</strong>, restore them from the Laravel project root. This example is for Linux x64. Replace <code>linux-x64</code> in both filenames with <code>linux-arm64</code>, <code>macos-arm64</code> or <code>macos-x64</code> for your server.</p>
+            <div class="codebox"><pre><code>chmod 755 vendor/jodeveloper/laravel-bloodpdf/resources/bin/bloodpdf-linux-x64
+chmod 755 vendor/jodeveloper/laravel-bloodpdf/resources/woff2/bin/woff2-linux-x64</code></pre></div>
+            <p>On <strong>Windows</strong>, open each <code>.exe</code> file’s Properties → Security and grant <strong>Read &amp; execute</strong> to the account running PHP. The files are <code>bloodpdf-windows-x64.exe</code> and <code>woff2-windows-x64.exe</code> in the folders above.</p>
+            <p>Retry <code>/hello.pdf</code> through the web app. If execution is still blocked, ask your administrator to check the filesystem’s <code>noexec</code> setting and the host’s application policy.</p>
           </section>
 
           <section id="run">

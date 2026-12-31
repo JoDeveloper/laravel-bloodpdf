@@ -6,7 +6,9 @@ For working examples, [render a report, invoice, sales dashboard or bilingual bo
 
 ## Set up the Native engine
 
-Composer installs a prebuilt BloodPDF executable for each supported system. PHP uses `proc_open` to run the one for your server. Rendering works offline.
+Composer installs a prebuilt BloodPDF executable for each supported system. PHP uses `proc_open` to run the one for your server. Symfony Process sends HTML through standard input and reads PDF bytes from standard output. Rendering works offline.
+
+[Check and enable `proc_open` and fix executable permissions](https://jodeveloper.github.io/laravel-bloodpdf/#permissions) if PHP cannot start the worker. Check the PHP runtime serving the request or queue job, which can use a different `php.ini` from the terminal.
 
 | System | BloodPDF worker |
 | --- | --- |

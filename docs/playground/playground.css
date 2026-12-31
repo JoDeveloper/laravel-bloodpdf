@@ -47,6 +47,27 @@ button.primary:disabled { color: white; }
 .editors { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)) auto; border-right: 1px solid var(--line); }
 .tabs { display: none; }
 .editor, .viewer { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.viewer { grid-template-rows: auto auto minmax(0, 1fr); }
+#viewport { grid-row: 3; }
+#assets:not([hidden]) {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  max-height: 22vh;
+  overflow: auto;
+}
+#assets details { flex: 1; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+#assets summary { line-height: 30px; font-weight: 550; cursor: pointer; }
+#assets p, #assets ul { margin: 4px 0; color: var(--muted); }
+#assets ul { padding-left: 18px; }
+#assets li { margin-bottom: 6px; }
+#assets li strong { display: block; color: var(--red); }
+#load-files { flex-shrink: 0; height: 30px; color: var(--surface); background: var(--ink); }
+#load-files[hidden] { display: none; }
 .editor + .editor { border-top: 1px solid var(--line); }
 .editor label, .tools {
   background: var(--subtle);

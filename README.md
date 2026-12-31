@@ -29,7 +29,9 @@ Medians of 15 runs on an Apple M4 with PHP 8.4. Each export includes startup, wi
 
 ## Install
 
-Laravel 12 or 13 · PHP 8.2+ with `proc_open` · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
+Laravel 12 or 13 · PHP 8.2+ · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
+
+PHP needs `proc_open` and permission to run the bundled executables. [Check and enable both](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
 
 ```sh
 composer require jodeveloper/laravel-bloodpdf
