@@ -76,8 +76,9 @@ jobs:
 
       - name: Check all packaged executables
         shell: bash
-        working-directory: resources/bin
-        run: sha256sum -c ../SHA256SUMS
+        run: |
+          (cd resources/bin && sha256sum -c ../SHA256SUMS)
+          (cd resources/woff2/bin && sha256sum -c ../SHA256SUMS)
 
       - name: Enable PDF pixel comparisons
         if: runner.os == 'Linux'
