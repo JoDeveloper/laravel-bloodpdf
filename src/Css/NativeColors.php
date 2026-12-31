@@ -4,18 +4,11 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf\Css;
 
+use JoDeveloper\LaravelPdf\HtmlTags;
+
 /** Adapt literal colors for BloodPDF without reserializing the HTML. */
 final class NativeColors
 {
-    // Consume quoted attributes as units so that a '>' inside a value cannot end a tag.
-    private const TAG = <<<'REGEX'
-        ~<!--.*?(?:-->|\z)(*SKIP)(*F)
-        | <([a-z][^\s/>]*+)(?:[^"'>]++|"[^"]*+"|'[^']*+')*+>
-        ~isx
-        REGEX;
-
-    private const RAW_TEXT = ['style', 'script', 'textarea', 'title', 'iframe', 'xmp', 'noembed', 'noframes'];
-
     private const ATTRIBUTE = <<<'REGEX'
         ~(\s(?:style|color|bgcolor|fill|stroke|stop-color|flood-color|lighting-color)\s*+=\s*+)("[^"]*+"|'[^']*+')
         | (?:"[^"]*+"|'[^']*+')(*SKIP)(*F)
@@ -40,25 +33,8 @@ final class NativeColors
             return $html;
         }
 
-        $output = '';
-        $offset = 0;
-        while (preg_match(self::TAG, $html, $match, PREG_OFFSET_CAPTURE, $offset)) {
-            [$tag, $start] = $match[0];
-            $name = strtolower($match[1][0]);
-            $output .= substr($html, $offset, $start - $offset).self::attributes($tag);
-            $offset = $start + strlen($tag);
-
-            // A script or textarea can contain what looks like another HTML tag.
-            if (in_array($name, self::RAW_TEXT, true)) {
-                $end = preg_match("~</{$name}[\s>]~i", $html, $closing, PREG_OFFSET_CAPTURE, $offset)
-                    ? $closing[0][1] : strlen($html);
-                $body = substr($html, $offset, $end - $offset);
-                $output .= $name === 'style' ? self::css($body) : $body;
-                $offset = $end;
-            }
-        }
-
-        return $output.substr($html, $offset);
+        return HtmlTags::rewrite($html, static fn (string $name, string $tag, string $css): string => self::attributes($tag).($css === '' ? '' : self::css($css))
+        );
     }
 
     private static function attributes(string $tag): string

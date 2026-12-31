@@ -13,7 +13,9 @@ use Illuminate\Routing\Router;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Request as RequestFacade;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Illuminate\Support\Facades\Vite;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Assets\RouteAssets;
 use Symfony\Component\HttpFoundation\Response;
 
 /** @internal */
@@ -68,7 +70,7 @@ final class RoutePage
             throw new RenderException("The PDF route must return an HTML page (HTTP {$response->getStatusCode()}).");
         }
 
-        return $html;
+        return (new RouteAssets($url))->embed($html);
     }
 
     private function dispatch(Request $request, Request $parent, Route $route): Response
@@ -83,6 +85,7 @@ final class RoutePage
         $locale = $app->getLocale();
         $proxies = Request::getTrustedProxies();
         $headers = Request::getTrustedHeaderSet();
+        $vite = Vite::getFacadeRoot();
         $request->attributes->set(self::class, true);
 
         if ($parent->hasSession()) {
@@ -97,11 +100,22 @@ final class RoutePage
             RequestFacade::swap($request);
             $request->setUserResolver($user);
 
+            // Use the last local build for @vite even while the app is running HMR.
+            if ($vite->isRunningHot()) {
+                $built = (clone $vite)->useHotFile('');
+                if ($built->manifestHash() !== null) {
+                    Vite::swap($built);
+                }
+            }
+
             return (new Pipeline($app))
                 ->send($request)
                 ->through($kernel->getGlobalMiddleware())
                 ->then($router->dispatch(...));
         } finally {
+            if (isset($built)) {
+                Vite::swap($vite);
+            }
             $route->flushController();
             Request::setTrustedProxies($proxies, $headers);
             RouteFacade::swap($original);

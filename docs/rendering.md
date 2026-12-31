@@ -79,7 +79,21 @@ return Pdf::route($page)->inline('invoice.pdf');
 
 - **Access checks.** Laravel runs the page’s middleware and route bindings with the current user and active session. Protect both endpoints and authorize access to the requested record. Choose the route in your code. Never pass a user-supplied URL or route name.
 - **Page response.** Use a read-only, named GET route on the current scheme, host and port. It must return a nonempty HTML page with status 200. Redirects, error pages, JSON and file streams cannot be printed.
-- **Rendering.** The route runs inside Laravel. The Native worker receives the resulting HTML. Embed styles and images and include all data in the server-rendered view.
+- **Rendering.** Laravel renders the page and BloodPDF embeds its local assets in a copy of the HTML. Include the data you want to print in the server response. Native does not run page scripts.
+
+### Automatic route assets
+
+Keep your existing Blade page, `@vite` directives and `asset()` calls. Only the PDF copy changes. For Tailwind, deploy the compiled CSS and Vite manifest with the app. If the Vite development server is running, the export uses the latest local build when available. Rebuild after changing styles or entry points.
+
+| On the page | What the PDF uses |
+| --- | --- |
+| Stylesheets | Local `<link rel="stylesheet">` files, including CSS emitted for a Vite JavaScript entry. Relative `@import` and `url()` paths resolve from each stylesheet. |
+| Images | Local PNG, JPEG, GIF, BMP and SVG files in `<img>` and CSS backgrounds. PHP GD can also convert WebP and AVIF images up to 4,194,304 pixels when the relevant codec is available. |
+| Fonts | Local `@font-face` sources in TTF, OTF or WOFF with TrueType outlines. For WOFF2-only pages, [register a matching TTF](#fonts) on the PDF without editing the view. |
+
+Files must exist under `public/` or Laravel’s standard `public/storage` link to `storage/app/public`. URLs under your configured `ASSET_URL` work when the files also exist locally. BloodPDF never requests a CDN, a private download route or a Vite development server. Missing or unsupported files can leave gaps or cause font fallback. Native [CSS support](#native-css-effects) still applies.
+
+Each export has a 16 MiB asset budget, including repeated references and base64 expansion. Up to 128 linked stylesheets can be loaded, with at most 16 levels of imports. Exceeding a limit raises `RenderException`.
 
 ## Headers, footers and page numbers
 
@@ -208,7 +222,7 @@ For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../b
 
 ## Native images
 
-Native reads embedded images. It does not fetch URLs or open image paths. For a logo stored at `public/logo.png`, let Blade read the file and embed it in the HTML.
+`Pdf::route()` [embeds local images automatically](#automatic-route-assets). For `Pdf::view()` or `Pdf::html()`, embed images in the HTML yourself. Here is a Blade example for `public/logo.png`.
 
 ```blade
 <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('logo.png'))) }}"
@@ -240,7 +254,7 @@ The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()`
 
 ## Native layout
 
-The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Embed the compiled stylesheet in your HTML. Native does not run Tailwind's browser script.
+The bundled engine supports Flexbox on `<body>`, container queries and escaped selectors in compiled CSS, such as `.w-1\/2` for `class="w-1/2"`. Native does not run Tailwind's browser script.
 
 When you stack inline labels in a column Flexbox or single-column Grid, Native measures the widest label to size the column. This leaves room for neighboring invoice totals. For older HTML templates, `<table rules="rows">` adds lines between rows. Native also supports `cols`, `groups`, `all` and `none`.
 
@@ -256,7 +270,7 @@ From v1.8, you can also put `break-before: page` on the first `<tr>` of a new `<
 
 ### Use compiled Tailwind CSS
 
-Build your Vite assets first. In your invoice view, embed the compiled stylesheet so the PDF worker can read it offline. This example uses Tailwind v4.
+Build your Vite assets first. For `Pdf::route()`, keep your usual `@vite` directive. For `Pdf::view()`, embed the compiled stylesheet in the invoice view as in this Tailwind v4 example.
 
 ```blade
 <style>{!! Vite::content('resources/css/app.css') !!}</style>
@@ -270,7 +284,7 @@ Build your Vite assets first. In your invoice view, embed the compiled styleshee
 
 ## Native CSS effects
 
-Native reads the CSS you embed in your Blade view. Compile Tailwind when you build your app. The PDF server needs neither Node.js nor Chrome.
+Compile Tailwind when you build your app. The PDF server needs neither Node.js nor Chrome.
 
 | Style | What Native renders |
 | --- | --- |
@@ -531,7 +545,7 @@ return Pdf::view('dashboard')
 
 ## Fonts
 
-Native accepts local TrueType fonts through `->font()` or the published `fonts` array.
+`Pdf::route()` includes [supported local fonts](#automatic-route-assets) from your stylesheets. You can also supply a TrueType file through `->font()` or the published `fonts` array. Match the font family used by the page.
 
 ```php
 return Pdf::view('invoice')
