@@ -46,6 +46,19 @@ Route::get('/invoice.pdf', function () {
 
 Open `/invoice.pdf` in your app. The downloaded invoice should show **#1001** and **$49.00**.
 
+## Export an existing Laravel page
+
+If `invoices.show` already displays an invoice, reuse its controller, access checks and Blade view in a separate download action.
+
+```php
+return Pdf::route('invoices.show', ['invoice' => $invoice])
+    ->download('invoice.pdf');
+```
+
+You can also pass `Pdf::route(route('invoices.show', $invoice))`. Use a [named GET route](docs/rendering.md#export-a-laravel-route) in the same app that returns HTML.
+
+This feature is on `main` for the next 2.x release. It is also available in [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0) for apps on 1.x.
+
 ## Common tasks
 
 Use `$pdf` from the example above. Set the paper size before you save or download.

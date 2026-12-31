@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [Export an existing Laravel page](docs/rendering.md#export-a-laravel-route) with `Pdf::route()`. Pass a route name and parameters or a URL from Laravel’s `route()` helper. Laravel runs the page’s middleware and route bindings with the current user and session.
+
 ## v2.0.1
 
 - Open the report, invoice and sales dashboard PDFs from the README. Composer now includes the [demo guide](docs/demos/README.md), all three Blade templates, rendered PDFs and PNG previews.

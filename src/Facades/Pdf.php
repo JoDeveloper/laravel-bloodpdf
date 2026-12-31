@@ -14,6 +14,7 @@ use JoDeveloper\LaravelPdf\RenderOptions;
 /**
  * @method static PdfDocument html(string $html, ?RenderOptions $options = null)
  * @method static PdfDocument view(string $view, array $data = [])
+ * @method static PdfDocument route(string $name, mixed $parameters = [])
  * @method static \Generator nativeBatch(iterable $documents, ?RenderOptions $options = null)
  * @method static HtmlString chart(array $option, int $width, int $height)
  * @method static void registerChartController(string $name, callable $controller)
