@@ -3,6 +3,8 @@ from pathlib import Path
 import re
 import sys
 
+from optimize import arithmetic, memory_operations, optimize_body
+
 source, dest = map(Path, sys.argv[1:])
 text = source.read_text()
 namespace = re.search(r"^namespace (.+);$", text, re.M)[1]
@@ -11,8 +13,8 @@ text = text.replace("$__hb", "$" + prefix)
 header, body = text.split("\nfunction f0(", 1)
 body, init = body.split("function __init()", 1)
 body = "function f0(" + body
-# Don't repeatedly copy the entire linear memory for small writes or page growth.
-header = header.replace("$n > 512", "$n > 512 + (strlen($M) >> 10)")
+header = arithmetic(header)
+header = memory_operations(header)
 header = header.replace('$M = substr($M, 0, -8) . str_repeat("\\0", $n * 65536 + 8)',
                         '$M .= str_repeat("\\0", $n * 65536)')
 header = header.replace("if ($old + $n > 65536) return 0xFFFFFFFF;",
@@ -46,10 +48,11 @@ for part in re.split(r"(?=^function f\d+\()", body, flags=re.M):
     if "while (true) {" in implementation:
         implementation = f"global ${prefix}Ticks;\n" + implementation.replace(
             "while (true) {", f"while (true) {{\nif ((++${prefix}Ticks & 8191) === 0) __deadline();")
+    implementation = optimize_body(args, qualify(implementation).rstrip())
     path = parts / f"F{index}.php"
     used.add(path)
     path.write_text(f"<?php\nnamespace {namespace};\nfinal class F{index} {{\n"
-                    f"public static function run({args}) {{\n{qualify(implementation).rstrip()}\n}}\n")
+                    f"public static function run({args}) {{\n{implementation}\n}}\n")
 
 for stale in set(parts.glob("F[0-9]*.php")) - used:
     stale.unlink()

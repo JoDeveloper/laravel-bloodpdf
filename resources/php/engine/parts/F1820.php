@@ -95,9 +95,10 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 $t14 = __ltu64(65535, $l3);
 if ($t14) { break 3; }
-__storeI64($l7, 0);
-$l7 = ($l7 + 8) & 0xFFFFFFFF;
-$l3 = __add64($l3, 8);
+__fill($__bloodpdfEngineM, $l7, 0, 65536);
+__deadline();
+$l7 += 65536;
+$l3 = 65536;
 continue 1;
 }
 } while (false);

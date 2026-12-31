@@ -34,6 +34,16 @@ $l7 = (($l5 < -6917529027641081856)) ? $l0 : $t6;
 $l8 = 0;
 $t7 = __loadI32($l1);
 $l9 = (($l3 < -6917529027641081856)) ? $l1 : $t7;
+if ($l4 > 0 && $l4 <= $l6 - 2 && $l6 <= 65536
+    && $l6 <= $__bloodpdfEngineN - $l7 && $l4 <= $__bloodpdfEngineN - $l9) {
+    __deadline();
+    $needle = __mem_read($l9, $l4);
+    if (\str_contains($needle, ';')) return 0xFFFFFFFF;
+    $table = __mem_read($l7, $l6);
+    $table[0] = ';';
+    $pos = \strpos($table, ';'.$needle.';');
+    return $pos === false ? 0xFFFFFFFF : \substr_count($table, ';', 0, $pos);
+}
 $t8 = __loadI328U($l9);
 $l10 = $t8 & 255;
 $l3 = 1;

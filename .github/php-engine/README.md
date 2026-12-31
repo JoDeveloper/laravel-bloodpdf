@@ -17,6 +17,10 @@ The build reuses the [embedded engine](../../engine/) and worker source. It lowe
 
 `memory.py` shares checked memory operations. `split.py` generates classes that load on demand, limits each module to 64 MiB of linear memory and adds deadline checks in loops. PHP also needs memory for application data, code and output. The calling code releases per-document state after success or failure. OPcache can reuse the compiled classes.
 
+`optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
+
+For initialization, HTML searches and name lookups, the translator checks a fingerprint of the generated arguments and function body before replacing a loop. If the source or compiler changes that function, the translator keeps the original loop. Review the new translation and test it against the original before updating a fingerprint.
+
 ## Check the generated files
 
 Install Composer development dependencies and run both the package tests and the restricted-host check.

@@ -19,4 +19,4 @@ sed -e 's/Copysign/CopySign/g' -e 's/^const NOTICE = .*/const NOTICE = "";/' \
     "$WASM2PHP/tools/wasm2php.php" > "$tmp/tools/wasm2php.php"
 python3 "$here/memory.py" "$tmp/tools/wasm2php.php" "$tmp/tools/wasm2php-runtime.php.inc"
 php -d memory_limit=1G "$tmp/tools/wasm2php.php" "$1" "$tmp/module.php" "JoDeveloper\\LaravelPdf\\Generated\\$2"
-python3 "$here/split.py" "$tmp/module.php" "$3"
+python3 -B "$here/split.py" "$tmp/module.php" "$3"

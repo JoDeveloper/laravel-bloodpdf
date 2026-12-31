@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf as NativePdf;
 use JoDeveloper\LaravelPdf\Spatie\BloodPdfDriver;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\LaravelPdf\Drivers\SupportsReadiness;
 use Spatie\LaravelPdf\Exceptions\CouldNotGeneratePdf;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -25,9 +26,13 @@ final class SpatieTest extends TestCase
         self::assertFalse(app()->bound('laravel-pdf.driver.bloodpdf-exact'));
     }
 
-    public function test_spatie_and_the_native_facade_produce_the_same_scaled_tagged_document(): void
+    #[TestWith(['auto'])]
+    #[TestWith(['php'])]
+    public function test_spatie_and_the_native_facade_produce_the_same_scaled_tagged_document(string $runtime): void
     {
-        if (BundledBinaries::bloodpdf() === null) {
+        if ($runtime === 'php') {
+            config(['bloodpdf.runtime' => 'php', 'bloodpdf.binary' => __DIR__.'/missing-binary']);
+        } elseif (BundledBinaries::bloodpdf() === null) {
             self::markTestSkipped('No BloodPDF binary is bundled for this platform.');
         }
 

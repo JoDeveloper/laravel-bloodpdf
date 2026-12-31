@@ -37,6 +37,16 @@ $l10 = ($l9 + 1) & 0xFFFFFFFF;
 $t6 = __loadI32($l1);
 $l1 = ($l4) ? $l1 : $t6;
 $l11 = ($l1 + 1) & 0xFFFFFFFF;
+if ($l5 > 0 && $l5 <= 1024 && $l3 >= $l5
+    && $l3 <= $__bloodpdfEngineN - $l9 && $l5 <= $__bloodpdfEngineN - $l1) {
+    $needle = __mem_read($l1, $l5);
+    for ($pos = 0; $pos <= $l8; $pos += 65536) {
+        __deadline();
+        $chunk = __mem_read($l9 + $pos, \min(65536 + $l5 - 1, $l3 - $pos));
+        if (\str_contains(\strtolower($chunk), $needle)) return 1;
+    }
+    return 0;
+}
 $l5 = 0;
 $t7 = __loadI328U($l1);
 $l12 = $t7 & 255;
