@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.3.0
+
+- `Pdf::route()` automatically decodes WOFF2 fonts with TrueType outlines using the bundled decoder. Local fonts work offline.
+- Allow [remote stylesheets, images and fonts](docs/rendering.md#remote-assets) from trusted HTTPS hosts with `BLOODPDF_REMOTE_ASSET_HOSTS`. Downloads are off by default.
+- Browse the [documentation and PDF demos](https://jodeveloper.github.io/laravel-bloodpdf/), including an [English and Arabic boarding pass](https://jodeveloper.github.io/laravel-bloodpdf/?demo=webfonts) with embedded web fonts.
+
 ## v2.2.0
 
 - `Pdf::route()` now includes [local stylesheets, compiled Tailwind, images and supported fonts](docs/rendering.md#automatic-route-assets) automatically. Your existing Blade page stays unchanged.

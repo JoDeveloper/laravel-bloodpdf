@@ -4,7 +4,7 @@
     "type": "library",
     "license": "MIT",
     "support": {
-        "docs": "https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md"
+        "docs": "https://jodeveloper.github.io/laravel-bloodpdf/"
     },
     "keywords": ["laravel", "pdf", "bloodpdf", "native", "blade"],
     "require": {

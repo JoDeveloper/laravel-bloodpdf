@@ -1,6 +1,8 @@
 # Laravel BloodPDF
 
-Turn Laravel routes, Blade views or trusted HTML into searchable PDFs. Rendering runs offline using only PHP and the bundled native BloodPDF engine.
+Turn Laravel routes, Blade views or trusted HTML into searchable PDFs. The bundled Native engine works offline without Chrome or Node.js.
+
+[Documentation](https://jodeveloper.github.io/laravel-bloodpdf/#install) · [Try the PDF demos](https://jodeveloper.github.io/laravel-bloodpdf/) · [Rendering reference](docs/rendering.md)
 
 ## Install
 
@@ -12,13 +14,13 @@ composer require jodeveloper/laravel-bloodpdf
 
 ## Sample PDFs
 
-Select a preview to open the full A4 PDF. Composer installs the three Blade templates in `vendor/jodeveloper/laravel-bloodpdf/examples/gallery/`.
+Select a preview to open the full A4 PDF. Composer includes all four Blade templates in `vendor/jodeveloper/laravel-bloodpdf/examples/gallery/`.
 
 | Monthly report | Invoice | Sales dashboard |
 | :---: | :---: | :---: |
 | [<img src="docs/demos/report.png" width="245" alt="Trail report with a mountain illustration and a work table">](docs/demos/report.pdf) | [<img src="docs/demos/invoice.png" width="245" alt="Itemized invoice with a deposit and balance due">](docs/demos/invoice.pdf) | [<img src="docs/demos/dashboard.png" width="245" alt="Sales dashboard with line, bar and doughnut charts">](docs/demos/dashboard.pdf) |
 
-[Run the demos and customize the Blade templates](docs/demos/README.md)
+See an [English and Arabic boarding pass](https://jodeveloper.github.io/laravel-bloodpdf/?demo=webfonts) rendered with `Pdf::route()` and WOFF2 fonts, or [run the demos in your app](docs/demos/README.md).
 
 ## Download your first invoice
 
@@ -57,9 +59,15 @@ return Pdf::route('invoices.show', ['invoice' => $invoice])
 
 You can also pass `Pdf::route(route('invoices.show', $invoice))`. Use a [named GET route](docs/rendering.md#export-a-laravel-route) in the same app that returns HTML.
 
-**Keep your Blade page unchanged.** Starting in v2.2.0, `Pdf::route()` automatically includes local stylesheets, compiled Tailwind, images and supported fonts in the PDF. If you use `@vite`, deploy the production build with your app. [See which assets work offline](docs/rendering.md#automatic-route-assets).
+**Keep your Blade page unchanged.** `Pdf::route()` includes local CSS, compiled Tailwind, images and [fonts with TrueType outlines](docs/rendering.md#automatic-route-assets), including WOFF2. If you use `@vite`, deploy the production build with your app.
 
-Route export is also available in v2.1.0 and [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0). Those releases require embedded assets.
+**Using Google Fonts or a CDN?** Enable PHP cURL and list the HTTPS hosts you trust in `.env`. For example, Google Fonts uses two hosts.
+
+```dotenv
+BLOODPDF_REMOTE_ASSET_HOSTS=fonts.googleapis.com,fonts.gstatic.com
+```
+
+The same `Pdf::route()` call now includes [remote stylesheets, images and fonts](docs/rendering.md#remote-assets). Leave the list empty to stay offline.
 
 ## Common tasks
 
@@ -72,7 +80,7 @@ Use `$pdf` from the example above. Set the paper size before you save or downloa
 | Get the PDF bytes | `$bytes = $pdf->output();` |
 | Set a 100 × 50 mm label | `$pdf->paperSize('100mm 50mm')->precisePaperSize()->margin(4);` |
 
-For `Pdf::view()` and `Pdf::html()`, embed images and compiled CSS yourself. BloodPDF does not download remote files or run JavaScript.
+For `Pdf::view()` and `Pdf::html()`, embed images and compiled CSS yourself. These methods stay offline. Native does not run page scripts.
 
 The [rendering guide](docs/rendering.md) covers page numbers, fonts, charts, Tailwind, Spatie, batch exports and upgrading from 1.x.
 

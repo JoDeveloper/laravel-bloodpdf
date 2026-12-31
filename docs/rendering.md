@@ -1,8 +1,8 @@
 # Rendering guide
 
-[Back to Laravel BloodPDF](../README.md)
+[Quick start](https://jodeveloper.github.io/laravel-bloodpdf/#install) · [PDF demos](https://jodeveloper.github.io/laravel-bloodpdf/) · [Back to Laravel BloodPDF](../README.md)
 
-For working examples, [render a report, invoice or sales dashboard](demos/README.md) with your own data.
+For working examples, [render a report, invoice, sales dashboard or bilingual boarding pass](demos/README.md).
 
 ## Set up the Native engine
 
@@ -14,7 +14,7 @@ Composer installs a prebuilt BloodPDF executable for each supported system. PHP 
 | macOS | Apple Silicon and Intel from macOS 14.4 |
 | Windows | x64 with the Microsoft Visual C++ runtime |
 
-The worker account needs execute permission for `vendor/jodeveloper/laravel-bloodpdf/resources/bin`. Preserve executable bits when copying a deployment. Native rendering never downloads a renderer.
+Preserve execute permissions for the worker in `vendor/jodeveloper/laravel-bloodpdf/resources/bin` and the [WOFF2 decoder](../engine/woff2/README.md) in `resources/woff2/bin` under the same package. Composer includes both for every supported platform.
 
 `Pdf::chart()` uses the same executable with `--chart`. Enable PHP DOM to validate the returned SVG.
 
@@ -79,7 +79,7 @@ return Pdf::route($page)->inline('invoice.pdf');
 
 - **Access checks.** Laravel runs the page’s middleware and route bindings with the current user and active session. Protect both endpoints and authorize access to the requested record. Choose the route in your code. Never pass a user-supplied URL or route name.
 - **Page response.** Use a read-only, named GET route on the current scheme, host and port. It must return a nonempty HTML page with status 200. Redirects, error pages, JSON and file streams cannot be printed.
-- **Rendering.** Laravel renders the page and BloodPDF embeds its local assets in a copy of the HTML. Include the data you want to print in the server response. Native does not run page scripts.
+- **Rendering.** Laravel renders the page and BloodPDF embeds assets in a copy of the HTML. Include the data you want to print in the server response. Native does not run page scripts.
 
 ### Automatic route assets
 
@@ -87,13 +87,30 @@ Keep your existing Blade page, `@vite` directives and `asset()` calls. Only the 
 
 | On the page | What the PDF uses |
 | --- | --- |
-| Stylesheets | Local `<link rel="stylesheet">` files, including CSS emitted for a Vite JavaScript entry. Relative `@import` and `url()` paths resolve from each stylesheet. |
-| Images | Local PNG, JPEG, GIF, BMP and SVG files in `<img>` and CSS backgrounds. PHP GD can also convert WebP and AVIF images up to 4,194,304 pixels when the relevant codec is available. |
-| Fonts | Local `@font-face` sources in TTF, OTF or WOFF with TrueType outlines. For WOFF2-only pages, [register a matching TTF](#fonts) on the PDF without editing the view. |
+| Stylesheets | `<link rel="stylesheet">` files, including CSS emitted for a Vite JavaScript entry. Relative `@import` and `url()` paths resolve from each stylesheet. |
+| Images | PNG, JPEG, GIF, BMP and SVG files in `<img>` and CSS backgrounds. PHP GD can also convert WebP and AVIF images up to 4,194,304 pixels when the relevant codec is available. |
+| Fonts | `@font-face` sources in TTF, OTF, WOFF or WOFF2 with TrueType outlines. The bundled decoder converts WOFF2 files and base64 WOFF2 data URLs automatically. |
 
-Files must exist under `public/` or Laravel’s standard `public/storage` link to `storage/app/public`. URLs under your configured `ASSET_URL` work when the files also exist locally. BloodPDF never requests a CDN, a private download route or a Vite development server. Missing or unsupported files can leave gaps or cause font fallback. Native [CSS support](#native-css-effects) still applies.
+BloodPDF looks for files under `public/` and Laravel’s standard `public/storage` link to `storage/app/public` first. This also works for URLs under your configured `ASSET_URL`. Local files and embedded fonts work offline.
 
-Each export has a 16 MiB asset budget, including repeated references and base64 expansion. Up to 128 linked stylesheets can be loaded, with at most 16 levels of imports. Exceeding a limit raises `RenderException`.
+Use a static font for each weight and style you need. WOFF2 collections and fonts with CFF outlines are unsupported. If a font is missing or cannot be decoded, Native can use a later supported source or a [registered TrueType font](#fonts). Missing images may leave gaps. Native [CSS support](#native-css-effects) still applies.
+
+Each export has a 16 MiB asset budget, including repeated references and base64 expansion. It can load up to 128 linked stylesheets with 16 levels of imports and attempt up to 64 WOFF2 conversions. Exceeding these limits raises `RenderException`.
+
+### Remote assets
+
+To include remote files, enable PHP cURL and set `BLOODPDF_REMOTE_ASSET_HOSTS` once in `.env`. For a page using Google Fonts and a logo from your own CDN, replace `cdn.example.com` with your CDN hostname.
+
+```dotenv
+BLOODPDF_REMOTE_ASSET_HOSTS=fonts.googleapis.com,fonts.gstatic.com,cdn.example.com
+```
+
+Refresh Laravel’s configuration cache if you use it. Keep the same Blade view and `Pdf::route()` call. PHP fetches the allowed files before handing the HTML to the offline worker. Leave the setting empty to disable downloads. It has no effect on `Pdf::view()` or `Pdf::html()`.
+
+- List exact hostnames, including any hosts used by redirects, imported CSS and font files. For Google Fonts, `fonts.googleapis.com` serves the CSS and `fonts.gstatic.com` serves the fonts.
+- Use public HTTPS URLs on port 443. The downloader skips the application host, private network addresses and URLs with embedded credentials. It does not forward the visitor’s cookies or authorization headers. Only allow hosts you trust with the requested paths and query strings.
+- A missing file, failed request or unsupported response can cause a missing style, image or font. Serve CSS as `text/css` and use the matching image or font content type.
+- Downloads share a 16 MiB limit and a budget of 32 requests per export, including redirects. Each file can follow up to three redirects. The downloader allows up to five seconds per transfer within a 15-second budget. System DNS resolution can take longer.
 
 ## Headers, footers and page numbers
 
@@ -545,7 +562,7 @@ return Pdf::view('dashboard')
 
 ## Fonts
 
-`Pdf::route()` includes [supported local fonts](#automatic-route-assets) from your stylesheets. You can also supply a TrueType file through `->font()` or the published `fonts` array. Match the font family used by the page.
+`Pdf::route()` includes [supported fonts](#automatic-route-assets) from your stylesheets. You can also supply a TrueType file through `->font()` or the published `fonts` array. Match the font family used by the page.
 
 ```php
 return Pdf::view('invoice')
