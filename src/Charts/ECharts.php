@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
+use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\RenderException;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\ExecutableFinder;
@@ -91,34 +92,10 @@ final class ECharts
         }
         $payload = $this->encode($option, $width, $height);
 
-        $binary = $this->config->get('bloodpdf.binary');
-        if ($binary === null || $binary === 'bloodpdf') {
-            $binary = self::defaultBinary();
-        }
-        if (! is_string($binary) || trim($binary) === '') {
-            throw new RenderException('Check the configured BLOODPDF_BINARY path.');
-        }
-        $resolvedBinary = is_file($binary) ? $binary : (new ExecutableFinder)->find($binary);
-        if ($resolvedBinary === null || ! is_executable($resolvedBinary)) {
-            throw new RenderException('The chart renderer is unavailable. Set BLOODPDF_BINARY to a compatible executable.');
-        }
         $timeout = $this->config->get('bloodpdf.charts.timeout', 5);
         $timeout = is_numeric($timeout) && (float) $timeout > 0 ? (float) $timeout : 5.0;
 
-        try {
-            $process = new Process([$resolvedBinary, '--chart']);
-            $process->setInput($payload)->setTimeout($timeout)->run();
-            if (! $process->isSuccessful()) {
-                throw new RenderException('The chart renderer failed.');
-            }
-            $svg = trim($process->getOutput());
-        } catch (RenderException $exception) {
-            throw $exception;
-        } catch (ProcessTimedOutException) {
-            throw new RenderException('The chart renderer timed out.');
-        } catch (Throwable) {
-            throw new RenderException('The chart renderer is unavailable.');
-        }
+        $svg = trim($this->renderSvg($payload, $timeout));
 
         $images = [];
         foreach ($option['paints'] ?? [] as $paint) {
@@ -131,6 +108,45 @@ final class ECharts
         }
 
         return new HtmlString($svg);
+    }
+
+    private function renderSvg(string $payload, float $timeout): string
+    {
+        if (! NativeRuntime::allowsProcesses()) {
+            return NativeRuntime::renderChart($payload, $timeout);
+        }
+
+        $binary = $this->config->get('bloodpdf.binary');
+        if ($binary === null || $binary === 'bloodpdf') {
+            $binary = BundledBinaries::charts();
+            if (! NativeRuntime::canExecute($binary)) {
+                return NativeRuntime::renderChart($payload, $timeout);
+            }
+        } else {
+            if (! is_string($binary) || trim($binary) === '') {
+                throw new RenderException('Check the configured BLOODPDF_BINARY path.');
+            }
+            $binary = is_file($binary) ? $binary : (new ExecutableFinder)->find($binary);
+            if (! NativeRuntime::canExecute($binary)) {
+                throw new RenderException('The chart renderer is unavailable. Set BLOODPDF_BINARY to a compatible executable.');
+            }
+        }
+
+        try {
+            $process = new Process([$binary, '--chart']);
+            $process->setInput($payload)->setTimeout($timeout)->run();
+            if (! $process->isSuccessful()) {
+                throw new RenderException('The chart renderer failed.');
+            }
+
+            return $process->getOutput();
+        } catch (RenderException $exception) {
+            throw $exception;
+        } catch (ProcessTimedOutException) {
+            throw new RenderException('The chart renderer timed out.');
+        } catch (Throwable) {
+            throw new RenderException('The chart renderer is unavailable.');
+        }
     }
 
     private function encode(array $option, int $width, int $height): string

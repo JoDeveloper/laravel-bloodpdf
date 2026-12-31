@@ -7,6 +7,7 @@ namespace JoDeveloper\LaravelPdf\Tests;
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
+use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\Renderers\NativeBatchOutput;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
 use JoDeveloper\LaravelPdf\RenderException;
@@ -100,7 +101,7 @@ final class NativeBatchTest extends TestCase
         $pdfs = [];
         foreach ($batch as $key => $pdf) {
             if ($pdfs === []) {
-                self::assertSame(32, $read);
+                self::assertSame(NativeRuntime::canExecute(BundledBinaries::bloodpdf()) ? 32 : 1, $read);
             }
             self::assertSame(count($pdfs) % 3, $key);
             $pdfs[] = $pdf;
@@ -148,6 +149,10 @@ final class NativeBatchTest extends TestCase
 
     public function test_an_empty_input_needs_no_worker_and_custom_binary_errors_propagate(): void
     {
+        config(['bloodpdf.runtime' => 'auto']);
+        if (! NativeRuntime::allowsProcesses()) {
+            self::markTestSkipped('Custom worker errors require process support.');
+        }
         $renderer = new NativeRenderer('/missing/renderer');
         self::assertSame([], iterator_to_array($renderer->renderBatch([], new RenderOptions)));
         $this->expectException(RenderException::class);
@@ -174,7 +179,8 @@ final class NativeBatchTest extends TestCase
         $options = new RenderOptions;
         $options->fonts = [['family' => 'Missing', 'path' => '/missing/font.ttf']];
         $this->expectException(RenderException::class);
-        $this->expectExceptionMessage('failed to read font');
+        $this->expectExceptionMessage(NativeRuntime::canExecute(BundledBinaries::bloodpdf())
+            ? 'failed to read font' : 'could not read the local font');
         iterator_to_array(Pdf::nativeBatch(['first', 'second'], $options));
     }
 

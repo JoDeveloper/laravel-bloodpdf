@@ -38,7 +38,7 @@ final class BundledBinaries
     public static function platform(?string $osFamily = null, ?string $machine = null): ?array
     {
         $osFamily ??= PHP_OS_FAMILY;
-        $machine ??= php_uname('m');
+        $machine ??= function_exists('php_uname') ? php_uname('m') : '';
 
         $os = match (strtolower($osFamily)) {
             'linux' => 'linux',

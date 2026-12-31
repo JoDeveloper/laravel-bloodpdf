@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    // Use 'php' to run in process even if the worker is executable.
+    'runtime' => env('BLOODPDF_RUNTIME', 'auto'),
     'binary' => env('BLOODPDF_BINARY'),
     'timeout' => (int) env('BLOODPDF_TIMEOUT', 60),
 

@@ -9,6 +9,7 @@ use Illuminate\Foundation\ViteException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite as ViteFacade;
 use JoDeveloper\LaravelPdf\Assets\RouteAssets;
+use JoDeveloper\LaravelPdf\Assets\Woff2;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RoutePage;
@@ -164,15 +165,38 @@ final class RouteAssetsTest extends TestCase
         self::assertSame($bytes, file_get_contents(public_path('fonts/plex.woff2')));
     }
 
+    public function test_woff2_fonts_decode_in_php_when_process_execution_is_disabled(): void
+    {
+        config(['bloodpdf.runtime' => 'php']);
+        $bytes = file_get_contents(__DIR__.'/Fixtures/fonts/ibm-plex-sans-latin-400-normal.woff2');
+        $html = $this->embed('<style>@font-face{font-family:Plex;src:url(data:font/woff2;base64,'.base64_encode($bytes).') format("woff2")}</style>');
+
+        self::assertSame(1, preg_match('~url\(data:font/ttf;base64,([^)]+)\)~', $html, $matches));
+        $font = base64_decode($matches[1], true);
+        self::assertStringStartsWith("\x00\x01\x00\x00", $font);
+        self::assertSame('b23e70be9e4cb70b85c4a85f92a51d314522e46213d31b85b37f53c4316cf58b', hash('sha256', $font));
+    }
+
+    public function test_woff2_php_decoder_obeys_its_deadline(): void
+    {
+        config(['bloodpdf.runtime' => 'php']);
+        $bytes = file_get_contents(__DIR__.'/Fixtures/fonts/ibm-plex-sans-latin-400-normal.woff2');
+
+        self::assertNull((new Woff2(0.000000001))->decode($bytes));
+    }
+
     public function test_broken_or_unsupported_woff2_files_leave_the_next_source_usable(): void
     {
         $this->files->dumpFile(public_path('broken.woff2'), "wOF2\x00\x01".str_repeat("\0", 64));
         $this->files->dumpFile(public_path('cff.woff2'), 'wOF2OTTO'.str_repeat("\0", 64));
         $this->files->dumpFile(public_path('large.woff2'), "wOF2\x00\x01".str_repeat("\0", 10).pack('N', 100_000_000).str_repeat("\0", 48));
         $this->files->dumpFile(public_path('ok.ttf'), 'ttf');
-        $html = $this->embed('<style>@font-face{src:url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(/ok.ttf)}</style>');
+        foreach (['auto', 'php'] as $runtime) {
+            config(['bloodpdf.runtime' => $runtime]);
+            $html = $this->embed('<style>@font-face{src:url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(/ok.ttf)}</style>');
 
-        self::assertStringContainsString('url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(data:font/ttf;base64,dHRm)', $html);
+            self::assertStringContainsString('url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(data:font/ttf;base64,dHRm)', $html);
+        }
     }
 
     public function test_unsupported_font_sources_do_not_mask_truetype_fallbacks(): void

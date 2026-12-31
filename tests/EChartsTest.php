@@ -8,6 +8,7 @@ use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
+use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\RenderException;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -41,6 +42,41 @@ final class EChartsTest extends TestCase
 
         self::assertStringStartsWith('<svg', $chart->toHtml());
         self::assertStringContainsString('width="320"', $chart->toHtml());
+    }
+
+    public function test_php_chart_output_matches_the_worker_and_can_be_embedded_in_a_pdf_view(): void
+    {
+        config(['bloodpdf.runtime' => 'auto', 'bloodpdf.binary' => null]);
+        $option = [
+            'type' => 'line',
+            'data' => [
+                'labels' => ['North', 'South', 'West'],
+                'datasets' => [[
+                    'label' => 'Orders',
+                    'data' => [4, 9, 6],
+                    'borderColor' => '#1367ae',
+                    'backgroundColor' => 'rgba(19, 103, 174, 0.2)',
+                    'pointRadius' => 3,
+                ]],
+            ],
+            'options' => [
+                'plugins' => ['title' => ['display' => true, 'text' => 'Regional orders']],
+                'scales' => ['y' => ['beginAtZero' => true]],
+            ],
+        ];
+
+        $nativeSvg = Pdf::chart($option, 320, 160)->toHtml();
+        $nativePdf = Pdf::view('chart', compact('option'))->paperSize('320px 160px')->margin(0)->output();
+
+        config(['bloodpdf.runtime' => 'php']);
+        $phpSvg = Pdf::chart($option, 320, 160)->toHtml();
+        $phpPdf = Pdf::view('chart', compact('option'))->paperSize('320px 160px')->margin(0)->output();
+
+        self::assertSame($nativeSvg, $phpSvg);
+        self::assertSame($nativePdf, $phpPdf);
+        self::assertStringContainsString('Regional orders', $phpSvg);
+        self::assertStringContainsString('North', $phpSvg);
+        self::assertStringContainsString('Orders', $phpSvg);
     }
 
     #[DataProvider('supportedSeries')]
@@ -151,6 +187,10 @@ final class EChartsTest extends TestCase
 
     public function test_missing_binary_uses_generic_error(): void
     {
+        if (! NativeRuntime::allowsProcesses()) {
+            self::markTestSkipped('The PHP runtime does not use a configured executable.');
+        }
+
         $this->app['config']->set('bloodpdf.binary', '/no/such/private/path');
         try {
             Pdf::chart(['series' => [['type' => 'line']]], 10, 10);
@@ -163,6 +203,9 @@ final class EChartsTest extends TestCase
 
     private function setRenderer(string $output, string $error = '', int $exitCode = 0, int $delayMicros = 0): void
     {
+        if (! NativeRuntime::allowsProcesses()) {
+            self::markTestSkipped('This test uses a custom worker process.');
+        }
         if (PHP_OS_FAMILY === 'Windows') {
             self::markTestSkipped('The test renderer uses a POSIX executable script.');
         }

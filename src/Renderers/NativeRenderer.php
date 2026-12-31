@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
+use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use Symfony\Component\Process\Process;
@@ -45,7 +46,9 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        return $this->renderHtml($html, $options);
+        return $this->usesPhp()
+            ? $this->renderPhp($html, $options, 0, null)
+            : $this->renderHtml($html, $options);
     }
 
     /**
@@ -56,6 +59,18 @@ final class NativeRenderer
     {
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
+
+        if ($this->usesPhp()) {
+            $offset = 0;
+            foreach ($documents as $key => $html) {
+                if (! is_string($html)) {
+                    throw new InvalidArgumentException('Each native batch document must be an HTML string.');
+                }
+                yield $key => $this->renderPhp($html, $options, $offset++, $key);
+            }
+
+            return;
+        }
 
         $batch = $this->usesBundledBinary();
         $documentOffset = 0;
@@ -135,6 +150,23 @@ final class NativeRenderer
         return $output;
     }
 
+    private function usesPhp(): bool
+    {
+        return $this->usesBundledBinary()
+            ? ! NativeRuntime::canExecute(BundledBinaries::bloodpdf())
+            : ! NativeRuntime::allowsProcesses();
+    }
+
+    private function renderPhp(string $html, RenderOptions $options, int $index, int|string|null $key): string
+    {
+        [$pdf, $warnings] = NativeRuntime::renderPdf(
+            $html, $options, $this->pageSize($options), $this->marginArgument($options),
+            [...$this->fonts, ...$options->fonts], $this->timeout,
+        );
+
+        return $this->completeDocument($pdf, $warnings, $index, $key);
+    }
+
     private function renderHtml(
         string $html,
         RenderOptions $options,
@@ -198,7 +230,17 @@ final class NativeRenderer
     private function command(RenderOptions $options): array
     {
         $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
-        $css = $this->pageSizeCss($options, $arguments);
+        $css = null;
+        $size = $this->pageSize($options);
+        if ($size !== null) {
+            if ($options->paperSize !== null && ! $this->usesBundledBinary()
+                && $options->preferCssPageSize !== false && ! $options->precisePaperSize) {
+                $css = '@page{size:'.str_replace(',', ' ', $size).'}';
+            } else {
+                $arguments[] = '--page-size';
+                $arguments[] = $size;
+            }
+        }
 
         if ($options->tagged) {
             $arguments[] = '--tagged';
@@ -319,10 +361,7 @@ final class NativeRenderer
         return $binary;
     }
 
-    /**
-     * @param  list<string>  $arguments
-     */
-    private function pageSizeCss(RenderOptions $options, array &$arguments): ?string
+    private function pageSize(RenderOptions $options): ?string
     {
         if ($options->paperSize !== null) {
             ['width' => $width, 'height' => $height, 'unit' => $unit] = $options->paperSize;
@@ -333,14 +372,7 @@ final class NativeRenderer
                 [$width, $height] = [$height, $width];
             }
 
-            if ($this->usesBundledBinary() || $options->preferCssPageSize === false || $options->precisePaperSize) {
-                $arguments[] = '--page-size';
-                $arguments[] = $this->formatNumber($width).$unit.','.$this->formatNumber($height).$unit;
-
-                return null;
-            }
-
-            return '@page{size:'.$this->formatNumber($width).$unit.' '.$this->formatNumber($height).$unit.'}';
+            return $this->formatNumber($width).$unit.','.$this->formatNumber($height).$unit;
         }
 
         if ($options->format !== null) {
@@ -350,8 +382,7 @@ final class NativeRenderer
                 throw new InvalidArgumentException('Unsupported BloodPDF page format: '.$options->format);
             }
 
-            $arguments[] = '--page-size';
-            $arguments[] = $format;
+            return $format;
         }
 
         return null;

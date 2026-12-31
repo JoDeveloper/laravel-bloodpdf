@@ -124,6 +124,13 @@ jobs:
           worker=$(php -r 'require "vendor/autoload.php"; echo JoDeveloper\LaravelPdf\BundledBinaries::bloodpdf();')
           php engine/smoke.php "$worker"
 
+      - name: Render a chart and WOFF2 font without process access
+        shell: bash
+        run: >-
+          php -d memory_limit=128M -d ffi.enable=0 -d opcache.enable_cli=0
+          -d disable_functions=proc_open,proc_get_status,proc_close,proc_terminate,exec,system,shell_exec,passthru,popen,pcntl_exec
+          .github/php-engine/smoke.php
+
       - name: Run all package and visual regression tests
         shell: bash
         run: |
