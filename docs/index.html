@@ -6,13 +6,13 @@
   <title>Laravel BloodPDF · Documentation and PDF examples</title>
   <meta name="description" content="Turn Laravel routes, Blade views and HTML into searchable PDFs without Chrome or Node.js. Try four working examples and copy the PHP and Blade templates.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
     <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
-    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></symbol>
     <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
@@ -24,10 +24,14 @@
       <a class="version" href="https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v2.3.0">v2.3.0</a>
       <nav aria-label="Main">
         <a href="#examples">Examples</a>
-        <a href="#install">Quick start</a>
+        <a href="playground/">Playground</a>
+        <a class="quick" href="#install">Quick start</a>
         <a href="#reference">Reference</a>
         <a class="github" href="https://github.com/JoDeveloper/laravel-bloodpdf">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
       </nav>
+      <button class="theme" type="button" aria-label="Dark mode" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M20.5 14a9 9 0 0 1-10.5-10.5A9 9 0 1 0 20.5 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+      </button>
     </div>
   </header>
 
@@ -45,7 +49,7 @@
     -&gt;inline(<span class="str" id="filename">'report.pdf'</span>);</code></pre>
         </div>
         <div class="actions">
-          <a class="primary" href="#install">Get started <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="primary" href="playground/"><svg aria-hidden="true"><use href="#code"/></svg> Open playground</a>
           <a id="source" href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/examples/gallery/report.blade.php">Blade template <svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
       </div>
@@ -73,6 +77,7 @@
           <nav aria-label="On this page">
             <strong>On this page</strong>
             <a href="#install">Quick start</a>
+            <a href="#playground">Use the playground</a>
             <a href="#run">Run the examples</a>
             <a href="#route">Export a route</a>
             <a href="#assets">CSS, images and fonts</a>
@@ -84,6 +89,7 @@
         <article>
           <section id="install">
             <h2>Quick start</h2>
+            <p>Try the <a href="playground/">live playground</a> to edit HTML and CSS and download a PDF in your browser. To generate PDFs in a Laravel app, follow the steps below.</p>
             <p>Use Laravel 12 or 13 with PHP 8.2 or later. PHP needs <code>proc_open</code> and permission to run the bundled executables.</p>
             <div class="codebox"><pre><code>composer require jodeveloper/laravel-bloodpdf</code></pre></div>
             <p>Add this route to <code>routes/web.php</code>. Keep only one copy of each import.</p>
@@ -104,6 +110,14 @@ Route::get(<span class="str">'/hello.pdf'</span>, <span class="kw">fn</span> () 
               </ul>
               <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#set-up-the-native-engine">Check your installation</a>
             </details>
+          </section>
+
+          <section id="playground">
+            <h2>Use the playground</h2>
+            <p>Open the <a href="playground/">playground</a> and change “Studio North” in the invoice. In CSS, change <code>--accent</code> to <code>#c91b34</code>. The preview updates as you type. Choose the trail report to try page breaks.</p>
+            <p>Choose <strong>Download PDF</strong> to save the preview. To reuse your own template in Laravel, choose <strong>Copy code</strong> and paste the HTML and CSS into <code>resources/views/invoice.blade.php</code>. Only use trusted code in Blade. In your download action, return the view as a PDF.</p>
+            <div class="codebox"><pre><code><span class="kw">return</span> Pdf::view(<span class="str">'invoice'</span>)-&gt;download(<span class="str">'invoice.pdf'</span>);</code></pre></div>
+            <p>The playground runs BloodPDF in your browser. Edits stay in the tab until you reload. Use self-contained HTML and CSS up to 256 KiB. The playground cannot run page scripts or Blade directives. Use Laravel for <a href="#route">routes</a> and <a href="#assets">linked assets</a>.</p>
           </section>
 
           <section id="run">

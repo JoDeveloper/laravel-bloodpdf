@@ -1,0 +1,34 @@
+namespace bloodpdf.wasm
+
+// One instance per edit. The host copies the result and discards the instance.
+priv struct Output {
+    pdf: Vec<u8>
+}
+
+@export("bloodpdf_create")
+pub fn bloodpdf_create() -> u64 {
+    match std.hot.try_box_new(Output { pdf: [] }) {
+        .Ok(handle) => handle
+        .Err(_) => 0
+    }
+}
+
+@export("bloodpdf_render")
+pub fn bloodpdf_render(handle: u64, html: [u8]) -> i32 {
+    let .Some(output) = std.hot.try_box_take<Output>(handle) else { return -1 }
+    let source = std.text.from_utf8_lossy(html)
+    let result = bloodpdf.render_html_to_pdf(source, bloodpdf.RenderOptions.default())
+    output.pdf = result.pdf_bytes
+    let len = output.pdf.len().to_i32()
+    std.hot.box_put(handle, move output)
+    len
+}
+
+@export("bloodpdf_copy_output")
+pub fn bloodpdf_copy_output(handle: u64, mut dest: [u8]) -> i32 {
+    let .Some(output) = std.hot.try_box_take<Output>(handle) else { return -1 }
+    let len = output.pdf.len()
+    if dest.len() != len { return -1 }
+    let _ = std.slice.copy_bytes(mut dest[0..len], output.pdf.view_of()[0..len])
+    len.to_i32()
+}

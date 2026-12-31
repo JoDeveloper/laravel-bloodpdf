@@ -5,6 +5,9 @@
 /.github/comparison/samples/*.pdf binary
 /docs/demos/*.pdf binary
 /docs/demos/*.png binary
+/docs/playground export-ignore
+/docs/playground/*.wasm binary
+/docs/playground/vendor/** binary
 /resources/bin/* binary
 /resources/woff2/bin/* binary
 *.woff2 binary

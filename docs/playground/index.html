@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Live HTML to PDF playground · Laravel BloodPDF</title>
+  <meta name="description" content="Edit HTML and CSS, preview the PDF as you type and download it. BloodPDF renders the document locally in your browser.">
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="playground.css">
+  <script type="module" src="playground.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1 7"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="hash" viewBox="0 0 24 24"><path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/></symbol>
+    <symbol id="page" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <header class="bar">
+    <a class="brand" href="../" aria-label="Laravel BloodPDF"><img src="../mark.svg" width="27" height="30" alt=""><span>Laravel BloodPDF</span></a>
+    <h1>Playground</h1>
+    <nav aria-label="Main">
+      <a href="../#playground"><svg aria-hidden="true"><use href="#book"/></svg> Docs</a>
+    </nav>
+    <button class="theme" type="button" aria-label="Dark mode" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M20.5 14a9 9 0 0 1-10.5-10.5A9 9 0 1 0 20.5 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
+    </button>
+  </header>
+  <main>
+    <div class="controls">
+      <select id="example" aria-label="Example">
+        <option value="invoice">Invoice</option>
+        <option value="report">Trail report</option>
+        <option value="starter">Hello world</option>
+      </select>
+      <button id="reset" title="Reset example" aria-label="Reset example"><svg aria-hidden="true"><use href="#undo"/></svg><span>Reset</span></button>
+      <button id="copy-code" title="Copy HTML with CSS" aria-label="Copy HTML with CSS"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy code</span></button>
+      <div class="spacer"></div>
+      <span id="status" role="status" title="BloodPDF generation time, excluding preview and typing delay">Loading renderer…</span>
+      <button id="download" class="primary" disabled><svg aria-hidden="true"><use href="#save"/></svg> Download PDF</button>
+    </div>
+    <div class="editors" data-show="html">
+      <div class="tabs">
+        <button aria-controls="html" aria-pressed="true">HTML</button>
+        <button aria-controls="css" aria-pressed="false">CSS</button>
+      </div>
+      <section class="editor">
+        <label for="html"><svg aria-hidden="true"><use href="#code"/></svg> HTML</label>
+        <div class="input">
+          <pre class="lines" aria-hidden="true"></pre>
+          <pre class="syntax" aria-hidden="true"></pre>
+          <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="HTML" aria-describedby="note"></textarea>
+        </div>
+      </section>
+      <section class="editor">
+        <label for="css"><svg aria-hidden="true"><use href="#hash"/></svg> CSS</label>
+        <div class="input">
+          <pre class="lines" aria-hidden="true"></pre>
+          <pre class="syntax" aria-hidden="true"></pre>
+          <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="CSS" aria-describedby="note"></textarea>
+        </div>
+      </section>
+      <p id="note"><svg aria-hidden="true"><use href="#lock"/></svg> Runs locally. No uploads, scripts, Blade or remote assets.</p>
+    </div>
+    <section class="viewer" aria-label="PDF preview">
+      <div class="tools">
+        <strong><svg aria-hidden="true"><use href="#page"/></svg> PDF preview</strong>
+        <button id="prev" aria-label="Previous page" disabled><svg aria-hidden="true"><use href="#left"/></svg></button>
+        <span id="position" aria-live="polite">– / –</span>
+        <button id="next" aria-label="Next page" disabled><svg aria-hidden="true"><use href="#right"/></svg></button>
+        <div class="spacer"></div>
+        <button id="minus" aria-label="Zoom out" disabled>−</button>
+        <button id="fit" aria-label="Fit page" title="Fit page" disabled>Fit</button>
+        <button id="plus" aria-label="Zoom in" disabled>+</button>
+        <button id="expand-view" aria-label="Expand preview" aria-pressed="false" title="Expand preview"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+      </div>
+      <div id="viewport" tabindex="0" aria-label="PDF page">
+        <div id="paper"></div>
+        <p id="message" role="alert">Loading preview…</p>
+      </div>
+    </section>
+  </main>
+  <div id="feedback" role="status"></div>
+  <noscript>Enable JavaScript to run the renderer, or <a href="../demos/invoice.pdf">open a sample PDF</a>.</noscript>
+</body>
+</html>
