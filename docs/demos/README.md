@@ -1,12 +1,13 @@
 # PDF demos
 
-These three examples use the same PHP facade and native BloodPDF worker. Each Blade file includes its own sample data and styles. You can try one without copying any of the others.
+[Preview the PDFs and copy the code](https://jodeveloper.github.io/laravel-bloodpdf/). Each example has its own Blade template. The first three run offline. The boarding pass fetches English and Arabic fonts from a CDN.
 
 | Example | Blade template | Finished PDF | Local URL |
 | --- | --- | --- | --- |
 | Monthly report | [report.blade.php](../../examples/gallery/report.blade.php) | [Open report](report.pdf) | `/pdf-demos/report` |
 | Invoice | [invoice.blade.php](../../examples/gallery/invoice.blade.php) | [Open invoice](invoice.pdf) | `/pdf-demos/invoice` |
 | Sales dashboard | [dashboard.blade.php](../../examples/gallery/dashboard.blade.php) | [Open dashboard](dashboard.pdf) | `/pdf-demos/dashboard` |
+| [Boarding pass](#bilingual-boarding-pass) | [webfonts.blade.php](../../examples/gallery/webfonts.blade.php) | [Open pass](webfonts.pdf) | `/pdf-demos/ticket.pdf` |
 
 ## Run a demo in Laravel
 
@@ -38,9 +39,35 @@ The original PDFs and PNG previews are in `vendor/jodeveloper/laravel-bloodpdf/d
 
 The templates set their own padding. Zero print margins let the dashboard header extend to the paper edges. The `tagged()` option adds a document structure tree. The text is selectable and the graphics stay sharp when you zoom.
 
+## Bilingual boarding pass
+
+The [boarding pass](webfonts.pdf) uses `Pdf::route()` to render a page with IBM Plex Sans and Noto Sans Arabic. The stylesheet links in [webfonts.blade.php](../../examples/gallery/webfonts.blade.php) load WOFF2 fonts from jsDelivr. The PDF embeds the fonts so it opens offline.
+
+Copy the template as above. Enable PHP cURL, add the following host to your local `.env` and refresh the configuration cache if you use it.
+
+```dotenv
+BLOODPDF_REMOTE_ASSET_HOSTS=cdn.jsdelivr.net
+```
+
+Use the imports from the first example and add these routes to `routes/web.php`.
+
+```php
+if (app()->isLocal()) {
+    Route::view('/pdf-demos/ticket', 'demos.webfonts')->name('demos.webfonts');
+
+    Route::get('/pdf-demos/ticket.pdf', fn () => Pdf::route('demos.webfonts')
+        ->format('A4')
+        ->margin(0)
+        ->tagged()
+        ->inline('webfonts.pdf'));
+}
+```
+
+Open `/pdf-demos/ticket` for the HTML page or `/pdf-demos/ticket.pdf` for the PDF. Only list [trusted asset hosts](../rendering.md#remote-assets) in your app.
+
 ## Use your own data
 
-Each template starts with an `@php` block. A value supplied to `Pdf::view()` overrides the corresponding sample value. For a production template, remove the sample defaults and pass all required fields from your controller. Keep the calculations that derive totals and charts.
+The three offline templates start with an `@php` block. A value supplied to `Pdf::view()` overrides the corresponding sample value. For a production template, remove the sample defaults and pass all required fields from your controller. Keep the calculations that derive totals and charts.
 
 The snippets below are controller method bodies. Import `JoDeveloper\LaravelPdf\Facades\Pdf` at the top of the controller.
 
@@ -151,7 +178,7 @@ Edit `$palette` to change the series colors and legend together. The [native cha
 
 ## Rebuild the gallery from source
 
-From a checkout of this repository, install the development dependencies and run the [PHP renderer](../../examples/gallery/render.php). It boots Laravel through Testbench and writes all three PDFs to the directory you choose. Existing files with the same names are replaced.
+From a checkout of this repository, install the development dependencies and run the [PHP renderer](../../examples/gallery/render.php). It boots Laravel through Testbench and writes the three offline PDFs to the directory you choose. Existing files with the same names are replaced.
 
 ```sh
 composer install
@@ -159,13 +186,13 @@ php examples/gallery/render.php storage/demo-pdfs
 php vendor/bin/phpunit tests/GalleryTest.php
 ```
 
-The gallery tests check the generated and published PDF text, page count, document tags and vector output. They also check custom invoice calculations. For the full text checks, install Poppler’s `pdftotext` on the test machine.
+Add `--webfonts` to also generate the boarding pass. This option enables requests to `cdn.jsdelivr.net` for the demo and needs PHP cURL and internet access. The gallery tests run offline and check the published boarding pass for embedded fonts. They also check PDF text, page count, document tags, vector output and invoice calculations. For the full text checks, install Poppler’s `pdftotext` on the test machine.
 
 To refresh the published files after changing a template, use the commands below. Poppler’s `pdftoppm` makes the PNG previews from the finished PDFs. The Laravel app needs no image conversion tool.
 
 ```sh
-php examples/gallery/render.php docs/demos
-for page in report invoice dashboard; do
+php examples/gallery/render.php docs/demos --webfonts
+for page in report invoice dashboard webfonts; do
     pdftoppm -singlefile -png -r 132 "docs/demos/$page.pdf" "docs/demos/$page"
 done
 ```

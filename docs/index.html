@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laravel BloodPDF · Documentation and PDF examples</title>
+  <meta name="description" content="Turn Laravel routes, Blade views and HTML into searchable PDFs without Chrome or Node.js. Try four working examples and copy the PHP and Blade templates.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+  </svg>
+  <a class="skip" href="#install">Skip to the guide</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img src="mark.svg" width="30" height="34" alt="">Laravel BloodPDF</a>
+      <a class="version" href="https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v2.3.0">v2.3.0</a>
+      <nav aria-label="Main">
+        <a href="#examples">Examples</a>
+        <a href="#install">Quick start</a>
+        <a href="#reference">Reference</a>
+        <a class="github" href="https://github.com/JoDeveloper/laravel-bloodpdf">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap hero" id="examples" aria-label="PDF examples">
+      <div class="intro">
+        <h1>Turn Laravel<br>pages into <em>PDFs.</em></h1>
+        <p>Create searchable PDFs from routes, Blade views or HTML. Run the bundled renderer without Chrome or Node.js.</p>
+        <div class="codebox featured">
+          <div class="label"><svg aria-hidden="true"><use href="#code"/></svg><span id="example-name">Monthly report</span></div>
+          <pre><code><span class="kw">return</span> <span class="class">Pdf</span>::<span id="method">view</span>(<span class="str" id="template">'demos.report'</span>)
+    -&gt;format(<span class="str">'A4'</span>)
+    -&gt;margin(<span class="num">0</span>)
+    -&gt;tagged()
+    -&gt;inline(<span class="str" id="filename">'report.pdf'</span>);</code></pre>
+        </div>
+        <div class="actions">
+          <a class="primary" href="#install">Get started <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a id="source" href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/examples/gallery/report.blade.php">Blade template <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <nav class="switcher" aria-label="Select an example">
+          <a data-demo="report" aria-current="true" href="demos/report.pdf">Report</a>
+          <a data-demo="invoice" href="demos/invoice.pdf">Invoice</a>
+          <a data-demo="dashboard" href="demos/dashboard.pdf">Dashboard</a>
+          <a data-demo="webfonts" href="demos/webfonts.pdf">Boarding pass</a>
+        </nav>
+        <a id="preview" href="demos/report.pdf">
+          <img width="1093" height="1544" src="demos/report.png" alt="Open the monthly trail report PDF with an illustrated mountain lake and a table of repairs">
+        </a>
+        <div class="toolbar">
+          <a id="open" href="demos/report.pdf"><span aria-live="polite">report.pdf</span> <svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a id="download" href="demos/report.pdf" download><svg aria-hidden="true"><use href="#save"/></svg> Download PDF</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="guide">
+      <div class="wrap body">
+        <aside>
+          <nav aria-label="On this page">
+            <strong>On this page</strong>
+            <a href="#install">Quick start</a>
+            <a href="#run">Run the examples</a>
+            <a href="#route">Export a route</a>
+            <a href="#assets">CSS, images and fonts</a>
+            <a href="#output">Paper and output</a>
+            <a href="#spatie">Spatie Laravel PDF</a>
+            <a href="#reference">Reference</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="install">
+            <h2>Quick start</h2>
+            <p>Use Laravel 12 or 13 with PHP 8.2 or later. PHP needs <code>proc_open</code> and permission to run the bundled executables.</p>
+            <div class="codebox"><pre><code>composer require jodeveloper/laravel-bloodpdf</code></pre></div>
+            <p>Add this route to <code>routes/web.php</code>. Keep only one copy of each import.</p>
+            <div class="codebox"><pre><code><span class="kw">use</span> Illuminate\Support\Facades\Route;
+<span class="kw">use</span> JoDeveloper\LaravelPdf\Facades\Pdf;
+
+Route::get(<span class="str">'/hello.pdf'</span>, <span class="kw">fn</span> () =&gt;
+    Pdf::html(<span class="str">'&lt;h1&gt;Hello, Laravel!&lt;/h1&gt;'</span>)
+        -&gt;download(<span class="str">'hello.pdf'</span>)
+);</code></pre></div>
+            <p>Visit <code>/hello.pdf</code> in your app. Open the download and select the text “Hello, Laravel!”</p>
+            <details>
+              <summary>Supported servers</summary>
+              <ul>
+                <li>Linux on x64 or ARM64</li>
+                <li>macOS 14.4 or later on Apple Silicon or Intel</li>
+                <li>Windows x64 with the Microsoft Visual C++ runtime</li>
+              </ul>
+              <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#set-up-the-native-engine">Check your installation</a>
+            </details>
+          </section>
+
+          <section id="run">
+            <h2>Run the examples</h2>
+            <p>The previews above come from PDFs generated by Laravel. To change the data, copy a template into your project. The report, invoice and dashboard run offline. Enable PHP DOM for the dashboard charts.</p>
+            <div class="codebox"><pre><code>mkdir -p resources/views/demos
+cp -n vendor/jodeveloper/laravel-bloodpdf/examples/gallery/*.blade.php resources/views/demos/</code></pre></div>
+            <p>Using the imports above, add this local preview route to <code>routes/web.php</code>. Visit <code>/pdf-demos/report</code>, <code>/pdf-demos/invoice</code> or <code>/pdf-demos/dashboard</code>.</p>
+            <div class="codebox"><pre><code><span class="kw">if</span> (app()-&gt;isLocal()) {
+    Route::get(<span class="str">'/pdf-demos/{name}'</span>, <span class="kw">fn</span> (string $name) =&gt;
+        Pdf::view(<span class="str">"demos.$name"</span>)
+            -&gt;format(<span class="str">'A4'</span>)-&gt;margin(<span class="num">0</span>)-&gt;tagged()
+            -&gt;inline(<span class="str">"$name.pdf"</span>)
+    )-&gt;whereIn(<span class="str">'name'</span>, [<span class="str">'report'</span>, <span class="str">'invoice'</span>, <span class="str">'dashboard'</span>]);
+}</code></pre></div>
+            <p>Try changing a trail distance in <code>report.blade.php</code> and reload the page. The total updates automatically. You can also <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/demos/README.md#use-your-own-data">pass data from your controller</a>.</p>
+            <h3 id="boarding-pass">English and Arabic boarding pass</h3>
+            <p>The <a href="demos/webfonts.pdf">boarding pass</a> loads WOFF2 fonts through a named route. Enable PHP cURL and add this host to <code>.env</code>. Refresh cached configuration if needed.</p>
+            <div class="codebox"><pre><code>BLOODPDF_REMOTE_ASSET_HOSTS=cdn.jsdelivr.net</code></pre></div>
+            <p>Add both routes below, then visit <code>/pdf-demos/ticket.pdf</code> in your local app.</p>
+            <div class="codebox"><pre><code><span class="kw">if</span> (app()-&gt;isLocal()) {
+    Route::view(<span class="str">'/pdf-demos/ticket'</span>, <span class="str">'demos.webfonts'</span>)
+        -&gt;name(<span class="str">'demos.webfonts'</span>);
+
+    Route::get(<span class="str">'/pdf-demos/ticket.pdf'</span>, <span class="kw">fn</span> () =&gt;
+        Pdf::route(<span class="str">'demos.webfonts'</span>)
+            -&gt;format(<span class="str">'A4'</span>)-&gt;margin(<span class="num">0</span>)-&gt;tagged()
+            -&gt;inline(<span class="str">'webfonts.pdf'</span>)
+    );
+}</code></pre></div>
+          </section>
+
+          <section id="route">
+            <h2>Export an existing route</h2>
+            <p>Already have an invoice page? In your download action, pass its route name and model. Laravel runs the page’s middleware and route bindings with the current user and session.</p>
+            <div class="codebox"><pre><code><span class="kw">return</span> Pdf::route(<span class="str">'invoices.show'</span>, [<span class="str">'invoice'</span> =&gt; $invoice])
+    -&gt;download(<span class="str">'invoice.pdf'</span>);</code></pre></div>
+            <p>Use a read-only, named GET route in the same app that returns HTML. Authorize both endpoints and choose the route in your code. Never accept a URL or route name directly from user input.</p>
+            <p>Include the content in the server response. Native does not run page scripts. For charts, pass PHP arrays to <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#native-charts"><code>Pdf::chart()</code></a> to generate inline SVG.</p>
+          </section>
+
+          <section id="assets">
+            <h2>CSS, images and fonts</h2>
+            <p><code>Pdf::route()</code> embeds local stylesheets, images and supported fonts in a copy of your page. For Tailwind, deploy your compiled CSS and Vite manifest. Keep the original Blade template unchanged.</p>
+            <h3>WOFF2 fonts</h3>
+            <p>Local WOFF2 fonts work offline. Use static fonts with TrueType outlines and a separate file for each weight. Collections and CFF outlines are unsupported.</p>
+            <h3>Google Fonts and CDNs</h3>
+            <p>Remote downloads are off by default. Enable PHP cURL and list trusted public HTTPS hosts in <code>.env</code>. Google Fonts uses one host for styles and another for the fonts.</p>
+            <div class="codebox"><pre><code>BLOODPDF_REMOTE_ASSET_HOSTS=fonts.googleapis.com,fonts.gstatic.com</code></pre></div>
+            <p>Include each host used by imports and redirects. Refresh cached configuration after editing. <code>Pdf::view()</code> and <code>Pdf::html()</code> stay offline and need embedded assets.</p>
+            <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#remote-assets">Check supported files and download limits <svg aria-hidden="true"><use href="#external"/></svg></a>
+          </section>
+
+          <section id="output">
+            <h2>Paper and output</h2>
+            <p>Prepare the document first. Margins are in millimeters by default.</p>
+            <div class="codebox"><pre><code>$pdf = Pdf::view(<span class="str">'demos.invoice'</span>)-&gt;format(<span class="str">'A4'</span>)-&gt;margin(<span class="num">0</span>);</code></pre></div>
+            <dl>
+              <dt>Preview</dt><dd><code>return $pdf-&gt;inline('invoice.pdf');</code></dd>
+              <dt>Download</dt><dd><code>return $pdf-&gt;download('invoice.pdf');</code></dd>
+              <dt>Save locally</dt><dd><code>$pdf-&gt;disk('local')-&gt;save('invoice.pdf');</code></dd>
+              <dt>Get bytes</dt><dd><code>$bytes = $pdf-&gt;output();</code></dd>
+            </dl>
+            <p>For a custom label, set both dimensions and use <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#paper-sizes">precise paper sizing</a>.</p>
+            <div class="codebox"><pre><code><span class="kw">return</span> Pdf::view(<span class="str">'shipping.label'</span>, $data)
+    -&gt;paperSize(<span class="str">'100mm 50mm'</span>)-&gt;precisePaperSize()
+    -&gt;margin(<span class="num">4</span>)-&gt;inline(<span class="str">'label.pdf'</span>);</code></pre></div>
+          </section>
+
+          <section id="spatie">
+            <h2>Spatie Laravel PDF</h2>
+            <p>If your app uses <code>spatie/laravel-pdf:^2.14</code>, keep its facade and select the <code>bloodpdf</code> driver. Use the standalone facade for <code>Pdf::route()</code>.</p>
+            <div class="codebox"><pre><code><span class="kw">use</span> Spatie\LaravelPdf\Facades\Pdf;
+
+Pdf::view(<span class="str">'demos.report'</span>)
+    -&gt;driver(<span class="str">'bloodpdf'</span>)
+    -&gt;format(<span class="str">'A4'</span>)
+    -&gt;save(<span class="str">'report.pdf'</span>);</code></pre></div>
+            <p>Set <code>LARAVEL_PDF_DRIVER=bloodpdf</code> to use this driver by default.</p>
+          </section>
+
+          <section id="reference">
+            <h2>Reference</h2>
+            <ul class="links">
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md">Full rendering guide</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#headers-footers-and-page-numbers">Headers, footers and page numbers</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#native-layout">Layouts and Tailwind CSS</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#native-charts">Charts and dashboards</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/demos/README.md#save-print-and-troubleshoot">Troubleshooting</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/CHANGELOG.md">Changelog</a></li>
+            </ul>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="./"><img src="mark.svg" width="24" height="27" alt="">Laravel BloodPDF</a>
+    <a href="https://packagist.org/packages/jodeveloper/laravel-bloodpdf">Packagist</a>
+    <a href="https://github.com/JoDeveloper/laravel-bloodpdf">GitHub</a>
+  </footer>
+</body>
+</html>

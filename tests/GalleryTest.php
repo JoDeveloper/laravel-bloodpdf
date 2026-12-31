@@ -52,6 +52,22 @@ final class GalleryTest extends TestCase
         }
     }
 
+    public function test_published_webfonts_boarding_pass_is_tagged_single_page_with_embedded_fonts(): void
+    {
+        $pdf = file_get_contents(__DIR__.'/../docs/demos/webfonts.pdf');
+
+        self::assertSame(1, preg_match_all('~/Type\\s*/Page\\b~', $pdf));
+        self::assertStringContainsString('/StructTreeRoot', $pdf);
+        self::assertStringContainsString('/FontFile2', $pdf);
+        self::assertStringContainsString('IBMPlexSans', $pdf);
+        self::assertStringContainsString('NotoSansArabic', $pdf);
+
+        $text = $this->extractText($pdf);
+        foreach (['Boarding pass', 'Samira Haddad', 'AMM', 'BEY'] as $label) {
+            self::assertStringContainsString($label, $text);
+        }
+    }
+
     public function test_dashboard_handles_months_without_orders(): void
     {
         $sales = array_fill_keys(['Jan', 'Feb', 'Mar'], [
