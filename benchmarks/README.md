@@ -4,7 +4,7 @@ We tested [`main` at 26076fd](https://github.com/JoDeveloper/laravel-bloodpdf/tr
 
 ## Fresh and reused workers
 
-The [README comparison](../README.md#laravel-pdf-package-comparison) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. The [script](native-facades.php) gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled.
+The [worker comparison](../README.md#fresh-and-reused-workers) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. The [script](native-facades.php) gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled. The separate [12-configuration comparison](../README.md#laravel-pdf-package-comparison) disables worker reuse and starts a standalone process for each native export.
 
 - **Fresh worker** measures the first PDF, including worker startup.
 - **Reused worker** measures the second PDF. The worker renders a different invoice before the timer starts.

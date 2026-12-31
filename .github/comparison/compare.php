@@ -25,12 +25,12 @@ require __DIR__.'/invoice-checks.php';
 $chrome = getenv('CHROME_PATH');
 $wkhtmltopdf = getenv('WKHTMLTOPDF_PATH');
 $output = $argv[1] ?? '';
-$rounds = (int) ($argv[2] ?? 15);
+$rounds = filter_var($argv[2] ?? 300, FILTER_VALIDATE_INT);
 $cli = getenv('WEASYPRINT_PATH');
 $python = getenv('WEASYPRINT_PYTHON');
 check($chrome && is_executable($chrome) && $wkhtmltopdf && is_executable($wkhtmltopdf), 'Set CHROME_PATH and WKHTMLTOPDF_PATH.');
 check($cli && is_executable($cli) && $python && is_executable($python), 'Set WEASYPRINT_PATH and WEASYPRINT_PYTHON.');
-check($rounds > 0 && $rounds % 2 === 1, 'Pass an odd number of rounds.');
+check($rounds > 0, 'Pass a positive number of rounds.');
 check($output && ! file_exists($output) && mkdir($output), 'Pass a new output directory.');
 
 $app = Application::create();
@@ -48,6 +48,9 @@ config([
     'snappy.pdf.binary' => $wkhtmltopdf,
     'bloodpdf.binary' => null,
     'bloodpdf.fonts' => [],
+    'bloodpdf.runtime' => 'auto',
+    // Neither facade should inherit a running worker from another export.
+    'bloodpdf.reuse_worker' => false,
     'laravel-pdf.cache.automatic' => false,
     'laravel-pdf.browsershot.chrome_path' => $chrome,
     'laravel-pdf.browsershot.node_modules_path' => $root.'/node_modules',
@@ -68,6 +71,7 @@ $environment = [
     'python' => runCommand([$python, '--version']),
     'weasyprint' => runCommand([$cli, '--version']),
     'worker_sha256' => hash_file('sha256', BundledBinaries::bloodpdf()),
+    'reuse_worker' => config('bloodpdf.reuse_worker'),
     'node' => runCommand(['node', '--version']),
     'puppeteer' => json_decode(file_get_contents($root.'/node_modules/puppeteer/package.json'), true)['version'],
     'wkhtmltopdf' => runCommand([$wkhtmltopdf, '--version']),
@@ -119,6 +123,9 @@ $renderers += [
     },
 ];
 
+$csv = fopen("$output/results.csv", 'xb');
+check($csv !== false, 'Could not create results.csv.');
+fwrite($csv, "items,round,invoice,renderer,ms,bytes,pages\n");
 $results = [];
 try {
     foreach ([8, 160] as $rows) {
@@ -129,6 +136,7 @@ try {
             $html = view('comparison::invoice', $data)->render();
             $hashes = [];
             foreach ($order as $name) {
+                $app->forgetScopedInstances();
                 config(['bloodpdf.runtime' => $name === 'bloodpdf-php' ? 'php' : 'auto']);
                 gc_collect_cycles();
                 $start = hrtime(true);
@@ -147,7 +155,17 @@ try {
                 $results[$rows][$name]['bytes'][] = strlen($pdf);
                 $results[$rows][$name]['pages'][] = $pages;
             }
-            check($hashes['bloodpdf'] === $hashes['bloodpdf-php'], 'BloodPDF runtimes produced different PDFs.');
+            check($hashes['bloodpdf'] === $hashes['bloodpdf-php'] && $hashes['bloodpdf'] === $hashes['spatie-bloodpdf'],
+                "BloodPDF outputs differ for $rows items, round $round.");
+            // Save each validated round in a fixed order, independent of the rotating run order.
+            if ($round > 0) {
+                $i = $round - 1;
+                foreach ($results[$rows] as $name => $sample) {
+                    fprintf($csv, "%d,%d,%d,%s,%.4f,%d,%d\n", $rows, $round, $data['number'], $name,
+                        $sample['ms'][$i], $sample['bytes'][$i], $sample['pages'][$i]);
+                }
+                fflush($csv);
+            }
             printf("%d items, round %d complete\n", $rows, $round);
             $order[] = array_shift($order);
         }
@@ -157,19 +175,10 @@ try {
         }
     }
 } finally {
+    fclose($csv);
     fclose($pipes[0]);
     fclose($pipes[1]);
     proc_close($worker);
 }
 
-$csv = fopen("$output/results.csv", 'wb');
-fwrite($csv, "items,round,invoice,renderer,ms,bytes,pages\n");
-foreach ($results as $rows => $group) {
-    for ($i = 0; $i < $rounds; $i++) {
-        foreach ($group as $name => $sample) {
-            fprintf($csv, "%d,%d,%d,%s,%.4f,%d,%d\n", $rows, $i + 1, 50101 + $i, $name, $sample['ms'][$i], $sample['bytes'][$i], $sample['pages'][$i]);
-        }
-    }
-}
-fclose($csv);
 file_put_contents("$output/results.json", json_encode(compact('environment', 'results'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)."\n");

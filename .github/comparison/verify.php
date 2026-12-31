@@ -101,15 +101,18 @@ try {
     chdir(__DIR__);
     $data = json_decode(file_get_contents('invoice-results.json'), true, flags: JSON_THROW_ON_ERROR);
     $rounds = $data['environment']['rounds'] ?? null;
-    check($rounds === 15, 'Expected 15 measured rounds.');
+    check($rounds === 300, 'Expected 300 measured rounds.');
+    check(($data['environment']['reuse_worker'] ?? null) === false, 'Expected fresh native processes.');
     check(array_keys($data['results']) === [8, 160], 'Expected both invoice sizes.');
     $readme = file_get_contents('../../README.md');
     $table = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', str_replace('**', '', $readme));
     check(preg_match('/^## Laravel PDF package comparison\R(.*?)(?=^## |\z)/ms', $table, $section) === 1, 'Missing README comparison.');
-    $comparisons = explode('<details>', $section[1], 2);
-    check(count($comparisons) === 2, 'Missing earlier package comparison.');
-    verifyWorkerBenchmarks($comparisons[0]);
-    check(preg_match_all('/^\|.*\|$/m', $comparisons[1], $lines) === count(RENDERERS) + 2, 'Expected one table of 12 configurations.');
+    check(str_contains($section[1], '300 rounds') && str_contains($section[1], '7,200'), 'Missing comparison sample counts.');
+    check(preg_match_all('/^\|.*\|$/m', $section[1], $lines) === count(RENDERERS) + 2, 'Expected one table of 12 configurations.');
+    check($lines[0][0] === '| Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |',
+        'Incorrect time and size columns.');
+    check(preg_match('/^## Fresh and reused workers\R(.*?)(?=^## |\z)/ms', $table, $workers) === 1, 'Missing worker comparison.');
+    verifyWorkerBenchmarks($workers[1]);
     $tableRows = array_slice($lines[0], 2);
     $guide = file_get_contents('README.md');
     $csv = ['items,round,invoice,renderer,ms,bytes,pages'];
@@ -162,18 +165,23 @@ try {
             }
         }
     }
-    check($totalSamples === 360, 'Expected exactly 360 measured exports.');
+    check($totalSamples === 7200, 'Expected exactly 7,200 measured exports.');
     check(file('invoice-results.csv', FILE_IGNORE_NEW_LINES) === $csv, 'CSV and original JSON differ.');
-    foreach (RENDERERS as $name => $label) {
+    $order = $times[160];
+    asort($order, SORT_NUMERIC);
+    $expectedRows = [];
+    foreach (array_keys($order) as $name) {
+        $label = RENDERERS[$name];
         $row = sprintf('| %s | %.2f ms | %.2f KiB | %.2f ms | %.2f KiB |', $label,
             $times[8][$name], $bytes[8][$name] / 1024, $times[160][$name], $bytes[160][$name] / 1024);
         check(in_array($row, $tableRows, true), "README mismatch. Expected $row");
+        $expectedRows[] = $row;
     }
+    check($expectedRows === $tableRows, 'Sort the comparison by median time for 160 items.');
     foreach ([8, 160] as $rows) {
-        if (preg_match('/under (\d+(?:\.\d+)?) ms/', $comparisons[1], $claim)) {
-            check(max($times[$rows]['bloodpdf'], $times[$rows]['spatie-bloodpdf']) < (float) $claim[1], 'Check the median time claim.');
-        }
         foreach (['spatie-bloodpdf', 'bloodpdf-php'] as $name) {
+            check($data['results'][$rows][$name]['bytes'] === $data['results'][$rows]['bloodpdf']['bytes'],
+                "BloodPDF sizes differ for $rows items.");
             check(hash_file('sha256', "samples/$name-$rows.pdf") === hash_file('sha256', "samples/bloodpdf-$rows.pdf"), "BloodPDF samples differ for $rows items.");
         }
     }
@@ -183,7 +191,7 @@ try {
     sort($recorded);
     check($hashes === $recorded, 'SHA256SUMS does not match the benchmark inputs and outputs.');
     echo "Verified 2,400 facade timings and 1,200 sets of 16 invoices across 300 rounds per case.\n";
-    echo "Verified 360 earlier exports, 48 v2.4.0 medians, 24 sample sizes, timing ranges and SHA-256 checksums.\n";
+    echo "Verified 7,200 exports, 48 comparison medians, 24 sample sizes, timing ranges and SHA-256 checksums.\n";
     if (in_array('--pdf', $argv, true)) {
         echo "Verified all sample pages, products, prices and totals using Poppler.\n";
     }

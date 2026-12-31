@@ -1,29 +1,29 @@
-# Laravel PDF invoice comparison for v2.4.0
+# Laravel PDF invoice comparison
 
-The [earlier comparison in the README](../../README.md#laravel-pdf-package-comparison) covers 12 configurations over 15 rounds on one Apple M3 Max. The [300-round worker benchmarks](../../benchmarks/README.md) measure the newer code on `main` separately.
+The [README table](../../README.md#laravel-pdf-package-comparison) compares 12 configurations over 300 rounds for each of two invoice sizes. The 7,200 measured exports exclude 24 warm-ups. The [worker benchmarks](../../benchmarks/README.md) measure first and subsequent exports in a Laravel request separately.
 
 We used the same [Blade invoice](invoice.blade.php) throughout. It has two text columns, A4 paper and 12 mm margins. The results cover text invoices only. Charts, images, custom fonts and complex layouts can change the results.
 
-[All 360 measurements (CSV)](invoice-results.csv) · [Environment and raw data (JSON)](invoice-results.json) · [Benchmark script](compare.php) · [Checksums](SHA256SUMS)
+[All 7,200 measurements (CSV)](invoice-results.csv) · [Environment and raw data (JSON)](invoice-results.json) · [Benchmark script](compare.php) · [Checksums](SHA256SUMS)
 
 ## Inspect the PDFs
 
-Each link opens invoice 50101, the first measured export after warm-up. The file sizes below are for that export. The ranges include the fastest and slowest of all 15 measured exports for each case.
+Each link opens invoice 50101, the first measured export after warm-up. The file sizes below are for that export. The ranges include the fastest and slowest of all 300 measured exports for each case.
 
 | Package and driver | 8 items · PDF | Time range (ms) | 160 items · PDF | Time range (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| Spatie with BloodPDF (Native) | [1,841 bytes](samples/spatie-bloodpdf-8.pdf) | 4.80–9.38 | [6,005 bytes](samples/spatie-bloodpdf-160.pdf) | 5.15–8.09 |
-| Laravel BloodPDF (Native) | [1,841 bytes](samples/bloodpdf-8.pdf) | 3.96–13.40 | [6,005 bytes](samples/bloodpdf-160.pdf) | 6.11–7.39 |
-| Laravel mPDF | [29,562 bytes](samples/laravel-mpdf-8.pdf) | 29.11–32.75 | [36,430 bytes](samples/laravel-mpdf-160.pdf) | 143.72–152.71 |
-| Spatie with Dompdf | [1,785 bytes](samples/spatie-dompdf-8.pdf) | 13.97–15.43 | [7,616 bytes](samples/spatie-dompdf-160.pdf) | 146.47–165.04 |
-| Barryvdh Laravel Dompdf | [1,785 bytes](samples/laravel-dompdf-8.pdf) | 15.33–17.05 | [7,616 bytes](samples/laravel-dompdf-160.pdf) | 147.49–155.82 |
-| WeasyPrint (reused Python process) | [8,501 bytes](samples/weasyprint-python-8.pdf) | 71.07–115.09 | [15,757 bytes](samples/weasyprint-python-160.pdf) | 185.22–239.85 |
-| Spatie with Chrome PHP | [50,591 bytes](samples/spatie-chrome-8.pdf) | 259.34–369.08 | [163,017 bytes](samples/spatie-chrome-160.pdf) | 252.61–366.95 |
-| Laravel BloodPDF (PHP fallback) | [1,841 bytes](samples/bloodpdf-php-8.pdf) | 97.60–100.44 | [6,005 bytes](samples/bloodpdf-php-160.pdf) | 351.12–354.08 |
-| Barryvdh Laravel Snappy | [12,379 bytes](samples/laravel-snappy-8.pdf) | 418.93–524.85 | [20,899 bytes](samples/laravel-snappy-160.pdf) | 444.96–528.84 |
-| Spatie with Browsershot | [50,597 bytes](samples/spatie-browsershot-8.pdf) | 511.59–594.89 | [163,056 bytes](samples/spatie-browsershot-160.pdf) | 534.52–603.15 |
-| WeasyPrint CLI | [8,501 bytes](samples/weasyprint-cli-8.pdf) | 558.99–692.68 | [15,757 bytes](samples/weasyprint-cli-160.pdf) | 650.08–719.75 |
-| pontedilana/php-weasyprint | [8,501 bytes](samples/php-weasyprint-8.pdf) | 510.27–611.85 | [15,757 bytes](samples/php-weasyprint-160.pdf) | 655.75–719.90 |
+| Laravel BloodPDF (Native) | [1,841 bytes](samples/bloodpdf-8.pdf) | 3.80–24.97 | [6,005 bytes](samples/bloodpdf-160.pdf) | 4.10–45.48 |
+| Spatie with BloodPDF (Native) | [1,841 bytes](samples/spatie-bloodpdf-8.pdf) | 3.88–22.54 | [6,005 bytes](samples/spatie-bloodpdf-160.pdf) | 4.21–29.98 |
+| Laravel mPDF | [29,562 bytes](samples/laravel-mpdf-8.pdf) | 36.83–77.68 | [36,430 bytes](samples/laravel-mpdf-160.pdf) | 192.08–502.86 |
+| Spatie with Dompdf | [1,785 bytes](samples/spatie-dompdf-8.pdf) | 17.46–38.45 | [7,616 bytes](samples/spatie-dompdf-160.pdf) | 206.30–458.78 |
+| Barryvdh Laravel Dompdf | [1,785 bytes](samples/laravel-dompdf-8.pdf) | 20.86–43.88 | [7,616 bytes](samples/laravel-dompdf-160.pdf) | 209.94–746.85 |
+| WeasyPrint (reused Python process) | [8,501 bytes](samples/weasyprint-python-8.pdf) | 93.99–273.19 | [15,757 bytes](samples/weasyprint-python-160.pdf) | 232.57–719.26 |
+| Spatie with Chrome PHP | [50,591 bytes](samples/spatie-chrome-8.pdf) | 236.47–1237.53 | [163,017 bytes](samples/spatie-chrome-160.pdf) | 245.08–1109.68 |
+| Laravel BloodPDF (PHP fallback) | [1,841 bytes](samples/bloodpdf-php-8.pdf) | 116.86–323.08 | [6,005 bytes](samples/bloodpdf-php-160.pdf) | 444.86–1158.90 |
+| Barryvdh Laravel Snappy | [12,379 bytes](samples/laravel-snappy-8.pdf) | 406.27–2329.25 | [20,899 bytes](samples/laravel-snappy-160.pdf) | 419.14–4025.60 |
+| Spatie with Browsershot | [50,597 bytes](samples/spatie-browsershot-8.pdf) | 543.48–1854.61 | [163,056 bytes](samples/spatie-browsershot-160.pdf) | 551.06–1596.67 |
+| pontedilana/php-weasyprint | [8,501 bytes](samples/php-weasyprint-8.pdf) | 583.53–1304.29 | [15,757 bytes](samples/php-weasyprint-160.pdf) | 714.61–1868.37 |
+| WeasyPrint CLI | [8,501 bytes](samples/weasyprint-cli-8.pdf) | 601.62–1426.01 | [15,757 bytes](samples/weasyprint-cli-160.pdf) | 731.52–3391.20 |
 
 Every short invoice fit on one A4 page and totaled **USD 57.32**. Every long invoice totaled **USD 7,505.60**. Snappy used four pages for the long invoice. The other configurations used five.
 
@@ -31,23 +31,23 @@ All three BloodPDF configurations produced identical PDF bytes for each invoice.
 
 ## What we measured
 
-We used macOS 27.3.1 on an Apple M3 Max with PHP 8.4.28 (CLI OPcache off), Laravel 13.50.0 and Poppler 26.12.0. The [raw data](invoice-results.json) includes package versions and the SHA-256 hash of the bundled macOS ARM64 executable.
+We ran [Laravel BloodPDF at 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b) on an Apple M4 with macOS 27.4, PHP 8.4.29 (CLI OPcache off), Laravel 13.50.0 and Poppler 26.11.0. The [raw data](invoice-results.json) includes package versions and the SHA-256 hash of the bundled macOS ARM64 executable.
 
 1. We loaded Laravel once and rendered the Blade view once per round. Every configuration received the same HTML in that round. The invoice number changed each round.
-2. For each invoice size, we warmed up each configuration once, then ran 15 measured rounds. We rotated the starting configuration by one place per round. Spatie’s automatic PDF cache was off.
+2. For each invoice size, we warmed up each configuration once, then ran 300 measured rounds. We rotated the starting configuration by one place per round, so each configuration ran first 25 times. We cleared Laravel’s scoped instances before each export, disabled Spatie’s automatic PDF cache and set `bloodpdf.reuse_worker` to `false`. Both native paths started a fresh process per PDF.
 3. We timed the PHP call until the PDF bytes returned, including any subprocess startup and temporary file handling by the renderer. Laravel boot, Blade rendering, saving the samples and validation were outside the timer.
 4. We [checked every PDF](invoice-checks.php), including warm-ups, with Poppler. `pdfinfo` checked every page’s dimensions. `pdftotext -layout` checked the invoice number, every product and price in order, and the total.
-5. We took the median of the 15 times and the 15 byte counts separately. One KiB equals 1,024 bytes.
+5. We sorted the 300 times and 300 byte counts separately and averaged the 150th and 151st values in each list. We divided the median byte count by 1,024 to report KiB.
 
-Both Chrome drivers started a fresh ARM64 Chrome Headless Shell 161.0.8219.4 per export. Browsershot used Node.js 26.15.1 and Puppeteer 24.43.1. Snappy ran the Intel build of wkhtmltopdf 0.12.6 with patched Qt under Rosetta, with page JavaScript disabled.
+Both Chrome drivers started a fresh ARM64 Chrome Headless Shell 161.0.8219.4 per export. Browsershot used Node.js 26.15.0 and Puppeteer 24.43.1. Snappy ran the Intel build of wkhtmltopdf 0.12.6 with patched Qt under Rosetta, with page JavaScript disabled.
 
 WeasyPrint 70.0 used Python 3.15.3. The CLI and PHP wrapper launched a new process per export. The [persistent Python worker](weasyprint/worker.py) imported WeasyPrint once and kept running across invoices. Its timings include the cost of sending HTML from PHP and returning the PDF over pipes. In-process PHP renderers also reused the loaded application.
 
 ## Verify the numbers
 
-For example, filter the [CSV](invoice-results.csv) to `bloodpdf` and 160 items. Sort the 15 times in ascending order. The eighth value is **6.7618 ms**, which rounds to **6.76 ms**. Sorting the byte counts separately gives **6,013 bytes**, or **5.87 KiB**.
+For example, filter the [CSV](invoice-results.csv) to `bloodpdf` and 160 items. After sorting by time, the 150th and 151st values are 5.2180 ms and 5.2235 ms. Their average is **5.22075 ms**, shown as **5.22 ms**. Sorting the byte counts separately gives a median of **6,013 bytes**, or **5.87 KiB**.
 
-Run the following from a source checkout with PHP 8.2 or later. The first check needs no Composer packages. It reconciles the CSV and JSON, all 48 values in the v2.4.0 table, the sample sizes, timing ranges and SHA-256 checksums. It also checks the fresh and reused worker results against both 300-round CSVs.
+Run the following from a source checkout with PHP 8.2 or later. The first check needs no Composer packages. It reconciles the CSV and JSON, all 48 values in the comparison table, the sample sizes, timing ranges and SHA-256 checksums. It also checks the fresh and reused worker results against both 300-round CSVs.
 
 ```sh
 php .github/comparison/verify.php
@@ -62,7 +62,7 @@ These are the packages and rendering requirements of the configurations tested. 
 
 | Package or driver | Engine and requirements |
 | --- | --- |
-| [Laravel BloodPDF 2.4.0](../../README.md#install) | Bundled native BloodPDF 1.7.0 worker and Symfony Process. PHP needs `proc_open` and permission to execute the worker. The PHP fallback runs the same engine in the PHP process with `BLOODPDF_RUNTIME=php`. |
+| [Laravel BloodPDF at 1367902](../../README.md#install) | Bundled native BloodPDF 1.7.0 worker and Symfony Process. PHP needs `proc_open` and permission to execute the worker. The PHP fallback runs the same engine in the PHP process with `BLOODPDF_RUNTIME=php`. |
 | [barryvdh/laravel-dompdf 3.1.2](https://github.com/barryvdh/laravel-dompdf) | [Dompdf 3.1.6](https://github.com/dompdf/dompdf/blob/v3.1.6/composer.json) runs in PHP with DOM and mbstring. GD is recommended for images. |
 | [carlos-meneses/laravel-mpdf 2.1.13](https://packagist.org/packages/carlos-meneses/laravel-mpdf) | [mPDF 8.4.0](https://packagist.org/packages/mpdf/mpdf) runs in PHP with GD, mbstring and a writable temporary directory. |
 | [barryvdh/laravel-snappy 1.0.5](https://github.com/barryvdh/laravel-snappy) | [Knp Snappy 1.7.5](https://github.com/KnpLabs/snappy) runs an external wkhtmltopdf executable. |
@@ -87,19 +87,19 @@ cd "$work" || exit 1
 export XDG_CACHE_HOME="$work/cache"
 mkdir -p "$XDG_CACHE_HOME"
 composer require --no-plugins --no-scripts \
-  jodeveloper/laravel-bloodpdf:2.4.0 pontedilana/php-weasyprint:3.0.0 \
+  jodeveloper/laravel-bloodpdf:dev-main#136790265fa5b392fa4bc4ef3d329a3b2c03677b pontedilana/php-weasyprint:3.0.0 \
   orchestra/testbench:11.5.1 laravel/framework:13.50.0 symfony/process:8.2.3 \
   spatie/laravel-pdf:2.14.1 spatie/browsershot:5.6.0 chrome-php/chrome:1.17.1 \
   barryvdh/laravel-dompdf:3.1.2 dompdf/dompdf:3.1.6 \
   carlos-meneses/laravel-mpdf:2.1.13 mpdf/mpdf:8.4.0 \
   barryvdh/laravel-snappy:1.0.5 knplabs/knp-snappy:1.7.5
 npm install --no-save --ignore-scripts puppeteer@24.43.1
-php -d opcache.enable_cli=0 "$runner" results 15
+php -d opcache.enable_cli=0 "$runner" results 300
 ```
 
 Use a new output directory for each run. It contains `results.csv`, `results.json` and every PDF. Round 0 is the warm-up. Round 1 supplies the linked samples.
 
-The [earlier WeasyPrint run](weasyprint/README.md) and [original eight-way comparison](https://github.com/JoDeveloper/laravel-bloodpdf/blob/9b4923d84f75b9c4a828cfd28b03112a704b165b/.github/comparison/README.md) are archived separately. The [native batch benchmark](../../benchmarks/README.md) measures a different workload.
+The [15-round comparison for v2.4.0](https://github.com/JoDeveloper/laravel-bloodpdf/blob/136790265fa5b392fa4bc4ef3d329a3b2c03677b/.github/comparison/README.md), [earlier WeasyPrint run](weasyprint/README.md) and [original eight-way comparison](https://github.com/JoDeveloper/laravel-bloodpdf/blob/9b4923d84f75b9c4a828cfd28b03112a704b165b/.github/comparison/README.md) are archived separately. The [native batch benchmark](../../benchmarks/README.md) measures a different workload.
 
 ---
 
