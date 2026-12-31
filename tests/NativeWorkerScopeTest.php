@@ -113,6 +113,27 @@ final class NativeWorkerScopeTest extends TestCase
         self::assertFalse(app()->resolved(NativeWorker::class));
     }
 
+    public function test_same_renderer_rechecks_the_runtime_on_each_render_call(): void
+    {
+        $calls = 0;
+        $renderer = new NativeRenderer('bloodpdf', worker: static function () use (&$calls) {
+            $calls++;
+
+            return app(NativeWorker::class);
+        });
+        $html = '<!doctype html><p>Runtime change</p>';
+        $expected = $renderer->render($html, new RenderOptions);
+        self::assertSame(1, $calls);
+
+        config(['bloodpdf.runtime' => 'php']);
+        self::assertSame($expected, $renderer->render($html, new RenderOptions));
+        self::assertSame(1, $calls);
+
+        config(['bloodpdf.runtime' => 'auto']);
+        self::assertSame($expected, $renderer->render($html, new RenderOptions));
+        self::assertSame(2, $calls);
+    }
+
     public function test_forgetting_scoped_instances_gives_the_next_request_a_new_worker(): void
     {
         $html = '<!doctype html><p>New request scope</p>';

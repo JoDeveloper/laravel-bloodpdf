@@ -45,9 +45,11 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        return $this->usesPhp()
+        $binary = $this->nativeBinary();
+
+        return $binary === null
             ? $this->renderPhp($html, $options, 0, null)
-            : $this->renderHtml($html, $options);
+            : $this->renderHtml($html, $options, $binary);
     }
 
     /**
@@ -59,7 +61,7 @@ final class NativeRenderer
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
-        if ($this->usesPhp()) {
+        if ($this->nativeBinary() === null) {
             $offset = 0;
             foreach ($documents as $key => $html) {
                 if (! is_string($html)) {
@@ -90,7 +92,7 @@ final class NativeRenderer
             }
 
             foreach ($group as [$key, $html]) {
-                yield $key => $this->renderHtml($html, $options, $documentOffset, $key, reuseWorker: false);
+                yield $key => $this->renderHtml($html, $options, $this->batchBinary(), $documentOffset, $key, reuseWorker: false);
                 $documentOffset++;
             }
         }
@@ -129,7 +131,7 @@ final class NativeRenderer
     /** @param list<array{array-key, string}> $documents */
     private function renderGroup(array $documents, RenderOptions $options): ?NativeBatchOutput
     {
-        [$arguments, $css, $input] = $this->command($options);
+        [$arguments, $css, $input] = $this->command($options, $this->batchBinary());
         foreach ($documents as $index => [, $html]) {
             if ($css !== null) {
                 $html = $this->injectCss($html, $css);
@@ -149,11 +151,9 @@ final class NativeRenderer
         return $output;
     }
 
-    private function usesPhp(): bool
+    private function nativeBinary(): ?string
     {
-        return $this->usesBundledBinary()
-            ? ! NativeRuntime::canExecute(BundledBinaries::bloodpdf())
-            : ! NativeRuntime::allowsProcesses();
+        return NativeRuntime::allowsProcesses() ? $this->resolveBinary() : null;
     }
 
     private function renderPhp(string $html, RenderOptions $options, int $index, int|string|null $key): string
@@ -169,6 +169,7 @@ final class NativeRenderer
     private function renderHtml(
         string $html,
         RenderOptions $options,
+        string $binary,
         int $documentIndex = 0,
         int|string|null $documentKey = null,
         bool $reuseWorker = true,
@@ -176,7 +177,7 @@ final class NativeRenderer
         if (! $this->usesBundledBinary()) {
             $html = NativeColors::convert($html);
         }
-        [$arguments, $css, $prefix] = $this->command($options);
+        [$arguments, $css, $prefix] = $this->command($options, $binary);
         if ($css !== null) {
             $html = $this->injectCss($html, $css);
         }
@@ -235,9 +236,9 @@ final class NativeRenderer
     }
 
     /** @return array{list<string>, ?string, string} */
-    private function command(RenderOptions $options): array
+    private function command(RenderOptions $options, string $binary): array
     {
-        $arguments = [$this->resolveBinary(), '--stdin', '--output', '-'];
+        $arguments = [$binary, '--stdin', '--output', '-'];
         $css = null;
         $size = $this->pageSize($options);
         if ($size !== null) {
@@ -356,17 +357,22 @@ final class NativeRenderer
         return $this->binary === null || $this->binary === 'bloodpdf';
     }
 
-    private function resolveBinary(): string
+    private function resolveBinary(): ?string
     {
-        $binary = $this->binary;
-        if ($this->usesBundledBinary()) {
-            $binary = BundledBinaries::bloodpdf();
-            if ($binary === null || ! is_executable($binary)) {
-                throw new RenderException('The bundled BloodPDF renderer is missing or not executable for this platform. Reinstall the package or set BLOODPDF_BINARY to a compatible executable.');
-            }
+        if (! $this->usesBundledBinary()) {
+            // Let the process report an invalid explicit command instead of silently falling back.
+            return $this->binary;
         }
 
-        return $binary;
+        $binary = BundledBinaries::bloodpdf();
+
+        return $binary !== null && is_executable($binary) ? $binary : null;
+    }
+
+    private function batchBinary(): string
+    {
+        // A lazy input can yield control between groups. Recheck the file without switching runtimes.
+        return $this->resolveBinary() ?? throw new RenderException('The bundled BloodPDF renderer is missing or not executable for this platform. Reinstall the package or set BLOODPDF_BINARY to a compatible executable.');
     }
 
     private function pageSize(RenderOptions $options): ?string
