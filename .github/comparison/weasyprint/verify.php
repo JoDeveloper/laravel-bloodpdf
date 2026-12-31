@@ -27,9 +27,7 @@ foreach ($csv as $line) {
 }
 
 $guide = file_get_contents(__DIR__.'/README.md');
-$readme = str_replace('**', '', file_get_contents(dirname(__DIR__, 3).'/README.md'));
 foreach ($labels as $name => $label) {
-    $timings = "| $label |";
     $row = "| $label |";
     foreach ([8, 160] as $items) {
         $samples = $results[$name][$items];
@@ -41,10 +39,8 @@ foreach ($labels as $name => $label) {
             inspectPdf($path, $items, $items === 8 ? 1 : 5);
         }
         $time = median(array_column($samples, 'ms'));
-        $timings .= sprintf(' %.2f ms |', $time);
         $row .= sprintf(' %.2f ms | %.2f KiB |', $time, median(array_column($samples, 'bytes')) / 1024);
     }
-    check(str_contains($readme, $timings), "Expected $timings");
     check(str_contains($guide, $row), "Expected $row");
 }
 

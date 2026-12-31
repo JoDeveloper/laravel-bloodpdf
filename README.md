@@ -12,32 +12,26 @@ Generate searchable PDFs from Laravel routes, Blade views or HTML. The engine ru
 
 ## Laravel PDF package comparison
 
-On the same text-only invoice, BloodPDF was fastest at both sizes. Dompdf’s short invoice was **58 bytes smaller**. BloodPDF produced a **21% smaller PDF** than Dompdf on the long invoice.
+For both invoice sizes, median render time was **under 7 ms** with the BloodPDF executable, whether called directly or through Spatie. The PHP fallback produced identical PDFs.
 
 | Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
 | --- | ---: | ---: | ---: | ---: |
-| **Laravel BloodPDF** | **5.04 ms** | 1.80 KiB | **6.11 ms** | **5.87 KiB** |
-| Barryvdh Laravel Dompdf | 25.74 ms | **1.74 KiB** | 334.04 ms | 7.44 KiB |
-| Laravel mPDF | 50.98 ms | 28.87 KiB | 299.90 ms | 35.58 KiB |
-| Barryvdh Laravel Snappy | 534.42 ms | 12.09 KiB | 594.26 ms | 20.48 KiB |
-| Spatie with BloodPDF | 6.11 ms | 1.80 KiB | 6.38 ms | **5.87 KiB** |
-| Spatie with Dompdf | 23.10 ms | **1.74 KiB** | 384.52 ms | 7.44 KiB |
-| Spatie with Chrome PHP | 315.11 ms | 49.67 KiB | 337.52 ms | 159.46 KiB |
-| Spatie with Browsershot | 687.62 ms | 49.68 KiB | 820.14 ms | 159.50 KiB |
+| Spatie with BloodPDF | 6.57 ms | 1.80 KiB | **5.99 ms** | **5.87 KiB** |
+| Laravel BloodPDF (executable) | **6.39 ms** | 1.80 KiB | 6.76 ms | **5.87 KiB** |
+| Laravel mPDF | 31.63 ms | 28.87 KiB | 145.16 ms | 35.58 KiB |
+| Spatie with Dompdf | 14.98 ms | **1.74 KiB** | 148.20 ms | 7.44 KiB |
+| Barryvdh Laravel Dompdf | 16.41 ms | **1.74 KiB** | 149.83 ms | 7.44 KiB |
+| WeasyPrint (reused Python process) | 76.08 ms | 8.31 KiB | 190.32 ms | 15.44 KiB |
+| Spatie with Chrome PHP | 286.20 ms | 49.67 KiB | 290.24 ms | 159.46 KiB |
+| Laravel BloodPDF (PHP) | 98.01 ms | 1.80 KiB | 352.08 ms | **5.87 KiB** |
+| Barryvdh Laravel Snappy | 475.15 ms | 12.09 KiB | 486.66 ms | 20.48 KiB |
+| Spatie with Browsershot | 561.77 ms | 49.68 KiB | 566.47 ms | 159.50 KiB |
+| WeasyPrint CLI | 596.54 ms | 8.31 KiB | 699.22 ms | 15.44 KiB |
+| pontedilana/php-weasyprint | 590.07 ms | 8.31 KiB | 702.68 ms | 15.44 KiB |
 
-Medians of 15 runs on an Apple M4 with PHP 8.4. BloodPDF used its bundled executable. The PHP fallback is slower. Each export includes startup, with a fresh browser for Chrome drivers. Fonts and pagination varied. [See all 240 measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md).
+We rendered the same text-only invoices on one Apple M3 Max with PHP 8.4.28. The table shows medians from 15 exports per case, sorted by time for 160 items. Both Chrome drivers started a fresh browser per export. The WeasyPrint CLI and PHP wrapper started Python each time. Fonts and pagination varied.
 
-### Performance comparison with WeasyPrint
-
-| Renderer | 8 items | 160 items |
-| --- | ---: | ---: |
-| **BloodPDF executable** | **7.14 ms** | **7.26 ms** |
-| BloodPDF in PHP | 99.48 ms | 359.05 ms |
-| WeasyPrint CLI | 617.91 ms | 747.27 ms |
-| pontedilana/php-weasyprint | 617.35 ms | 758.40 ms |
-| WeasyPrint in a running Python process | 78.31 ms | 200.94 ms |
-
-We repeated the same invoice test on an Apple M3 Max. Each time is the median of 15 exports. The CLI and PHP wrapper start WeasyPrint on every export. The last row reuses one Python process. [Measurements and sample PDFs](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/weasyprint/README.md)
+[See all 360 measurements, sample PDFs and test setup](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md)
 
 ## Install
 

@@ -1,6 +1,6 @@
-# Laravel BloodPDF and WeasyPrint performance
+# Earlier WeasyPrint benchmark
 
-Median rendering time and PDF size over 15 exports per case. These measurements come from a separate run on an Apple M3 Max. The [original comparison](../README.md) used an M4.
+See the [current comparison](../README.md) for all 12 configurations on one machine. This page preserves the earlier five-way run on an Apple M3 Max. Each value is the median of 15 exports.
 
 | Renderer | 8 items | PDF size | 160 items | PDF size |
 | --- | ---: | ---: | ---: | ---: |
