@@ -8,15 +8,15 @@ use JoDeveloper\LaravelPdf\PdfServiceProvider;
 use Orchestra\Testbench\Foundation\Application;
 
 const RENDERERS = [
-    'bloodpdf' => 'Laravel BloodPDF (executable)',
+    'bloodpdf' => 'Laravel BloodPDF (Native)',
     'laravel-dompdf' => 'Barryvdh Laravel Dompdf',
     'laravel-mpdf' => 'Laravel mPDF',
     'laravel-snappy' => 'Barryvdh Laravel Snappy',
-    'spatie-bloodpdf' => 'Spatie with BloodPDF',
+    'spatie-bloodpdf' => 'Spatie with BloodPDF (Native)',
     'spatie-dompdf' => 'Spatie with Dompdf',
     'spatie-chrome' => 'Spatie with Chrome PHP',
     'spatie-browsershot' => 'Spatie with Browsershot',
-    'bloodpdf-php' => 'Laravel BloodPDF (PHP)',
+    'bloodpdf-php' => 'Laravel BloodPDF (PHP fallback)',
     'weasyprint-cli' => 'WeasyPrint CLI',
     'php-weasyprint' => 'pontedilana/php-weasyprint',
     'weasyprint-python' => 'WeasyPrint (reused Python process)',

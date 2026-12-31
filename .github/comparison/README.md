@@ -10,14 +10,14 @@ Each link opens invoice 50101, the first measured export after warm-up. The file
 
 | Package and driver | 8 items · PDF | Time range (ms) | 160 items · PDF | Time range (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| Spatie with BloodPDF | [1,841 bytes](samples/spatie-bloodpdf-8.pdf) | 4.80–9.38 | [6,005 bytes](samples/spatie-bloodpdf-160.pdf) | 5.15–8.09 |
-| Laravel BloodPDF (executable) | [1,841 bytes](samples/bloodpdf-8.pdf) | 3.96–13.40 | [6,005 bytes](samples/bloodpdf-160.pdf) | 6.11–7.39 |
+| Spatie with BloodPDF (Native) | [1,841 bytes](samples/spatie-bloodpdf-8.pdf) | 4.80–9.38 | [6,005 bytes](samples/spatie-bloodpdf-160.pdf) | 5.15–8.09 |
+| Laravel BloodPDF (Native) | [1,841 bytes](samples/bloodpdf-8.pdf) | 3.96–13.40 | [6,005 bytes](samples/bloodpdf-160.pdf) | 6.11–7.39 |
 | Laravel mPDF | [29,562 bytes](samples/laravel-mpdf-8.pdf) | 29.11–32.75 | [36,430 bytes](samples/laravel-mpdf-160.pdf) | 143.72–152.71 |
 | Spatie with Dompdf | [1,785 bytes](samples/spatie-dompdf-8.pdf) | 13.97–15.43 | [7,616 bytes](samples/spatie-dompdf-160.pdf) | 146.47–165.04 |
 | Barryvdh Laravel Dompdf | [1,785 bytes](samples/laravel-dompdf-8.pdf) | 15.33–17.05 | [7,616 bytes](samples/laravel-dompdf-160.pdf) | 147.49–155.82 |
 | WeasyPrint (reused Python process) | [8,501 bytes](samples/weasyprint-python-8.pdf) | 71.07–115.09 | [15,757 bytes](samples/weasyprint-python-160.pdf) | 185.22–239.85 |
 | Spatie with Chrome PHP | [50,591 bytes](samples/spatie-chrome-8.pdf) | 259.34–369.08 | [163,017 bytes](samples/spatie-chrome-160.pdf) | 252.61–366.95 |
-| Laravel BloodPDF (PHP) | [1,841 bytes](samples/bloodpdf-php-8.pdf) | 97.60–100.44 | [6,005 bytes](samples/bloodpdf-php-160.pdf) | 351.12–354.08 |
+| Laravel BloodPDF (PHP fallback) | [1,841 bytes](samples/bloodpdf-php-8.pdf) | 97.60–100.44 | [6,005 bytes](samples/bloodpdf-php-160.pdf) | 351.12–354.08 |
 | Barryvdh Laravel Snappy | [12,379 bytes](samples/laravel-snappy-8.pdf) | 418.93–524.85 | [20,899 bytes](samples/laravel-snappy-160.pdf) | 444.96–528.84 |
 | Spatie with Browsershot | [50,597 bytes](samples/spatie-browsershot-8.pdf) | 511.59–594.89 | [163,056 bytes](samples/spatie-browsershot-160.pdf) | 534.52–603.15 |
 | WeasyPrint CLI | [8,501 bytes](samples/weasyprint-cli-8.pdf) | 558.99–692.68 | [15,757 bytes](samples/weasyprint-cli-160.pdf) | 650.08–719.75 |

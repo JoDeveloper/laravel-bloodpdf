@@ -16,14 +16,14 @@ For both invoice sizes, median render time was **under 7 ms** with the BloodPDF 
 
 | Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
 | --- | ---: | ---: | ---: | ---: |
-| Spatie with BloodPDF | 6.57 ms | 1.80 KiB | **5.99 ms** | **5.87 KiB** |
-| Laravel BloodPDF (executable) | **6.39 ms** | 1.80 KiB | 6.76 ms | **5.87 KiB** |
+| Spatie with BloodPDF (Native) | 6.57 ms | 1.80 KiB | **5.99 ms** | **5.87 KiB** |
+| Laravel BloodPDF (Native) | **6.39 ms** | 1.80 KiB | 6.76 ms | **5.87 KiB** |
 | Laravel mPDF | 31.63 ms | 28.87 KiB | 145.16 ms | 35.58 KiB |
 | Spatie with Dompdf | 14.98 ms | **1.74 KiB** | 148.20 ms | 7.44 KiB |
 | Barryvdh Laravel Dompdf | 16.41 ms | **1.74 KiB** | 149.83 ms | 7.44 KiB |
 | WeasyPrint (reused Python process) | 76.08 ms | 8.31 KiB | 190.32 ms | 15.44 KiB |
 | Spatie with Chrome PHP | 286.20 ms | 49.67 KiB | 290.24 ms | 159.46 KiB |
-| Laravel BloodPDF (PHP) | 98.01 ms | 1.80 KiB | 352.08 ms | **5.87 KiB** |
+| Laravel BloodPDF (PHP fallback) | 98.01 ms | 1.80 KiB | 352.08 ms | **5.87 KiB** |
 | Barryvdh Laravel Snappy | 475.15 ms | 12.09 KiB | 486.66 ms | 20.48 KiB |
 | Spatie with Browsershot | 561.77 ms | 49.68 KiB | 566.47 ms | 159.50 KiB |
 | WeasyPrint CLI | 596.54 ms | 8.31 KiB | 699.22 ms | 15.44 KiB |
