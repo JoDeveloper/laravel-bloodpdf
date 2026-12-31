@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Turn Blade views or trusted HTML into searchable PDFs. Rendering runs offline using only PHP and the bundled native BloodPDF engine.
+Turn Laravel routes, Blade views or trusted HTML into searchable PDFs. Rendering runs offline using only PHP and the bundled native BloodPDF engine.
 
 ## Install
 
@@ -57,7 +57,7 @@ return Pdf::route('invoices.show', ['invoice' => $invoice])
 
 You can also pass `Pdf::route(route('invoices.show', $invoice))`. Use a [named GET route](docs/rendering.md#export-a-laravel-route) in the same app that returns HTML.
 
-This feature is on `main` for the next 2.x release. It is also available in [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0) for apps on 1.x.
+`Pdf::route()` is available in v2.1.0 and later. Apps on 1.x can use [v1.10.0](https://github.com/JoDeveloper/laravel-bloodpdf/releases/tag/v1.10.0).
 
 ## Common tasks
 
