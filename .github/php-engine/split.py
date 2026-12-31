@@ -1,0 +1,83 @@
+"""Package a bounds-checked wasm2php translation as lazily loaded PHP code."""
+from pathlib import Path
+import re
+import sys
+
+source, dest = map(Path, sys.argv[1:])
+text = source.read_text()
+namespace = re.search(r"^namespace (.+);$", text, re.M)[1]
+prefix = "__bloodpdf" + namespace.split("\\")[-1]
+text = text.replace("$__hb", "$" + prefix)
+header, body = text.split("\nfunction f0(", 1)
+body, init = body.split("function __init()", 1)
+body = "function f0(" + body
+# Don't repeatedly copy the entire linear memory for small writes or page growth.
+header = header.replace("$n > 512", "$n > 512 + (strlen($M) >> 10)")
+header = header.replace('$M = substr($M, 0, -8) . str_repeat("\\0", $n * 65536 + 8)',
+                        '$M .= str_repeat("\\0", $n * 65536)')
+header = header.replace("if ($old + $n > 65536) return 0xFFFFFFFF;",
+                        r"if ($old + $n > 1024) throw new \RuntimeException('PHP renderer exceeded 64 MiB of linear memory.');")
+# Restrict host reads and writes as well as the compiled code's loads/stores.
+header = header.replace("return substr($" + prefix + "M, $p, $n);",
+                        "if ($p < 0 || $n < 0 || $p + $n > strlen($" + prefix + "M) - 8) __oob($p); return substr($" + prefix + "M, $p, $n);")
+header = header.replace("$" + prefix + "M = substr_replace(",
+                        "if ($p < 0 || $p + strlen($s) > strlen($" + prefix + "M) - 8) __oob($p); $" + prefix + "M = substr_replace(")
+# Qualifying built-ins allows PHP to use opcodes such as STRLEN and avoids
+# repeated namespace resolution in hot loops.
+def qualify(s):
+    return re.sub(r"(?<![\w\\])(ord|chr|strlen|pack|unpack|substr|intdiv|abs|min|max|floor|ceil|fdiv|str_repeat|substr_replace|is_nan|round|base64_decode)\(", r"\\\1(", s)
+
+parts = dest / "parts"
+parts.mkdir(parents=True, exist_ok=True)
+proxies = []
+used = set()
+# Keep PHP-callable entry points and table targets. Internal calls go directly
+# to methods so the caller pays no lazy-loader cost once the class is loaded.
+public = set(re.findall(r"=> (\d+),", init) + re.findall(r"\\f(\d+)'", init))
+for part in re.split(r"(?=^function f\d+\()", body, flags=re.M):
+    if not part:
+        continue
+    signature, implementation = part.split("\n", 1)
+    index, args = re.fullmatch(r"function f(\d+)\((.*?)\) \{", signature).groups()
+    if index in public:
+        proxies.append(f"{signature} return F{index}::run({args}); }}")
+    implementation = re.sub(r"\bf(\d+)\(", r"F\1::run(", implementation)
+    # Sample the deadline on loop back-edges, including loops without calls.
+    if "while (true) {" in implementation:
+        implementation = f"global ${prefix}Ticks;\n" + implementation.replace(
+            "while (true) {", f"while (true) {{\nif ((++${prefix}Ticks & 8191) === 0) __deadline();")
+    path = parts / f"F{index}.php"
+    used.add(path)
+    path.write_text(f"<?php\nnamespace {namespace};\nfinal class F{index} {{\n"
+                    f"public static function run({args}) {{\n{qualify(implementation).rstrip()}\n}}\n")
+
+for stale in set(parts.glob("F[0-9]*.php")) - used:
+    stale.unlink()
+
+globals_used = sorted(set(re.findall(r"\$("+prefix+r"\w+)", text)) | {prefix+"Ticks", prefix+"Deadline"})
+reset = ", ".join("$GLOBALS['"+name+"']" for name in globals_used)
+support = r"""
+function __load(string $class): void {
+    if (!str_starts_with($class, __NAMESPACE__ . '\\F')) return;
+    $name = substr($class, strlen(__NAMESPACE__) + 1);
+    if (preg_match('/^F[0-9]+$/D', $name) && is_file($path = __DIR__.'/parts/'.$name.'.php')) require $path;
+}
+function __invoke(string $export, int|float ...$arguments): mixed {
+    $function = __NAMESPACE__ . '\\f' . EXPORTS[$export];
+    return $function(...$arguments);
+}
+function __deadline(): void {
+    if (hrtime(true) > $GLOBALS['PREFIXDeadline']) throw new \RuntimeException('PHP rendering timed out.');
+}
+function __reset(): void {
+    spl_autoload_unregister(__NAMESPACE__ . '\\__load');
+    unset(RESET);
+}
+function __init(float $timeout = 3.0): void {
+    spl_autoload_register(__NAMESPACE__ . '\\__load', true, true);
+    $GLOBALS['PREFIXTicks'] = 0;
+    $GLOBALS['PREFIXDeadline'] = hrtime(true) + $timeout * 1e9;
+""".replace("PREFIX", prefix).replace("RESET", reset)
+init = init.split("{", 1)[1]
+(dest / "runtime.php").write_text(qualify(header) + "\n".join(proxies) + "\n" + support + qualify(init).replace(";const EXPORTS", ";\nconst EXPORTS").rstrip() + "\n")
+print(f"Generated {len(used)} functions for {namespace}")

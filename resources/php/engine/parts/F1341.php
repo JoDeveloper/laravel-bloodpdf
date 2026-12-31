@@ -1,0 +1,15 @@
+<?php
+namespace JoDeveloper\LaravelPdf\Generated\Engine;
+final class F1341 {
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$t0 = __loadF64($l1 + 40);
+$t1 = __loadF64($l1 + 8);
+$t2 = __loadF64($l1 + 24);
+__storeF64($l0 + 8, $t0 + (($l2 * $t1) + ($l3 * $t2)));
+$t3 = __loadF64($l1 + 32);
+$t4 = __loadF64($l1);
+$t5 = __loadF64($l1 + 16);
+__storeF64($l0, $t3 + (($l2 * $t4) + ($l3 * $t5)));
+}
+}

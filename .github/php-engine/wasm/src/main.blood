@@ -1,0 +1,103 @@
+namespace bloodpdf.worker
+
+// One instance per document or chart. PHP supplies the input, including font bytes.
+// There are no imports for the filesystem, environment or process APIs.
+priv struct Request {
+    options: bloodpdf.RenderOptions
+    output: Vec<u8>
+    warnings: i32
+}
+
+@export("create")
+pub fn create() -> u64 {
+    match std.hot.try_box_new(Request { options: bloodpdf.RenderOptions.default(), output: [], warnings: 0 }) {
+        .Ok(handle) => handle
+        .Err(_) => 0
+    }
+}
+
+@export("configure")
+pub fn configure(handle: u64, paper: [u8], margins: [u8], header: [u8], footer: [u8], flags: i32, scale: f64) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    if paper.len() > 0 {
+        let .Ok((w, h)) = parse_page_size(std.text.from_utf8_lossy(paper)) else { return -1 }
+        req.options.page_width = w
+        req.options.page_height = h
+    }
+    if margins.len() > 0 {
+        let .Ok((t, r, b, l)) = parse_margin_arg(std.text.from_utf8_lossy(margins)) else { return -1 }
+        req.options.margin_top = t
+        req.options.margin_right = r
+        req.options.margin_bottom = b
+        req.options.margin_left = l
+    }
+    req.options.header_template = std.text.from_utf8_lossy(header)
+    req.options.footer_template = std.text.from_utf8_lossy(footer)
+    req.options.tagged = (flags & 1) != 0
+    req.options.landscape = (flags & 2) != 0
+    req.options.prefer_css_page_size = (flags & 4) == 0
+    req.options.exact_page_size = (flags & 8) != 0
+    req.options.scale = scale
+    std.hot.box_put(handle, move req)
+    0
+}
+
+@export("font")
+pub fn font(handle: u64, spec: [u8], data: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let fs = parse_font_spec(std.text.from_utf8_lossy(spec))
+    let buf = std.bytes.Bytes.with_capacity(data.len())
+    buf.push_bytes(data)
+    req.options.fonts.push(bloodpdf.FontInput {
+        family: fs.family.clone()
+        weight: fs.weight
+        style: fs.style
+        data: buf.into_vec()
+    })
+    std.hot.box_put(handle, move req)
+    0
+}
+
+@export("pdf")
+pub fn pdf(handle: u64, html: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let source = std.text.from_utf8_lossy(html)
+    let result = bloodpdf.render_html_to_pdf_owned(move source, move req.options)
+    let warnings: i32 = 0
+    for warning in result.warnings {
+        if warning.starts_with("img source unresolved") {
+            warnings = warnings | 1
+        } else if warning.starts_with("bg-image source unresolved") {
+            warnings = warnings | 2
+        } else if warning.starts_with("img decode failed:")
+            || warning.starts_with("bg-image decode failed:")
+            || warning.starts_with("margin image decode failed:") {
+            warnings = warnings | 4
+        }
+    }
+    let len = result.pdf_bytes.len().to_i32()
+    std.hot.box_put(handle, Request { options: bloodpdf.RenderOptions.default(), output: move result.pdf_bytes, warnings })
+    len
+}
+
+@export("chart")
+pub fn chart(handle: u64, input: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let payload = try { std.json.Value.parse_bytes(input)? } catch {
+        std.json.Bad { .. } => { return -1 }
+    }
+    let svg = chart_render(payload)
+    req.output = svg.into_vec()
+    let len = req.output.len().to_i32()
+    std.hot.box_put(handle, move req)
+    len
+}
+
+@export("copy_output")
+pub fn copy_output(handle: u64, mut dest: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let len = dest.len()
+    if len != req.output.len() { return -1 }
+    let _ = std.slice.copy_bytes(mut dest[0..len], req.output.view_of()[0..len])
+    req.warnings
+}

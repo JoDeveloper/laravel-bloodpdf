@@ -11,3 +11,4 @@
 /resources/bin/* binary
 /resources/woff2/bin/* binary
 *.woff2 binary
+/resources/php/**/*.php linguist-generated=true -diff
