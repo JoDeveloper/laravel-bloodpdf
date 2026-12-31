@@ -31,6 +31,12 @@ final class PdfFactory
         return $this->html($this->views->make($view, $data)->render());
     }
 
+    /** Render a trusted Laravel GET route in the current application. */
+    public function route(string $name, mixed $parameters = []): PdfDocument
+    {
+        return $this->html((new RoutePage)->render($name, $parameters));
+    }
+
     /**
      * Render a collection of HTML strings as separate PDFs, preserving the input keys.
      *

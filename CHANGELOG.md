@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.10.0
+
+- [Export an existing Laravel page](docs/rendering.md#export-a-laravel-route) in Native, Browser or Exact mode. Pass a route name and parameters or a URL from Laravel’s `route()` helper to `Pdf::route()`. Laravel runs the page’s middleware and route bindings with the current user and session.
+
 ## v1.9.0
 
 - Upgrade Native to [BloodPDF 1.6.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.6.0). Nested Flexbox columns need fewer layout passes. Headers and footers position elements with CSS `bottom` more accurately.

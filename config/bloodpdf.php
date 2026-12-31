@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    // The default for Blade and raw HTML. URLs always start in browser mode.
+    // The default for Blade, raw HTML and Laravel routes. Pdf::url() starts in Browser.
     'default' => env('BLOODPDF_MODE', 'native'),
 
     'binary' => env('BLOODPDF_BINARY'),

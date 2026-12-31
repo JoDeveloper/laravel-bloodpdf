@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate PDFs from Blade or HTML with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text, repeating headers and [page numbers](#add-page-numbers). All three modes work without Node.js, npm or Puppeteer.
+Generate PDFs from Blade, HTML or an [existing Laravel page](#export-an-existing-laravel-page) with your own CSS or [Tailwind CSS](#tailwind-css-and-css3). Composer installs the PDF engine, so you can export invoices offline with selectable text, repeating headers and [page numbers](#add-page-numbers). All three modes work without Node.js, npm or Puppeteer.
 
 Need to run JavaScript or capture a dashboard? [Choose a mode](#choose-a-mode). Already using Spatie? [Keep your existing facade](#already-using-spatie-laravel-pdf).
 
@@ -9,7 +9,7 @@ Need to run JavaScript or capture a dashboard? [Choose a mode](#choose-a-mode). 
 Use Laravel 12 or 13 and PHP 8.2+ with [`sockets` enabled](docs/rendering.md#set-up-the-engines). PHP must allow `proc_open` to start the renderer.
 
 ```sh
-composer require jodeveloper/laravel-bloodpdf
+composer require "jodeveloper/laravel-bloodpdf:^1.10"
 ```
 
 ## Download your first invoice
@@ -39,6 +39,25 @@ Route::get('/invoice.pdf', function () {
 
 To preview the PDF in the browser, change `download()` to `inline()`.
 
+## Export an existing Laravel page
+
+Already have an `invoices.show` route? Reuse its controller, access checks and Blade view. In a separate download action, pass the route name and parameters.
+
+```php
+return Pdf::route('invoices.show', ['invoice' => $invoice])
+    ->download('invoice.pdf');
+```
+
+If you already have a URL from Laravel’s `route()` helper, pass it directly.
+
+```php
+return Pdf::route(route('invoices.show', $invoice))
+    ->browser()
+    ->inline('invoice.pdf');
+```
+
+Use a [named GET route](docs/rendering.md#export-a-laravel-route) in the same app that returns HTML. Native renders the page on the server. Add `->browser()` for JavaScript or `->exact()` for a snapshot.
+
 ## Add page numbers
 
 To number pages without Chrome, create `resources/views/footer.blade.php`.
@@ -55,7 +74,7 @@ You can also [repeat a header, use plain HTML or add page numbers with Spatie](d
 
 ## Choose a mode
 
-Blade and HTML use Native by default. To switch modes, add `->browser()` or `->exact()` before `->download()`.
+Blade, HTML and Laravel routes use Native by default. To switch modes, add `->browser()` or `->exact()` before `->download()`.
 
 - **Native** for invoices and reports with embedded CSS and SVG. Works offline and keeps page scripts off.
 - **Browser** for pages with JavaScript, including Chart.js and ApexCharts. Prints selectable HTML text and can split content across pages.
@@ -135,7 +154,7 @@ return Pdf::view('invoice', [
 
 [See all three Spatie drivers](docs/rendering.md#use-spatie-laravel-pdf)
 
-In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md), Native and Browsershot both kept the cards and chart on one page. Native did it without starting a browser. DOMPDF split the cards across two pages and omitted the bars.
+In our [dashboard comparison](https://github.com/JoDeveloper/laravel-bloodpdf/blob/v1.10.0/.github/comparison/README.md), Native and Browsershot both kept the cards and chart on one page. Native did it without starting a browser. DOMPDF split the cards across two pages and omitted the bars.
 
 ## Supported systems
 

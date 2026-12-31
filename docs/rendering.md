@@ -38,7 +38,7 @@ Starting with v1.5.0, BloodPDF looks for a browser in this order.
 
 The first download needs PHP `zip`, write access to the cache and HTTPS access to `storage.googleapis.com` (101–126 MiB). Workers sharing a cache download each version once. The browser stays pinned until a package update changes the version. Keep the package up to date and prepare the new version when deploying updates.
 
-PHP needs `proc_open`, permission to run the browser and access to the document's fonts. Minimal Linux images may need Chromium's shared libraries and sandbox support. Use embedded assets or absolute URLs in HTML and Blade. Use `Pdf::url()` for pages with relative asset paths.
+PHP needs `proc_open`, permission to run the browser and access to the document's fonts. Minimal Linux images may need Chromium's shared libraries and sandbox support. Use embedded assets or absolute URLs in HTML and Blade. For relative asset paths, use [a Laravel route](#export-a-laravel-route) or open a public page with `Pdf::url()`.
 
 #### Prepare the browser before deployment
 
@@ -72,7 +72,7 @@ BLOODPDF_CHROME_PATH=/usr/bin/chromium
 
 Older published config files still work. BloodPDF ignores `BLOODPDF_NODE_BINARY` and `BLOODPDF_NODE_MODULES_PATH`. When removing Puppeteer, clear any browser path pointing to its installation. Refresh cached config and restart queue workers. If your app uses Spatie's own Browsershot driver elsewhere, keep its dependencies or select a BloodPDF driver for those exports.
 
-Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML and views is `BLOODPDF_MODE=native`. URLs start in Browser mode.
+Optional configuration can be published with `php artisan vendor:publish --tag=bloodpdf-config`. See [config/bloodpdf.php](../config/bloodpdf.php) for paths, native fonts and process timeouts in seconds. The default for HTML, views and `Pdf::route()` is `BLOODPDF_MODE=native`. `Pdf::url()` starts in Browser mode.
 
 ## Use the standalone facade
 
@@ -105,6 +105,37 @@ return Pdf::url(route('public.dashboard'))
 ```
 
 Use `Pdf::html($html)` for a string, `->output()` for PDF bytes or `->save($path)` for a local file. Returning the document directly from a controller serves it inline. The builder is mutable. Clone a document before changing options if you need two variants.
+
+### Export a Laravel route
+
+Suppose `invoices.show` already displays an invoice at `/invoices/{invoice}`. Add a separate download endpoint in `routes/web.php`.
+
+```php
+use Illuminate\Support\Facades\Route;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+Route::get('/invoices/{invoice}/pdf', function (string $invoice) {
+    return Pdf::route('invoices.show', ['invoice' => $invoice, 'print' => 1])
+        ->format('A4')
+        ->download('invoice.pdf');
+})->middleware('auth');
+```
+
+Laravel passes the invoice to the existing page and adds `?print=1` to its query string. In the view, use `request()->boolean('print')` to hide navigation or buttons.
+
+You can also pass a URL created by Laravel, including a signed URL. Include all parameters when building the URL.
+
+```php
+$page = route('invoices.show', ['invoice' => $invoice, 'print' => 1]);
+
+return Pdf::route($page)->exact()->viewport(1440, 900)->inline('invoice.pdf');
+```
+
+- **Access checks.** BloodPDF runs the named GET route inside Laravel using the current user and active session. Its middleware and route bindings still run. Protect both endpoints and authorize access to the requested record. Choose the route in your code. Never pass a user-supplied URL or route name.
+- **Page response.** Use a read-only page on the current scheme, host and port. It must return a nonempty HTML page with status 200. Redirects, error pages, JSON and file streams cannot be printed. Keep the download action separate to prevent recursion.
+- **Styles and scripts.** Native uses the server-rendered HTML. Embed CSS and images for offline rendering. Browser and Exact resolve relative assets against the page URL and run JavaScript in a fresh browser without the user's cookies. Include private data in the HTML if scripts would otherwise need to sign in.
+
+For a public page that needs a real browser navigation, use `Pdf::url(route('public.dashboard'))`. The web server must be reachable by Chromium.
 
 ### Headers, footers and page numbers
 
@@ -363,7 +394,7 @@ $report->exact()->save(storage_path('app/exact.pdf'));
 
 ## Trusted input
 
-Browser and Exact execute page scripts and can reach services available to the worker. Use application-controlled HTML, URLs, readiness expressions and asset locations. Avoid accepting raw URLs from requests. Restrict worker network access and keep Chromium sandboxing enabled. The browser starts a fresh session without the current user's cookies. For private data, render an authorized Blade view or use a short-lived signed URL.
+Browser and Exact execute page scripts and can reach services available to the worker. Use application-controlled HTML, routes, URLs, readiness expressions and asset locations. Restrict worker network access and keep Chromium sandboxing enabled. The browser starts a fresh session without the current user's cookies. For private data, render an authorized Blade view or [export a Laravel route](#export-a-laravel-route).
 
 ## Tests
 
