@@ -6,6 +6,11 @@ return [
     'binary' => env('BLOODPDF_BINARY'),
     'timeout' => (int) env('BLOODPDF_TIMEOUT', 60),
 
+    // Exact HTTPS hostnames for Pdf::route(). Leave empty to stay offline.
+    'remote_asset_hosts' => array_values(array_filter(array_map(
+        'trim', explode(',', (string) env('BLOODPDF_REMOTE_ASSET_HOSTS', ''))
+    ))),
+
     'charts' => [
         'timeout' => (float) env('BLOODPDF_CHARTS_TIMEOUT', 5),
     ],

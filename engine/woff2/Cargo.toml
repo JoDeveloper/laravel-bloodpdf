@@ -1,0 +1,15 @@
+[package]
+name = "bloodpdf-woff2"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true

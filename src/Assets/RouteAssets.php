@@ -80,7 +80,7 @@ final class RouteAssets
             if (strncasecmp(ltrim($source), 'data:', 5) !== 0) {
                 $changes[$key] = $this->assets->data($this->base, $source, imageOnly: true);
                 if ($changes[$key] === null && isset($attrs['srcset'])) {
-                    // Fall back to the first local candidate. Commas inside data URLs belong to that URL.
+                    // Fall back to the first available candidate. Commas in data URLs belong to that URL.
                     preg_match_all('~(?:^|,)\s*(data:\S++|[^\s,]++)[^,]*~i', $attrs['srcset'], $candidates);
                     foreach ($candidates[1] as $url) {
                         $changes[$key] = $this->assets->data($this->base, $url, imageOnly: true);

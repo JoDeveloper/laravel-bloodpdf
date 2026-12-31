@@ -33,14 +33,13 @@ final class Stylesheets
         if (! $uri) {
             return null;
         }
-        $key = (string) $uri->withQuery('')->withFragment('');
+        $sheet = $this->assets->stylesheet($uri);
+        if ($sheet === null) {
+            return null;
+        }
+        $key = $sheet['key'];
         if (isset($this->loading[$key])) {
             return '';
-        }
-
-        $css = $this->assets->stylesheet($uri);
-        if ($css === null) {
-            return null;
         }
         if (++$this->count > 128 || count($this->loading) >= 16) {
             throw new RenderException('Too many linked or nested stylesheets in the PDF route.');
@@ -48,9 +47,9 @@ final class Stylesheets
 
         $this->loading[$key] = true;
         try {
-            $css = preg_replace('~^(?:\xef\xbb\xbf)?(?:@charset\s+"[^"]*";)?~i', '', $css);
+            $css = preg_replace('~^(?:\xef\xbb\xbf)?(?:@charset\s+"[^"]*";)?~i', '', $sheet['body']);
 
-            return $this->embed($uri, $css);
+            return $this->embed($sheet['uri'], $css);
         } finally {
             unset($this->loading[$key]);
         }

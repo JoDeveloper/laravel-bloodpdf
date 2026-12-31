@@ -4,17 +4,27 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf;
 
-/** Resolves the native worker shipped with the Composer package. */
+/** Resolves the native executables shipped with the Composer package. */
 final class BundledBinaries
 {
     public static function bloodpdf(): ?string
+    {
+        return self::binary('bin/bloodpdf');
+    }
+
+    public static function woff2(): ?string
+    {
+        return self::binary('woff2/bin/woff2');
+    }
+
+    private static function binary(string $name): ?string
     {
         $platform = self::platform();
         if ($platform === null) {
             return null;
         }
 
-        $path = dirname(__DIR__).'/resources/bin/bloodpdf-'.$platform['os'].'-'.$platform['architecture'].$platform['suffix'];
+        $path = dirname(__DIR__).'/resources/'.$name.'-'.$platform['os'].'-'.$platform['architecture'].$platform['suffix'];
 
         return is_file($path) ? $path : null;
     }

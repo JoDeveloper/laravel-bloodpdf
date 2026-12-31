@@ -9,6 +9,7 @@ use Illuminate\Foundation\ViteException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite as ViteFacade;
 use JoDeveloper\LaravelPdf\Assets\RouteAssets;
+use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RoutePage;
 use Symfony\Component\Filesystem\Filesystem;
@@ -131,6 +132,47 @@ final class RouteAssetsTest extends TestCase
         self::assertStringContainsString('<\/style><script>', $html);
         self::assertStringEndsWith('</style>'.$other, $html);
         self::assertSame($html, $this->embed($html));
+    }
+
+    public function test_all_bundled_woff2_decoders_match_their_checksums(): void
+    {
+        $root = __DIR__.'/../resources/woff2';
+        $checksums = file_get_contents($root.'/SHA256SUMS');
+        foreach (['linux-arm64', 'linux-x64', 'macos-arm64', 'macos-x64', 'windows-x64.exe'] as $platform) {
+            $file = 'woff2-'.$platform;
+            $path = $root.'/bin/'.$file;
+            self::assertFileExists($path);
+            self::assertStringContainsString(hash_file('sha256', $path).'  '.$file."\n", $checksums);
+        }
+        self::assertNotNull(BundledBinaries::woff2());
+    }
+
+    public function test_local_and_inline_woff2_fonts_are_automatically_decoded_offline(): void
+    {
+        $bytes = file_get_contents(__DIR__.'/Fixtures/fonts/ibm-plex-sans-latin-400-normal.woff2');
+        $this->files->dumpFile(public_path('fonts/plex.woff2'), $bytes);
+        $this->files->dumpFile(public_path('css/fonts.css'), <<<'CSS'
+            @font-face{font-family:Plex;src:url(../fonts/plex.woff2?v=2) format('woff2')}
+            CSS);
+        $inline = 'data:font/woff2;base64,'.base64_encode($bytes);
+        $html = $this->embed('<link rel="stylesheet" href="/css/fonts.css">'
+            .'<style>@font-face{font-family:Other;src:url("'.$inline.'"),url('.$inline.')}</style>');
+
+        self::assertSame(3, preg_match_all('~url\(data:font/ttf;base64,([^)]+)\)~', $html, $matches));
+        self::assertCount(1, array_unique($matches[1]));
+        self::assertStringStartsWith("\x00\x01\x00\x00", base64_decode($matches[1][0], true));
+        self::assertSame($bytes, file_get_contents(public_path('fonts/plex.woff2')));
+    }
+
+    public function test_broken_or_unsupported_woff2_files_leave_the_next_source_usable(): void
+    {
+        $this->files->dumpFile(public_path('broken.woff2'), "wOF2\x00\x01".str_repeat("\0", 64));
+        $this->files->dumpFile(public_path('cff.woff2'), 'wOF2OTTO'.str_repeat("\0", 64));
+        $this->files->dumpFile(public_path('large.woff2'), "wOF2\x00\x01".str_repeat("\0", 10).pack('N', 100_000_000).str_repeat("\0", 48));
+        $this->files->dumpFile(public_path('ok.ttf'), 'ttf');
+        $html = $this->embed('<style>@font-face{src:url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(/ok.ttf)}</style>');
+
+        self::assertStringContainsString('url(/broken.woff2),url(/cff.woff2),url(/large.woff2),url(data:font/ttf;base64,dHRm)', $html);
     }
 
     public function test_unsupported_font_sources_do_not_mask_truetype_fallbacks(): void

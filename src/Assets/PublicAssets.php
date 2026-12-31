@@ -10,26 +10,36 @@ use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\RenderException;
 use Psr\Http\Message\UriInterface;
 
-/** @internal A URL maps to a public file or nothing. Never pass a URL to a stream wrapper. */
+/** @internal Prefer public files. Only the isolated HTTPS transport can fetch a URL. */
 final class PublicAssets
 {
+    public const MAX_BYTES = 16 * 1024 * 1024;
+
     private const TYPES = [
         'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
         'gif' => 'image/gif', 'bmp' => 'image/bmp', 'svg' => 'image/svg+xml',
-        'ttf' => 'font/ttf', 'otf' => 'font/otf', 'woff' => 'font/woff',
+        'ttf' => 'font/ttf', 'otf' => 'font/otf', 'woff' => 'font/woff', 'woff2' => 'font/woff2',
         'webp' => 'image/webp', 'avif' => 'image/avif',
     ];
 
     // Count repeated references too, since each copy travels to the worker.
-    private int $remaining = 16 * 1024 * 1024;
+    private int $remaining = self::MAX_BYTES;
 
     private array $data = [];
 
+    private array $downloads = [];
+
     private array $roots;
 
-    public function __construct(UriInterface $page)
+    private readonly ?RemoteAssets $remote;
+
+    private readonly Woff2 $woff2;
+
+    public function __construct(private readonly UriInterface $page)
     {
         $this->roots = [UriResolver::resolve($page, new Uri(asset(''))), $page->withPath('/')];
+        $this->remote = config('bloodpdf.remote_asset_hosts') ? app(RemoteAssets::class) : null;
+        $this->woff2 = new Woff2;
     }
 
     public static function resolve(UriInterface $base, string $url): ?UriInterface
@@ -47,15 +57,36 @@ final class PublicAssets
         }
     }
 
-    public function stylesheet(UriInterface $uri): ?string
+    /** @return array{uri: UriInterface, body: string, key: string}|null */
+    public function stylesheet(UriInterface $uri): ?array
     {
         $path = $this->file($uri, 'css');
+        if ($path !== null) {
+            $css = $this->read($path);
 
-        return $path === null ? null : $this->read($path);
+            return $css === null ? null : ['uri' => $uri, 'body' => $css, 'key' => $path];
+        }
+
+        $response = $this->download($uri);
+
+        return $response !== null && $response['type'] === 'text/css' && ! str_contains($response['body'], "\0")
+            ? ['uri' => $response['uri'], 'body' => $response['body'], 'key' => (string) $response['uri']] : null;
     }
 
     public function data(UriInterface $base, string $url, bool $imageOnly = false): ?string
     {
+        if (! $imageOnly && preg_match('~^data:(?:font/woff2|application/(?:x-)?font-woff2);base64,~i', $url, $match)) {
+            $key = 'inline:'.hash('sha256', $url);
+            if (! array_key_exists($key, $this->data)) {
+                $this->checkSize(strlen($url));
+                $bytes = base64_decode(substr($url, strlen($match[0])), true);
+
+                return $this->data[$key] = $bytes === false ? null : $this->encode('font/woff2', $bytes, 0);
+            }
+
+            return $this->cached($key, false);
+        }
+
         $uri = self::resolve($base, $url);
         if ($uri === null) {
             return null;
@@ -63,42 +94,106 @@ final class PublicAssets
 
         $extension = strtolower(pathinfo(rawurldecode($uri->getPath()), PATHINFO_EXTENSION));
         $type = self::TYPES[$extension] ?? null;
-        if ($type === null || ($imageOnly && ! str_starts_with($type, 'image/'))) {
-            return null;
+        $path = $type === null ? null : $this->file($uri, $extension);
+        $key = $path ?? (string) $uri->withFragment('');
+        if (array_key_exists($key, $this->data)) {
+            return $this->cached($key, $imageOnly);
         }
 
-        $path = $this->file($uri, $extension);
         if ($path === null) {
+            $response = $this->download($uri);
+            if ($response === null) {
+                return null;
+            }
+            $bytes = $response['body'];
+            $type = self::remoteType($response['type'], $bytes);
+        } else {
+            $bytes = $this->read($path);
+        }
+
+        if ($type === null || $bytes === null || ($imageOnly && ! str_starts_with($type, 'image/'))) {
             return null;
         }
 
-        if (! isset($this->data[$path])) {
-            $bytes = $this->read($path);
-            if ($bytes === null) {
-                return null;
-            }
-            $sourceSize = strlen($bytes);
-            // Leave CFF sources alone so Native can pick a later TrueType fallback.
-            if (str_starts_with($bytes, 'OTTO') || str_starts_with($bytes, 'wOFFOTTO')) {
-                return null;
-            }
+        return $this->data[$key] = $this->encode($type, $bytes, strlen($bytes));
+    }
 
-            if ($extension === 'webp' || $extension === 'avif') {
-                $bytes = $this->png($bytes);
-                if ($bytes === null) {
-                    return null;
-                }
-                $type = 'image/png';
-            }
-            $prefix = 'data:'.$type.';base64,';
-            $encodedSize = strlen($prefix) + 4 * intdiv(strlen($bytes) + 2, 3);
-            $this->charge(max(0, $encodedSize - $sourceSize));
-            $this->data[$path] = $prefix.base64_encode($bytes);
-        } else {
-            $this->charge(strlen($this->data[$path]));
+    private function cached(string $key, bool $imageOnly): ?string
+    {
+        $data = $this->data[$key];
+        if ($data === null || ($imageOnly && ! str_starts_with($data, 'data:image/'))) {
+            return null;
+        }
+        $this->charge(strlen($data));
+
+        return $data;
+    }
+
+    private function encode(string $type, string $bytes, int $charged): ?string
+    {
+        // Leave unsupported sources alone so Native can pick a later TrueType fallback.
+        if (str_starts_with($bytes, 'OTTO') || str_starts_with($bytes, 'wOFFOTTO')) {
+            return null;
+        }
+        if ($type === 'font/woff2') {
+            $bytes = $this->woff2->decode($bytes);
+            $type = 'font/ttf';
+        } elseif ($type === 'image/webp' || $type === 'image/avif') {
+            $bytes = $this->png($bytes);
+            $type = 'image/png';
+        }
+        if ($bytes === null) {
+            return null;
+        }
+        $prefix = 'data:'.$type.';base64,';
+        $encodedSize = strlen($prefix) + 4 * intdiv(strlen($bytes) + 2, 3);
+        $this->charge(max(0, $encodedSize - $charged));
+
+        return $prefix.base64_encode($bytes);
+    }
+
+    /** @return array{uri: UriInterface, type: string, body: string}|null */
+    private function download(UriInterface $uri): ?array
+    {
+        // A missing local file must never become a second request to a Laravel route.
+        if ($this->remote === null || $uri->getHost() === $this->page->getHost() || $uri->getScheme() !== 'https') {
+            return null;
+        }
+        $key = (string) $uri->withFragment('');
+        if (! array_key_exists($key, $this->downloads)) {
+            $this->downloads[$key] = $this->remote->fetch($uri, $this->remaining, $this->page->getHost());
+        }
+        $response = $this->downloads[$key];
+        if ($response !== null) {
+            $this->charge(strlen($response['body']));
         }
 
-        return $this->data[$path];
+        return $response;
+    }
+
+    private static function remoteType(string $type, string $bytes): ?string
+    {
+        // A CDN may use extensionless or signed URLs. Verify the response itself.
+        $font = match (substr($bytes, 0, 4)) {
+            'wOF2' => 'font/woff2',
+            'wOFF' => 'font/woff',
+            "\x00\x01\x00\x00" => 'font/ttf',
+            default => null,
+        };
+        if ($font !== null) {
+            return in_array($type, [$font, 'application/octet-stream', 'application/font-woff', 'application/font-woff2',
+                'application/x-font-woff', 'application/x-font-woff2', 'application/x-font-ttf', 'font/otf'], true)
+                ? $font : null;
+        }
+        if ($type === 'image/svg+xml') {
+            return preg_match('~^(?:\xef\xbb\xbf)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<svg\b~is', $bytes)
+                ? $type : null;
+        }
+        if (! str_starts_with($type, 'image/') || ! in_array($type, self::TYPES, true)) {
+            return null;
+        }
+
+        return (@getimagesizefromstring($bytes)['mime'] ?? null) === $type ? $type : null;
     }
 
     private function file(UriInterface $uri, string $extension): ?string

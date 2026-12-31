@@ -6,3 +6,5 @@
 /docs/demos/*.pdf binary
 /docs/demos/*.png binary
 /resources/bin/* binary
+/resources/woff2/bin/* binary
+*.woff2 binary
