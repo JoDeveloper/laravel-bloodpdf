@@ -1,5 +1,19 @@
 # Invoice benchmarks
 
+## Regular PHP tables
+
+On Apple M4 with PHP 8.4.29, the [160-item invoice](../.github/comparison/invoice.blade.php) took **6.63 ms** per regular render, down from 373.20 ms on `5475d2d5`. Peak PHP allocation fell from 52 to 20 MiB and process RSS from 84.06 to 51.55 MiB. The comparison app timed nine renders after one warm-up with HTML already built. All ten five-page PDFs matched the originals byte for byte.
+
+The batch test below includes Blade, the first render and cleanup for 64 distinct invoices per row. Times are totals in milliseconds. The prior prepared figures are medians of three runs. Other totals are single runs. [Individual times and SHA-256 hashes](php-tables-1.8.1.csv) include the peak PHP allocation for each batch.
+
+| Items | Regular before | Regular now | Prepared before | Prepared now | Peak MiB regular / prepared now |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 7,224.60 | 7,638.34 | 497.52 | 529.33 | 48 / 48 |
+| 160 | 23,818.29 | 459.83 | 1,292.37 | 373.39 | 14 / 16 |
+| 1,000 | 108,700.91 | 2,597.51 | 5,505.02 | 2,052.23 | 16 / 18 |
+
+All 384 PDFs matched the prior build byte for byte. Each batch ran in a fresh PHP process with CLI OPcache, FFI and process execution disabled. The 160- and 1,000-item batches ran with a 30 MiB PHP limit. The eight-item fixture used the general engine with a 48 MiB limit and was slower in this run. The [direct table path](../docs/rendering.md#regular-php-tables) applies only to supported layouts. Prepared batches also benefit during setup, so their speedup over current regular rendering is smaller than in the historical results below.
+
 ## BloodPDF 1.8.1 upgrade
 
 We compared the [main baseline](https://github.com/JoDeveloper/laravel-bloodpdf/commit/e74001703d67fe4caf7b1ae18b9a1406d6b73fc1) with the customized 1.8.1 build on Apple M4, PHP 8.4.29. Each batch streamed 64 distinct [invoices](../.github/comparison/invoice.blade.php) with fixed-width numeric fields. The table shows total milliseconds including Blade, engine startup and preparation. The speedup compares the two PHP paths in 1.8.1.
