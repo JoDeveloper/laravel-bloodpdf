@@ -6,7 +6,9 @@ namespace JoDeveloper\LaravelPdf\Tests;
 
 use InvalidArgumentException;
 use JoDeveloper\LaravelPdf\BundledBinaries;
+use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\Renderers\NativeRenderer;
+use JoDeveloper\LaravelPdf\Renderers\NativeWorker;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +25,28 @@ final class NativeRendererTest extends TestCase
         $options = new RenderOptions;
         $bundled = (new NativeRenderer)->render($html, $options);
         self::assertSame($bundled, (new NativeRenderer('bloodpdf'))->render($html, $options));
+    }
+
+    public function test_explicit_path_to_the_bundled_worker_reuses_it(): void
+    {
+        $binary = BundledBinaries::bloodpdf();
+        if ($binary === null || ! NativeRuntime::canExecute($binary) || ! NativeWorker::supports([], '')) {
+            self::markTestSkipped('Requires the bundled executable and selectable process pipes.');
+        }
+
+        $worker = new NativeWorker;
+        $calls = 0;
+        $renderer = new NativeRenderer($binary, 60, [], null, static function () use ($worker, &$calls): NativeWorker {
+            $calls++;
+
+            return $worker;
+        });
+        $options = new RenderOptions;
+        $first = $renderer->render('<p>First</p>', $options);
+        $second = $renderer->render('<p>Second</p>', $options);
+        self::assertSame(2, $calls);
+        self::assertSame((new NativeRenderer)->render('<p>First</p>', $options), $first);
+        self::assertSame((new NativeRenderer)->render('<p>Second</p>', $options), $second);
     }
 
     public function test_it_rejects_invalid_constructor_arguments(): void
