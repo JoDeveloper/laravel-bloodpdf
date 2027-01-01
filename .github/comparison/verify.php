@@ -57,7 +57,7 @@ function verifyWorkerBenchmarks(string $readme): void
         foreach (['Laravel BloodPDF', 'Spatie with BloodPDF'] as $index => $label) {
             $row = sprintf('| %d items | %s | %.2f ms | %.2f ms |', $items, $label,
                 median($times[$index]), median($times[$index + 2]));
-            check(str_contains($readme, $row), "README mismatch. Expected $row");
+            check(str_contains($readme, $row), "Benchmark table mismatch. Expected $row");
         }
         $fresh = median($totals['fresh']);
         $reuse = median($totals['reuse']);
@@ -104,9 +104,9 @@ try {
     check($rounds === 300, 'Expected 300 measured rounds.');
     check(($data['environment']['reuse_worker'] ?? null) === false, 'Expected fresh native processes.');
     check(array_keys($data['results']) === [8, 160], 'Expected both invoice sizes.');
-    $readme = file_get_contents('../../README.md');
+    $readme = file_get_contents('../../benchmarks/README.md');
     $table = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', str_replace('**', '', $readme));
-    check(preg_match('/^## Laravel PDF package comparison\R(.*?)(?=^## |\z)/ms', $table, $section) === 1, 'Missing README comparison.');
+    check(preg_match('/^## Laravel PDF package comparison\R(.*?)(?=^## |\z)/ms', $table, $section) === 1, 'Missing benchmark comparison.');
     check(str_contains($section[1], '300 rounds') && str_contains($section[1], '7,200'), 'Missing comparison sample counts.');
     check(preg_match_all('/^\|.*\|$/m', $section[1], $lines) === count(RENDERERS) + 2, 'Expected one table of 12 configurations.');
     check($lines[0][0] === '| Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |',
@@ -174,7 +174,7 @@ try {
         $label = RENDERERS[$name];
         $row = sprintf('| %s | %.2f ms | %.2f KiB | %.2f ms | %.2f KiB |', $label,
             $times[8][$name], $bytes[8][$name] / 1024, $times[160][$name], $bytes[160][$name] / 1024);
-        check(in_array($row, $tableRows, true), "README mismatch. Expected $row");
+        check(in_array($row, $tableRows, true), "Benchmark table mismatch. Expected $row");
         $expectedRows[] = $row;
     }
     check($expectedRows === $tableRows, 'Sort the comparison by median time for 160 items.');

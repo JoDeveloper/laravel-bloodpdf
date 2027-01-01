@@ -1,6 +1,6 @@
 # Laravel PDF invoice comparison
 
-The [README table](../../README.md#laravel-pdf-package-comparison) compares 12 configurations over 300 rounds for each of two invoice sizes. The 7,200 measured exports exclude 24 warm-ups. The [worker benchmarks](../../benchmarks/README.md) measure first and subsequent exports in a Laravel request separately.
+The [comparison table](../../benchmarks/README.md#laravel-pdf-package-comparison) compares 12 configurations over 300 rounds for each of two invoice sizes. The 7,200 measured exports exclude 24 warm-ups. The [worker benchmarks](../../benchmarks/README.md) measure first and subsequent exports in a Laravel request separately.
 
 We used the same [Blade invoice](invoice.blade.php) throughout. It has two text columns, A4 paper and 12 mm margins. The results cover text invoices only. Charts, images, custom fonts and complex layouts can change the results.
 

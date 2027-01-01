@@ -15,6 +15,12 @@ On Apple M4 with PHP 8.4.29 (2027-01-01), the direct PHP path now renders tables
 
 The 127-item and larger invoices already used the streaming layout, and 1,000-item (32.24 / 32.31 ms) and 2,047-item (65.36 / 65.44 ms) renders were unchanged. A 64-document batch of 8-item invoices through `Pdf::nativeBatch()` took 6,509.9 ms before and 63.1 ms after (103×), peaking at 48 and 14 MiB. With CLI OPcache enabled the 8-item invoice went from 88.88 to 0.82 ms and from 14 to 6 MiB. An 8-item invoice now renders under a 20 MiB memory limit; before the change it exhausted a 30 MiB limit in the general engine.
 
+A 300-round run of the same invoice with [`php-memory.php`](php-memory.php) on current code (CLI OPcache, JIT and pcov off, 48 MiB limit) gave 0.90 ms for 8 items and 5.90 ms for 160 items, both peaking at 14 MiB:
+
+```sh
+php -d opcache.enable_cli=0 -d opcache.jit=disable -d memory_limit=48M benchmarks/php-memory.php 8 300 0
+```
+
 ## Explicit path to the bundled binary
 
 On Apple M4 with PHP 8.4.29 (2027-01-01), the native runtime with CLI OPcache, JIT and pcov disabled and an 8-item [invoice](../.github/comparison/invoice.blade.php). Setting `bloodpdf.binary` (or `BLOODPDF_BINARY`) to the absolute path of the bundled executable used to be treated as a custom binary, which disabled worker reuse and batch grouping. Unknown binaries keep that behavior.
@@ -222,12 +228,21 @@ We tested [`main` at 26076fd](https://github.com/JoDeveloper/laravel-bloodpdf/tr
 
 ## Fresh and reused workers
 
-The [worker comparison](../README.md#fresh-and-reused-workers) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. The [script](native-facades.php) gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled. The separate [12-configuration comparison](../README.md#laravel-pdf-package-comparison) disables worker reuse and starts a standalone process for each native export.
+This comparison enabled worker reuse for Laravel BloodPDF and Spatie’s `bloodpdf` driver. Each value is the median of **300 rounds** on the same Mac (Apple M4, PHP 8.4.29, Laravel 13.50.0, CLI OPcache and JIT off). All four cases produced identical PDFs for each invoice.
+
+| Invoice | Package and driver | Fresh worker | Reused worker |
+| ---: | --- | ---: | ---: |
+| 8 items | Laravel BloodPDF | 3.48 ms | 0.32 ms |
+| 8 items | Spatie with BloodPDF | 3.55 ms | 0.40 ms |
+| 160 items | Laravel BloodPDF | 4.01 ms | 0.69 ms |
+| 160 items | Spatie with BloodPDF | 4.07 ms | 0.78 ms |
+
+The [script](native-facades.php) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. It gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled. The separate [12-configuration comparison](#laravel-pdf-package-comparison) disables worker reuse and starts a standalone process for each native export.
 
 - **Fresh worker** measures the first PDF, including worker startup.
 - **Reused worker** measures the second PDF. The worker renders a different invoice before the timer starts.
 
-Each round sends the same HTML to all four cases and changes the invoice number for the next round. The order of the facades and worker modes alternates over blocks of four rounds. Timing starts at the facade call and ends when the PDF bytes return. Blade rendering, worker shutdown and checks run outside the timer. The script verifies the worker’s document count and checks that all four PDFs match byte for byte.
+On Linux and macOS, Laravel BloodPDF can [reuse a worker](../docs/rendering.md#repeated-exports) within a request or queue job. Each round sends the same HTML to all four cases and changes the invoice number for the next round. The order of the facades and worker modes alternates over blocks of four rounds. Timing starts at the facade call and ends when the PDF bytes return. Blade rendering, worker shutdown and checks run outside the timer. The script verifies the worker’s document count and checks that all four PDFs match byte for byte.
 
 The [raw CSV](native-facades.csv) contains four timings per row, for 2,400 measured exports. Run the benchmark from a source checkout with development dependencies installed on Linux or macOS. Use a new path for each CSV.
 
@@ -243,8 +258,8 @@ On Linux and macOS, ordinary `Pdf::html($html)->output()` calls can [reuse the b
 
 | Items per invoice | First PDF with reuse | 16 PDFs, fresh processes | 16 PDFs, one process | Speedup for 16 |
 | ---: | ---: | ---: | ---: | ---: |
-| 8 | 3.21 ms | 56.33 ms | 6.70 ms | 8.41× |
-| 160 | 3.84 ms | 64.50 ms | 12.47 ms | 5.17× |
+| 8 | 3.53 ms | 60.43 ms | 7.09 ms | 8.53× |
+| 160 | 4.07 ms | 67.20 ms | 12.06 ms | 5.57× |
 
 The [script](native-worker.php) renders 16 different invoices through Laravel BloodPDF in a new scope for each mode. It alternates which mode runs first. With reuse disabled, each PDF starts a separate process. With reuse enabled, all 16 share one worker. The totals include startup and shutdown. Blade rendering and output checks run outside the timer. All 16 PDFs in each round were distinct and matched the fresh processes byte for byte.
 
@@ -292,3 +307,26 @@ php benchmarks/native-batch.php "/Library/Fonts/Arial Unicode.ttf"
 ```
 
 The [script](native-batch.php) warms up each path once and alternates their order for 15 measured rounds. It generates distinct data for each [Blade invoice](invoice.blade.php) and compares `Pdf::html($html)->native()->output()` with `Pdf::nativeBatch($documents)` on the same inputs. Timing includes data generation, Blade rendering, worker startup and collecting the PDF bytes. Laravel boot, file storage and output checks run outside the timer. The template contains no charts.
+
+## Laravel PDF package comparison
+
+We rendered the same text-only invoices with 12 configurations on an Apple M4 running PHP 8.4.29 (CLI OPcache off). Each value is the median of **300 rounds**. The table is sorted by render time for 160 items. The run used Laravel BloodPDF at [commit 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b) (BloodPDF 1.7.0), so its BloodPDF rows predate the [short-table](#short-php-tables) and [worker](#fresh-and-reused-workers) improvements above.
+
+| Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
+| --- | ---: | ---: | ---: | ---: |
+| Laravel BloodPDF (Native) | 4.71 ms | 1.80 KiB | **5.22 ms** | **5.87 KiB** |
+| Spatie with BloodPDF (Native) | **4.67 ms** | 1.80 KiB | 5.34 ms | **5.87 KiB** |
+| Laravel mPDF | 39.67 ms | 28.87 KiB | 202.60 ms | 35.58 KiB |
+| Spatie with Dompdf | 19.15 ms | **1.74 KiB** | 229.06 ms | 7.44 KiB |
+| Barryvdh Laravel Dompdf | 22.81 ms | **1.74 KiB** | 232.80 ms | 7.44 KiB |
+| WeasyPrint (reused Python process) | 105.74 ms | 8.40 KiB | 258.79 ms | 15.54 KiB |
+| Spatie with Chrome PHP | 268.49 ms | 49.91 KiB | 278.17 ms | 159.71 KiB |
+| Laravel BloodPDF (PHP fallback) | 121.99 ms | 1.80 KiB | 456.95 ms | **5.87 KiB** |
+| Barryvdh Laravel Snappy | 442.13 ms | 12.18 KiB | 469.87 ms | 20.57 KiB |
+| Spatie with Browsershot | 587.07 ms | 49.92 KiB | 597.66 ms | 159.75 KiB |
+| pontedilana/php-weasyprint | 653.89 ms | 8.40 KiB | 800.10 ms | 15.54 KiB |
+| WeasyPrint CLI | 657.13 ms | 8.40 KiB | 808.99 ms | 15.54 KiB |
+
+Both native BloodPDF configurations started a fresh process per export. Their PDFs matched the PHP fallback byte for byte. Both Chrome drivers launched a fresh browser. The WeasyPrint CLI and PHP wrapper started Python each time, while the Python worker stayed running. Fonts and page breaks varied by engine.
+
+[See all 7,200 measurements, sample PDFs and test setup](../.github/comparison/README.md)
