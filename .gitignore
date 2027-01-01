@@ -9,3 +9,5 @@
 /.omx/
 /engine/.blood/
 /engine/woff2/target/
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
