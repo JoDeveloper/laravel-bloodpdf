@@ -1,5 +1,29 @@
 # Invoice benchmarks
 
+## PHP invoice rendering in v2.5.1
+
+The PHP renderer now skips redundant writes when copying styles and handles short strings directly. On the eight-item invoice, median render time fell from 129.9 ms in [v2.5.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v2.5.0) to 108.4 ms. The [BloodPDF 1.7.0 baseline](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1) took 116.9 ms. Both v2.5.0 and the optimized build use BloodPDF 1.8.0.
+
+| Items | Renders per version | 1.7.0 (ms) | v2.5.0 (ms) | Optimized (ms) | vs 1.7.0 | vs v2.5.0 | Optimized peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 18 | 101.948 | 114.970 | 95.366 | -6.5% | -17.1% | 48 |
+| 8 | 30 | 116.894 | 129.904 | 108.377 | -7.3% | -16.6% | 46 |
+| 16 | 18 | 148.456 | 160.904 | 136.576 | -8.0% | -15.1% | 48 |
+| 160 | 30 | 451.389 | 409.211 | 368.151 | -18.4% | -10.0% | 48 |
+| 1,000 | 9 | 2,053.769 | 1,845.931 | 1,702.338 | -17.1% | -7.8% | 48 |
+| 8, first render | 12 | 403.082 | 352.288 | 330.472 | -18.0% | -6.2% | 48 |
+
+The [individual timings, memory peaks and PDF hashes](engine-1.8.0-small-invoices.csv) come from an Apple M4 on macOS 27.4 with PHP 8.4.29, Laravel 13.50.0 and CLI OPcache and JIT disabled. We rotated the version order across three equal blocks. Each block ran in a fresh Laravel Testbench process with one warm-up document. The last row uses a fresh process for each invoice and skips the warm-up. The timer covers the PDF call after Blade renders the HTML. Negative changes mean less time.
+
+All 117 optimized PDFs matched both v2.5.0 PHP and the bundled macOS ARM64 worker byte for byte. The 1.7.0 engine produced different bytes, so it serves as the performance baseline. Poppler checked page sizes, products, prices and totals on the first and last PDF of each block. Page counts were 1, 1, 1, 5 and 28 as invoice size increased. The [PDF and image limits](../docs/rendering.md) are unchanged.
+
+Peak memory is the highest `memory_get_peak_usage(true)` across processes for that row. The chart and WOFF2 smoke test peaked at 42.52 MiB. These measurements depend on the document and application. To compare warm and first renders with the [PHP harness](php-memory.php), install the Composer development dependencies and Poppler, then run the following commands.
+
+```sh
+php -d opcache.enable_cli=0 -d opcache.jit=disable -d memory_limit=48M benchmarks/php-memory.php 8 10 0
+php -d opcache.enable_cli=0 -d opcache.jit=disable -d memory_limit=48M benchmarks/php-memory.php 8 1 0 --first-render
+```
+
 ## PHP memory and rendering limits
 
 We compared [1.7.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1), [1.8.0 after the table optimizations](https://github.com/JoDeveloper/laravel-bloodpdf/tree/ae6be6145049861a54675e8c5518b0fb070b1afa) and [1.8.0 with the memory changes and rendering limits](https://github.com/JoDeveloper/laravel-bloodpdf/tree/992d5b4b92c9f527d40eabb2bd37ef96d2625518). All measurements used an Apple M4 on macOS 27.4 with PHP 8.4.29, Laravel 13.50.0 and CLI OPcache and JIT disabled.

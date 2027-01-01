@@ -6,7 +6,8 @@ import re
 import sys
 
 from compact import compact, common_functions, helpers, initialize_memory
-from optimize import arithmetic, inline_operations, memory_operations, optimize_body
+from optimize import (arithmetic, inline_operations, memory_operations, optimize_body,
+                      short_string_helpers, short_string_paths)
 
 source, dest = map(Path, sys.argv[1:3])
 text = source.read_text()
@@ -69,8 +70,11 @@ used = set()
 public = set(re.findall(r"=> (\d+),", init) + re.findall(r"\\f(\d+)'", init))
 functions = re.split(r"(?=^function f\d+\()", body, flags=re.M)
 common = common_functions(body, functions) if engine and not training else set()
+shortcuts = short_string_paths(functions) if engine and not training else {}
 if engine and not training:
     header += helpers
+    if shortcuts:
+        header += short_string_helpers
 
 
 def direct_call(match):
@@ -95,6 +99,8 @@ for part in functions:
         implementation = inline_operations(implementation, sites, hot)
         if not training:
             implementation = compact(implementation)
+            if signature in shortcuts:
+                implementation = shortcuts[signature] + "\n" + implementation
             implementation = re.sub(r"\bF(\d+)::run\(", direct_call, implementation)
             if index in common:
                 proxies.append(f"{signature}\n{implementation}")

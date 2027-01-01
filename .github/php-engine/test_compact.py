@@ -1,13 +1,26 @@
 """Regression checks for the pinned translator's PHP statement shapes."""
 import subprocess
 import unittest
+from hashlib import sha256
 from itertools import count
+from unittest.mock import patch
 
 from compact import compact, fold_temporaries, initialize_memory, share_stores
-from optimize import inline_operations
+from optimize import inline_operations, short_string_paths
 
 
 class CompactTest(unittest.TestCase):
+    def test_inline_strings_require_every_reviewed_function(self):
+        kinds = ['trim', 'trim_start', 'trim_end', 'pack', 'lower']
+        functions = [f"function f{i}($l0, $l1) {{\n}}" for i in range(len(kinds))]
+        reviewed = {sha256(body.encode()).hexdigest(): kind for body, kind in zip(functions, kinds)}
+        with patch('optimize.SHORT_STRINGS', reviewed):
+            self.assertEqual(len(short_string_paths(functions)), 3)
+            for i in range(len(functions)):
+                changed = functions.copy()
+                changed[i] = changed[i].replace('}', 'return; }')
+                self.assertEqual(short_string_paths(changed), {})
+
     def test_initial_data_segment_preserves_padding_and_guard_bytes(self):
         init = r"""$__bloodpdfEngineM = str_repeat("\0", 1 * 65536 + 8); global $__bloodpdfEngineN; $__bloodpdfEngineN = 1 * 65536;
 $__bloodpdfEngineM = substr_replace($__bloodpdfEngineM, base64_decode('AAH/'), 65000, 3);"""

@@ -15,7 +15,9 @@ require __DIR__.'/../.github/comparison/invoice-checks.php';
 $items = (int) ($argv[1] ?? 1000);
 $rounds = (int) ($argv[2] ?? 3);
 $start = (int) ($argv[3] ?? 0);
+$firstRender = ($argv[4] ?? '') === '--first-render';
 check($items > 0 && $rounds > 0 && $start >= 0, 'Expected items, rounds and a nonnegative starting round.');
+check(! $firstRender || $rounds === 1, 'Run each first render in a fresh PHP process with one round.');
 
 $app = Application::create();
 $app->register(PdfServiceProvider::class);
@@ -29,8 +31,10 @@ config([
 check(! NativeRuntime::allowsProcesses(), 'The PHP renderer must be selected.');
 
 $render = static fn (string $html): string => Pdf::html($html)->format('A4')->margin(12)->output();
-$app->forgetScopedInstances();
-$render(view('comparison::invoice', invoice($items, -1))->render());
+if (! $firstRender) {
+    $app->forgetScopedInstances();
+    $render(view('comparison::invoice', invoice($items, -1))->render());
+}
 $times = $hashes = $pages = [];
 for ($offset = 0; $offset < $rounds; ++$offset) {
     $round = $start + $offset;

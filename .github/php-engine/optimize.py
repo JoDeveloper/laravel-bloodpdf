@@ -51,7 +51,54 @@ def arithmetic(header):
     return header.replace('PHP_INT_', r'\PHP_INT_')
 
 
+# Layout repeatedly copies mostly identical style records. In PHP a bulk
+# substr_replace duplicates all linear memory, while a byte loop pays for
+# every byte. Compare small windows and write only contiguous changed runs.
+# Snapshot the source first and visit windows in memmove order for overlap.
+COPY_RECORD = r"""    if ($n >= 128 && $n <= 65536) {
+        for ($i = 0; $i < $n; $i += 8192) {
+            __deadline();
+            $len = min(8192, $n - $i);
+            $offset = $d > $s ? $n - $i - $len : $i;
+            $dest = $d + $offset;
+            $chunk = substr($M, $s + $offset, $len);
+            $old = substr($M, $dest, $len);
+            if ($chunk === $old) continue;
+            $diff = $chunk ^ $old;
+            $j = 0;
+            while (($j += \strspn($diff, "\0", $j)) < $len) {
+                $end = $j + \strcspn($diff, "\0", $j);
+                do { $M[$dest + $j] = $chunk[$j]; } while (++$j < $end);
+            }
+        }
+        return;
+    }
+"""
+
+# In particular, an already zeroed arena needs no writes on startup.
+FILL_RECORD = r"""    if ($n >= 128 && $n <= 65536) {
+        __deadline();
+        $i = $d;
+        $end = $d + $n;
+        while (($i += \strspn($M, $c, $i, $end - $i)) < $end) {
+            $last = $i + \strcspn($M, $c, $i, $end - $i);
+            do { $M[$i] = $c; } while (++$i < $last);
+        }
+        return;
+    }
+"""
+
+
 def memory_operations(header, engine=False):
+    # Zeroing fields is common when initializing styles. Keep the translator's
+    # range check ahead of every write, including the all-zero case.
+    if engine:
+        pack = "__oob($p); $s = pack('P', $v);"
+        zero = " = ".join(f"$__bloodpdfEngineM[$p + {i}]" for i in range(8))
+        if header.count(pack) != 1:
+            raise ValueError("Unexpected checked 64-bit store")
+        header = header.replace(pack, '__oob($p); if ($v === 0) { ' + zero + r""" = "\0"; return; } $s = pack('P', $v);""")
+
     # substr_replace needs a second copy of linear memory. When space is
     # tight, copy in place in memmove order, even for overlapping ranges.
     start = header.index('function __copy(')
@@ -72,7 +119,7 @@ function __copy(string &$M, int $d, int $s, int $n): void
     $size = strlen($M);
     if ($d < 0 || $s < 0 || $n < 0 || $d + $n > $size - 8 || $s + $n > $size - 8) __oob(max($d, $s));
     if ($n === 0 || $d === $s) return;
-    if ($n <= 512 + ($size >> 10)) {
+""" + (COPY_RECORD if engine else "") + r"""    if ($n <= 512 + ($size >> 10)) {
         $chunk = substr($M, $s, $n);
         for ($i = 0; $i < $n; $i++) $M[$d + $i] = $chunk[$i];
         return;
@@ -94,7 +141,7 @@ function __fill(string &$M, int $d, int $v, int $n): void
     if ($d < 0 || $n < 0 || $d + $n > $size - 8) __oob($d);
     if ($n === 0) return;
     $c = chr($v & 255);
-    if ($n > 512 + ($size >> 10) && __canCopy($size + $n)) {
+""" + (FILL_RECORD if engine else "") + r"""    if ($n > 512 + ($size >> 10) && __canCopy($size + $n)) {
         $M = substr_replace($M, str_repeat($c, $n), $d, $n);
         return;
     }
@@ -106,6 +153,59 @@ function __fill(string &$M, int $d, int $v, int $n): void
 }
 """
     return header[:start] + helpers + header[end:]
+
+
+# These operations share Blood's 24-byte inline string representation. Check
+# the complete translations together, including the two trim boundary scans.
+# A changed helper or call target disables the shortcuts for the whole group.
+SHORT_STRINGS = {
+    '9028b2657ea5b8aaaf77b65fa2dea445aa595f4ea2855a2a5d56805b12618584': 'trim',
+    'eb42c2180db9691a1fa9bff3859c6b2acd036c7ced9ea758a3fe80f8637e4f3e': 'trim_start',
+    'df19d5ba6faa28b088dde285bdff79a298e45b4a1341a16b19e8ed9a8ab08857': 'trim_end',
+    'e170c2b6209e98e236c76b0a5af326dea92246d6483b5485e9e7fa6142e1084b': 'pack',
+    '9ca4d17a9757f84284a2c480c0ebad1db917633de199d092595be4b70cf6776f': 'lower',
+}
+
+
+def short_string_paths(functions):
+    matches = {}
+    for part in functions:
+        kind = SHORT_STRINGS.get(sha256(part.rstrip().encode()).hexdigest())
+        if kind:
+            matches[kind] = part.split("\n", 1)[0]
+    if len(matches) != len(SHORT_STRINGS):
+        return {}
+    return {
+        matches['trim']: r"if (namespace\__inlineText($l0, $l1, true)) return;",
+        matches['lower']: r"if (namespace\__inlineText($l0, $l1, false)) return;",
+        matches['pack']: r"if (namespace\__packText($l0, $l1, $l2)) return;",
+    }
+
+
+short_string_helpers = r"""
+function __inlineText($dst, $src, $trim): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - 24 || $dst > $__bloodpdfEngineN - 24
+        || $__bloodpdfEngineG0 < 176) return false;
+    $len = \ord($__bloodpdfEngineM[$src + 23]) - 128;
+    if ($len < 0 || $len > 23) return false;
+    __deadline();
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    $value = $trim ? \trim($text, " \t\n\f\r") : \strtolower($text);
+    $packed = !$trim && $value === $text ? \substr($__bloodpdfEngineM, $src, 24)
+        : \str_pad($value, 23, "\0") . \chr(128 + \strlen($value));
+    __stb($__bloodpdfEngineM, $dst, $packed);
+    return true;
+}
+function __packText($dst, $src, $len): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($len < 0 || $len > 23 || $src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - $len
+        || $dst > $__bloodpdfEngineN - 24 || $__bloodpdfEngineG0 < 32) return false;
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    __stb($__bloodpdfEngineM, $dst, \str_pad($text, 23, "\0") . \chr(128 + $len));
+    return true;
+}
+"""
 
 
 # Match the reviewed argument list and body, never a Wasm function number.

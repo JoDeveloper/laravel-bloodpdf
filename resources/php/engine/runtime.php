@@ -71,6 +71,24 @@ function __copy(string &$M, int $d, int $s, int $n): void
     $size = \strlen($M);
     if ($d < 0 || $s < 0 || $n < 0 || $d + $n > $size - 8 || $s + $n > $size - 8) __oob(\max($d, $s));
     if ($n === 0 || $d === $s) return;
+    if ($n >= 128 && $n <= 65536) {
+        for ($i = 0; $i < $n; $i += 8192) {
+            __deadline();
+            $len = \min(8192, $n - $i);
+            $offset = $d > $s ? $n - $i - $len : $i;
+            $dest = $d + $offset;
+            $chunk = \substr($M, $s + $offset, $len);
+            $old = \substr($M, $dest, $len);
+            if ($chunk === $old) continue;
+            $diff = $chunk ^ $old;
+            $j = 0;
+            while (($j += \strspn($diff, "\0", $j)) < $len) {
+                $end = $j + \strcspn($diff, "\0", $j);
+                do { $M[$dest + $j] = $chunk[$j]; } while (++$j < $end);
+            }
+        }
+        return;
+    }
     if ($n <= 512 + ($size >> 10)) {
         $chunk = \substr($M, $s, $n);
         for ($i = 0; $i < $n; $i++) $M[$d + $i] = $chunk[$i];
@@ -93,6 +111,16 @@ function __fill(string &$M, int $d, int $v, int $n): void
     if ($d < 0 || $n < 0 || $d + $n > $size - 8) __oob($d);
     if ($n === 0) return;
     $c = \chr($v & 255);
+    if ($n >= 128 && $n <= 65536) {
+        __deadline();
+        $i = $d;
+        $end = $d + $n;
+        while (($i += \strspn($M, $c, $i, $end - $i)) < $end) {
+            $last = $i + \strcspn($M, $c, $i, $end - $i);
+            do { $M[$i] = $c; } while (++$i < $last);
+        }
+        return;
+    }
     if ($n > 512 + ($size >> 10) && __canCopy($size + $n)) {
         $M = \substr_replace($M, \str_repeat($c, $n), $d, $n);
         return;
@@ -125,7 +153,7 @@ function __loadI32($p) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p <
 function __storeI32($p, $v) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 4 > $__bloodpdfEngineN) __oob($p); $s = \pack('V', $v); $__bloodpdfEngineM[$p + 0] = $s[0]; $__bloodpdfEngineM[$p + 1] = $s[1]; $__bloodpdfEngineM[$p + 2] = $s[2]; $__bloodpdfEngineM[$p + 3] = $s[3]; }
 
 function __loadI64($p) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 8 > $__bloodpdfEngineN) __oob($p); return \unpack('P', $__bloodpdfEngineM, $p)[1]; }
-function __storeI64($p, $v) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 8 > $__bloodpdfEngineN) __oob($p); $s = \pack('P', $v); $__bloodpdfEngineM[$p + 0] = $s[0]; $__bloodpdfEngineM[$p + 1] = $s[1]; $__bloodpdfEngineM[$p + 2] = $s[2]; $__bloodpdfEngineM[$p + 3] = $s[3]; $__bloodpdfEngineM[$p + 4] = $s[4]; $__bloodpdfEngineM[$p + 5] = $s[5]; $__bloodpdfEngineM[$p + 6] = $s[6]; $__bloodpdfEngineM[$p + 7] = $s[7]; }
+function __storeI64($p, $v) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 8 > $__bloodpdfEngineN) __oob($p); if ($v === 0) { $__bloodpdfEngineM[$p + 0] = $__bloodpdfEngineM[$p + 1] = $__bloodpdfEngineM[$p + 2] = $__bloodpdfEngineM[$p + 3] = $__bloodpdfEngineM[$p + 4] = $__bloodpdfEngineM[$p + 5] = $__bloodpdfEngineM[$p + 6] = $__bloodpdfEngineM[$p + 7] = "\0"; return; } $s = \pack('P', $v); $__bloodpdfEngineM[$p + 0] = $s[0]; $__bloodpdfEngineM[$p + 1] = $s[1]; $__bloodpdfEngineM[$p + 2] = $s[2]; $__bloodpdfEngineM[$p + 3] = $s[3]; $__bloodpdfEngineM[$p + 4] = $s[4]; $__bloodpdfEngineM[$p + 5] = $s[5]; $__bloodpdfEngineM[$p + 6] = $s[6]; $__bloodpdfEngineM[$p + 7] = $s[7]; }
 
 function __loadF32($p) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 4 > $__bloodpdfEngineN) __oob($p); return \unpack('g', $__bloodpdfEngineM, $p)[1]; }
 function __storeF32($p, $v) { global $__bloodpdfEngineM, $__bloodpdfEngineN; if ($p < 0 || $p + 4 > $__bloodpdfEngineN) __oob($p); $s = \pack('g', $v); $__bloodpdfEngineM[$p + 0] = $s[0]; $__bloodpdfEngineM[$p + 1] = $s[1]; $__bloodpdfEngineM[$p + 2] = $s[2]; $__bloodpdfEngineM[$p + 3] = $s[3]; }
@@ -180,6 +208,29 @@ function __store24($p, $high, $middle, $low) {
     __storeI64($p + 8, $middle);
     __storeI32($p + 4, 0);
     __storeI32($p, $low);
+}
+
+function __inlineText($dst, $src, $trim): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - 24 || $dst > $__bloodpdfEngineN - 24
+        || $__bloodpdfEngineG0 < 176) return false;
+    $len = \ord($__bloodpdfEngineM[$src + 23]) - 128;
+    if ($len < 0 || $len > 23) return false;
+    __deadline();
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    $value = $trim ? \trim($text, " \t\n\f\r") : \strtolower($text);
+    $packed = !$trim && $value === $text ? \substr($__bloodpdfEngineM, $src, 24)
+        : \str_pad($value, 23, "\0") . \chr(128 + \strlen($value));
+    __stb($__bloodpdfEngineM, $dst, $packed);
+    return true;
+}
+function __packText($dst, $src, $len): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($len < 0 || $len > 23 || $src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - $len
+        || $dst > $__bloodpdfEngineN - 24 || $__bloodpdfEngineG0 < 32) return false;
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    __stb($__bloodpdfEngineM, $dst, \str_pad($text, 23, "\0") . \chr(128 + $len));
+    return true;
 }
 function f0() { return F0::run(); }
 function f2($l0, $l1) { return F2::run($l0, $l1); }
@@ -352,6 +403,7 @@ F2569::run((namespace\__loadI6432U($l0)));
 B1:
 }
 function f65($l0, $l1) {
+if (namespace\__inlineText($l0, $l1, true)) return;
 global $__bloodpdfEngineG0;
 $l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;

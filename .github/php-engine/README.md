@@ -23,6 +23,10 @@ For the PDF engine, `translate.sh` first builds a temporary module that counts m
 
 After the fingerprint checks, `compact.py` shares common sequences of checked writes and moves small, frequently referenced functions into the runtime. It folds single-use temporaries into the next expression only when the operand is evaluated unconditionally. It turns one-shot Wasm blocks into forward jumps while preserving loops and their deadline checks.
 
+Invoice layout repeatedly copies style records that differ in only a few bytes. For copies of 128 bytes to 64 KiB, the PDF renderer compares 8 KiB windows and writes only the changed runs. It snapshots each window in the direction required for overlapping copies. Fills in the same size range skip matching bytes, and checked 64-bit stores can write zero directly. The range checks run before any writes.
+
+For strings up to 23 bytes, the renderer uses PHP to pack the inline value, trim ASCII whitespace and lowercase ASCII letters. The generator enables these shortcuts only if all five translated functions in `SHORT_STRINGS` match their reviewed fingerprints, including both whitespace scans. Longer strings and unsupported inputs use the original translation.
+
 At startup the engine builds its static data segment with trailing zeros and pads it on the left to the initial memory size. This avoids a second full allocation each time a warm process starts another PDF. The generator checks that the segment length matches the decoded bytes and preserves the translator’s eight guard bytes.
 
 For handle initialization, name lookups and buffer appends, the translator checks a fingerprint of the generated arguments and function body. Appends that fit the current buffer read its header once. Growth, wide values and invalid addresses use the original checked code. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original implementation. Review the new translation and test it against the original before updating a fingerprint.
