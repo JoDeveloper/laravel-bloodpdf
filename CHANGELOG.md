@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.6.1
 
 - Speed up regular PHP rendering for short tables with 1–127 rows. The direct renderer now mirrors the engine’s regular layout, so an 8-item invoice falls from 97 ms to 0.9 ms and peak PHP allocation from 48 to 14 MiB. Output stays byte identical to the general engine. See [short PHP tables](benchmarks/README.md#short-php-tables).
 - Keep worker reuse and batch rendering when `BLOODPDF_BINARY` points at the bundled executable. Other custom executables keep their previous behavior. See [explicit path to the bundled binary](benchmarks/README.md#explicit-path-to-the-bundled-binary).
