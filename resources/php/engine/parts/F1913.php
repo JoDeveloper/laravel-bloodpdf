@@ -30,8 +30,8 @@ namespace\__storeI32($l12, ($l10 + 4294967295) & 0xFFFFFFFF);
 $l7 = namespace\__add64(($l22 << (2 & 63)), $l6);
 if (((($l17 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B30; }
 $l22 = (\is_int($v64 = $l22 + 1) ? $v64 : namespace\__add64($l22, 1));
-$l10 = (namespace\f257($l1, $l2, $l7));
-$l23 = (namespace\f257($l1, $l2, (\is_int($v64 = $l7 + 2) ? $v64 : namespace\__add64($l7, 2))));
+$l10 = (namespace\f695($l1, $l2, $l7));
+$l23 = (namespace\f695($l1, $l2, (\is_int($v64 = $l7 + 2) ? $v64 : namespace\__add64($l7, 2))));
 $l7 = $l10 & 65535;
 if ((!(($l7 ^ \PHP_INT_MIN) < ($l9 ^ \PHP_INT_MIN)))) { continue 1; }
 $l10 = $l10 & 65535;

@@ -2,8 +2,7 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2251 {
 public static function run($l0) {
-if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
-F181::run(($l0 + 8) & 0xFFFFFFFF);
-B1:
+$l0 = (F2250::run(namespace\__add64(($l0 ^ (namespace\__mul64(1297856, -7046029254386353131))), -7046029254386353131))) & 268435455;
+return (((1 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN))) ? $l0 : 1;
 }
 }

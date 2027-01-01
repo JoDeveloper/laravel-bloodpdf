@@ -1,48 +1,50 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1550 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0.0;
-$l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0.0;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
 $l7 = 0.0;
-$l8 = 0.0;
-$l9 = 0.0;
-$l3 = 0.0;
-if (($addr = $l2) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l4 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-$l5 = 0.0;
-if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t1 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l2 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l6 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-if (($addr = $l2 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t3 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l7 = ($t1 - $l6) - $t3;
-if (((((int)(($l7 >= (0.0)))) === 0))) { goto B13; }
+$t0 = $l1 & 255;
+if ($t0 === 0) { goto B5; } elseif ($t0 === 1) { goto B3; } elseif ($t0 === 2) { goto B5; } elseif ($t0 === 3) { goto B4; } else { goto B5; }
+B5:
+$t1 = F1922::run($l6, $l3 - $l5);
+$l3 = $l2 + $t1;
+$l1 = 0;
+if ((($l5 >= (0.01)))) { goto B12; }
+$l5 = 0.01;
+goto B2;
+B12:
+$l3 = $l3 + ($l5 * (\floor((namespace\__fdiv((($l4 - $l3) + (0.005)), $l5)))));
+$l1 = 1;
+goto B2;
+B4:
+$t3 = F1922::run($l6, $l3 - $l5);
+$l3 = $l2 + $t3;
+$l1 = 0;
+goto B2;
+B3:
+if (((((int)(($l5 >= (0.01)))) === 0))) { goto B28; }
+if (((((int)(($l3 >= $l5))) === 0))) { goto B28; }
+$l7 = \floor((namespace\__fdiv(($l3 + (0.001)), $l5)));
+if (((((int)(($l7 >= (2.0)))) === 0))) { goto B28; }
+$l1 = 1;
+$l3 = $l5 + (namespace\__fdiv(($l3 - ($l5 * $l7)), ($l7 + (-1.0))));
+$l7 = (($l3 < $l5)) ? $l5 : $l3;
+$l3 = $l2 + ($l7 * (\floor((namespace\__fdiv((($l4 - $l2) + (0.005)), $l7)))));
+$l5 = $l5 + $l3;
+$l2 = $l4 + (0.01);
+if (((((int)(($l5 <= $l2))) === 0))) { goto B27; }
+$l3 = $l3 + ($l7 * ((\floor((namespace\__fdiv(($l2 - $l5), $l7)))) + (1.0)));
+goto B27;
+B28:
+$t8 = F1922::run($l6, $l3 - $l5);
+$l3 = $l2 + $t8;
+$l1 = 0;
+goto B2;
+B27:
 $l5 = $l7;
-if ((($l7 != (0.0)))) { goto B13; }
-$l5 = 0.0;
-B13:
-if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l7 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l8 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l2 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t9 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l9 = ($t8 - $l4) - $t9;
-if (((((int)(($l9 >= (0.0)))) === 0))) { goto B35; }
-$l3 = $l9;
-if ((($l9 != (0.0)))) { goto B35; }
-$l3 = 0.0;
-B35:
-namespace\__storeF64($l0 + 24, $l3);
-namespace\__storeF64($l0 + 16, $l5);
-namespace\__storeF64($l0 + 8, $l7 + $l4);
-namespace\__storeF64($l0, $l8 + $l6);
+B2:
+namespace\__storeI328($l0 + 16, $l1);
+namespace\__storeF64($l0 + 8, $l5);
+namespace\__storeF64($l0, $l3);
 }
 }

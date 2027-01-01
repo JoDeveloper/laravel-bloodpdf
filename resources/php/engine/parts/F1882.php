@@ -4,7 +4,7 @@ final class F1882 {
 public static function run($l0, $l1, $l2, $l3, $l4) {
 $l0 = (namespace\f74($l0, 72, 2305838011));
 namespace\__storeI64($l0 + 4, 0);
-namespace\__storeI32($l0, 1097744);
+namespace\__storeI32($l0, 1098060);
 namespace\__storeI64($l0 + 12, 0);
 namespace\__storeI32($l0 + 20, 0);
 namespace\__storeI328($l0 + 64, 0);

@@ -1,9 +1,13 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2428 {
-public static function run($l0) {
-if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
-namespace\f73(($l0 + 8) & 0xFFFFFFFF);
-B1:
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9) {
+$l10 = $l3 - $l1;
+$l11 = $l4 - $l2;
+F2429::run($l0, $l1 + (namespace\__fdiv($l10, (3.0))), $l2 + (namespace\__fdiv($l11, (3.0))), $l5, $l6, $l7, $l8);
+F2429::run($l0, $l1 + (namespace\__fdiv(($l10 + $l10), (3.0))), $l2 + (namespace\__fdiv(($l11 + $l11), (3.0))), $l5, $l6, $l7, $l8);
+if (((($l9 & 1) === 0))) { goto B4; }
+F2429::run($l0, $l3, $l4, $l5, $l6, $l7, $l8);
+B4:
 }
 }

@@ -26,8 +26,8 @@ namespace\__copy($__bloodpdfEngineM, ($l0 + 32) & 0xFFFFFFFF, $l3, 64);
 goto B13;
 B16:
 $l2 = ($l2 + 64) & 0xFFFFFFFF;
-F1550::run(($l5 + 64) & 0xFFFFFFFF, $l1, $l2);
-F1402::run($l5, $l3, $l2);
+F1556::run(($l5 + 64) & 0xFFFFFFFF, $l1, $l2);
+F1407::run($l5, $l3, $l2);
 namespace\__storeI64($l0 + 24, (namespace\__loadI64($l5 + 88)));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l5 + 80)));
 namespace\__storeI64($l0 + 8, (namespace\__loadI64($l5 + 72)));
@@ -36,11 +36,11 @@ namespace\__copy($__bloodpdfEngineM, ($l0 + 32) & 0xFFFFFFFF, $l5, 64);
 goto B13;
 B15:
 $l4 = ($l2 + 64) & 0xFFFFFFFF;
-F1550::run(($l5 + 160) & 0xFFFFFFFF, $l1, $l4);
-F1402::run(($l5 + 96) & 0xFFFFFFFF, $l3, $l4);
+F1556::run(($l5 + 160) & 0xFFFFFFFF, $l1, $l4);
+F1407::run(($l5 + 96) & 0xFFFFFFFF, $l3, $l4);
 $l1 = ($l2 + 32) & 0xFFFFFFFF;
-F1550::run(($l5 + 64) & 0xFFFFFFFF, ($l5 + 160) & 0xFFFFFFFF, $l1);
-F1402::run($l5, ($l5 + 96) & 0xFFFFFFFF, $l1);
+F1556::run(($l5 + 64) & 0xFFFFFFFF, ($l5 + 160) & 0xFFFFFFFF, $l1);
+F1407::run($l5, ($l5 + 96) & 0xFFFFFFFF, $l1);
 namespace\__storeI64($l0 + 24, (namespace\__loadI64($l5 + 88)));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l5 + 80)));
 namespace\__storeI64($l0 + 8, (namespace\__loadI64($l5 + 72)));
@@ -72,7 +72,7 @@ $l9 = $l14;
 if ((($l14 != (0.0)))) { goto B87; }
 $l9 = 0.0;
 B87:
-F1767::run($l5, $l3, ($l11 + (($l6 + $l12) + $l13)) * (0.25));
+F1766::run($l5, $l3, ($l11 + (($l6 + $l12) + $l13)) * (0.25));
 namespace\__storeF64($l0 + 24, $l9);
 namespace\__storeF64($l0 + 16, $l10);
 namespace\__storeF64($l0 + 8, $l7);

@@ -11,7 +11,7 @@ $l4 = (int)(($l3 < -6917529027641081856));
 $l3 = ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t1;
 namespace\f97(($l2 + 8) & 0xFFFFFFFF, (\is_int($v64 = $l3 + 9) ? $v64 : namespace\__add64($l3, 9)));
 namespace\f98(($l2 + 8) & 0xFFFFFFFF, 1050532, 4);
-F710::run(($l2 + 8) & 0xFFFFFFFF, 0);
+F697::run(($l2 + 8) & 0xFFFFFFFF, 0);
 $t2 = namespace\__loadI32($l1);
 namespace\f98(($l2 + 8) & 0xFFFFFFFF, ($l4) ? $l1 : $t2, $l3);
 namespace\f99(($l2 + 8) & 0xFFFFFFFF, 0);

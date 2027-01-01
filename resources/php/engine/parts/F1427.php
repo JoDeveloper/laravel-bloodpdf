@@ -1,51 +1,89 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1427 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineG0;
-$l8 = 0;
 $l9 = 0;
 $l10 = 0;
 $l11 = 0;
-$l12 = 0;
-$l5 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l5;
-$l6 = (F1461::run($l2));
-$l7 = (F1461::run($l3));
-namespace\__storeI328($l5 + 14, $l4);
-$l8 = $l6 & 65535;
-namespace\__storeI3216($l5 + 10, $l8);
-$l9 = $l7 & 65535;
-namespace\__storeI3216($l5 + 12, $l9);
-$l10 = ($l1 + 72) & 0xFFFFFFFF;
-$l6 = (namespace\__loadI32($l1 + 72));
-$l7 = 0;
-$l4 = $l4 & 255;
-$l11 = (namespace\__loadI64($l1 + 80));
-$l12 = $l11;
+$l12 = 0.0;
+$l13 = 0;
+$l14 = 0.0;
+$t0 = namespace\__loadI328U($l0 + 272);
+$t1 = namespace\__loadI328U($l0 + 273);
+$l8 = $t0 & ($t1 ^ 1);
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l12 === 0))) { goto B28; }
-if ((((namespace\__loadI3216U($l6)) !== $l8))) { goto B33; }
-if ((((namespace\__loadI3216U((($l6 + 2) & 0xFFFFFFFF))) !== $l9))) { goto B33; }
-if ((((namespace\__loadI328U((($l6 + 4) & 0xFFFFFFFF))) === $l4))) { goto B27; }
-B33:
-$l12 = (\is_int($v64 = $l12 + -1) ? $v64 : namespace\__add64($l12, -1));
-$l6 = ($l6 + 6) & 0xFFFFFFFF;
-$l7 = ($l7 + 1) & 0xFFFFFFFF;
+if ((($l3 === 0))) { goto B11; }
+$l9 = (namespace\__loadI64((($l2 + 136) & 0xFFFFFFFF)));
+$t4 = namespace\__loadI64((($l2 + 128) & 0xFFFFFFFF));
+if (((((($l9 < -6917529027641081856)) ? (((($l9 >> 56) & 255)) & 31) : $t4) !== 0))) { goto B17; }
+if ((((namespace\__loadI64((($l2 + 152) & 0xFFFFFFFF))) === 0))) { goto B16; }
+B17:
+$l10 = $l8 & 1;
+if ((($l10 === 0))) { goto B27; }
+$l11 = 0;
+if (((namespace\__loadI328U((($l2 + 296) & 0xFFFFFFFF))))) { goto B32; }
+$l11 = (namespace\__loadI32((($l2 + 284) & 0xFFFFFFFF)));
+B32:
+F1420::run($l0, $l1, $l11);
+B27:
+$l11 = (namespace\__loadI32((($l2 + 280) & 0xFFFFFFFF)));
+F433::run($l1, 1221352, $l11);
+namespace\f99($l1, 32);
+$t13 = namespace\__loadF64((($l2 + 232) & 0xFFFFFFFF));
+F716::run($l1, $t13);
+namespace\f98($l1, 1094883, 4);
+$l12 = (namespace\__loadF64((($l2 + 240) & 0xFFFFFFFF)));
+$l13 = (int)(($l12 == (0.0)));
+if (($l13)) { goto B48; }
+F1459::run($l1, $l12);
+namespace\f98($l1, 1095514, 4);
+B48:
+namespace\f98($l1, 1094331, 8);
+$t16 = namespace\__loadF64((($l2 + 216) & 0xFFFFFFFF));
+$t17 = namespace\__loadF64((($l2 + 224) & 0xFFFFFFFF));
+$l12 = $l4 - $t17;
+F430::run($l1, $t16, $l12, 1244912);
+if ((($l7 === 0))) { goto B67; }
+if ((($l11 < 14))) { goto B65; }
+if ((($l11 < $l7))) { goto B66; }
+goto B65;
+B67:
+if (((((F1421::run($l5, $l6, $l11)) & 1) === 0))) { goto B65; }
+B66:
+if ((((namespace\__loadI64((($l2 + 152) & 0xFFFFFFFF))) !== 0))) { goto B64; }
+B65:
+$l14 = (namespace\__loadF64((($l2 + 248) & 0xFFFFFFFF)));
+if ((($l14 == (0.0)))) { goto B63; }
+F716::run($l1, $l14);
+namespace\f98($l1, 1094625, 4);
+$l11 = 0;
+F1472::run($l1, $l2, 0, 1);
+namespace\f98($l1, 1094624, 5);
+goto B62;
+B64:
+$l11 = 1;
+F1472::run($l1, $l2, 1, 1);
+goto B62;
+B63:
+$l11 = 0;
+F1472::run($l1, $l2, 0, 1);
+B62:
+if (($l13)) { goto B102; }
+namespace\f98($l1, 1095513, 5);
+B102:
+if ((($l11 === 0))) { goto B107; }
+if ((((namespace\__loadI328U((($l2 + 300) & 0xFFFFFFFF))) !== 1))) { goto B107; }
+F1473::run($l1, $l2, $l12);
+B107:
+if ((($l10 === 0))) { goto B16; }
+namespace\f98($l1, 1095620, 4);
+B16:
+$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
+$l2 = ($l2 + 312) & 0xFFFFFFFF;
 continue 1;
 }
-B28:
-$l6 = (namespace\f74($l10, 6, 644441495));
-namespace\__storeI3216($l6 + 4, (namespace\__loadI3216U($l5 + 14)));
-namespace\__storeI32($l6, (namespace\__loadI32($l5 + 10)));
-$l7 = ($l11 & 0xFFFFFFFF);
-if (((namespace\__loadI328U($l1 + 274)))) { goto B27; }
-$l6 = (F1462::run($l0, ($l5 + 10) & 0xFFFFFFFF));
-namespace\__storeI32((namespace\f74(($l1 + 96) & 0xFFFFFFFF, 4, 644441495)), $l6);
-B27:
-$__bloodpdfEngineG0 = ($l5 + 16) & 0xFFFFFFFF;
-return $l7;
+B11:
 }
 }

@@ -14,7 +14,7 @@ $l19 = 0;
 $l20 = 0;
 $l12 = ($__bloodpdfEngineG0 - 64) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l12;
-F279::run(($l12 + 40) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l7, $l8, $l9);
+F862::run(($l12 + 40) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l7, $l8, $l9);
 $l9 = 0;
 $l13 = (namespace\__loadI64($l12 + 48));
 if ((($l13 !== 0))) { goto B17; }
@@ -23,7 +23,7 @@ $l14 = (namespace\__loadI32($l12 + 40));
 goto B16;
 B17:
 $l3 = (namespace\__loadI64($l11 + 8));
-$l15 = (F2346::run($l3, $l13));
+$l15 = (F2349::run($l3, $l13));
 namespace\__storeI32($l12 + 36, $l15);
 $l16 = (((($l3 ^ \PHP_INT_MIN) < (512 ^ \PHP_INT_MIN))) ? $l3 : 512) << (3 & 63);
 $l17 = (((64 ^ \PHP_INT_MIN) < ($l16 ^ \PHP_INT_MIN))) ? $l16 : 64;

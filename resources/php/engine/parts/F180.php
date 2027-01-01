@@ -8,13 +8,13 @@ $l3 = 0;
 $l4 = 0;
 $l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-F2245::run(($l2 + 16) & 0xFFFFFFFF);
+F2248::run(($l2 + 16) & 0xFFFFFFFF);
 $t0 = namespace\__loadI64($l2 + 16);
 $t1 = namespace\__loadI64($l2 + 24);
-F2272::run($l2, $l0, 2, $t0, $t1);
+F2275::run($l2, $l0, 2, $t0, $t1);
 $l0 = (namespace\__loadI64($l2 + 8));
 $l3 = (namespace\__loadI64($l2));
-F2273::run((int)(((1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN))));
+F2276::run((int)(((1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN))));
 $l4 = (\is_int($v64 = $l3 + 32) ? $v64 : namespace\__add64($l3, 32));
 if (((($l4 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B16; }
 namespace\__copy($__bloodpdfEngineM, ($l4 & 0xFFFFFFFF), $l1, 312);

@@ -38,11 +38,11 @@ namespace\__storeI64($l6 + 568, (namespace\__loadI64($l6 + 664)));
 namespace\__storeI328($l6 + 642, 1);
 namespace\__storeI32($l6 + 633, (namespace\__loadI32($l5)));
 namespace\__storeI328($l6 + 632, 1);
-F1414::run($l0, ($l6 + 32) & 0xFFFFFFFF);
+F1419::run($l0, ($l6 + 32) & 0xFFFFFFFF);
 goto B4;
 B14:
 $t16 = namespace\__loadI32($l5);
-F1551::run($l0, $l1, $l2, $t16);
+F1557::run($l0, $l1, $l2, $t16);
 B4:
 $__bloodpdfEngineG0 = ($l6 + 672) & 0xFFFFFFFF;
 }

@@ -1,29 +1,27 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2480 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
-$l6 = 0;
+public static function run($l0, $l1, $l2, $l3, $l4) {
+$l5 = 0;
 $l7 = 0;
 $l8 = 0;
-if (((($l4 & 65535) > 63))) { goto B4; }
-$t1 = namespace\__loadI64($l0 + 528);
-if ((!namespace\__ltu64(($l5 & 65535), $t1))) { goto B4; }
-$s0 = (((namespace\__shru64((namespace\__loadI64((((namespace\__loadI32($l0 + 520)) + ((($l5 & 65535) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF))), ($l4 & 65535))) & 0xFFFFFFFF)) & 1;
-return $s0;
+$l5 = 0;
+$l6 = (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2));
+if (((($l4 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B4; }
+if (((($l1 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B4; }
+$t2 = namespace\f695($l0, $l1, $l2);
+if ((!namespace\__ltu64($l3, ($t2 & 65535)))) { goto B4; }
+$l6 = namespace\__add64(($l3 << (2 & 63)), $l6);
+$l3 = (\is_int($v64 = $l6 + 4) ? $v64 : namespace\__add64($l6, 4));
+if (((($l4 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B4; }
+if (((($l1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B4; }
+$l7 = (namespace\f695($l0, $l1, $l6));
+$l8 = (namespace\f695($l0, $l1, (\is_int($v64 = $l6 + 2) ? $v64 : namespace\__add64($l6, 2))));
+if (((($l8 & 65535) === 0))) { goto B4; }
+$l1 = (F2481::run($l0, $l1, namespace\__add64($l2, ($l8 & 65535)), $l4));
+if (((($l1 & 255) !== 1))) { goto B4; }
+$l5 = ((($l1 & 281474976645120) | ($l7 & 65535)) << (16 & 63)) | 1;
 B4:
-$l6 = 0;
-$l7 = (namespace\__loadI6432U($l0 + 748));
-if ((($l7 === 0))) { goto B16; }
-if (((($l2 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B16; }
-$l8 = (\is_int($v64 = $l7 + 4) ? $v64 : namespace\__add64($l7, 4));
-if (((($l3 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B16; }
-$t9 = namespace\f257($l1, $l2, (\is_int($v64 = $l7 + 2) ? $v64 : namespace\__add64($l7, 2)));
-if (((($l4 & 65535) >= ($t9 & 65535)))) { goto B16; }
-$l8 = namespace\__add64($l8, (($l4 & 65535) << (2 & 63)));
-if ((namespace\__ltu64($l3, ((\is_int($v64 = $l8 + 4) ? $v64 : namespace\__add64($l8, 4)))))) { goto B16; }
-$t12 = F256::run($l1, $l2, $l8);
-$l6 = (int)((((F278::run($l1, $l2, (\is_int($v64 = $t12 + $l7) ? $v64 : namespace\__add64($t12, $l7)), $l3, $l5)) & 255) !== 0));
-B16:
-return $l6;
+return $l5;
 }
 }

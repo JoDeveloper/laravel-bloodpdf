@@ -12,7 +12,7 @@ if ((($l1 === 0))) { goto B7; }
 $t2 = namespace\__loadI32($l3);
 $t3 = namespace\__loadI64($l3 + 8);
 $t4 = namespace\__loadI64($l3 + 16);
-F442::run($t2, $t3, $t4);
+F421::run($t2, $t3, $t4);
 $l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
 $l3 = ($l3 + 24) & 0xFFFFFFFF;
 continue 1;

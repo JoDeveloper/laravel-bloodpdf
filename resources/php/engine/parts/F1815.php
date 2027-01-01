@@ -28,7 +28,7 @@ if (((((int)(($l2 === 0))) === 0))) { goto B26; }
 namespace\__zero24($l0);
 goto B25;
 B26:
-F1020::run(($l4 + 48) & 0xFFFFFFFF, $l1, $l2, $l3);
+F1023::run(($l4 + 48) & 0xFFFFFFFF, $l1, $l2, $l3);
 namespace\__zero24($l4 + 24);
 $l6 = ($l1 + 4) & 0xFFFFFFFF;
 $l7 = (namespace\__loadI32($l4 + 48));
@@ -48,7 +48,7 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l2 === $l14))) { goto B63; }
 $l15 = (\is_int($v64 = $l14 + 1) ? $v64 : namespace\__add64($l14, 1));
-$l16 = (F1019::run((namespace\__loadI32($l3)))) & 255;
+$l16 = (F1024::run((namespace\__loadI32($l3)))) & 255;
 if ((($l16 > 16))) { goto B62; }
 if ((((((1 << ($l16 & 31)) & 0xFFFFFFFF) & 128000) === 0))) { goto B62; }
 $l12 = ($l12 + 1) & 0xFFFFFFFF;
@@ -74,7 +74,7 @@ goto B46;
 B97:
 if ((($l9 === $l10))) { goto B49; }
 if ((((namespace\__loadI328U($l12)) === ($l3 & 255)))) { goto B105; }
-$l11 = (F1019::run((namespace\__loadI32($l13)))) & 255;
+$l11 = (F1024::run((namespace\__loadI32($l13)))) & 255;
 if ((($l11 > 16))) { goto B46; }
 if ((((((1 << ($l11 & 31)) & 0xFFFFFFFF) & 128000) === 0))) { goto B46; }
 B105:

@@ -1,36 +1,31 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2163 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineG0;
-$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$l3 = (namespace\__loadI64($l1 + 16));
-$t1 = namespace\__loadI64($l1 + 8);
-$l4 = (int)(($l3 < -6917529027641081856));
-$l3 = ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t1;
-namespace\f97(($l2 + 8) & 0xFFFFFFFF, (\is_int($v64 = $l3 + 91) ? $v64 : namespace\__add64($l3, 91)));
-namespace\f98(($l2 + 8) & 0xFFFFFFFF, 1060292, 4);
-F710::run(($l2 + 8) & 0xFFFFFFFF, 0);
-F258::run(($l2 + 8) & 0xFFFFFFFF, ((($l3 & 0xFFFFFFFF)) + 1) & 0xFFFFFFFF);
-$t2 = namespace\__loadI32($l1);
-namespace\f98(($l2 + 8) & 0xFFFFFFFF, ($l4) ? $l1 : $t2, $l3);
-namespace\f99(($l2 + 8) & 0xFFFFFFFF, 0);
-F710::run(($l2 + 8) & 0xFFFFFFFF, 0);
-F710::run(($l2 + 8) & 0xFFFFFFFF, 0);
-F712::run(($l2 + 8) & 0xFFFFFFFF, 0);
-$l3 = 68;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-namespace\f99(($l2 + 8) & 0xFFFFFFFF, 0);
-$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
-if ((($l3 !== 0))) { continue 1; }
-break;
-}
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l2 + 24)));
-namespace\__storeI64($l0 + 8, (namespace\__loadI64($l2 + 16)));
-namespace\__storeI64($l0, (namespace\__loadI64($l2 + 8)));
-$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2) {
+if ((($l1 !== 223))) { goto B0; }
+namespace\f99($l0, 83);
+namespace\f99($l0, 83);
+return;
+B0:
+if (((($l2 & 1) === 0))) { goto B7; }
+if ((($l1 !== 105))) { goto B7; }
+F1037::run($l0, 304);
+return;
+B7:
+$l2 = (F1039::run($l1));
+if ((($l1 < 128))) { goto B18; }
+if ((($l2 === $l1))) { goto B17; }
+B18:
+F1037::run($l0, $l2);
+return;
+B17:
+$l1 = (F2164::run($l1, 1));
+if ((($l1 > 1114111))) { goto B28; }
+if ((((($l1 + 4294909952) & 0xFFFFFFFF) < 4294965248))) { goto B27; }
+B28:
+F51::run(1707986656, 17);
+namespace\__trap();
+B27:
+F1037::run($l0, $l1);
 }
 }

@@ -1,29 +1,35 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1739 {
-public static function run($l0) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
-$l1 = (namespace\__loadI64($l0 + 16));
+$l2 = (namespace\__loadI64($l0 + 16));
 $t1 = namespace\__loadI64($l0 + 8);
-$l2 = (int)(($l1 < -6917529027641081856));
-$l3 = ($l2) ? (((($l1 >> 56) & 255)) & 31) : $t1;
-$t2 = namespace\__loadI32($l0);
-$l0 = ($l2) ? $l0 : $t2;
-$l1 = 0;
+$l3 = (int)(($l2 < -6917529027641081856));
+$l4 = ($l3) ? (((($l2 >> 56) & 255)) & 31) : $t1;
+$l5 = (\is_int($v64 = $l4 - $l1) ? $v64 : namespace\__sub64($l4, $l1));
+if (((($l4 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B2; }
+$t3 = namespace\__loadI32($l0);
+$l0 = ((((($l4 & 0xFFFFFFFF)) + (($l3) ? $l0 : $t3)) & 0xFFFFFFFF) + 4294967295) & 0xFFFFFFFF;
+$l2 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l3 !== $l1))) { goto B13; }
-$l1 = $l3;
-goto B10;
-B13:
-$l2 = ((namespace\__loadI328U($l0)) + 4294967287) & 0xFFFFFFFF;
-if ((($l2 > 23))) { goto B10; }
-if ((((((1 << ($l2 & 31)) & 0xFFFFFFFF) & 8388635) === 0))) { goto B10; }
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l1 = (\is_int($v64 = $l1 + 1) ? $v64 : namespace\__add64($l1, 1));
+if ((($l5 === $l2))) { goto B17; }
+$l3 = ((namespace\__loadI328U($l0)) + 4294967287) & 0xFFFFFFFF;
+if ((($l3 > 23))) { goto B20; }
+if ((((1 << ($l3 & 31)) & 0xFFFFFFFF) & 8388635)) { goto B16; }
+B20:
+$l1 = (\is_int($v64 = $l4 - $l2) ? $v64 : namespace\__sub64($l4, $l2));
+B17:
+$s0 = $l1;
+return $s0;
+B16:
+$l0 = ($l0 + 4294967295) & 0xFFFFFFFF;
+$l2 = (\is_int($v64 = $l2 + 1) ? $v64 : namespace\__add64($l2, 1));
 continue 1;
 }
-B10:
-return $l1;
+B2:
+namespace\f45(508216544, 2);
+namespace\__trap();
 }
 }

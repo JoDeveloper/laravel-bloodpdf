@@ -1,18 +1,21 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2420 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-$l7 = (namespace\f281($l0, 624, 4259886273));
-namespace\__storeF64($l7 + 48, $l5);
-namespace\__storeI32($l7 + 40, $l4);
-namespace\__storeF64($l7 + 32, $l2);
-namespace\__storeF64($l7 + 24, $l3);
-namespace\__storeF64($l7 + 16, $l2);
-namespace\__storeF64($l7 + 8, $l1);
-$l4 = $l6 & 255;
-namespace\__storeI328($l7 + 56, ($l4) ? $l6 : 2);
-namespace\__storeI328($l7, ($l4) ? 23 : 22);
-$t1 = namespace\__loadI64($l0 + 8);
-namespace\__storeI64($l0 + 8, (\is_int($v64 = $t1 + 1) ? $v64 : namespace\__add64($t1, 1)));
+public static function run($l0, $l1, $l2, $l3) {
+$l5 = 0;
+$l6 = 0;
+$l4 = $l2 & 255;
+if ((($l4 === 0))) { goto B4; }
+$l5 = (namespace\__divu(8, $l4));
+$l6 = namespace\__divu64($l3, $l5);
+if ((!(($l6 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B3; }
+$s0 = ((namespace\__loadI328U((($l0 + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF))) >> (((((namespace\__mul32($l2, ((((namespace\__sub64($l3, ((\is_int($v64 = $l6 * $l5) ? $v64 : namespace\__mul64($l6, $l5))))) & 0xFFFFFFFF)) ^ 4294967295))) + 8) & 0xFFFFFFFF) & 255) & 31)) & (((4294967295 << (($l2 & 255) & 31)) & 0xFFFFFFFF) ^ 4294967295);
+return $s0;
+B4:
+F46::run(1403665188, 1);
+namespace\__trap();
+B3:
+namespace\f48(1403665188, 32);
+namespace\__trap();
 }
 }

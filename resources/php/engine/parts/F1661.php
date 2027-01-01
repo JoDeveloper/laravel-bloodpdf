@@ -3,11 +3,11 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1661 {
 public static function run($l0) {
 $l1 = \abs($l0);
-if (((((int)(($l1 <= (0.0031308)))) === 0))) { goto B0; }
-$s0 = $l0 * (12.92);
+if (((((int)(($l1 <= (0.04045)))) === 0))) { goto B0; }
+$s0 = namespace\__fdiv($l0, (12.92));
 return $s0;
 B0:
-$l1 = ((F1657::run($l1, 0.4166666666666667)) * (1.055)) + (-0.055);
+$l1 = (F1662::run(namespace\__fdiv(($l1 + (0.055)), (1.055)), 2.4));
 return (($l0 < (0.0))) ? (-$l1) : $l1;
 }
 }

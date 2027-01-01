@@ -1,7 +1,27 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1186 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
-F1213::run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, 1299072, 0);
+public static function run($l0) {
+$t1 = (namespace\__loadI328U($l0));
+if ($t1 === 0) { goto B7; } elseif ($t1 === 1) { goto B6; } elseif ($t1 === 2) { goto B1; } elseif ($t1 === 3) { goto B5; } elseif ($t1 === 4) { goto B1; } elseif ($t1 === 5) { goto B1; } elseif ($t1 === 6) { goto B4; } elseif ($t1 === 7) { goto B1; } elseif ($t1 === 8) { goto B3; } elseif ($t1 === 9) { goto B2; } else { goto B1; }
+B7:
+namespace\f64(($l0 + 8) & 0xFFFFFFFF);
+return;
+B6:
+namespace\f64(($l0 + 8) & 0xFFFFFFFF);
+return;
+B5:
+namespace\f64(($l0 + 8) & 0xFFFFFFFF);
+return;
+B4:
+F3044::run((namespace\__loadI32($l0 + 8)));
+return;
+B3:
+F3259::run((namespace\__loadI32($l0 + 8)));
+return;
+B2:
+namespace\f64(($l0 + 16) & 0xFFFFFFFF);
+namespace\f64(($l0 + 48) & 0xFFFFFFFF);
+B1:
 }
 }

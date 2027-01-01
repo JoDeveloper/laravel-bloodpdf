@@ -1,36 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1607 {
-public static function run($l0, $l1, $l2) {
-if (($l1)) { goto B0; }
-$s0 = (int)(($l0 === $l2));
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l7 = 0;
+$l8 = 0;
+$l7 = 0;
+if ((((128 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B5; }
+if (($addr = $l6) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l8 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
+if ((($l8 === 0))) { goto B5; }
+namespace\__storeI32($l6, ($l8 + 4294967295) & 0xFFFFFFFF);
+if (($addr = $l3 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if ((!(($l4 ^ \PHP_INT_MIN) < ($t3 ^ \PHP_INT_MIN)))) { goto B4; }
+if (($addr = $l3) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (((((F1608::run($l0, $l1, $l2, ($t5 + (((($l4 & 0xFFFFFFFF)) << (7 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF, $l5, $l6)) & 1) === 0))) { goto B5; }
+$l7 = (F2012::run($l0, $l1, $l2, $l3, $l4, $l5, $l6));
+B5:
+$s0 = $l7;
 return $s0;
-B0:
-$t1 = (int)((($l0 >= 0x80000000 ? $l0 - 0x100000000 : $l0) < ($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2)));
-$l2 = ($l0 - $l2) & 0xFFFFFFFF;
-if ((($t1 !== ((int)((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) < namespace\__s32(0))))))) { goto B10; }
-if (((($l1 >= 0x80000000 ? $l1 - 0x100000000 : $l1) < namespace\__s32(1)))) { goto B15; }
-if (((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) > namespace\__s32(4294967295)))) { goto B9; }
-goto B6;
-B15:
-if (((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) >= namespace\__s32(1)))) { goto B6; }
-if ((($l2 === 2147483648))) { goto B8; }
-if ((($l1 === 2147483648))) { goto B7; }
-$s0 = (int)(((namespace\__remu(((0 - $l2) & 0xFFFFFFFF), ((0 - $l1) & 0xFFFFFFFF))) === 0));
-return $s0;
-B10:
-namespace\f45(1244961753, 14);
+B4:
+namespace\f48(287087348, 26);
 namespace\__trap();
-B9:
-$s0 = (int)(((namespace\__remu($l2, $l1)) === 0));
-return $s0;
-B8:
-namespace\f45(1244961753, 36);
-namespace\__trap();
-B7:
-namespace\f45(1244961753, 38);
-namespace\__trap();
-B6:
-return 0;
 }
 }

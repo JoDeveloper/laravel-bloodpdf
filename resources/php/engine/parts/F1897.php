@@ -29,8 +29,8 @@ if ((!(($l9 ^ \PHP_INT_MIN) < ($t9 ^ \PHP_INT_MIN)))) { goto B10; }
 $t11 = namespace\__loadI64($l1 + 224);
 $l6 = (namespace\__loadI32((((namespace\__loadI32($l1 + 168)) + $l2) & 0xFFFFFFFF)));
 if ((!(($l6 ^ \PHP_INT_MIN) < ($t11 ^ \PHP_INT_MIN)))) { goto B35; }
-if (((((F300::run(((namespace\__loadI32($l1 + 216)) + ((($l6 * 24) & 0xFFFFFFFF))) & 0xFFFFFFFF, $l3)) & 1) === 0))) { goto B35; }
-F2047::run(($l4 + 8) & 0xFFFFFFFF, $l1, $l9);
+if (((((F440::run(((namespace\__loadI32($l1 + 216)) + ((($l6 * 24) & 0xFFFFFFFF))) & 0xFFFFFFFF, $l3)) & 1) === 0))) { goto B35; }
+F2053::run(($l4 + 8) & 0xFFFFFFFF, $l1, $l9);
 $l1 = (namespace\__loadI32($l4 + 8));
 $l2 = (namespace\__loadI32($l4 + 12));
 $l8 = (namespace\__loadI64($l4 + 16));

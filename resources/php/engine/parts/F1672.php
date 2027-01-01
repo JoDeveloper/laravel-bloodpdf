@@ -1,38 +1,19 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1672 {
-public static function run($l0) {
-$l2 = 0.0;
-$l3 = 0.0;
-$l4 = 0.0;
-$l5 = 0;
-$l1 = (\unpack('q', \pack('e', $l0))[1]) & 9223372036854775807;
-if ((namespace\__ltu64($l1, 4652218415073722368))) { goto B5; }
-if ((!namespace\__ltu64($l1, 9218868437227405313))) { goto B4; }
-if (((((int)(($l0 >= (1024.0)))) === 0))) { goto B11; }
-$s0 = INF;
-return $s0;
-B11:
-if (((((int)(($l0 <= (-1075.0)))) === 0))) { goto B5; }
-$s0 = 0.0;
-return $s0;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l6 = ($__bloodpdfEngineG0 - 208) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l6;
+F1695::run(($l6 + 8) & 0xFFFFFFFF, $l0, $l1, $l2, $l3, $l4);
+$l3 = (namespace\__loadI328U($l6 + 8));
+if ((($l3 !== 1))) { goto B5; }
+namespace\__copy($__bloodpdfEngineM, ($l6 + 112) & 0xFFFFFFFF, ($l6 + 16) & 0xFFFFFFFF, 96);
+$t2 = F68::run($l5, 96, 1966777873);
+namespace\__copy($__bloodpdfEngineM, $t2, ($l6 + 112) & 0xFFFFFFFF, 96);
 B5:
-$l2 = $l0 + (6755399441055744.0);
-$l0 = ($l0 - ($l2 + (-6755399441055744.0))) * (0.6931471805599453);
-$l3 = $l0 + (1.0);
-$t4 = $l3;
-$t5 = $l0 + ((1.0) - $l3);
-$l3 = $l0 * $l0;
-$l4 = $l3 * $l3;
-$l0 = $t4 + ($t5 + (($l3 * ((($l0 * (0.16666666666666669)) + (0.5)) + ($l3 * (($l0 * (0.008333333333330063)) + (0.041666666666666664))))) + ($l4 * ((($l3 * $l4) * ((($l0 * (2.5100381408718377E-8)) + (2.755728297568536E-7)) + ($l3 * (2.091123371180266E-9)))) + ($l3 * ((($l0 * (0.00019841269863048088)) + (0.0013888888888886554)) + ($l3 * (($l0 * (2.755726846858861E-6)) + (2.480158731714055E-5)))))))));
-$l1 = \unpack('q', \pack('e', $l2))[1];
-if ((namespace\__ltu64(2045, (namespace\__add64($l1, -4843621399236967426))))) { goto B30; }
-$s0 = $l0 * (\unpack('e', \pack('q', (namespace\__add64(($l1 << (52 & 63)), 4607182418800017408))))[1]);
-return $s0;
-B30:
-$l5 = (((namespace\__add64($l1, -4843621399236968448)) < -1022)) ? -1022 : 1023;
-$l0 = ($l0 * (\unpack('e', \pack('q', (namespace\__add64((((\is_int($v64 = $l1 - $l5) ? $v64 : namespace\__sub64($l1, $l5))) << (52 & 63)), 4607182418800017408))))[1])) * (\unpack('e', \pack('q', (namespace\__add64(($l5 << (52 & 63)), 4607182418800017408))))[1]);
-B4:
-return $l0;
+$__bloodpdfEngineG0 = ($l6 + 208) & 0xFFFFFFFF;
+return (int)(($l3 === 1));
 }
 }

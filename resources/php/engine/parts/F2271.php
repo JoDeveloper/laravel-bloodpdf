@@ -1,30 +1,37 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2271 {
-public static function run($l0) {
-F3162::run(($l0 + 6408) & 0xFFFFFFFF);
-F354::run(($l0 + 5712) & 0xFFFFFFFF);
-F2261::run(($l0 + 6976) & 0xFFFFFFFF);
-F422::run(($l0 + 6696) & 0xFFFFFFFF);
-F409::run(($l0 + 7352) & 0xFFFFFFFF);
-F732::run(($l0 + 4912) & 0xFFFFFFFF);
-F2286::run($l0);
-$t0 = namespace\__loadI32($l0 + 7536);
-$t1 = namespace\__loadI64($l0 + 7544);
-$t2 = namespace\__loadI64($l0 + 7552);
-F3163::run($t0, $t1, $t2);
-$t3 = namespace\__loadI32($l0 + 7560);
-$t4 = namespace\__loadI64($l0 + 7568);
-$t5 = namespace\__loadI64($l0 + 7576);
-F316::run($t3, $t4, $t5);
-F399::run(($l0 + 7456) & 0xFFFFFFFF);
-F424::run(($l0 + 7208) & 0xFFFFFFFF);
-$t6 = namespace\__loadI32($l0 + 7584);
-$t7 = namespace\__loadI64($l0 + 7592);
-$t8 = namespace\__loadI64($l0 + 7600);
-namespace\f346($t6, $t7, $t8);
-F2998::run(($l0 + 7608) & 0xFFFFFFFF);
-F448::run(($l0 + 7632) & 0xFFFFFFFF);
-F408::run(($l0 + 2848) & 0xFFFFFFFF);
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineG0;
+$l6 = 0;
+$l7 = 0;
+$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
+$l5 = $l3;
+F2110::run($l2, $l5);
+$t0 = namespace\__loadI64($l0 + 8);
+$l6 = (\is_int($v64 = $l1 + $t0) ? $v64 : namespace\__add64($l1, $t0));
+if (((($l6 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B9; }
+$l1 = (namespace\__loadI64($l2 + 8));
+if ((!(($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
+$l7 = (namespace\__loadI32($l2));
+if ((((namespace\__loadI64($l2 + 16)) !== 0))) { goto B20; }
+namespace\__store24($l4 + 8, 0, $l1, $l7);
+F576::run(($l4 + 8) & 0xFFFFFFFF, $l1, $l1, 2023233473);
+$l7 = (namespace\__loadI32($l4 + 8));
+$l1 = (namespace\__loadI64($l4 + 16));
+namespace\__store24($l2, (namespace\__loadI64($l4 + 24)), $l1, $l7);
+B20:
+namespace\__storeI64((($l7 + (($l3 << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF), $l6);
+F713::run($l0, $l5);
+namespace\f98($l0, 1094814, 7);
+$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+return;
+B9:
+namespace\f45(1011616736, 11);
+namespace\__trap();
+B8:
+namespace\f48(1011616736, 7);
+namespace\__trap();
 }
 }

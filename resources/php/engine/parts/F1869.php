@@ -18,7 +18,7 @@ goto B6;
 B7:
 $l1 = $l1 + ($l6 * (0.5));
 $t4 = namespace\__loadI32($l4 + 8);
-F1974::run($l0, $l1, $l2, $l1, $l3, $t4, $l6, $l7);
+F1977::run($l0, $l1, $l2, $l1, $l3, $t4, $l6, $l7);
 B6:
 $__bloodpdfEngineG0 = ($l5 + 32) & 0xFFFFFFFF;
 }

@@ -1,40 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2641 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-if ((((99999999 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B5; }
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI64($l0 + 16, 0);
-$l1 = (F2152::run(($l1 & 0xFFFFFFFF)));
-$t2 = $l1 | 3472328296227680304;
-$l1 = (namespace\__ctz64($l1)) & 56;
-namespace\__storeI64($l0, namespace\__shru64($t2, $l1));
-namespace\__storeI64($l0 + 24, namespace\__sub64(8, ((($l1 >> 3) & 2305843009213693951))));
-return;
-B5:
-$l2 = namespace\__divu64($l1, 100000000);
-$l1 = (F2154::run(((namespace\__add64(((\is_int($v64 = $l2 * 4194967296) ? $v64 : namespace\__mul64($l2, 4194967296))), $l1)) & 0xFFFFFFFF)));
-$l3 = ($l2 & 0xFFFFFFFF);
-if ((($l3 > 99999999))) { goto B21; }
-namespace\__storeI64($l0 + 16, 0);
-$l4 = (F2152::run($l3));
-$l2 = (namespace\__ctz64($l4)) & 56;
-namespace\__storeI64($l0 + 8, namespace\__shru64($l1, $l2));
-namespace\__storeI64($l0 + 24, namespace\__sub64(16, ((($l2 >> 3) & 2305843009213693951))));
-namespace\__storeI64($l0, (($l1 << (8 & 63)) << (($l2 ^ 56) & 63)) | (namespace\__shru64(($l4 | 3472328296227680304), $l2)));
-return;
-B21:
-namespace\__storeI64($l0 + 24, 17);
-namespace\__storeI64($l0 + 16, (($l1 >> 56) & 255));
-$l5 = namespace\__divu($l3, 100000000);
-$t6 = F2154::run(((namespace\__mul32($l5, 4194967296)) + $l3) & 0xFFFFFFFF);
-$t7 = $l1 << (8 & 63);
-$l1 = $t6;
-namespace\__storeI64($l0 + 8, $t7 | ((($l1 >> 56) & 255)));
-namespace\__storeI64($l0, ($l1 << (8 & 63)) | ((($l5 + 48) & 0xFFFFFFFF)));
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, $l17, $l18, $l19, $l20, $l21, $l22, $l23, $l24, $l25, $l26, $l27, $l28, $l29, $l30, $l31) {
+return ((((((((int)((namespace\__s32((namespace\__s8_32($l16 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l17 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l19 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l18 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) | ((((((int)((namespace\__s32((namespace\__s8_32($l20 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l21 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l23 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l22 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) << (4 & 31)) & 0xFFFFFFFF)) | (((((((int)((namespace\__s32((namespace\__s8_32($l28 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l29 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l31 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l30 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) << (12 & 31)) & 0xFFFFFFFF) | ((((((int)((namespace\__s32((namespace\__s8_32($l24 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l25 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l27 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l26 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) << (8 & 31)) & 0xFFFFFFFF))) << (16 & 31)) & 0xFFFFFFFF) | ((((((((int)((namespace\__s32((namespace\__s8_32($l0 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l1 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l3 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l2 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) | ((((((int)((namespace\__s32((namespace\__s8_32($l4 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l5 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | ((((((int)((namespace\__s32((namespace\__s8_32($l6 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF) - ((((int)((namespace\__s32((namespace\__s8_32($l7 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF)) << (4 & 31)) & 0xFFFFFFFF)) & 255) | (((((((int)((namespace\__s32((namespace\__s8_32($l12 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l13 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | ((((((int)((namespace\__s32((namespace\__s8_32($l14 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF) - ((((int)((namespace\__s32((namespace\__s8_32($l15 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF)) << (12 & 31)) & 0xFFFFFFFF) | ((((((int)((namespace\__s32((namespace\__s8_32($l8 & 255))) < namespace\__s32(4294967232)))) | ((((int)((namespace\__s32((namespace\__s8_32($l9 & 255))) < namespace\__s32(4294967232)))) << (1 & 31)) & 0xFFFFFFFF)) | (((((int)((namespace\__s32((namespace\__s8_32($l11 & 255))) < namespace\__s32(4294967232)))) << (3 & 31)) & 0xFFFFFFFF) | ((((int)((namespace\__s32((namespace\__s8_32($l10 & 255))) < namespace\__s32(4294967232)))) << (2 & 31)) & 0xFFFFFFFF))) << (8 & 31)) & 0xFFFFFFFF))) & 65535);
 }
 }

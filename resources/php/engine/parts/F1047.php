@@ -1,15 +1,12 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1047 {
-public static function run($l0, $l1) {
-if (((($l1 >= 0x80000000 ? $l1 - 0x100000000 : $l1) > namespace\__s32(4294967295)))) { goto B1; }
-$s0 = 0;
+public static function run($l0) {
+$l1 = namespace\__fdiv(((float)($l0 & 255)), (255.0));
+if (((((int)(($l1 <= (0.04045)))) === 0))) { goto B0; }
+$s0 = namespace\__fdiv($l1, (12.92));
 return $s0;
-B1:
-if ((($l1 < 256))) { goto B7; }
-namespace\f48(1256889152, 13);
-namespace\__trap();
-B7:
-return (((namespace\__shru64((namespace\__loadI64((($l0 + (($l1 >> (3 & 31)) & 536870904)) & 0xFFFFFFFF))), $l1)) & 0xFFFFFFFF)) & 1;
+B0:
+return (F523::run(namespace\__fdiv(($l1 + (0.055)), (1.055)), 2.4));
 }
 }

@@ -3,6 +3,7 @@ import subprocess
 import unittest
 from hashlib import sha256
 from itertools import count
+from pathlib import Path
 from unittest.mock import patch
 
 from compact import compact, fold_temporaries, initialize_memory, share_stores
@@ -10,6 +11,23 @@ from optimize import inline_operations, short_string_paths
 
 
 class CompactTest(unittest.TestCase):
+    def test_shipped_engine_keeps_reviewed_shortcuts_after_translation(self):
+        # Function numbers can move on any upstream release. Check the emitted
+        # call sites so a stale fingerprint cannot silently slow down PHP.
+        engine = Path(__file__).resolve().parents[2] / "resources/php/engine"
+        missing = {
+            r"namespace\__inlineText($l0, $l1, true)",
+            r"namespace\__inlineText($l0, $l1, false)",
+            r"namespace\__packText($l0, $l1, $l2)",
+            r"namespace\__fill($__bloodpdfEngineM, $l8, 0, 65536)",
+        }
+        for path in engine.rglob("*.php"):
+            source = path.read_text()
+            missing = {call for call in missing if call not in source}
+            if not missing:
+                break
+        self.assertFalse(missing, f"Review translated helper fingerprints for {missing}")
+
     def test_inline_strings_require_every_reviewed_function(self):
         kinds = ['trim', 'trim_start', 'trim_end', 'pack', 'lower']
         functions = [f"function f{i}($l0, $l1) {{\n}}" for i in range(len(kinds))]

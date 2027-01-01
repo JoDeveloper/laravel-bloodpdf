@@ -8,7 +8,7 @@ $l4 = 0;
 $l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 $t0 = namespace\__loadI6432U($l0);
-namespace\f2348(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 312, 8, 788127921);
+namespace\f2351(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 128, 8, 180082223);
 $l4 = (namespace\__loadI32($l3 + 8));
 $l2 = (namespace\__loadI64($l3 + 16));
 namespace\__store24($l0, (namespace\__loadI64($l3 + 24)), $l2, $l4);
@@ -16,8 +16,8 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l2 === 0))) { goto B17; }
 $l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
-F1423::run($l4);
-$l4 = ($l4 + 312) & 0xFFFFFFFF;
+F396::run($l4);
+$l4 = ($l4 + 128) & 0xFFFFFFFF;
 continue 1;
 }
 B17:

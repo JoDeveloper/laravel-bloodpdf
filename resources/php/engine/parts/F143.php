@@ -34,10 +34,10 @@ $l5 = $l2;
 if ((($l2 != (0.0)))) { goto B39; }
 $l5 = 0.0;
 B39:
-$l2 = (F678::run($l6));
-$l3 = (F678::run($l3));
-$l4 = (F678::run($l4));
-namespace\__storeF64($l0 + 24, (F678::run($l5)));
+$l2 = (F662::run($l6));
+$l3 = (F662::run($l3));
+$l4 = (F662::run($l4));
+namespace\__storeF64($l0 + 24, (F662::run($l5)));
 namespace\__storeF64($l0 + 16, $l2);
 namespace\__storeF64($l0 + 8, $l3);
 namespace\__storeF64($l0, $l4);

@@ -17,7 +17,7 @@ namespace\__zero24($l3 + 88);
 namespace\__storeI64($l3 + 64, 0);
 namespace\__storeI64($l3 + 72, 0);
 namespace\__storeI64($l3 + 80, 0);
-namespace\f931(($l3 + 40) & 0xFFFFFFFF, $l1);
+namespace\f934(($l3 + 40) & 0xFFFFFFFF, $l1);
 $l4 = (namespace\__loadI64($l3 + 56));
 $l5 = (namespace\__loadI64($l3 + 48));
 $l6 = $l5;
@@ -30,7 +30,7 @@ $t4 = namespace\__loadF64($l2);
 $t5 = namespace\__loadF64($l2 + 8);
 $t6 = namespace\__loadF64($l2 + 16);
 $t7 = namespace\__loadF64($l2 + 24);
-F1085::run(($l3 + 8) & 0xFFFFFFFF, $l1, $t4, $t5, $t6, $t7);
+F1088::run(($l3 + 8) & 0xFFFFFFFF, $l1, $t4, $t5, $t6, $t7);
 if ((((namespace\__loadI328U($l3 + 8)) !== 1))) { goto B37; }
 $l8 = (namespace\__loadF64($l3 + 24));
 $l9 = (namespace\__loadF64($l3 + 16));
@@ -48,7 +48,7 @@ goto B45;
 B47:
 namespace\__storeF64((namespace\f74(($l3 + 88) & 0xFFFFFFFF, 8, 2052502799)), $l9);
 B46:
-$l10 = (F1057::run($l8));
+$l10 = (F1060::run($l8));
 B45:
 namespace\__storeI3216((namespace\f74(($l3 + 64) & 0xFFFFFFFF, 2, 2052502799)), $l10);
 B37:
@@ -57,7 +57,7 @@ $l1 = ($l1 + 24) & 0xFFFFFFFF;
 continue 1;
 }
 B27:
-namespace\f346($l7, $l5, $l4);
+namespace\f325($l7, $l5, $l4);
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l3 + 104)));
 namespace\__storeI64($l0 + 8, (namespace\__loadI64($l3 + 96)));
 namespace\__storeI64($l0, (namespace\__loadI64($l3 + 88)));

@@ -1,25 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2343 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l7 = 0.0;
-$l8 = 0;
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l7 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-if ((($l7 <= (0.0)))) { goto B3; }
-if (($addr = $l1 + 12) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l8 = (\ord($__bloodpdfEngineM[$addr]));
-if ((($l8 < 2))) { goto B3; }
-if (($addr = $l1 + 11) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-if (((((\ord($__bloodpdfEngineM[$addr])) & 255) === 0))) { goto B3; }
-if (($addr = $l1 + 8) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l1 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
-if ((($l8 !== 2))) { goto B21; }
-F1853::run($l0, $l2, $l1);
-return;
-B21:
-F1974::run($l0, $l3, $l4, $l5, $l6, $l1, $l7, $l8);
-B3:
+public static function run($l0) {
+$l1 = 0;
+$l2 = 0;
+$l1 = 0;
+if (((namespace\__loadI328U($l0 + 3036)))) { goto B4; }
+if (((((int)(((namespace\__loadF64($l0 + 2792)) >= (0.999)))) === 0))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3041)))) { goto B4; }
+$l2 = (F169::run($l0));
+if (((namespace\__loadI328U($l0)) & 255)) { goto B4; }
+if (($l2 & 1)) { goto B4; }
+if ((((namespace\__loadI64((($l0 + 1936) & 0xFFFFFFFF))) !== 0))) { goto B4; }
+if (((F2021::run($l0)) & 1)) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3044)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3045)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3047)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3048)))) { goto B4; }
+if ((((namespace\__loadI64((($l0 + 1792) & 0xFFFFFFFF))) !== 0))) { goto B4; }
+if (((((F1424::run(($l0 + 760) & 0xFFFFFFFF)) & 1) === 0))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 600)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 176)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 1016)))) { goto B4; }
+if ((((namespace\__loadI328U($l0 + 3109)) === 3))) { goto B4; }
+if ((((namespace\__loadI64((($l0 + 2536) & 0xFFFFFFFF))) !== 0))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3111)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3038)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3039)))) { goto B4; }
+if (((namespace\__loadI328U($l0 + 3040)))) { goto B4; }
+if (((((int)(((namespace\__loadF64($l0 + 2760)) <= (0.0)))) === 0))) { goto B4; }
+$l1 = 1;
+B4:
+return $l1;
 }
 }

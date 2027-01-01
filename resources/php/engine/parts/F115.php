@@ -36,7 +36,7 @@ $l17 = (\is_int($v64 = $l16 - $l17) ? $v64 : namespace\__sub64($l16, $l17));
 if ((($t8 !== ((int)(($l17 < 0)))))) { goto B20; }
 if ((($l17 < 1))) { goto B21; }
 namespace\__storeI64($l11 + 140, 0);
-namespace\__storeI32($l11 + 136, 1097744);
+namespace\__storeI32($l11 + 136, 1098060);
 namespace\__storeI64($l11 + 148, 0);
 namespace\__storeI32($l11 + 156, 0);
 $t11 = namespace\__loadI32($l3);
@@ -79,7 +79,7 @@ namespace\__storeF64($l11 + 40, $l18);
 namespace\__storeF64($l11 + 48, (($l4 > (0.0))) ? $l4 : $l18);
 $t22 = namespace\__loadI32($l2 + 324);
 $t23 = namespace\__loadI32($l2 + 312);
-$t24 = F116::run($l0, $l1, $t22, ($l11 + 136) & 0xFFFFFFFF, 1245360, ($l2 + 72) & 0xFFFFFFFF, $t23, ($l2 + 144) & 0xFFFFFFFF, ($l11 + 8) & 0xFFFFFFFF, $l13 - ($l12 * ((float)$l16)), $l6, $l7, $l8, $l9, $l10);
+$t24 = F116::run($l0, $l1, $t22, ($l11 + 136) & 0xFFFFFFFF, 1245680, ($l2 + 72) & 0xFFFFFFFF, $t23, ($l2 + 144) & 0xFFFFFFFF, ($l11 + 8) & 0xFFFFFFFF, $l13 - ($l12 * ((float)$l16)), $l6, $l7, $l8, $l9, $l10);
 if ((((namespace\__loadI64($l11 + 152)) < 1))) { goto B21; }
 namespace\f64(($l11 + 136) & 0xFFFFFFFF);
 B21:

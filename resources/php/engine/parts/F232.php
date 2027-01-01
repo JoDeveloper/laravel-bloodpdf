@@ -23,7 +23,7 @@ B9:
 if ((($l7 > -6917529027641081857))) { goto B27; }
 if ((((23 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B27; }
 if ((namespace\__ltu64(((\is_int($v64 = 23 - $l8) ? $v64 : namespace\__sub64(23, $l8))), $l3))) { goto B27; }
-F2573::run((\is_int($v64 = $l8 + $l1) ? $v64 : namespace\__add64($l8, $l1)), $l2, $l3);
+F2576::run((\is_int($v64 = $l8 + $l1) ? $v64 : namespace\__add64($l8, $l1)), $l2, $l3);
 $t7 = namespace\__loadI64((($l6 + 8) & 0xFFFFFFFF));
 $l8 = (((\is_int($v64 = $l8 + $l3) ? $v64 : namespace\__add64($l8, $l3))) << (56 & 63)) | (PHP_INT_MIN);
 $l3 = (namespace\__loadI64($l6));
@@ -32,13 +32,13 @@ $l1 = ($l10) ? 0 : $t7;
 if ((namespace\__ltu64($l8, -6917529027641081856))) { goto B41; }
 if ((!(($l1 ^ \PHP_INT_MIN) < (2147483648 ^ \PHP_INT_MIN)))) { goto B26; }
 B41:
-$l11 = ($l10) ? 1097734 : (($l3 & 0xFFFFFFFF));
+$l11 = ($l10) ? 1098050 : (($l3 & 0xFFFFFFFF));
 $l12 = ($l10) ? 0 : ((((($l3 >> 32) & 4294967295)) & 0xFFFFFFFF));
 $t11 = namespace\__loadI64((($l6 + 16) & 0xFFFFFFFF));
 $l8 = ($l10) ? 0 : (($t11 & 72057594037927935) | $l8);
 goto B25;
 B27:
-F2571::run(($l5 + 8) & 0xFFFFFFFF, $l9, $l8, $l7, $l2, $l3, $l4);
+F2574::run(($l5 + 8) & 0xFFFFFFFF, $l9, $l8, $l7, $l2, $l3, $l4);
 $l8 = (namespace\__loadI64($l5 + 24));
 $l1 = (namespace\__loadI64($l5 + 16));
 $l12 = (namespace\__loadI32($l5 + 12));

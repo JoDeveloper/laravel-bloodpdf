@@ -72,7 +72,7 @@ $l5 = $l7;
 if (((($l7 & 255) === 0))) { goto B63; }
 B70:
 if (((($l5 & 223) !== 90))) { goto B83; }
-F1302::run(($l2 + 72) & 0xFFFFFFFF);
+F1307::run(($l2 + 72) & 0xFFFFFFFF);
 $l7 = 0;
 goto B62;
 B83:
@@ -95,7 +95,7 @@ $l7 = (int)((($l5 & 255) === 109));
 $l12 = ($l7) ? ($l15 + $l13) : $l13;
 $l13 = (namespace\__loadF64($l2 + 56));
 $l11 = ($l7) ? ($l16 + $l13) : $l13;
-F1300::run(($l2 + 72) & 0xFFFFFFFF, $l12, $l11);
+F1305::run(($l2 + 72) & 0xFFFFFFFF, $l12, $l11);
 $l7 = ($l7) ? 108 : 76;
 goto B62;
 B100:
@@ -110,7 +110,7 @@ $l7 = (int)((($l5 & 255) === 108));
 $l14 = ($l7) ? ($l15 + $l13) : $l13;
 $l13 = (namespace\__loadF64($l2 + 56));
 $l13 = ($l7) ? ($l16 + $l13) : $l13;
-F1301::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l13);
+F1306::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l13);
 goto B90;
 B99:
 $l18 = 1;
@@ -154,7 +154,7 @@ if ((((namespace\__loadI328U($l2 + 48)) !== 1))) { goto B63; }
 $l3 = (namespace\__loadI64($l2 + 64));
 $l13 = (namespace\__loadF64($l2 + 56));
 $l14 = ((($l5 & 255) === 104)) ? ($l15 + $l13) : $l13;
-F1301::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l16);
+F1306::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l16);
 $l7 = $l5;
 $l8 = $l5;
 $l13 = $l16;
@@ -165,7 +165,7 @@ if ((((namespace\__loadI328U($l2 + 48)) !== 1))) { goto B63; }
 $l3 = (namespace\__loadI64($l2 + 64));
 $l13 = (namespace\__loadF64($l2 + 56));
 $l13 = (($l17 === 118)) ? ($l16 + $l13) : $l13;
-F1301::run(($l2 + 72) & 0xFFFFFFFF, $l15, $l13);
+F1306::run(($l2 + 72) & 0xFFFFFFFF, $l15, $l13);
 $l7 = $l5;
 $l8 = $l5;
 $l14 = $l15;
@@ -334,7 +334,7 @@ $l15 = \ceil((namespace\__fdiv((\abs($l16)), (1.5707963267948966))));
 $l33 = (($l15 < (1.0))) ? 1 : (namespace\__sat_u64($l15));
 $l34 = (\is_int($v64 = $l33 + -1) ? $v64 : namespace\__add64($l33, -1));
 $l27 = namespace\__fdiv($l16, (namespace\__u64tof($l33)));
-$l16 = (F1755::run($l27 * (0.25))) * (1.3333333333333333);
+$l16 = (F1754::run($l27 * (0.25))) * (1.3333333333333333);
 $l35 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
@@ -367,7 +367,7 @@ $l35 = (\is_int($v64 = $l35 + 1) ? $v64 : namespace\__add64($l35, 1));
 continue 1;
 }
 B392:
-F1301::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l13);
+F1306::run(($l2 + 72) & 0xFFFFFFFF, $l14, $l13);
 B90:
 $l7 = $l5;
 $l8 = $l5;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Upgrade all five native workers, the PHP renderer and the playground to [BloodPDF 1.8.1](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.1). The engine bounds work during parsing, layout and PDF generation and rejects malformed image data. Existing image and PDF byte limits still apply.
 - Add [`Pdf::preparedBatch()`](docs/rendering.md#prepared-php-batches) for PHP exports that share a layout and change only fixed-width digits. Incompatible documents render normally. Existing batch calls and native workers keep their current behavior.
 
 ## v2.5.1

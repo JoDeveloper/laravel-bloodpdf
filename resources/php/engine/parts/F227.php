@@ -9,10 +9,10 @@ $l13 = 0;
 $l14 = 0;
 $l10 = ($__bloodpdfEngineG0 - 240) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l10;
-namespace\f183(($l10 + 184) & 0xFFFFFFFF, $l1, 1234488);
+namespace\f183(($l10 + 184) & 0xFFFFFFFF, $l1, 1234808);
 $l1 = (namespace\__loadI328U($l10 + 184));
 if ((($l1 !== 5))) { goto B15; }
-namespace\f183(($l10 + 104) & 0xFFFFFFFF, ($l10 + 184) & 0xFFFFFFFF, 1246632);
+namespace\f183(($l10 + 104) & 0xFFFFFFFF, ($l10 + 184) & 0xFFFFFFFF, 1246952);
 $l1 = (namespace\__loadI328U($l10 + 104));
 $t3 = namespace\__loadI328U($l10 + 112);
 $l11 = ((int)(($l1 === 1))) & $t3;
@@ -23,9 +23,9 @@ if ((($l11 === 0))) { goto B10; }
 $l12 = (namespace\__loadI64($l2 + 16));
 $t7 = namespace\__loadI64($l2 + 8);
 if (((((($l12 < -6917529027641081856)) ? (((($l12 >> 56) & 255)) & 31) : $t7) === 0))) { goto B10; }
-namespace\f183(($l10 + 48) & 0xFFFFFFFF, ($l10 + 184) & 0xFFFFFFFF, 1234584);
+namespace\f183(($l10 + 48) & 0xFFFFFFFF, ($l10 + 184) & 0xFFFFFFFF, 1234904);
 $l11 = 0;
-namespace\f190(($l10 + 24) & 0xFFFFFFFF, ($l10 + 48) & 0xFFFFFFFF, 1053769, 0, 6, 0);
+namespace\f190(($l10 + 24) & 0xFFFFFFFF, ($l10 + 48) & 0xFFFFFFFF, 1053811, 0, 6, 0);
 $l12 = (namespace\__loadI64($l10 + 40));
 $l13 = (namespace\__loadI64($l10 + 32));
 $l14 = (namespace\__loadI32($l10 + 28));
@@ -48,7 +48,7 @@ B14:
 $l11 = (int)(((namespace\f21((($l12 < -6917529027641081856)) ? (($l10 + 160) & 0xFFFFFFFF) : $l1, 1050812, 5)) === 0));
 goto B12;
 B13:
-if (((namespace\f21((($l12 < -6917529027641081856)) ? (($l10 + 160) & 0xFFFFFFFF) : $l1, 1059538, 3)))) { goto B12; }
+if (((namespace\f21((($l12 < -6917529027641081856)) ? (($l10 + 160) & 0xFFFFFFFF) : $l1, 1059698, 3)))) { goto B12; }
 if ((($l12 < 1))) { goto B11; }
 namespace\f64(($l10 + 160) & 0xFFFFFFFF);
 goto B11;
@@ -58,12 +58,12 @@ namespace\f64(($l10 + 160) & 0xFFFFFFFF);
 B80:
 $l7 = ($l11) ? $l6 : (($l6 + $l7) * (0.5));
 B11:
-F2238::run(($l10 + 8) & 0xFFFFFFFF, $l3, $l4, $l7, $l5);
+F2241::run(($l10 + 8) & 0xFFFFFFFF, $l3, $l4, $l7, $l5);
 $t23 = namespace\__loadF64($l10 + 8);
 $t24 = namespace\__loadF64($l10 + 16);
 $t25 = F219::run($l5);
 $t26 = F220::run($l5);
-F2240::run($l0, ($l10 + 184) & 0xFFFFFFFF, $l2, $t23, $t24, $t25, $t26, $l8, $l9);
+F2243::run($l0, ($l10 + 184) & 0xFFFFFFFF, $l2, $t23, $t24, $t25, $t26, $l8, $l9);
 B10:
 namespace\f179(($l10 + 184) & 0xFFFFFFFF);
 B9:

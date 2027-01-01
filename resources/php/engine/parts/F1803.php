@@ -47,7 +47,7 @@ if ((!namespace\__ltu64($l4, ((\is_int($v64 = $l8 + $l15) ? $v64 : namespace\__a
 if ((($l16 === 0))) { goto B55; }
 $t11 = namespace\__loadI32((($l14 + 4294967276) & 0xFFFFFFFF));
 F1801::run(($l7 + 16) & 0xFFFFFFFF, $l1, $t11, $l10);
-F584::run($l7, ($l7 + 32) & 0xFFFFFFFF, ($l7 + 16) & 0xFFFFFFFF);
+F567::run($l7, ($l7 + 32) & 0xFFFFFFFF, ($l7 + 16) & 0xFFFFFFFF);
 namespace\__storeI64($l7 + 40, (namespace\__loadI64($l7 + 8)));
 namespace\__storeI64($l7 + 32, (namespace\__loadI64($l7)));
 B55:

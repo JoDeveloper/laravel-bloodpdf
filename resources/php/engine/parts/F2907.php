@@ -2,26 +2,7 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2907 {
 public static function run($l0) {
-$t1 = (namespace\__loadI328U($l0));
-if ($t1 === 0) { goto B7; } elseif ($t1 === 1) { goto B6; } elseif ($t1 === 2) { goto B1; } elseif ($t1 === 3) { goto B5; } elseif ($t1 === 4) { goto B1; } elseif ($t1 === 5) { goto B1; } elseif ($t1 === 6) { goto B4; } elseif ($t1 === 7) { goto B1; } elseif ($t1 === 8) { goto B3; } elseif ($t1 === 9) { goto B2; } else { goto B1; }
-B7:
-namespace\f73(($l0 + 8) & 0xFFFFFFFF);
-return;
-B6:
-namespace\f73(($l0 + 8) & 0xFFFFFFFF);
-return;
-B5:
-namespace\f73(($l0 + 8) & 0xFFFFFFFF);
-return;
-B4:
-F2908::run(($l0 + 8) & 0xFFFFFFFF);
-return;
-B3:
-F2909::run(($l0 + 8) & 0xFFFFFFFF);
-return;
-B2:
-namespace\f73(($l0 + 16) & 0xFFFFFFFF);
-namespace\f73(($l0 + 48) & 0xFFFFFFFF);
-B1:
+namespace\f64($l0);
+namespace\f1944(($l0 + 24) & 0xFFFFFFFF);
 }
 }

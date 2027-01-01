@@ -1,30 +1,52 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1636 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
-$l7 = 0;
-$l5 = (namespace\__loadI64($l2 + 152));
-$l6 = (namespace\__loadI64($l1 + 2304));
-if ((!(($l6 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B4; }
-$l7 = ($l1 + 2296) & 0xFFFFFFFF;
-F1640::run($l7, (\is_int($v64 = $l5 - $l6) ? $v64 : namespace\__sub64($l5, $l6)));
+$l2 = 0;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+if ((((($l1 + 4294967264) & 0xFFFFFFFF) < 95))) { goto B8; }
+if ((((($l1 + 4294967136) & 0xFFFFFFFF) < 96))) { goto B8; }
+$l2 = 42;
+if ((($l1 === 10004))) { goto B7; }
+$l2 = 63;
+if ((($l1 > 65535))) { goto B7; }
+$l3 = 4294967295;
+$l4 = 1221816;
+$l5 = 35;
+$l6 = $l1 & 65535;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((!(((namespace\__loadI64($l1 + 2304)) ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B3; }
-namespace\__storeI32((namespace\f74($l7, 4, 2962238985)), 0);
-continue 1;
+if ((($l5 === 0))) { goto B7; }
+$l5 = (\is_int($v64 = $l5 + -1) ? $v64 : namespace\__add64($l5, -1));
+$l3 = ($l3 + 1) & 0xFFFFFFFF;
+$l1 = (namespace\__loadI3216U($l4));
+$l4 = ($l4 + 2) & 0xFFFFFFFF;
+if ((($l1 !== $l6))) { continue 1; }
+break;
 }
-B4:
-if ((!(($l5 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B3; }
-namespace\__storeI64($l1 + 2304, $l5);
-B3:
-$t7 = namespace\__loadI32($l1 + 2832);
-$t8 = namespace\__loadI32($l1 + 2836);
-$t9 = namespace\__loadI328U($l1 + 456);
-$t10 = namespace\__loadI328U($l1 + 457);
-$t11 = namespace\__loadI328U($l1 + 458);
-$t12 = namespace\__loadI328U($l1 + 459);
-F1641::run($l0, $l2, ($l1 + 256) & 0xFFFFFFFF, $l3, $l4, $t7, $t8, $t9, $t10, $t11, $t12);
+$l1 = (namespace\__loadI328U((($l3 + 1221886) & 0xFFFFFFFF)));
+B8:
+$l4 = $l1 & 255;
+if ((((($l4 + 4294967256) & 0xFFFFFFFF) < 2))) { goto B41; }
+if ((($l4 === 92))) { goto B41; }
+if (((((($l1 + 4294967169) & 0xFFFFFFFF) & 255) < 161))) { goto B40; }
+goto B39;
+B41:
+namespace\f99($l0, 92);
+goto B39;
+B40:
+namespace\f99($l0, 92);
+namespace\f99($l0, (($l1 & 192) >> (6 & 31)) | 48);
+namespace\f99($l0, (($l1 >> (3 & 31)) & 7) | 48);
+$l2 = ($l1 & 7) | 48;
+goto B7;
+B39:
+$l2 = $l1;
+B7:
+namespace\f99($l0, $l2);
 }
 }

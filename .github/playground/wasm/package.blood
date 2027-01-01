@@ -1,6 +1,6 @@
 Package {
     name: "bloodpdf.wasm"
-    version: "1.8.0"
+    version: "1.8.1"
     caps: []
     ffi: Ffi {
         symbols: ["bloodpdf_create", "bloodpdf_render", "bloodpdf_copy_output"]
