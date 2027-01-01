@@ -1,6 +1,6 @@
 Package {
     name: "bloodpdf.worker"
-    version: "1.8.0"
+    version: "1.8.1"
     entry: "bloodpdf.worker.main"
     caps: [.Stdio, .Env, .Fs]
     deps: [

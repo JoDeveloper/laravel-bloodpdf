@@ -137,6 +137,15 @@ priv fn img_percent_decode_bytes_lenient(s: str) -> Vec<u8> {
 // Data-URI Parser
 // ============================================================================
 
+priv fn is_data_uri_prefix(s: str) -> bool {
+    s.len() >= 5u64
+        && (s.byte(0) | 32u8) == 100u8
+        && (s.byte(1) | 32u8) == 97u8
+        && (s.byte(2) | 32u8) == 116u8
+        && (s.byte(3) | 32u8) == 97u8
+        && s.byte(4) == 58u8
+}
+
 pub fn decode_data_uri(id: u32, uri: str) -> DataUriPayload fails { PdfError } {
     decode_data_uri_impl(id, uri, false)?
 }
@@ -150,7 +159,7 @@ priv fn decode_data_uri_impl(id: u32, uri: str, allow_passthrough: bool) -> Data
     if trimmed.len() < 5 {
         fail PdfError { message: "invalid data URI: too short" }
     }
-    if !std.text.eq_ignore_ascii_case(trimmed[0..5], "data:") {
+    if !is_data_uri_prefix(trimmed) {
         fail PdfError { message: "URI does not start with data:" }
     }
     if trimmed.len() > IMG_MAX_DATA_URI_BYTES {
@@ -1306,7 +1315,11 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
             pos += sz
         }
         let lzw_b = lzw.into_vec()
-        let idx_out = Vec.filled<u8>(total, 0)
+        if lzw_b.is_empty() {
+            fail PdfError { message: "GIF missing LZW data" }
+        }
+        let lzw_est = if lzw_b.len() > total / 16u64 { total } else { lzw_b.len() * 16u64 }
+        let idx_out: Vec<u8> = Vec.with_capacity<u8>(std.num.min(total, std.num.max(4096u64, lzw_est)))
 
         // Compact 4096-entry GIF LZW decoder
         let clear = 1u32 << min_cs
@@ -1321,11 +1334,10 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
         let bit_buf: u32 = 0
         let bit_cnt: u32 = 0
         let lpos: u64 = 0
-        let out_p: u64 = 0
         let prev_code: u32 = 0xFFFFu32
         let first_ch: u8 = 0
 
-        while out_p < total {
+        while idx_out.len() < total {
             while bit_cnt < code_sz && lpos < lzw_b.len() {
                 bit_buf = bit_buf | (lzw_b[lpos].to_u32() << bit_cnt)
                 bit_cnt += 8
@@ -1357,10 +1369,9 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
             }
             first_ch = suffix[cur.to_u64()]
             stack[sp] = first_ch; sp += 1
-            while sp > 0 && out_p < total {
+            while sp > 0 && idx_out.len() < total {
                 sp -= 1
-                idx_out[out_p] = stack[sp]
-                out_p += 1
+                idx_out.push(stack[sp])
             }
             if prev_code != 0xFFFFu32 && next_code < 4096 {
                 prefix[next_code.to_u64()] = prev_code.to_u16()
@@ -1369,6 +1380,10 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
                 if next_code == (1u32 << code_sz) && code_sz < 12 { code_sz += 1 }
             }
             prev_code = code
+        }
+
+        if idx_out.len() < total {
+            fail PdfError { message: "truncated GIF LZW pixel data" }
         }
 
         let interlaced = (ip & 0x40u8) != 0
@@ -1736,8 +1751,7 @@ pub fn ImageCache.resolve_src(mut c: ImageCache, assigned_id: u32, src: str) -> 
         return .Some(DataUriPayload.Svg { source: move svg_src })
     }
     let trimmed = src.trim()
-    if trimmed.len() < 5 { return .None }
-    if !std.text.eq_ignore_ascii_case(trimmed[0..5], "data:") { return .None }
+    if !is_data_uri_prefix(trimmed) { return .None }
 
     let uri_h = img_fnv1a_str(trimmed)
     let uri_len = trimmed.len()
@@ -1769,8 +1783,7 @@ pub fn ImageCache.peek_src_size(c: ImageCache, src: str) -> Option<DataUriPayloa
         return .Some(DataUriPayload.Svg { source: move svg_src })
     }
     let trimmed = src.trim()
-    if trimmed.len() < 5 { return .None }
-    if !std.text.eq_ignore_ascii_case(trimmed[0..5], "data:") { return .None }
+    if !is_data_uri_prefix(trimmed) { return .None }
 
     let uri_h = img_fnv1a_str(trimmed)
     if img_cache_lookup_uri(c, uri_h, trimmed, 0u32) is .Some(hit) {
