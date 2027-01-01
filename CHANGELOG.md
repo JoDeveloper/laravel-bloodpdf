@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.6.0
 
 - Speed up regular PHP rendering for simple two-column A4 tables with 128–2,048 rows. Compatible documents render directly without loading the general PHP engine or preparing a template.
 
