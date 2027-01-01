@@ -1,55 +1,62 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F159 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l1 = 0;
+$l2 = 0;
 $l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l1 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l1;
+$l2 = 0;
 do {
-$t0 = __loadI328U($l2 + 2867);
-$t1 = ($t0 !== 1);
+do {
+$t0 = __loadI328U($l0);
+$t1 = $t0;
 if ($t1) { break 1; }
-$t2 = __loadF64($l2 + 2632);
-$t3 = F1723::run($l0, $l1, $t2);
-$s0 = $t3;
-return $s0;
-} while (false);
-do {
-do {
-do {
-do {
-$t4 = ($l1 > 13);
+$l3 = 0;
+$t2 = __loadI64($l0 + 24);
+$l4 = $t2;
+$t3 = __loadI64($l0 + 16);
+$l5 = (($l4 < -6917529027641081856)) ? ((__shru64($l4, 56)) & 31) : $t3;
+$t4 = ($l5 === 0);
 if ($t4) { break 1; }
-$t5 = __loadI328U($l2 + 2866);
-$t6 = $t5;
-if ($t6) { break 2; }
-break 4;
-} while (false);
-$t7 = __loadI328U($l2 + 2866);
-$l3 = $t7;
+$l2 = ($l0 + 8) & 0xFFFFFFFF;
+$l0 = 0;
 do {
-$t8 = __loadI64($l0 + 32);
-$t9 = !__ltu64(((($l1 + 4294967282) & 0xFFFFFFFF)), $t8);
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t5 = !__ltu64($l3, $l5);
+if ($t5) { break 2; }
+F160::run($l1, $l2, $l3);
+$t6 = __loadI64($l1 + 8);
+$l4 = __add64($l3, $t6);
+$t7 = __ltu64($l4, $l3);
+if ($t7) { break 4; }
+$t8 = __loadI32($l1);
+$l0 = $t8;
+$l3 = $l4;
+continue 1;
+}
+} while (false);
+$l2 = 0;
+$t9 = ($l0 === 0);
 if ($t9) { break 1; }
-$t10 = (($l3 & 1) === 0);
-if ($t10) { break 3; }
-$t11 = __loadF64($l2 + 2640);
-$t12 = __loadF64($l2 + 2632);
-$s0 = ((\floor((($t11 * (\floor(((($t12 * (1.3333333333333333)) * (64.0)) + (0.5))))) + (1.0E-9)))) * (0.015625)) * (0.75);
+$t10 = F161::run($l0);
+$t11 = (($t10 & 1) === 0);
+if ($t11) { break 1; }
+$t12 = F162::run($l0);
+$l2 = $t12 ^ 1;
+} while (false);
+$__bloodpdfEngineG0 = ($l1 + 16) & 0xFFFFFFFF;
+$s0 = $l2;
 return $s0;
 } while (false);
-$t13 = (($l3 & 1) === 0);
-if ($t13) { break 3; }
-} while (false);
-$t14 = __loadF64($l2 + 2632);
-$t15 = __loadF64($l2 + 2640);
-$s0 = $t14 * $t15;
-return $s0;
-} while (false);
-$t16 = __loadF64($l2 + 2640);
-$s0 = ((\floor(((($t16 * (1.3333333333333333)) * (64.0)) + (0.5)))) * (0.015625)) * (0.75);
-return $s0;
-} while (false);
-$t17 = __loadF64($l2 + 2640);
-return $t17;
+F45::run(524991548, 31);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

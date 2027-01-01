@@ -3,21 +3,10 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F101 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l2 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-__storeI64($l2 + 40, 0);
-__storeI64($l2 + 32, 3);
-__storeI32($l2 + 28, 0);
-__storeI32($l2 + 24, 273407);
-F89::run($l0, ($l2 + 24) & 0xFFFFFFFF);
-F93::run($l0, $l1);
-__storeI64($l2 + 16, 0);
-__storeI64($l2 + 8, 4);
-__storeI32($l2 + 4, 0);
-__storeI32($l2, 306695);
-F89::run($l0, $l2);
-$__bloodpdfEngineG0 = ($l2 + 48) & 0xFFFFFFFF;
+$t0 = __loadI328U($l1 + 72);
+__storeI328($l0 + 484, (int)((((($t0 + 4294967295) & 0xFFFFFFFF) & 255) < 6)));
+$l0 = ($l0 + 488) & 0xFFFFFFFF;
+F102::run($l0);
+__copy($__bloodpdfEngineM, $l0, $l1, 80);
 }
 }

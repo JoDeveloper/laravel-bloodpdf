@@ -1,25 +1,17 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2238 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l3 = 0;
-do {
-$t0 = ($l2 === 0);
-if ($t0) { break 1; }
-$l3 = $l0;
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t1 = ($l1 === 0);
-if ($t1) { break 2; }
-$l1 = __add64($l1, -1);
-F2239::run($l3);
-$l3 = ($l3 + 120) & 0xFFFFFFFF;
-continue 1;
-}
-} while (false);
-F70::run($l0);
-} while (false);
+public static function run($l0, $l1, $l2, $l3, $l4) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l5 = 0;
+$l5 = ($l0 + 688) & 0xFFFFFFFF;
+$t0 = __loadI64($l0 + 832);
+F2236::run($l5, $t0, ($l0 + 712) & 0xFFFFFFFF, $l1);
+$l0 = $l4 & 1;
+F98::run($l5, ($l0) ? 1092319 : 1092352, ($l0) ? 32 : 11);
+F665::run($l5, $l3);
+F98::run($l5, 1094067, 11);
+F214::run($l5, $l2, $l3);
+F98::run($l5, 1094092, 18);
 }
 }

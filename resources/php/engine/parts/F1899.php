@@ -1,48 +1,77 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1899 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$t0 = __loadI64($l2 + 8);
-$l3 = __add64($t0, 1);
-$l4 = ($l1 & 0xFFFFFFFF);
-$t1 = __loadI32($l2);
-$l5 = $t1;
+global $__bloodpdfEngineG0;
+$l8 = 0;
+$l8 = ($__bloodpdfEngineG0 - 3136) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l8;
+F500::run(($l8 + 8) & 0xFFFFFFFF, $l1, $l2);
 do {
+$t0 = __loadI328U($l8 + 3035);
+$t1 = $t0;
+if ($t1) { break 1; }
+__storeI32($l8 + 3032, $l4);
+} while (false);
 do {
+$t2 = __loadF64($l3);
+$t3 = ($t2 != (0.0));
+if ($t3) { break 1; }
+$t4 = __loadF64($l3 + 8);
+$t5 = ($t4 != (0.0));
+if ($t5) { break 1; }
+$t6 = __loadF64($l3 + 16);
+$t7 = ($t6 != (0.0));
+if ($t7) { break 1; }
+$t8 = __loadF64($l3 + 24);
+$t9 = ($t8 != (0.0));
+if ($t9) { break 1; }
+__storeI64($l3 + 24, 4604930618986332160);
+__storeI64($l3 + 16, 4604930618986332160);
+__storeI64($l3 + 8, 4604930618986332160);
+__storeI64($l3, 4604930618986332160);
+__storeI328($l8 + 2766, 0);
+__storeI3216($l8 + 2764, 2);
+__storeI32($l8 + 2760, $l5);
+__storeI64($l8 + 2752, 4604930618986332160);
+__storeI328($l8 + 2750, 0);
+__storeI3216($l8 + 2748, 2);
+__storeI32($l8 + 2744, $l5);
+__storeI64($l8 + 2736, 4604930618986332160);
+__storeI328($l8 + 2734, 0);
+__storeI3216($l8 + 2732, 2);
+__storeI32($l8 + 2728, $l5);
+__storeI64($l8 + 2720, 4604930618986332160);
+__storeI328($l8 + 2718, 0);
+__storeI3216($l8 + 2716, 2);
+__storeI32($l8 + 2712, $l5);
+__storeI64($l8 + 2704, 4604930618986332160);
+} while (false);
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l3 = __add64($l3, -1);
-$t2 = ($l3 === 0);
-if ($t2) { break 2; }
-$t3 = __loadI32($l5);
-$l6 = $t3;
-$t4 = ($l6 >= $l4);
-if ($t4) { break 3; }
-$l5 = ($l5 + 4) & 0xFFFFFFFF;
-$t5 = __loadI328U((($l0 + (__mul32($l6, 144))) & 0xFFFFFFFF) + 138);
-$t6 = ($t5 !== 1);
-if ($t6) { continue 1; }
-break 4;
-}
+$t10 = F1379::run(($l8 + 768) & 0xFFFFFFFF);
+$t11 = (($t10 & 1) === 0);
+if ($t11) { break 1; }
+__storeI64($l8 + 824, 0);
+__storeI64($l8 + 816, 0);
+__storeI64($l8 + 808, -4647714812233515008);
+__storeI64($l8 + 800, -4647714812233515008);
+__storeF64($l8 + 792, $l6);
+__storeF64($l8 + 784, $l6);
+__storeF64($l8 + 776, $l6);
+__storeF64($l8 + 768, $l6);
 } while (false);
-$t7 = __loadI32($l2);
-$t8 = ($t7 === 0);
-if ($t8) { break 2; }
-$t9 = __loadI64($l2 + 8);
-$t10 = ($t9 === 0);
-if ($t10) { break 2; }
-__storeI64($l2 + 8, 0);
-return;
+do {
+$t12 = (($l7 & 1) === 0);
+if ($t12) { break 1; }
+__storeI328($l8 + 3046, 1);
 } while (false);
-F41::run(74913630, 6);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+$t13 = __loadF64($l8 + 2832);
+$l6 = $t13;
+$t14 = F139::run($l1, ($l8 + 8) & 0xFFFFFFFF);
+$l3 = $t14;
+__storeF64($l0 + 8, $l6);
+__storeI32($l0, $l3);
+$__bloodpdfEngineG0 = ($l8 + 3136) & 0xFFFFFFFF;
 }
 }

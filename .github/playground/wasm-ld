@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
-set -- "$@" -z stack-size=262144 --max-memory=268435456
+# Shared by the playground and PHP translation. Streaming long tables in
+# BloodPDF 1.8 nests layout frames beyond the former 256 KiB stack.
+set -- "$@" -z stack-size=1048576 --max-memory=268435456
 for ld in wasm-ld wasm-ld-23 wasm-ld-22 /opt/homebrew/opt/lld/bin/wasm-ld; do
   if command -v "$ld" >/dev/null 2>&1; then exec "$ld" "$@"; fi
 done

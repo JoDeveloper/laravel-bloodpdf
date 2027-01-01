@@ -93,6 +93,21 @@ final class NativeWorkerScopeTest extends TestCase
         }
     }
 
+    public function test_cached_stylesheet_resolves_page_margin_inheritance_per_document(): void
+    {
+        $fresh = new NativeRenderer;
+        $style = '<style>@page { margin: 20mm; @bottom-center { content: "Page" } } body { color: black }</style>';
+        $outputs = [];
+        foreach (['red', 'blue', 'red'] as $color) {
+            $html = '<html style="color:'.$color.'"><head>'.$style.'</head><body>Invoice</body></html>';
+            $pdf = Pdf::html($html)->output();
+            self::assertSame($fresh->render($html, new RenderOptions), $pdf);
+            $outputs[] = $pdf;
+        }
+        self::assertNotSame($outputs[0], $outputs[1]);
+        self::assertSame($outputs[0], $outputs[2]);
+    }
+
     public function test_oversized_documents_bypass_the_scoped_worker(): void
     {
         $html = '<!--'.str_repeat('x', NativeWorker::MAX_BYTES).'--><p>Byte boundary</p>';

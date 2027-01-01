@@ -1,30 +1,19 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F20 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-$t0 = $l2;
-if ($t0) { break 1; }
-$s0 = 0;
-return $s0;
-} while (false);
-$l2 = ($l2 + 4294967295) & 0xFFFFFFFF;
-$t1 = __loadI328U($l1);
-$l3 = $t1;
-$t2 = __loadI328U($l0);
-$l4 = $t2;
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l1 = ($l1 + 1) & 0xFFFFFFFF;
-$t3 = ($l4 === $l3);
-if ($t3) { continue 1; }
-break;
-}
-return ($l4 - $l3) & 0xFFFFFFFF;
+$l5 = 0;
+$l6 = 0;
+$l5 = __shru64($l3, 32);
+$l6 = __shru64($l1, 32);
+$t0 = __add64((__add64((__mul64($l5, $l6)), (__mul64($l2, $l3)))), (__mul64($l4, $l1)));
+$l3 = $l3 & 4294967295;
+$l1 = $l1 & 4294967295;
+$l2 = __mul64($l3, $l1);
+$l3 = __add64((__shru64($l2, 32)), (__mul64($l3, $l6)));
+$l1 = __add64(($l3 & 4294967295), (__mul64($l5, $l1)));
+__storeI64($l0 + 8, __add64((__add64($t0, (__shru64($l3, 32)))), (__shru64($l1, 32))));
+__storeI64($l0, ($l1 << (32 & 63)) | ($l2 & 4294967295));
 }
 }

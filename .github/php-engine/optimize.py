@@ -67,11 +67,15 @@ function __fill(string &$M, int $d, int $v, int $n): void
 INITIALIZE_HANDLES = 'fd3d36311381a8a37d95a58e5f11b7495c34f33529fcdd2865c0f24a33e8d925'
 PACKED_STR_IDX = 'ef99f103692ef93b6b051ff7a71f87df50ad8e034b3c98b37053195f8471f82b'
 ASCII_CONTAINS_CI = '924841a7fb5dd5b77959f16afe004b072871fa1cffde2c0b886b76f8c61c6bba'
+# Blood 0.0.29 regenerated the same bodies with new helper IDs. Keep these
+# exact fingerprints separate so an unrelated function can never opt in.
+INITIALIZE_HANDLES_V18 = 'c85f2b669f2e1b05455d48471a1d9016399edc937d02c23d559375f4aa258cb5'
+PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1fc3b570'
 
 
 def optimize_body(args, body):
     digest = sha256(f"{args}) {{\n{body}".encode()).hexdigest()
-    if digest == PACKED_STR_IDX:
+    if digest in (PACKED_STR_IDX, PACKED_STR_IDX_V18):
         # html.blood: the table starts at byte 1. Only whole, nonempty
         # entries can match. The number of earlier separators is the index.
         start = '$t8 = __loadI328U($l9);'
@@ -109,5 +113,14 @@ $l7 = ($l7 + 8) & 0xFFFFFFFF;
 $l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l7, 0, 65536);
 __deadline();
 $l7 += 65536;
+$l3 = 65536;""")
+    if digest == INITIALIZE_HANDLES_V18:
+        # Blood 0.0.29 moved the native handle arena to a helper with the
+        # same 64 KiB zeroing loop and different locals.
+        return body.replace("""__storeI64($l8, 0);
+$l8 = ($l8 + 8) & 0xFFFFFFFF;
+$l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l8, 0, 65536);
+__deadline();
+$l8 += 65536;
 $l3 = 65536;""")
     return body

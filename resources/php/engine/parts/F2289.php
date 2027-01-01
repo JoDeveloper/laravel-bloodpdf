@@ -2,13 +2,10 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2289 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-do {
-$t0 = __loadI328U($l0);
-$t1 = ($t0 !== 4);
-if ($t1) { break 1; }
-F61::run(($l0 + 8) & 0xFFFFFFFF);
-F61::run(($l0 + 120) & 0xFFFFFFFF);
-} while (false);
+F73::run($l0);
+F73::run(($l0 + 24) & 0xFFFFFFFF);
+F940::run(($l0 + 48) & 0xFFFFFFFF);
+F73::run(($l0 + 72) & 0xFFFFFFFF);
+F73::run(($l0 + 96) & 0xFFFFFFFF);
 }
 }

@@ -1,54 +1,34 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1647 {
-public static function run($l0, $l1, $l2, $l3) {
-$l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0;
-$l7 = 0.0;
-$l8 = 0.0;
-$l4 = 0.0;
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l3 = 0;
+$l4 = 0;
 do {
-$l5 = sqrt(((($l0 * $l0) + ($l1 * $l1)) * (($l2 * $l2) + ($l3 * $l3))));
-$t0 = ($l5 <= (1.0E-12));
-if ($t0) { break 1; }
-do {
-do {
-$l4 = __fdiv((($l0 * $l2) + ($l1 * $l3)), $l5);
-$l5 = (($l4 < (-1.0))) ? (-1.0) : ((($l4 > (1.0))) ? (1.0) : $l4);
-$l4 = \abs($l5);
-$l6 = \unpack('q', \pack('e', $l4))[1];
-$t1 = __ltu64($l6, 4607182418800017408);
+$t0 = __loadI32($l0 + 84);
+$l3 = $t0;
+$t1 = !__ltu64($l3, $l2);
 if ($t1) { break 1; }
+$l4 = 0;
 do {
-$t2 = !__ltu64(9218868437227405312, $l6);
-if ($t2) { break 1; }
-$l4 = $l5;
-break 3;
-} while (false);
-$l4 = (($l6 === 4607182418800017408)) ? ((($l5 > (0.0))) ? (0.0) : (3.141592653589793)) : (NAN);
-break 2;
-} while (false);
-do {
-$t3 = __ltu64(4602678819172646911, $l6);
+$t2 = __loadI328U($l0 + 102);
+$t3 = $t2;
 if ($t3) { break 1; }
-$l4 = 1.5707963267948966;
-$t4 = __ltu64($l6, 4368491638549381120);
-if ($t4) { break 2; }
-$t5 = F1648::run($l5 * $l5);
-$l4 = (((6.123233995736766E-17) - ($l5 * $t5)) - $l5) + (1.5707963267948966);
-break 2;
+$l0 = ($l1 + (__mul32($l3, 3128))) & 0xFFFFFFFF;
+$t4 = __loadI328U($l0 + 3084);
+$t5 = ($t4 === 2);
+if ($t5) { break 1; }
+$t6 = F170::run($l0);
+$t7 = $t6 & 1;
+if ($t7) { break 1; }
+$t8 = __loadI328U($l0 + 3038);
+$l4 = (int)(($t8 === 0));
 } while (false);
-$l7 = ((1.0) - $l4) * (0.5);
-$l8 = sqrt($l7);
-$l4 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l8))[1]) & -4294967296)))[1];
-$t6 = F1648::run($l7);
-$l7 = (__fdiv(($l7 - ($l4 * $l4)), ($l8 + $l4))) + ($l8 * $t6);
-$l4 = (($l5 < (0.0))) ? ((1.5707963267948966) - (($l7 + (-6.123233995736766E-17)) + $l4)) : ($l7 + $l4);
-$l4 = $l4 + $l4;
+$s0 = $l4;
+return $s0;
 } while (false);
-$l4 = ((($l0 * $l3) < ($l1 * $l2))) ? (-$l4) : $l4;
-} while (false);
-return $l4;
+F48::run(854686291, 1);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

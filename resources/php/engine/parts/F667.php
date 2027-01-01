@@ -1,60 +1,29 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F667 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0;
-$l9 = 0;
-$l10 = 0;
+$l2 = 0;
+$l3 = 0;
+$l2 = (($l1 > 1048575)) ? 20 : ((($l1 > 65535)) ? 16 : 12);
 do {
 do {
-$t0 = ($l1 === $l3);
-if ($t0) { break 1; }
-$l4 = 0;
-break 2;
-} while (false);
-$l5 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-$t1 = (((int)(($l1 === 0))) === 0);
-if ($t1) { break 1; }
-$s0 = 1;
-return $s0;
-} while (false);
-$l4 = 0;
-$l6 = ($l0 + $l5) & 0xFFFFFFFF;
-$t2 = __loadI64((($l6 + 16) & 0xFFFFFFFF));
-$l3 = $t2;
-$t3 = __loadI64((($l6 + 8) & 0xFFFFFFFF));
-$l7 = (int)(($l3 < -6917529027641081856));
-$l3 = ($l7) ? ((__shru64($l3, 56)) & 31) : $t3;
-$l8 = ($l2 + $l5) & 0xFFFFFFFF;
-$t4 = __loadI64((($l8 + 16) & 0xFFFFFFFF));
-$l9 = $t4;
-$t5 = __loadI64((($l8 + 8) & 0xFFFFFFFF));
-$l10 = (int)(($l9 < -6917529027641081856));
-$t6 = ($l3 !== (($l10) ? ((__shru64($l9, 56)) & 31) : $t5));
-if ($t6) { break 2; }
-do {
-$t7 = ($l3 === 0);
-if ($t7) { break 1; }
-$t8 = __loadI32($l6);
-$t9 = __loadI32($l8);
-$t10 = F20::run(($l7) ? $l6 : $t8, ($l10) ? $l8 : $t9, ($l3 & 0xFFFFFFFF));
-$t11 = $t10;
-if ($t11) { break 3; }
-} while (false);
-$l1 = __add64($l1, -1);
-$l5 = ($l5 + 24) & 0xFFFFFFFF;
+$l3 = ($l1 >> ($l2 & 31)) & 15;
+F99::run($l0, (($l3 < 10)) ? ($l3 | 48) : (($l3 + 55) & 0xFFFFFFFF));
+$t0 = ($l2 === 0);
+if ($t0) { break 2; }
+$l3 = ($l2 + 4294967292) & 0xFFFFFFFF;
+$t1 = ($l3 > $l2);
+if ($t1) { break 3; }
+$l2 = $l3;
 continue 1;
 }
 } while (false);
-return $l4;
+return;
+} while (false);
+F45::run(1743309515, 44);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

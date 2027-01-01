@@ -4,33 +4,49 @@ final class F758 {
 public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
 $l3 = 0;
 $l4 = 0;
-$l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
-$t0 = __loadI6432U($l0);
-F2228::run(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 904, 8, 3509579253);
-$t1 = __loadI32($l3 + 8);
-$l4 = $t1;
-$t2 = __loadI64($l3 + 16);
-$l2 = $t2;
-$t3 = __loadI64($l3 + 24);
-__storeI64($l0 + 16, $t3);
-__storeI64($l0 + 8, $l2);
-__storeI32($l0 + 4, 0);
-__storeI32($l0, $l4);
+$l5 = 0;
+$l6 = 0;
+$l3 = 0;
+$t0 = F763::run($l1);
+$l4 = $t0;
 do {
+$t1 = ($l2 <= (1.0));
+if ($t1) { break 1; }
+$t2 = (($l4 & 1) === 0);
+if ($t2) { break 1; }
+$l2 = $l2 + (0.05);
+$t3 = __loadI64($l1 + 40);
+$l5 = $t3;
+$l4 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t4 = ($l2 === 0);
-if ($t4) { break 2; }
-F48::run($l4, 9);
-$l2 = __add64($l2, -1);
-$l4 = ($l4 + 904) & 0xFFFFFFFF;
+do {
+$t4 = (((int)(($l5 === 0))) === 0);
+if ($t4) { break 1; }
+$l3 = 0;
+break 3;
+} while (false);
+do {
+$t5 = __loadI32($l1 + 32);
+$l6 = ($t5 + $l4) & 0xFFFFFFFF;
+$t6 = __loadI64((($l6 + 40) & 0xFFFFFFFF));
+$t7 = ($t6 === 0);
+if ($t7) { break 1; }
+$t8 = F769::run($l0, $l6);
+$t9 = (((int)(($t8 > $l2))) === 0);
+if ($t9) { break 1; }
+$l3 = 1;
+$t10 = F770::run($l0, $l6, 1, 0);
+$t11 = ($t10 <= $l2);
+if ($t11) { break 3; }
+} while (false);
+$l5 = __add64($l5, -1);
+$l4 = ($l4 + 104) & 0xFFFFFFFF;
 continue 1;
 }
 } while (false);
-$__bloodpdfEngineG0 = ($l3 + 32) & 0xFFFFFFFF;
+return $l3;
 }
 }

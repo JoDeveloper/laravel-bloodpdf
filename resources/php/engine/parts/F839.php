@@ -10,48 +10,35 @@ $l5 = 0;
 $l6 = 0;
 do {
 do {
-$t0 = ($l2 >= 128);
+$t0 = (((int)(($l2 === 0))) === 0);
 if ($t0) { break 1; }
-$l3 = ($l2 + 1) & 0xFFFFFFFF;
-$t1 = __loadI64($l0 + 40);
-$l4 = $t1;
-$l2 = 0;
+__storeI3216($l0, 257);
+$l3 = 255;
+break 2;
+} while (false);
+$l2 = __add64($l2, -1);
+$l4 = ($l1 + 75) & 0xFFFFFFFF;
+$t1 = __loadI328U($l1 + 35);
+$l3 = $t1;
+$l1 = (int)(($l3 === 255));
+$l5 = 1;
+do {
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t2 = ($l4 === 0);
+$t2 = ($l2 === 0);
 if ($t2) { break 2; }
-do {
-$t3 = __loadI64($l1 + 264);
-$t4 = __loadI32($l0 + 32);
-$l5 = ($t4 + $l2) & 0xFFFFFFFF;
-$t5 = __loadI32((($l5 + 84) & 0xFFFFFFFF));
-$l6 = $t5;
-$t6 = !__ltu64($l6, $t3);
-if ($t6) { break 1; }
-do {
-$t7 = __loadI32($l1 + 256);
-$t8 = __loadI328U((($t7 + (__mul32($l6, 2936))) & 0xFFFFFFFF) + 2852);
-$t9 = (($t8 & 6) === 2);
-if ($t9) { break 1; }
-$l6 = 1;
-$t10 = __loadI328U((($l5 + 102) & 0xFFFFFFFF));
-$t11 = ($t10 === 6);
-if ($t11) { break 5; }
-$t12 = F839::run($l5, $l1, $l3);
-$t13 = $t12 & 1;
-if ($t13) { break 5; }
-} while (false);
-$l4 = __add64($l4, -1);
-$l2 = ($l2 + 104) & 0xFFFFFFFF;
-continue 2;
-} while (false);
-break;
+$l2 = __add64($l2, -1);
+$t3 = __loadI328U($l4);
+$l6 = $t3;
+$l5 = ((int)(($l6 === $l3))) & $l5;
+$l1 = ((int)(($l6 === 255))) & $l1;
+$l4 = ($l4 + 40) & 0xFFFFFFFF;
+continue 1;
 }
-F41::run(1839466551, 12);
-throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$l6 = 0;
+__storeI328($l0 + 1, $l5 & 1);
+__storeI328($l0, $l1 & 1);
 } while (false);
-return $l6;
+__storeI328($l0 + 2, $l3);
 }
 }

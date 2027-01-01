@@ -1,69 +1,26 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1913 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$t0 = __loadI32($l0);
-$t1 = __loadI64($l0 + 16);
-$l3 = $t1;
-$l4 = (int)(($l3 < -6917529027641081856));
-$l5 = ($l4) ? $l0 : $t0;
+global $__bloodpdfEngineG0;
+$l1 = 0;
+$l2 = 0;
+$l1 = ($__bloodpdfEngineG0 - 80) & 0xFFFFFFFF;
+$l2 = 0;
 do {
-do {
-do {
-$t2 = __loadI64($l0 + 8);
-$l6 = ($l4) ? ((__shru64($l3, 56)) & 31) : $t2;
-$l3 = __add64($l6, -6);
-$t3 = __ltu64(6, $l3);
-if ($t3) { break 1; }
-do {
-do {
-do {
-$t4 = ($l3 & 0xFFFFFFFF);
-if ($t4 === 0) { break 1; } elseif ($t4 === 1) { break 4; } elseif ($t4 === 2) { break 4; } elseif ($t4 === 3) { break 3; } elseif ($t4 === 4) { break 4; } elseif ($t4 === 5) { break 4; } elseif ($t4 === 6) { break 2; } else { break 1; }
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t0 = ($l2 === 68);
+if ($t0) { break 2; }
+__storeI32((((($l1 + 12) & 0xFFFFFFFF) + $l2) & 0xFFFFFFFF), 4294967295);
+$l2 = ($l2 + 4) & 0xFFFFFFFF;
+continue 1;
+}
 } while (false);
-$t5 = F20::run($l5, 268204, 6);
-$t6 = $t5;
-if ($t6) { break 3; }
-$s0 = 12;
-return $s0;
-} while (false);
-$t7 = F20::run($l5, 265388, 12);
-$t8 = $t7;
-if ($t8) { break 2; }
-$s0 = 13;
-return $s0;
-} while (false);
-$t9 = F20::run($l5, 271485, 9);
-$t10 = ($t9 === 0);
-if ($t10) { break 2; }
-} while (false);
-$t11 = F718::run($l0);
-$t12 = $t11 & 1;
-if ($t12) { break 1; }
-do {
-do {
-$t13 = ($l6 !== 5);
-if ($t13) { break 1; }
-$t14 = F20::run($l5, 269579, 5);
-$t15 = ($t14 === 0);
-if ($t15) { break 2; }
-} while (false);
-$t16 = F719::run($l0);
-$t17 = $t16 & 1;
-if ($t17) { break 1; }
-$l0 = 0;
-break 3;
-} while (false);
-$l0 = 4;
-break 2;
-} while (false);
-$l0 = 8;
-} while (false);
-return ((($l2 & 255) ? 2 : 0) | ((int)((($l1 & 65535) > 599)))) | $l0;
+__fill($__bloodpdfEngineM, ($l0 + 160) & 0xFFFFFFFF, 0, 69);
+__fill($__bloodpdfEngineM, $l0, 0, 92);
+__copy($__bloodpdfEngineM, ($l0 + 92) & 0xFFFFFFFF, ($l1 + 12) & 0xFFFFFFFF, 68);
 }
 }

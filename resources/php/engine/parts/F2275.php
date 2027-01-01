@@ -1,26 +1,21 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2275 {
-public static function run($l0) {
+public static function run() {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
+$l0 = 0;
 do {
-$t0 = __loadI6432U($l0);
-$l1 = $t0;
-$t1 = ($l1 === 0);
+$t0 = __loadI64(0 + 1298232);
+$l0 = $t0;
+$t1 = ($l0 !== 0);
 if ($t1) { break 1; }
-do {
-$t2 = (($l1 & 1) === 0);
-if ($t2) { break 1; }
-$t3 = F1641::run(0, 104, 1);
-__storeI32($l0, (($t3 & 0xFFFFFFFF)) | 1);
-return;
+$t2 = F2571::run(1297856);
+$l0 = $t2;
+$t3 = ($l0 !== 0);
+if ($t3) { break 1; }
+F24::run(129, 0);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$t4 = F1641::run($l1, 104, 1);
-$l2 = ($t4 & 0xFFFFFFFF);
-__storeI32($l0, $l2);
-F48::run($l2, 4);
-} while (false);
+return $l0;
 }
 }

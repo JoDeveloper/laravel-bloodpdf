@@ -2,7 +2,7 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F25 {
 public static function run($l0) {
-F10::run(6, $l0);
+F13::run(1, $l0);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

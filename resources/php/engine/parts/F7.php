@@ -1,53 +1,39 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F7 {
-public static function run($l0) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
 $l2 = 0;
-$l3 = 0;
 do {
-do {
-$t0 = ($l0 === 0);
-if ($t0) { break 1; }
-$t1 = F8::run($l0);
-$l1 = $t1;
-$t2 = ($l1 === 0);
-if ($t2) { break 2; }
-$t3 = __loadI32($l1);
-$l2 = $t3;
-$l0 = ($l0 + 4294967280) & 0xFFFFFFFF;
-__storeI32($l0 + 12, 0);
-__storeI32($l0, 0);
-__storeI32($l1, 0);
-$l0 = $l2 & 4294967280;
-do {
-$t4 = $l2 & 2;
-if ($t4) { break 1; }
-$t5 = __loadI32((($l1 + 4294967292) & 0xFFFFFFFF));
-$l2 = $t5;
-$l1 = ($l1 - $l2) & 0xFFFFFFFF;
-F3::run($l1, $l2);
-$l0 = ($l2 + $l0) & 0xFFFFFFFF;
-} while (false);
-do {
-$l2 = ($l0 + $l1) & 0xFFFFFFFF;
-$t6 = __loadI32(0 + 432836);
-$t7 = ($l2 >= $t6);
-if ($t7) { break 1; }
-$t8 = __loadI32($l2);
-$l3 = $t8;
-$t9 = $l3 & 1;
-if ($t9) { break 1; }
-$l3 = $l3 & 4294967280;
-F3::run($l2, $l3);
-$l0 = ($l3 + $l0) & 0xFFFFFFFF;
-} while (false);
-F5::run($l1, $l0);
-} while (false);
+$t0 = __loadI32(0 + 1292424);
+$t1 = ($l0 !== $t0);
+if ($t1) { break 1; }
+__storeI32(0 + 1292424, 0);
 return;
 } while (false);
-F9::run(309780);
-throw new \RuntimeException('wasm trap: unreachable');
+$t2 = __loadI32($l0 + 4);
+$l2 = $t2;
+do {
+$t3 = __loadI32($l0 + 8);
+$l0 = $t3;
+$t4 = ($l0 === 0);
+if ($t4) { break 1; }
+__storeI32($l0 + 4, $l2);
+} while (false);
+do {
+do {
+$t5 = ($l2 === 0);
+if ($t5) { break 1; }
+__storeI32($l2 + 8, $l0);
+break 2;
+} while (false);
+$t6 = F5::run($l1);
+$l2 = $t6;
+__storeI32((($l2 << (2 & 31)) & 0xFFFFFFFF) + 1292428, $l0);
+$t7 = $l0;
+if ($t7) { break 1; }
+F4::run($l2);
+return;
+} while (false);
 }
 }

@@ -18,7 +18,15 @@ final class ColorAndChartTest extends TestCase
         app('view')->addNamespace('samples', __DIR__.'/../examples');
         $pdf = Pdf::view('samples::dashboard')->paperSize('960px 600px')->margin(0)->tagged()->output();
         self::assertSame(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
-        self::assertStringNotContainsString('/Subtype /Image', $pdf);
+        // The cards use image masks for blurred shadows. Check the six bar
+        // paths in the page content independently of those masks.
+        self::assertSame(1, preg_match('~/Contents (\d+) 0 R~', $pdf, $page));
+        $stream = '~\n'.$page[1].' 0 obj\s*<< /Filter /FlateDecode /Length (\d+) >>\s*stream\r?\n~';
+        self::assertSame(1, preg_match($stream, $pdf, $match, PREG_OFFSET_CAPTURE));
+        $content = gzuncompress(substr($pdf, $match[0][1] + strlen($match[0][0]), (int) $match[1][0]));
+        self::assertIsString($content);
+        self::assertSame(5, preg_match_all('~0\.624 0\.859 0\.804 rg\s+[\d.]+ [\d.]+ m\s+[\d.]+ [\d.]+ l~', $content));
+        self::assertSame(1, preg_match_all('~0\.043 0\.51 0\.455 rg\s+[\d.]+ [\d.]+ m\s+[\d.]+ [\d.]+ l~', $content));
         $text = $this->extractText($pdf);
         $pixels = $this->rasterize($pdf, 960, 600);
         foreach (['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'] as $i => $month) {

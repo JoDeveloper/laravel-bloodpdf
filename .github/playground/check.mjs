@@ -19,5 +19,9 @@ for (const [key, {html, css}] of Object.entries(examples)) {
   assert.match(text, /%%EOF\s*$/)
   assert.equal(text.match(/\/Type\s*\/Page\b/g)?.length, key === 'report' ? 2 : 1, key)
 }
+// Long tables in explicit document wrappers exhausted the old Wasm stack.
+const table = '<html><body><table>' + '<tr><td>Invoice item</td><td>35.20</td></tr>'.repeat(160) + '</table></body></html>'
+const pages = Buffer.from(render(module, table)).toString('latin1').match(/\/Type\s*\/Page\b/g)
+assert.ok(pages?.length > 1, 'expected a multipage table')
 assert.throws(() => render(module, 'é'.repeat(131073)), /256 KiB/)
 console.log('Verified the standalone renderer, all example PDFs and the input limit.')

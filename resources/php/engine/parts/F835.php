@@ -1,8 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F835 {
-public static function run($l0) {
-F833::run(($l0 + 96) & 0xFFFFFFFF);
-F1425::run($l0);
+public static function run($l0, $l1) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$t0 = F74::run($l0, 56, 3885247415);
+__copy($__bloodpdfEngineM, $t0, $l1, 56);
 }
 }

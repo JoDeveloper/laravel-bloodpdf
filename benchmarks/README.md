@@ -1,5 +1,26 @@
 # Native invoice benchmarks
 
+## BloodPDF engine 1.7.0 to 1.8.0
+
+The 160-item invoice took 0.36 ms longer on a reused worker and 237 ms longer in PHP. Starting a fresh worker for an 8-item invoice took about the same time. The table shows median elapsed time on an Apple M4 running macOS 27.4, PHP 8.4.29 and Laravel 13.50.0. CLI OPcache and JIT were off.
+
+| Renderer | Items | 1.7.0 | 1.8.0 | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh worker | 8 | 3.423 ms | 3.433 ms | +0.3% |
+| Fresh worker | 160 | 3.852 ms | 4.196 ms | +8.9% |
+| Reused worker | 8 | 0.329 ms | 0.381 ms | +15.7% |
+| Reused worker | 160 | 0.702 ms | 1.063 ms | +51.4% |
+| PHP | 8 | 120.235 ms | 149.106 ms | +24.0% |
+| PHP | 160 | 453.821 ms | 690.603 ms | +52.2% |
+
+The [raw timings](engine-1.8.0.csv) compare [the previous package](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1) with the [rebuilt workers](https://github.com/JoDeveloper/laravel-bloodpdf/tree/d586e71831f994557b98297e58187652bcc5f9c5/resources/bin) and regenerated PHP renderer. The same [Blade invoice](../.github/comparison/invoice.blade.php) ran in a separate PHP process per version, mode, size and block. We alternated version order in blocks of 15 with one untimed warm-up per block, then took the median of 300 native or 30 PHP samples per version and size. The CSV starts at round 0. Percentages use unrounded medians.
+
+We timed `Pdf::html($html)->format('A4')->margin(12)->output()` after rendering Blade. Fresh and reused calls rendered document 1 and 2 respectively in a new Laravel scope. A different invoice primed the reused worker. Within each version, all 600 native pairs and all 60 corresponding PHP outputs matched byte for byte. Poppler checked the first and last PDFs in each block for A4 dimensions, invoice number, products, prices and total. Both versions produced one page for 8 items and five pages for 160.
+
+In the separate [batch test](native-batch.php), the median for 32 invoices of 8 items each rose from 9.76 to 11.18 ms. For 8 invoices of 1,000 items each it rose from 35.02 to 50.00 ms. On 1.8.0, rendering those same sets individually took 118.06 and 76.80 ms respectively. The test verified identical keys and PDF bytes between individual and batch output in each version.
+
+## Earlier native benchmarks
+
 We tested [`main` at 26076fd](https://github.com/JoDeveloper/laravel-bloodpdf/tree/26076fda047d9edb0e0bfddb0246cf6d773fe664) on an Apple M4 running macOS 27.4, PHP 8.4.29 with CLI OPcache off, Laravel 13.50.0 and Spatie Laravel PDF 2.14.1. Both tests used the [same Blade invoice](../.github/comparison/invoice.blade.php) and the [bundled macOS ARM64 worker](../resources/SHA256SUMS). Each test ran one warm-up round and **300 measured rounds** per invoice size. Each median averages the 150th and 151st sorted times.
 
 ## Fresh and reused workers

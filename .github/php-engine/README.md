@@ -2,7 +2,7 @@
 
 The Composer package ships generated PHP. Only maintainers need this toolchain. Rebuild after changing the embedded engine, worker parsers, chart renderer or WOFF2 decoder.
 
-Use a Unix shell with Blood 0.0.25, LLVM 23 (including `llvm-dis` and `llc`), Rust with `rust-lld` and the `wasm32-unknown-unknown` target, Git, Python 3 and PHP 8.3 or later. The release build used Rust 1.100.1. Run these commands from the repository root.
+Use a Unix shell with Blood 0.0.29, LLVM 23 (including `llvm-dis` and `llc`), Rust with `rust-lld` and the `wasm32-unknown-unknown` target, Git, Python 3 and PHP 8.3 or later. The release build used Rust 1.100.1. Run these commands from the repository root.
 
 ```sh
 # PDF and chart engine
@@ -19,7 +19,7 @@ The build reuses the [embedded engine](../../engine/) and worker source. It lowe
 
 `optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
 
-For initialization, HTML searches and name lookups, the translator checks a fingerprint of the generated arguments and function body before replacing a loop. If the source or compiler changes that function, the translator keeps the original loop. Review the new translation and test it against the original before updating a fingerprint.
+For handle initialization and name lookups, the translator checks a fingerprint of the generated arguments and function body before replacing a loop. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original loop. Review the new translation and test it against the original before updating a fingerprint.
 
 ## Check the generated files
 

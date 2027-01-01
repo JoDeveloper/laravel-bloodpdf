@@ -40,6 +40,30 @@ final class NativePhpTest extends TestCase
         self::assertSame($invoice()->output(), $pdf);
     }
 
+    public function test_short_css_labels_keep_their_height_in_both_renderers(): void
+    {
+        $html = '<style>@page{size:100pt 50pt;margin:0}body{margin:0}</style>Label';
+        $pdf = Pdf::html($html)->output();
+        self::assertStringContainsString('/MediaBox [0 0 100.08 49.92]', $pdf);
+
+        config(['bloodpdf.runtime' => 'auto']);
+        self::assertSame(Pdf::html($html)->output(), $pdf);
+    }
+
+    public function test_long_tables_fit_the_php_renderer_stack(): void
+    {
+        // Explicit document wrappers add layout frames during streaming.
+        $html = '<html><body><table>'
+            .str_repeat('<tr><td>Invoice item</td><td>35.20</td></tr>', 160)
+            .'</table><p>Total 5632.00</p></body></html>';
+        $render = static fn () => Pdf::html($html)->format('A4')->margin(12)->output();
+        $pdf = $render();
+        self::assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+
+        config(['bloodpdf.runtime' => 'auto']);
+        self::assertSame($render(), $pdf);
+    }
+
     public function test_paged_media_keyword_can_span_two_html_scan_chunks(): void
     {
         $prefix = '<!doctype html><p>Claim<!--';

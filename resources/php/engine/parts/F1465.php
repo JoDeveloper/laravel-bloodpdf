@@ -1,57 +1,47 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1465 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
 $l7 = 0;
-$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
+$l7 = ($l0 + 8) & 0xFFFFFFFF;
 do {
 do {
-$t0 = ($l1 === 0);
+$t0 = !__ltu64($l1, $l2);
 if ($t0) { break 1; }
-$t1 = __loadI64($l0 + 8);
-$l3 = $t1;
-$l1 = __add64($l3, $l1);
-$t2 = __ltu64($l1, $l3);
-if ($t2) { break 2; }
-$t3 = __loadI32($l0);
-$l4 = $t3;
 do {
-$t4 = __loadI64($l0 + 8);
-$l5 = $t4;
-$l1 = (__ltu64($l5, $l1)) ? $l1 : $l5;
-$t5 = ($l1 === 0);
-if ($t5) { break 1; }
-$t6 = __loadI64($l0 + 16);
-$l6 = $t6;
-$t7 = !__ltu64($l6, $l1);
-if ($t7) { break 1; }
-$l7 = $l6 << (1 & 63);
-F138::run(($l2 + 8) & 0xFFFFFFFF, $l4, $l5, $l6, 8, (($l6 < 1)) ? $l1 : ((__ltu64($l7, $l1)) ? $l1 : $l7), 0, 2554739095);
-$t8 = __loadI32($l2 + 8);
-$l4 = $t8;
-$t9 = __loadI64($l2 + 24);
-__storeI64($l0 + 16, $t9);
-__storeI64($l0 + 8, $l5);
-__storeI32($l0, $l4);
-} while (false);
-$t10 = ($l4 === 0);
-if ($t10) { break 1; }
-$t11 = !__ltu64($l3, $l5);
-if ($t11) { break 1; }
-__storeI64($l0 + 8, $l3);
-} while (false);
-$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+$t1 = (((int)(($l6 === 0))) === 0);
+if ($t1) { break 1; }
+__storeI328($l0, 0);
 return;
 } while (false);
-F38::run(1277369547, 11);
+$t2 = (int)(($l1 < $l2));
+$l2 = __sub64($l1, $l2);
+$t3 = ($t2 !== ((int)(($l2 < 0))));
+if ($t3) { break 2; }
+F1832::run($l7, $l2, $l4, $l5, $l6);
+__storeI328($l0, 1);
+return;
+} while (false);
+do {
+$l2 = __sub64($l1, $l2);
+$t4 = !__ltu64($l2, $l4);
+if ($t4) { break 1; }
+__storeI328($l0, 1);
+__copy($__bloodpdfEngineM, $l7, ($l3 + (((($l2 & 0xFFFFFFFF)) << (6 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF, 64);
+return;
+} while (false);
+do {
+$t5 = ($l6 === 0);
+if ($t5) { break 1; }
+__copy($__bloodpdfEngineM, $l7, ($l5 + (((((__remu64((__sub64($l2, $l4)), $l6)) & 0xFFFFFFFF)) << (6 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF, 64);
+__storeI328($l0, 1);
+return;
+} while (false);
+__storeI328($l0, 0);
+return;
+} while (false);
+F45::run(901771476, 15);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

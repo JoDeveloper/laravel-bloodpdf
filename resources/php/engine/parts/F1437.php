@@ -2,18 +2,19 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1437 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-F1276::run($l0);
-F2263::run(($l0 + 24) & 0xFFFFFFFF);
-F2263::run(($l0 + 48) & 0xFFFFFFFF);
-F2373::run(($l0 + 72) & 0xFFFFFFFF);
-F2447::run(($l0 + 96) & 0xFFFFFFFF);
-F2485::run(($l0 + 120) & 0xFFFFFFFF);
-F2485::run(($l0 + 144) & 0xFFFFFFFF);
-$t0 = __loadI32($l0 + 168);
-$t1 = __loadI64($l0 + 176);
-$t2 = __loadI64($l0 + 184);
-F954::run($t0, $t1, $t2);
-F1276::run(($l0 + 192) & 0xFFFFFFFF);
+$l1 = 0;
+$l2 = 0.0;
+$l1 = 0;
+do {
+$l2 = \abs($l0);
+$t0 = __ltu64(9218868437227405312, (\unpack('q', \pack('e', $l2))[1]));
+if ($t0) { break 1; }
+$t1 = ($l2 == (INF));
+if ($t1) { break 1; }
+$t2 = F157::run(($l0 * (10000.0)) + ((($l0 < (0.0))) ? (-0.5) : (0.5)), 400000000000000.0);
+$t3 = F152::run(-400000000000000.0, $t2);
+$l1 = __sat_s64($t3);
+} while (false);
+return $l1;
 }
 }

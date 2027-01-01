@@ -3,33 +3,37 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F313 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
-$l1 = 0;
-do {
-do {
-do {
-do {
-$t0 = __loadI328U($l0);
-$t1 = $t0;
-if ($t1 === 0) { break 4; } elseif ($t1 === 1) { break 4; } elseif ($t1 === 2) { break 4; } elseif ($t1 === 3) { break 1; } elseif ($t1 === 4) { break 2; } elseif ($t1 === 5) { break 3; } else { break 4; }
-} while (false);
-$t2 = __loadI64($l0 + 24);
-$l1 = $t2;
-$t3 = __loadI64($l0 + 16);
-$s0 = (($l1 < -6917529027641081856)) ? ((__shru64($l1, 56)) & 31) : $t3;
-return $s0;
-} while (false);
-$t4 = __loadI64($l0 + 16);
-$s0 = $t4;
-return $s0;
-} while (false);
-$t5 = __loadI64($l0 + 40);
-$l1 = $t5;
-$t6 = __loadI64($l0 + 16);
-$l2 = $t6;
-$l1 = (__ltu64($l1, $l2)) ? $l1 : $l2;
-} while (false);
-return $l1;
+__fill($__bloodpdfEngineM, ($l0 + 144) & 0xFFFFFFFF, 0, 48);
+__fill($__bloodpdfEngineM, ($l0 + 216) & 0xFFFFFFFF, 0, 48);
+__storeI64($l0 + 4, 0);
+__storeI32($l0, 1097374);
+__storeI64($l0 + 12, 0);
+__storeI32($l0 + 20, 0);
+__storeI64($l0 + 28, 0);
+__storeI32($l0 + 24, 1097374);
+__storeI64($l0 + 36, 0);
+__storeI32($l0 + 44, 0);
+__storeI64($l0 + 52, 0);
+__storeI32($l0 + 48, 1097374);
+__storeI64($l0 + 60, 0);
+__storeI32($l0 + 68, 0);
+__storeI64($l0 + 76, 0);
+__storeI32($l0 + 72, 1097374);
+__storeI64($l0 + 84, 0);
+__storeI32($l0 + 92, 0);
+__storeI32($l0 + 96, 1097374);
+__storeI64($l0 + 100, 0);
+__storeI64($l0 + 108, 0);
+__storeI32($l0 + 116, 0);
+__storeI64($l0 + 272, -4294967296);
+__storeI32($l0 + 120, 1097374);
+__storeI64($l0 + 124, 0);
+__storeI64($l0 + 132, 0);
+__storeI32($l0 + 140, 0);
+__storeI32($l0 + 212, 0);
+__storeI32($l0 + 192, 1097374);
+__storeI64($l0 + 204, 0);
+__storeI64($l0 + 196, 0);
+__storeI64($l0 + 264, 4625196817309499392);
 }
 }

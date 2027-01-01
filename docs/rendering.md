@@ -165,7 +165,7 @@ If you set `BLOODPDF_BINARY` to an older worker, remove the override to use the 
 
 ## Paged media
 
-Use CSS inside the document when each chapter needs a different header, footnotes or references to other pages. The bundled [BloodPDF 1.7.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.7.0) engine resolves these during pagination. The [Blade report](../examples/paged-media.blade.php) combines these features with native charts. Copy the example into `resources/views/paged-media.blade.php` and call `Pdf::view('paged-media')->tagged()->download('report.pdf')`.
+Use CSS inside the document when each chapter needs a different header, footnotes or references to other pages. The bundled [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0) engine resolves these during pagination. The [Blade report](../examples/paged-media.blade.php) combines these features with native charts. Copy the example into `resources/views/paged-media.blade.php` and call `Pdf::view('paged-media')->tagged()->download('report.pdf')`.
 
 ```html
 <style>
@@ -320,11 +320,11 @@ Compile Tailwind when you build your app. The PDF server needs neither Node.js n
 | Style | What Native renders |
 | --- | --- |
 | Gradients and rings | Linear, radial and conic gradients, including Tailwind v4’s `in oklab` and `/srgb`. Registered length variables with a zero initial value work in `calc()` and ring shadows. |
-| Masks and borders | Gradient alpha masks with add or intersect, and a gradient painted around the border with `border-image: linear-gradient(red, blue) 1`. Image slicing and bitmap masks are outside this support. |
-| Shadows and blur | Multiple text shadows and an approximation of blurred text. The original text stays searchable. |
+| Masks and borders | Gradient alpha masks with add or intersect, and sliced linear gradients such as `border-image: linear-gradient(red, blue) 1`. Bitmap masks are unsupported. |
+| Shadows and blur | Blurred box shadows use PDF soft masks. Multiple text shadows can include blur while the original text stays searchable. |
 | Blending and backdrops | `background-blend-mode` combines background layers. Backdrop filters such as grayscale and blur work over simple opaque color panels. Flatten complex artwork into an embedded image if needed. |
 | Headings and labels | `text-wrap: balance` balances short, space-separated headings up to six lines. `vertical-rl` and `vertical-lr` support basic block flow, logical sizes and sideways Latin labels. Complex vertical typesetting and upright CJK glyphs are unsupported. |
-| Transforms | `rotateX()`, `rotateY()` and `rotate3d()` project onto a flat page. Perspective and depth ordering are unsupported. |
+| Transforms | `rotateX()`, `rotateY()` and `rotate3d()` project onto a flat page. Use `perspective()` before `rotateX()` or `rotateY()` to foreshorten the far edge. Depth ordering is unsupported. |
 
 Native uses print media with a light theme, a fine pointer and no preference for reduced motion or increased contrast. Forced colors are off. Unknown media features do not match. You can still use a class to select a different theme in Blade.
 
@@ -599,7 +599,7 @@ Pdf::html('Label')->paperSize('4in 152.4mm');
 Pdf::html('Label')->paperSize(4, 6, 'in');
 ```
 
-Use `->landscape()` to rotate a portrait sheet and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins. By default, a CSS `@page` size takes precedence. Use `->preferCssPageSize(false)` to keep the requested size. CSS can still affect orientation and margins.
+Use `->landscape()` to swap the sheet dimensions and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins. By default, a CSS `@page` size takes precedence. For labels shorter than one inch, specify the size in CSS, for example `@page { size: 50mm 20mm; margin: 0 }`. Use `->preferCssPageSize(false)` to keep the requested paper size. CSS can still affect orientation and margins.
 
 The bundled engine rounds paper options up to whole points before computing the usable page height. This can change page breaks on A5 and A4 landscape. The default preserves the 300 dpi print rounding introduced in v1.9. For labels or measured stock, `->precisePaperSize()` preserves fractional PDF points. For example, a requested 100 × 50 mm sheet with no CSS override produces 283.465 × 141.732 pt with this option and 283.92 × 142.08 pt by default. Verify page breaks and print at actual size. Printer scaling can change the result.
 

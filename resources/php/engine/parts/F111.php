@@ -1,31 +1,24 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F111 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0.0;
-$l2 = 0;
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-$t0 = ($l1 !== $l2);
-if ($t0) { break 1; }
-$l2 = $l1;
-break 3;
+$t0 = __loadI64($l2 + 136);
+$t1 = __ltu64($l1, $t0);
+if ($t1) { break 1; }
+F48::run(1544714365, 0);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$l2 = __add64($l2, 1);
-$t1 = __loadF64($l0);
-$l3 = $t1;
-$l0 = ($l0 + 8) & 0xFFFFFFFF;
-$t2 = (((int)(((\abs($l3)) > (0.001)))) === 0);
-if ($t2) { continue 1; }
-break;
-}
-$l2 = __add64($l2, -1);
-} while (false);
-return (int)(__ltu64($l2, $l1));
+$t2 = __loadI32($l2 + 128);
+$l1 = ($t2 + (__mul32($l1, 96))) & 0xFFFFFFFF;
+$t3 = __loadI64($l1);
+__storeI64($l0, $t3);
+$t4 = __loadI64($l1 + 8);
+__storeI64($l0 + 8, $t4);
+$t5 = __loadI64($l1 + 16);
+__storeI64($l0 + 16, $t5);
+$t6 = __loadI64($l1 + 24);
+__storeI64($l0 + 24, $t6);
 }
 }

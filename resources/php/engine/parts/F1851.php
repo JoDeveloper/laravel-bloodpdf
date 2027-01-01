@@ -2,28 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1851 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
-$l1 = 1;
-do {
-$t0 = F756::run($l0);
-$t1 = $t0 & 1;
-if ($t1) { break 1; }
-$t2 = __loadI64((($l0 + 1688) & 0xFFFFFFFF));
-$t3 = ($t2 !== 0);
-if ($t3) { break 1; }
-$t4 = __loadI64((($l0 + 1792) & 0xFFFFFFFF));
-$l2 = $t4;
-$t5 = __loadI64((($l0 + 1784) & 0xFFFFFFFF));
-$t6 = (((($l2 < -6917529027641081856)) ? ((__shru64($l2, 56)) & 31) : $t5) !== 0);
-if ($t6) { break 1; }
-$t7 = __loadI64((($l0 + 1736) & 0xFFFFFFFF));
-$t8 = ($t7 !== 0);
-if ($t8) { break 1; }
-$t9 = __loadI328U($l0 + 2870);
-$l1 = (int)(($t9 !== 0));
-} while (false);
-return $l1;
+return __fdiv(($l0 * (($l0 * (($l0 * (($l0 * (($l0 * (($l0 * (3.479331075960212E-5)) + (0.0007915349942898145))) + (-0.04005553450067941))) + (0.20121253213486293))) + (-0.3255658186224009))) + (0.16666666666666666))), (($l0 * (($l0 * (($l0 * (($l0 * (0.07703815055590194)) + (-0.6882839716054533))) + (2.0209457602335057))) + (-2.403394911734414))) + (1.0)));
 }
 }

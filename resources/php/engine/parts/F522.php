@@ -2,6 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F522 {
 public static function run($l0, $l1) {
-F220::run($l0, $l1, 100000000.0, 100000000, 10000000, 0);
+F187::run($l1, $l0 & 255);
 }
 }

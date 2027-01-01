@@ -1,38 +1,69 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F267 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
+$l2 = 0;
+$l3 = 0;
 $l4 = 0;
-$l4 = ($__bloodpdfEngineG0 - 2944) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-F365::run(($l4 + 8) & 0xFFFFFFFF, $l0, $l1);
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+$l2 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+$l3 = 0;
+$t0 = __loadI64($l1 + 16);
+$l4 = $t0;
+$t1 = __loadI32($l1);
+$l5 = $t1;
 do {
-$t0 = (($l2 & 1) === 0);
-if ($t0) { break 1; }
-__storeI64($l4 + 2583, 0);
-__storeI64($l4 + 2576, 0);
-__storeI64($l4 + 1640, 0);
-__storeI64($l4 + 1648, 0);
-__storeI328($l4 + 1656, 1);
-__storeI64($l4 + 536, 0);
-__storeI64($l4 + 512, 0);
-} while (false);
 do {
-$t1 = (($l3 & 1) === 0);
-if ($t1) { break 1; }
-__storeI64($l4 + 2551, 0);
-__storeI64($l4 + 2544, 0);
-__storeI64($l4 + 1592, 0);
-__storeI64($l4 + 1600, 0);
-__storeI328($l4 + 1608, 1);
-__storeI64($l4 + 520, 0);
-__storeI64($l4 + 528, 0);
+do {
+$t2 = __loadI64($l1 + 8);
+$l6 = $t2;
+$t3 = ($l6 !== 0);
+if ($t3) { break 1; }
+$l1 = 0;
+$l7 = 1097374;
+$t4 = ($l4 === 0);
+if ($t4) { break 2; }
+F85::run($l5);
+$l3 = 0;
+break 2;
 } while (false);
-$t2 = F168::run($l0, ($l4 + 8) & 0xFFFFFFFF);
-$l0 = $t2;
-$__bloodpdfEngineG0 = ($l4 + 2944) & 0xFFFFFFFF;
-return $l0;
+F2591::run(($l2 + 32) & 0xFFFFFFFF, $l5, $l6);
+do {
+do {
+$t5 = __loadI64($l2 + 32);
+$t6 = (((int)(($t5 === 0))) === 0);
+if ($t6) { break 1; }
+$l7 = $l5;
+$l3 = $l6;
+break 2;
+} while (false);
+$t7 = __loadI64($l2 + 40);
+F2620::run(($l2 + 8) & 0xFFFFFFFF, $l5, $l6, $t7);
+$l1 = (int)(($l4 === 0));
+$t8 = __loadI64($l2 + 24);
+$l4 = $t8;
+$t9 = __loadI64($l2 + 16);
+$l3 = $t9;
+$t10 = __loadI32($l2 + 8);
+$l7 = $t10;
+$t11 = $l1;
+if ($t11) { break 1; }
+F85::run($l5);
+} while (false);
+$l1 = 0;
+break 2;
+} while (false);
+$l4 = 0;
+} while (false);
+__storeI32($l0, $l7);
+__storeI32($l0 + 4, $l1);
+__storeI64($l0 + 8, $l3);
+__storeI64($l0 + 16, $l4);
+$__bloodpdfEngineG0 = ($l2 + 48) & 0xFFFFFFFF;
 }
 }

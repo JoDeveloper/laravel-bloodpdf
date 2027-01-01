@@ -4,11 +4,10 @@ final class F2261 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 do {
-$t0 = __loadI64($l0 + 16);
-$t1 = ($t0 === 0);
+$t0 = __loadI328U($l0);
+$t1 = ($t0 !== 1);
 if ($t1) { break 1; }
-$t2 = __loadI6432U($l0);
-F70::run($t2);
+F1747::run(($l0 + 8) & 0xFFFFFFFF);
 } while (false);
 }
 }

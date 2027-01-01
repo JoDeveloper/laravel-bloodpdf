@@ -1,47 +1,50 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1187 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0;
+$l11 = 0;
+$l12 = 0;
 do {
-do {
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t0 = !__ltu64($l2, $l3);
-if ($t0) { break 2; }
-$l4 = __shru64($l2, 13);
-$t1 = __loadI64($l1 + 32);
-$t2 = !__ltu64($l4, $t1);
-if ($t2) { break 3; }
-$l5 = $l2 & 8191;
-$l6 = __sub64(8192, $l5);
-$l7 = __sub64($l3, $l2);
-$l6 = (__ltu64($l6, $l7)) ? $l6 : $l7;
-$t3 = __loadI32($l1 + 24);
-$l8 = ($t3 + (__mul32((($l4 & 0xFFFFFFFF)), 24))) & 0xFFFFFFFF;
-$t4 = __loadI64($l8 + 8);
-$l4 = $t4;
-$t5 = __ltu64($l4, (__add64($l6, $l5)));
-if ($t5) { break 4; }
-$t6 = __loadI32($l8);
-F116::run($l0, (($l4 === 0)) ? 437376 : (($t6 + (((($l5 & 0xFFFFFFFF)) << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF), $l6);
-$l2 = __add64($l6, $l2);
-continue 1;
-}
-} while (false);
+$t0 = __loadI32($l1 + 3608);
+$l11 = $t0;
+$t1 = ($l11 <= 255);
+if ($t1) { break 1; }
+F634::run($l0, 5, 0);
 return;
 } while (false);
-F41::run(131740957, 23);
+__storeI32($l1 + 3608, ($l11 + 1) & 0xFFFFFFFF);
+do {
+do {
+do {
+$t2 = __loadI32($l1 + 3612);
+$l11 = $t2;
+$l12 = ($l11 + 22) & 0xFFFFFFFF;
+$t3 = ($l12 < $l11);
+if ($t3) { break 1; }
+__storeI32($l1 + 3612, $l12);
+F1439::run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10);
+$t4 = __loadI32($l1 + 3612);
+$l0 = $t4;
+$l11 = ($l0 + 4294967274) & 0xFFFFFFFF;
+$t5 = ($l11 > $l0);
+if ($t5) { break 2; }
+__storeI32($l1 + 3612, $l11);
+$t6 = __loadI32($l1 + 3608);
+$l0 = $t6;
+$l11 = ($l0 + 4294967295) & 0xFFFFFFFF;
+$t7 = ($l11 > $l0);
+if ($t7) { break 3; }
+__storeI32($l1 + 3608, $l11);
+return;
+} while (false);
+F45::run(1329017034, 21);
 throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-F41::run(131740957, 22);
+F45::run(1329017034, 39);
+throw new \RuntimeException('wasm trap: unreachable');
+} while (false);
+F45::run(1329017034, 46);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

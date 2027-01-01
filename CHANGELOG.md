@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Upgrade the native workers and PHP renderer to [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0). The update improves pagination for large tables, supports tabular figures and keeps short CSS page sizes for labels.
+
 ## v2.4.0
 
 - Generate PDFs on shared hosting with [the built-in PHP renderer](https://jodeveloper.github.io/laravel-bloodpdf/#permissions). It activates automatically when process functions are disabled or bundled executables are unavailable. Set `BLOODPDF_RUNTIME=php` to select it explicitly.

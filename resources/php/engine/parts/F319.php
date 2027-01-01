@@ -1,19 +1,13 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F319 {
-public static function run($l0, $l1) {
-do {
-$t0 = ($l0 != $l0);
-if ($t0) { break 1; }
-do {
-$t1 = ($l1 == $l1);
-if ($t1) { break 1; }
-$s0 = $l0;
-return $s0;
-} while (false);
-$t2 = F705::run($l1, $l0);
-$l1 = ((($t2 & 255) === 2)) ? $l1 : $l0;
-} while (false);
-return $l1;
+public static function run($l0) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$t0 = __loadI32($l0 + 80);
+$t1 = __loadI64($l0 + 88);
+$t2 = __loadI64($l0 + 96);
+F2688::run($t0, $t1, $t2);
+F1905::run(($l0 + 104) & 0xFFFFFFFF);
+F2900::run($l0);
 }
 }

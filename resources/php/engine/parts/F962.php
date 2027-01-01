@@ -1,42 +1,53 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F962 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0;
 $l4 = 0;
-$l2 = 1000000000;
 do {
 do {
-do {
-$l3 = $l1 & 255;
-$t0 = ($l3 === 1);
+$t0 = ($l1 >= 128);
 if ($t0) { break 1; }
-$l2 = 0;
-$t1 = ($l3 === 0);
-if ($t1) { break 1; }
-$t2 = ($l0 <= (0.0));
-if ($t2) { break 1; }
-$t3 = F963::run($l0);
-$l4 = __mul64((__s32((__sat_s32(($t3 * (100.0)))))), 10);
-$l3 = ($l4 & 0xFFFFFFFF);
-$t4 = ((((__shru64($l4, 32)) & 0xFFFFFFFF)) !== ((__s32($l3) >> (31 & 31)) & 0xFFFFFFFF));
+do {
+do {
+do {
+do {
+$t1 = (($l3 & 255) + 4294967295) & 0xFFFFFFFF;
+if ($t1 === 0) { break 2; } elseif ($t1 === 1) { break 1; } else { break 5; }
+} while (false);
+$t2 = __loadI64((($l0 + 336) & 0xFFFFFFFF));
+$l4 = $t2;
+$t3 = ($l4 === 0);
+if ($t3) { break 1; }
+$t4 = !__ltu64($l1, $l4);
 if ($t4) { break 2; }
-$t5 = __loadI328U(($l1 & 255) + 387424);
-$l2 = $t5;
-$t6 = (int)((__s32($l2) < __s32(0)));
-$l2 = ($l3 + $l2) & 0xFFFFFFFF;
-$t7 = ($t6 !== ((int)((__s32($l2) < __s32($l3)))));
-if ($t7) { break 3; }
+$t5 = __loadI32($l0 + 328);
+$t6 = __loadI3216U((($t5 + (($l1 << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
+$l3 = $t6;
+$t7 = $l3;
+if ($t7) { break 5; }
 } while (false);
-$s0 = $l2;
-return $s0;
+$t8 = __loadI64((($l0 + 312) & 0xFFFFFFFF));
+$l4 = $t8;
+$t9 = ($l4 === 0);
+if ($t9) { break 3; }
+$t10 = !__ltu64($l1, $l4);
+if ($t10) { break 2; }
+$t11 = __loadI32($l0 + 304);
+$t12 = __loadI3216U((($t11 + (($l1 << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
+$l3 = $t12;
+$t13 = ($l3 === 0);
+if ($t13) { break 3; }
+break 4;
 } while (false);
-F38::run(162003250, 23);
+F48::run(1194397170, 18);
 throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-F38::run(162003250, 44);
+F48::run(1194397170, 45);
 throw new \RuntimeException('wasm trap: unreachable');
+} while (false);
+$l3 = $l2;
+} while (false);
+return $l3;
 }
 }

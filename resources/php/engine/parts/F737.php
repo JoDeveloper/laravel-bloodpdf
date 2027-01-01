@@ -3,19 +3,16 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F737 {
 public static function run($l0, $l1) {
 $l2 = 0;
-$l3 = 0.0;
+$l2 = 0;
 do {
-$l1 = $l1 & 65535;
-$t0 = ($l1 === 0);
-if ($t0) { break 1; }
-$l2 = $l0 & 65535;
-$l0 = 0;
-$t1 = F1217::run(__fdiv((((float)$l2) * (1000.0)), ((float)$l1)));
-$l3 = $t1;
-$t2 = ($l3 < (0.0));
-if ($t2) { break 1; }
-$l0 = (($l3 > (65535.0))) ? 4294967295 : ((($l3 != $l3)) ? 0 : (__sat_u32((__fmin((__fmax($l3, (0.0))), (65535.0))))));
+$t0 = F419::run($l0);
+$t1 = $t0 & 1;
+if ($t1) { break 1; }
+$t2 = F419::run($l1);
+$t3 = $t2 & 1;
+if ($t3) { break 1; }
+$l2 = ((int)((($l0 & 255) === 2))) | ((int)((($l1 & 255) === 2)));
 } while (false);
-return $l0;
+return $l2;
 }
 }

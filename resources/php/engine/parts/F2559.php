@@ -1,25 +1,27 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2559 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l3 = 0;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l6 = 0;
 do {
-$t0 = ($l2 === 0);
+do {
+$t0 = (((int)((($l1 & 7) === 0))) === 0);
 if ($t0) { break 1; }
-$l3 = $l0;
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t1 = ($l1 === 0);
-if ($t1) { break 2; }
-$l1 = __add64($l1, -1);
-F1425::run($l3);
-$l3 = ($l3 + 96) & 0xFFFFFFFF;
-continue 1;
-}
+$t1 = F2563::run($l4);
+$l6 = $t1;
+$t2 = __ltu64($l6, $l4);
+if ($t2) { break 2; }
+$t3 = F2555::run($l1, $l3, $l2, $l6, 1, 16, $l5);
+$l1 = $t3;
+__storeI64($l0 + 8, $l6);
+__storeI64($l0, $l1);
+return;
 } while (false);
-F70::run($l0);
+F24::run(19, 0);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
+F24::run(7, $l5);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

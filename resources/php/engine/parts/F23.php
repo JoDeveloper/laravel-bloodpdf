@@ -1,8 +1,8 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F23 {
-public static function run($l0) {
-F10::run(4, $l0);
+public static function run() {
+F13::run(255, 1097376);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

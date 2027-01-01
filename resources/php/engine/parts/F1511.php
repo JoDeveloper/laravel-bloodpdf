@@ -1,37 +1,33 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1511 {
-public static function run($l0, $l1) {
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0.0;
-$l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l2 = 0;
+$l1 = 0.0;
+$l2 = 0.0;
+$l1 = 0.0;
 do {
-$t0 = __loadF64($l0);
-$l3 = $t0;
-$t1 = __loadF64($l1);
-$l4 = $t1;
-$t2 = __loadF64($l1 + 16);
-$t3 = (((int)(($l3 < ($l4 + $t2)))) === 0);
-if ($t3) { break 1; }
-$t4 = __loadF64($l0 + 8);
-$l5 = $t4;
-$t5 = __loadF64($l1 + 8);
-$l6 = $t5;
-$t6 = __loadF64($l1 + 24);
-$t7 = (((int)(($l5 < ($l6 + $t6)))) === 0);
-if ($t7) { break 1; }
-$t8 = __loadF64($l0 + 16);
-$t9 = (((int)((($l3 + $t8) > $l4))) === 0);
-if ($t9) { break 1; }
-$t10 = __loadF64($l0 + 24);
-$t11 = (((int)((($l5 + $t10) > $l6))) === 0);
-if ($t11) { break 1; }
-$l2 = 1;
+$t0 = __loadI328U($l0 + 11);
+$t1 = ($t0 !== 255);
+if ($t1) { break 1; }
+do {
+do {
+$t2 = __loadI328U($l0 + 12);
+$t3 = ($t2 + 4294967294) & 0xFFFFFFFF;
+if ($t3 === 0) { break 1; } elseif ($t3 === 1) { break 3; } elseif ($t3 === 2) { break 3; } elseif ($t3 === 3) { break 2; } else { break 3; }
 } while (false);
-return $l2;
+$t4 = __loadF64($l0);
+$t5 = F1517::run($t4);
+$s0 = $t5 * (0.5);
+return $s0;
+} while (false);
+$t6 = __loadF64($l0);
+$l2 = $t6;
+$t7 = (((int)(($l2 >= (1.5)))) === 0);
+if ($t7) { break 1; }
+$t8 = F152::run(1.0, \floor((__fdiv(((\floor((($l2 * (1.3333333333333333)) + (0.5)))) + (1.0)), (3.0)))));
+$l1 = ($t8 * (0.75)) * (0.5);
+} while (false);
+return $l1;
 }
 }
