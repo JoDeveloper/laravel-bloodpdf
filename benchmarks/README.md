@@ -15,6 +15,17 @@ On Apple M4 with PHP 8.4.29 (2027-01-01), the direct PHP path now renders tables
 
 The 127-item and larger invoices already used the streaming layout, and 1,000-item (32.24 / 32.31 ms) and 2,047-item (65.36 / 65.44 ms) renders were unchanged. A 64-document batch of 8-item invoices through `Pdf::nativeBatch()` took 6,509.9 ms before and 63.1 ms after (103×), peaking at 48 and 14 MiB. With CLI OPcache enabled the 8-item invoice went from 88.88 to 0.82 ms and from 14 to 6 MiB. An 8-item invoice now renders under a 20 MiB memory limit; before the change it exhausted a 30 MiB limit in the general engine.
 
+## Explicit path to the bundled binary
+
+On Apple M4 with PHP 8.4.29 (2027-01-01), the native runtime with CLI OPcache, JIT and pcov disabled and an 8-item [invoice](../.github/comparison/invoice.blade.php). Setting `bloodpdf.binary` (or `BLOODPDF_BINARY`) to the absolute path of the bundled executable used to be treated as a custom binary, which disabled worker reuse and batch grouping. Unknown binaries keep that behavior.
+
+| Workload | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| One scope, 999 sequential exports | 3.491 ms each (3,500 ms) | 0.159 ms each (295 ms) | 22× |
+| `Pdf::nativeBatch()`, 1,000 documents | 3,454 ms | 254 ms | 13.6× |
+
+After the change the explicit path matches the bundled baseline (0.159 ms per export, 254 ms batch) and all outputs matched by SHA-256. With a scoped reset between exports both modes stay near 3.6 ms per export because the worker restarts either way.
+
 ## Regular PHP tables
 
 On Apple M4 with PHP 8.4.29, the [160-item invoice](../.github/comparison/invoice.blade.php) took **6.63 ms** per regular render, down from 373.20 ms on `5475d2d5`. Peak PHP allocation fell from 52 to 20 MiB and process RSS from 84.06 to 51.55 MiB. The comparison app timed nine renders after one warm-up with HTML already built. All ten five-page PDFs matched the originals byte for byte.
@@ -27,7 +38,7 @@ The batch test below includes Blade, the first render and cleanup for 64 distinc
 | 160 | 23,818.29 | 459.83 | 1,292.37 | 373.39 | 14 / 16 |
 | 1,000 | 108,700.91 | 2,597.51 | 5,505.02 | 2,052.23 | 16 / 18 |
 
-All 384 PDFs matched the prior build byte for byte. Each batch ran in a fresh PHP process with CLI OPcache, FFI and process execution disabled. The 160- and 1,000-item batches ran with a 30 MiB PHP limit. The eight-item fixture used the general engine with a 48 MiB limit and was slower in this run. The [direct table path](../docs/rendering.md#regular-php-tables) applies only to supported layouts. Prepared batches also benefit during setup, so their speedup over current regular rendering is smaller than in the historical results below.
+All 384 PDFs matched the prior build byte for byte. Each batch ran in a fresh PHP process with CLI OPcache, FFI and process execution disabled. The 160- and 1,000-item batches ran with a 30 MiB PHP limit. The eight-item fixture used the general engine with a 48 MiB limit and was slower in this run; since the [short-table extension](#short-php-tables), 8-item invoices take the direct path too. The [direct table path](../docs/rendering.md#regular-php-tables) applies only to supported layouts. Prepared batches also benefit during setup, so their speedup over current regular rendering is smaller than in the historical results below.
 
 ## BloodPDF 1.8.1 upgrade
 

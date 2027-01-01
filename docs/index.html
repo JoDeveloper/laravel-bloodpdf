@@ -135,7 +135,8 @@ Route::get(<span class="str">'/hello.pdf'</span>, <span class="kw">fn</span> () 
             <p><strong>You can keep <code>proc_open</code> disabled.</strong> BloodPDF uses its faster executable when available. If PHP process functions are disabled or the bundled file lacks execute permission, the same engine runs in PHP. This works for downloads, saved files and queued jobs.</p>
             <p>On hosts that block startup even when files look executable, add this line to <code>.env</code> and refresh Laravel’s configuration cache.</p>
             <div class="codebox"><pre><code>BLOODPDF_RUNTIME=php</code></pre></div>
-            <p>We translate the engine from WebAssembly to PHP before release. Your server needs no WebAssembly extension, FFI, Node.js or Chrome. Enable OPcache for faster repeated exports. Start with a 128 MiB PHP memory limit for simple PDFs or 256 MiB for larger reports and test your largest document.</p>
+            <p>Simple A4 tables render directly in PHP without loading the translated engine: an 8-item invoice takes about 1 ms and peaks at 14 MiB. The <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#regular-php-tables">regular PHP tables</a> guide lists the supported structure and its 1–2,048 rows.</p>
+            <p>Other documents use the engine we translate from WebAssembly to PHP before release. Your server needs no WebAssembly extension, FFI, Node.js or Chrome. Enable OPcache for faster repeated exports. Start with a 128 MiB PHP memory limit for other simple PDFs or 256 MiB for larger reports and test your largest document.</p>
             <p>Use <code>Pdf::chart()</code> with supported Chart.js or ECharts settings as PHP arrays. Enable PHP DOM for SVG validation. Page scripts do not run. <a href="#assets">WOFF2 fonts</a> work in both runtimes.</p>
             <h3>Optional setup for the faster executable</h3>
             <p>Run these commands on the server or in the container that generates your PDFs.</p>
@@ -242,6 +243,7 @@ Pdf::view(<span class="str">'demos.report'</span>)
               <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#headers-footers-and-page-numbers">Headers, footers and page numbers</a></li>
               <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#native-layout">Layouts and Tailwind CSS</a></li>
               <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#native-charts">Charts and dashboards</a></li>
+              <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/benchmarks/README.md">Benchmarks and measurements</a></li>
               <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/demos/README.md#save-print-and-troubleshoot">Troubleshooting</a></li>
               <li><a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/CHANGELOG.md">Changelog</a></li>
             </ul>

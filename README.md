@@ -2,7 +2,7 @@
 
 Generate searchable PDFs from Laravel routes, Blade views or HTML. The engine runs offline without Chrome, Node.js or Puppeteer.
 
-**[Try the live playground](https://jodeveloper.github.io/laravel-bloodpdf/playground/)** · [PDF examples](https://jodeveloper.github.io/laravel-bloodpdf/) · [Documentation](https://jodeveloper.github.io/laravel-bloodpdf/#install)
+**[Try the live playground](https://jodeveloper.github.io/laravel-bloodpdf/playground/)** · [PDF demos](https://jodeveloper.github.io/laravel-bloodpdf/) · [Documentation](https://jodeveloper.github.io/laravel-bloodpdf/#install)
 
 ## Why Laravel BloodPDF?
 
@@ -31,6 +31,8 @@ We rendered the same text-only invoices with 12 configurations on an Apple M4 ru
 
 Both native BloodPDF configurations started a fresh process per export. Their PDFs matched the PHP fallback byte for byte. Both Chrome drivers launched a fresh browser. The WeasyPrint CLI and PHP wrapper started Python each time, while the Python worker stayed running. Fonts and page breaks varied by engine.
 
+**Current PHP fallback timings:** the PHP fallback row above was recorded before the [direct table renderer](benchmarks/README.md#short-php-tables). Since then an 8-item invoice renders in **0.90 ms** and a 160-item invoice in **5.66 ms** on the same machine, with identical PDF bytes and a 14 MiB peak PHP allocation.
+
 [See all 7,200 measurements, sample PDFs and test setup](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/comparison/README.md)
 
 ## Fresh and reused workers
@@ -52,7 +54,7 @@ On Linux and macOS, Laravel BloodPDF can [reuse a worker](docs/rendering.md#repe
 
 Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.github.io/laravel-bloodpdf/#install)
 
-**Shared hosting works too.** When `proc_open` is disabled or the bundled files lack execute permission, BloodPDF runs in PHP, including charts and WOFF2 fonts. [Shared hosting setup](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
+**Shared hosting works too.** When `proc_open` is disabled or the bundled files lack execute permission, BloodPDF runs in PHP, including charts and WOFF2 fonts. Simple A4 tables with 1–2,048 rows render [directly in PHP](docs/rendering.md#regular-php-tables): an 8-item invoice takes about 1 ms and peaks at 14 MiB. [Shared hosting setup](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
 
 For PHP invoice batches where only fixed-width numbers change, [`Pdf::preparedBatch()`](docs/rendering.md#prepared-php-batches) reuses a verified layout. Documents that differ in text or layout render normally.
 
