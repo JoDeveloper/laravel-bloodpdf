@@ -47,7 +47,7 @@ $l7 = $t8;
 $t9 = __loadI32($l6 + 8);
 $t10 = __loadI32($l6 + 12);
 $t11 = __loadI64($l6 + 16);
-F1537::run($l0, $l2, $t9, $t10, $t11, $l7);
+F1533::run($l0, $l2, $t9, $t10, $t11, $l7);
 $l3 = __add64($l3, -1);
 $l2 = ($l2 + 48) & 0xFFFFFFFF;
 continue 1;

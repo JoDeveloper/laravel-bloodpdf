@@ -35,7 +35,7 @@ $t4 = $t3 & 65535;
 if ($t4) { break 1; }
 $t5 = __loadI328U($l0 + 102);
 $l5 = $t5;
-$t6 = F582::run($l5);
+$t6 = F583::run($l5);
 $t7 = $t6 & 1;
 if ($t7) { break 1; }
 $t8 = (((($l5 + 4294967292) & 0xFFFFFFFF) & 255) <= 2);
@@ -88,7 +88,7 @@ $t20 = __loadI328U((($l2 + 102) & 0xFFFFFFFF));
 $t21 = ($t20 + 4294967295) & 0xFFFFFFFF;
 if ($t21 === 0) { break 3; } elseif ($t21 === 1) { break 1; } elseif ($t21 === 2) { break 3; } else { break 1; }
 } while (false);
-$t22 = F1894::run($l2, $l1, 0);
+$t22 = F1898::run($l2, $l1, 0);
 $l2 = $t22;
 do {
 $t23 = __loadI328U($l15 + 3082);

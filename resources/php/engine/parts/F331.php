@@ -28,7 +28,7 @@ $t6 = F343::run($l0, $t4, $t5);
 $t7 = (($t6 & 1) === 0);
 if ($t7) { break 1; }
 $l7 = ($l7 + 264) & 0xFFFFFFFF;
-$t8 = F66::run($l7, 1240104);
+$t8 = F66::run($l7, 1240360);
 $t9 = $t8 & 1;
 if ($t9) { break 1; }
 $l8 = ($l6 + 32) & 0xFFFFFFFF;

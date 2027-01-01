@@ -95,7 +95,7 @@ F64::run(($l3 + 144) & 0xFFFFFFFF);
 __storeI64($l3 + 160, 0);
 __storeI64($l3 + 152, 14);
 __storeI32($l3 + 148, 0);
-__storeI32($l3 + 144, 1088481);
+__storeI32($l3 + 144, 1088452);
 } while (false);
 do {
 $t30 = __loadI64($l3 + 184);
@@ -111,7 +111,7 @@ F64::run(($l3 + 168) & 0xFFFFFFFF);
 __storeI64($l3 + 184, 0);
 __storeI64($l3 + 176, 27);
 __storeI32($l3 + 172, 0);
-__storeI32($l3 + 168, 1089248);
+__storeI32($l3 + 168, 1089219);
 } while (false);
 __copy($__bloodpdfEngineM, $l0, ($l3 + 48) & 0xFFFFFFFF, 144);
 $__bloodpdfEngineG0 = ($l3 + 192) & 0xFFFFFFFF;

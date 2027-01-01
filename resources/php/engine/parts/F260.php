@@ -2,6 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F260 {
 public static function run($l0, $l1) {
-F655::run($l0, ((($l1 ^ (__rotl32($l1, 32 - (16 & 31)))) & 4278255360) >> (8 & 31)) ^ (__rotl32($l1, 32 - (8 & 31))));
+F656::run($l0, ((($l1 ^ (__rotl32($l1, 32 - (16 & 31)))) & 4278255360) >> (8 & 31)) ^ (__rotl32($l1, 32 - (8 & 31))));
 }
 }

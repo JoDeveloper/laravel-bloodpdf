@@ -31,7 +31,7 @@ $t1 = (($l10 & 255) !== 1);
 if ($t1) { break 1; }
 $l10 = __shru64($l10, 32);
 $l11 = ($l10 & 0xFFFFFFFF);
-$t2 = F486::run($l7, $l11, 1247768);
+$t2 = F486::run($l7, $l11, 1248000);
 $t3 = (($t2 & 1) === 0);
 if ($t3) { break 1; }
 $l7 = 0;
@@ -130,10 +130,10 @@ $t42 = (($t41 & 30) !== 4);
 if ($t42) { break 1; }
 __storeI64($l6 + 144, 0);
 __storeI64($l6 + 136, 0);
-F515::run(($l6 + 152) & 0xFFFFFFFF, $l1, $l2, $l3, $l16, $l5, 1244696, 0, 0.0, ($l6 + 136) & 0xFFFFFFFF);
+F515::run(($l6 + 152) & 0xFFFFFFFF, $l1, $l2, $l3, $l16, $l5, 1244952, 0, 0.0, ($l6 + 136) & 0xFFFFFFFF);
 break 2;
 } while (false);
-F516::run(($l6 + 152) & 0xFFFFFFFF, $l1, $l2, $l3, $l16, $l5, 1244696, 0, 0.0);
+F516::run(($l6 + 152) & 0xFFFFFFFF, $l1, $l2, $l3, $l16, $l5, 1244952, 0, 0.0);
 } while (false);
 do {
 do {

@@ -1,22 +1,25 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2764 {
-public static function run($l0) {
-$l1 = 0;
-$l2 = 0;
-$l3 = 0;
-$l1 = 0;
+public static function run($l0, $l1) {
 do {
-$l2 = \unpack('q', \pack('e', $l0))[1];
-$l3 = (__shru64($l2, 52)) & 2047;
-$t0 = __ltu64((__add64($l3, -1076)), -53);
+$t0 = !__ltu64(2112, $l0);
 if ($t0) { break 1; }
-$l2 = ($l2 & 4503599627370495) | 4503599627370496;
-$l3 = __sub64(1075, $l3);
-$t1 = (($l2 & ((-1 << ($l3 & 63)) ^ -1)) !== 0);
-if ($t1) { break 1; }
-$l1 = (((__shru64($l2, $l3)) & 0xFFFFFFFF)) & 1;
+$s0 = INF;
+return $s0;
 } while (false);
-return $l1;
+do {
+$t1 = ($l0 !== 2112);
+if ($t1) { break 1; }
+$s0 = ($l1 + $l1) * (8.98846567431158E+307);
+return $s0;
+} while (false);
+do {
+$t2 = !__ltu64($l0, 13);
+if ($t2) { break 1; }
+$s0 = 0.0;
+return $s0;
+} while (false);
+return ($l1 * (5.421010862427522E-20)) * (\unpack('e', \pack('q', (__add64(($l0 << (52 & 63)), -4503599627370496))))[1]);
 }
 }

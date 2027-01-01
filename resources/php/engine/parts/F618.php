@@ -6,50 +6,51 @@ global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l4 = 0;
 $l5 = 0;
 do {
-do {
-do {
 $t0 = __loadI64($l1 + 264);
 $t1 = __loadI32($l0 + 84);
 $l4 = $t1;
 $t2 = !__ltu64($l4, $t0);
 if ($t2) { break 1; }
-$l5 = 1;
 $t3 = __loadI32($l1 + 256);
 $l1 = ($t3 + (__mul32($l4, 3128))) & 0xFFFFFFFF;
-$t4 = __loadI328U($l1 + 3085);
-$t5 = ($t4 === 1);
-if ($t5) { break 2; }
-$t6 = __loadI328U($l1 + 600);
-$t7 = $t6;
-if ($t7) { break 3; }
-$t8 = __loadI328U($l1 + 176);
-$t9 = $t8;
-if ($t9) { break 3; }
-$t10 = __loadI328U($l1 + 1016);
-$t11 = $t10;
-if ($t11) { break 3; }
-$t12 = __loadI64((($l1 + 2536) & 0xFFFFFFFF));
-$t13 = ($t12 !== 0);
-if ($t13) { break 3; }
-$t14 = __loadI64((($l1 + 1792) & 0xFFFFFFFF));
-$t15 = ($t14 !== 0);
-if ($t15) { break 3; }
-$t16 = __loadI32($l0 + 92);
-$l1 = $t16;
-$t17 = ($l1 === 4294967295);
-if ($t17) { break 2; }
-$t18 = !__ltu64($l1, $l3);
-if ($t18) { break 2; }
-$t19 = __loadI64((((($l2 + (__mul32($l1, 696))) & 0xFFFFFFFF) + 200) & 0xFFFFFFFF));
-$t20 = ($t19 === 0);
-if ($t20) { break 2; }
-break 3;
+$l5 = 2294967296;
+do {
+$t4 = __loadI32((($l0 + 92) & 0xFFFFFFFF));
+$l0 = $t4;
+$t5 = ($l0 === 4294967295);
+if ($t5) { break 1; }
+$t6 = !__ltu64($l0, $l3);
+if ($t6) { break 1; }
+$t7 = __loadI32((((($l2 + (__mul32($l0, 696))) & 0xFFFFFFFF) + 656) & 0xFFFFFFFF));
+$l5 = $t7;
 } while (false);
-F48::run(1988432148, 1);
+do {
+do {
+$t8 = __loadI328U((($l1 + 3036) & 0xFFFFFFFF));
+$l4 = $t8;
+$t9 = ($l4 > 4);
+if ($t9) { break 1; }
+$l0 = 1;
+$t10 = ((1 << ($l4 & 31)) & 0xFFFFFFFF) & 22;
+if ($t10) { break 2; }
+} while (false);
+$l0 = 1;
+$t11 = F1630::run($l1, $l5);
+$t12 = $t11 & 1;
+if ($t12) { break 1; }
+$t13 = __loadI328U($l1 + 3038);
+$t14 = $t13;
+if ($t14) { break 1; }
+$t15 = __loadI328U($l1 + 3039);
+$t16 = $t15;
+if ($t16) { break 1; }
+$t17 = __loadI328U($l1 + 3040);
+$l0 = (int)(($t17 !== 0));
+} while (false);
+$s0 = $l0;
+return $s0;
+} while (false);
+F48::run(262239600, 1);
 throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-$l5 = 0;
-} while (false);
-return $l5;
 }
 }

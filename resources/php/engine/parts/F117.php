@@ -8,7 +8,7 @@ $l3 = 0;
 $l4 = 0.0;
 $l3 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
-F1302::run(($l3 + 8) & 0xFFFFFFFF, $l0, $l1);
+F1315::run(($l3 + 8) & 0xFFFFFFFF, $l0, $l1);
 do {
 do {
 $t0 = ($l1 < 14);
@@ -25,7 +25,7 @@ if ($t4) { break 1; }
 $l2 = (__fdiv((\floor((($l2 * (133.33333333333334)) + (5.0E-5)))), (100.0))) * (0.75);
 } while (false);
 $t5 = __loadI3216S($l3 + 22);
-$t6 = F1303::run($l2 * (1.3333333333333333), (float)__s32($t5), $l4);
+$t6 = F1316::run($l2 * (1.3333333333333333), (float)__s32($t5), $l4);
 $l2 = $t6 * (0.75);
 break 2;
 } while (false);

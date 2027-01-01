@@ -1,16 +1,24 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2565 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l6 = $l6 & 1;
-$t0 = __mul64((($l6) ? 1 : $l2), $l4);
-$l2 = ($l6) ? $l5 : $l2;
-$l5 = (($l5 === 0)) ? ((__ltu64(1, $l2)) ? $l2 : 1) : $l5;
-$t1 = F2555::run($l1, $l3, $t0, $l5, ($l6) ? 1 : $l4, $l7, $l8);
-$l4 = $t1;
-__storeI64($l0 + 16, $l5);
-__storeI64($l0 + 8, (__ltu64($l2, $l5)) ? $l2 : $l5);
-__storeI64($l0, $l4);
+public static function run($l0, $l1, $l2, $l3, $l4) {
+do {
+$t0 = __ltu64($l3, $l1);
+if ($t0) { break 1; }
+$t1 = F2780::run($l2, __sub64($l3, $l1), $l4);
+$s0 = $t1;
+return $s0;
+} while (false);
+do {
+$t2 = __ltu64($l1, (__add64($l4, $l3)));
+if ($t2) { break 1; }
+$t3 = F2780::run($l0, $l3, $l4);
+$s0 = $t3;
+return $s0;
+} while (false);
+$l1 = __sub64($l1, $l3);
+$t4 = F2780::run($l0, $l3, $l1);
+$t5 = F2780::run($l2, 0, __sub64($l4, $l1));
+return $t4 | ($t5 << (($l1 << (3 & 63)) & 63));
 }
 }

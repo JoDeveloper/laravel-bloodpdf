@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Upgrade the native workers and PHP renderer to [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0). The update improves pagination for large tables, supports tabular figures and keeps short CSS page sizes for labels.
+- Speed up large tables in both renderers by reusing cell measurements and styles, avoiding redundant row scans and writing plain text directly to the PDF stream.
 
 ## v2.4.0
 

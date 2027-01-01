@@ -14,18 +14,18 @@ $l8 = 0;
 $l9 = 0;
 do {
 do {
-$t0 = __loadI328U(0 + 1296760);
+$t0 = __loadI328U(0 + 1297016);
 $t1 = ($t0 === 0);
 if ($t1) { break 1; }
-$t2 = __loadI32(0 + 1296228);
+$t2 = __loadI32(0 + 1296484);
 $l2 = $t2;
-$t3 = __loadI64(0 + 1296240);
+$t3 = __loadI64(0 + 1296496);
 $l3 = $t3;
 $l4 = (int)(($l3 === 0));
-$l5 = ($l4) ? 1296248 : $l2;
+$l5 = ($l4) ? 1296504 : $l2;
 do {
 do {
-$t4 = __loadI64(0 + 1296232);
+$t4 = __loadI64(0 + 1296488);
 $l6 = $t4;
 $t5 = !__ltu64($l6, (($l4) ? 64 : $l3));
 if ($t5) { break 1; }
@@ -54,30 +54,30 @@ $t12 = $l4;
 if ($t12) { break 1; }
 F10::run($l2);
 } while (false);
-__storeI64(0 + 1296240, $l8);
-__storeI32(0 + 1296228, $l7);
+__storeI64(0 + 1296496, $l8);
+__storeI32(0 + 1296484, $l7);
 } while (false);
 $l4 = ($l7 + (((($l6 & 0xFFFFFFFF)) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
 __storeI32($l4 + 4, $l1);
 __storeI32($l4, $l0);
-__storeI64(0 + 1296232, __add64($l6, 1));
+__storeI64(0 + 1296488, __add64($l6, 1));
 return;
 } while (false);
-__storeI328(0 + 1296760, 1);
+__storeI328(0 + 1297016, 1);
 global $__bloodpdfEngineT;
 ($__bloodpdfEngineT[$l1])($l0);
 do {
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t13 = __loadI64(0 + 1296232);
+$t13 = __loadI64(0 + 1296488);
 $l6 = $t13;
 $t14 = ($l6 === 0);
 if ($t14) { break 2; }
 $l6 = __add64($l6, -1);
-__storeI64(0 + 1296232, $l6);
-$t15 = __loadI32(0 + 1296228);
-$t16 = __loadI64(0 + 1296240);
-$l1 = (((($t16 === 0)) ? 1296248 : $t15) + (((($l6 & 0xFFFFFFFF)) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+__storeI64(0 + 1296488, $l6);
+$t15 = __loadI32(0 + 1296484);
+$t16 = __loadI64(0 + 1296496);
+$l1 = (((($t16 === 0)) ? 1296504 : $t15) + (((($l6 & 0xFFFFFFFF)) << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
 $t17 = __loadI32($l1);
 $t18 = __loadI32($l1 + 4);
 global $__bloodpdfEngineT;
@@ -86,18 +86,18 @@ continue 1;
 }
 } while (false);
 do {
-$t19 = __loadI32(0 + 1296228);
+$t19 = __loadI32(0 + 1296484);
 $l1 = $t19;
 $t20 = ($l1 === 0);
 if ($t20) { break 1; }
 F10::run($l1);
-__storeI64(0 + 1296240, 0);
-__storeI32(0 + 1296228, 0);
+__storeI64(0 + 1296496, 0);
+__storeI32(0 + 1296484, 0);
 } while (false);
-__storeI328(0 + 1296760, 0);
+__storeI328(0 + 1297016, 0);
 return;
 } while (false);
-F31::run(1097376);
+F31::run(1097348);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

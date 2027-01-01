@@ -1,49 +1,43 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F592 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l2 = ($__bloodpdfEngineG0 - 112) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$t0 = __loadI64($l1 + 16);
-$l3 = $t0;
-$t1 = __loadI64($l1 + 8);
-$l4 = $t1;
-$l5 = $l4;
-$t2 = __loadI32($l1);
-$l6 = $t2;
-$l1 = $l6;
+$l16 = 0.0;
+$l17 = 0;
+$l18 = 0.0;
+$t0 = __loadF64($l12);
+$l16 = $t0;
+$l17 = $l6;
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t3 = ($l5 === 0);
-if ($t3) { break 2; }
-__copy($__bloodpdfEngineM, ($l2 + 8) & 0xFFFFFFFF, $l1, 104);
 do {
-$t4 = ($l3 !== 0);
-if ($t4) { break 1; }
-F332::run(($l2 + 8) & 0xFFFFFFFF);
-} while (false);
-F409::run($l0, ($l2 + 8) & 0xFFFFFFFF);
+$t1 = (($l4 & 1) === 0);
+if ($t1) { break 1; }
 $l5 = __add64($l5, -1);
-$l1 = ($l1 + 104) & 0xFFFFFFFF;
-continue 1;
-}
+$l17 = __sub64($l5, $l6);
+$t2 = __ltu64($l5, $l17);
+if ($t2) { break 2; }
 } while (false);
-$t5 = __loadI64(0 + 1298136);
-$l5 = $t5;
-$l7 = $l5 & 4294967295;
-__storeI64(0 + 1298136, ((($l7 === 4294967295)) ? 4294967295 : (__add64($l7, 1))) | ($l5 & -4294967296));
-F154::run($l6, ($l6) ? ((($l3 === 0)) ? $l4 : 0) : $l4, $l3);
-__storeI6432(0 + 1298136, $l5);
-$__bloodpdfEngineG0 = ($l2 + 112) & 0xFFFFFFFF;
+$t3 = __loadF64($l1 + 24);
+$l18 = $t3;
+$t4 = __loadF64($l1);
+$t5 = ($l3 + ($l7 + (($l8 + $l9) * (__u64tof($l17))))) - $t4;
+$l9 = $l2 + $l16;
+$t6 = __loadF64($l1 + 8);
+F559::run($l1, $t5, $l9 - $t6, ($l0 + 4704) & 0xFFFFFFFF, ($l0 + 5424) & 0xFFFFFFFF);
+F560::run($l0, $l1, $l11);
+$l9 = $l9 + $l18;
+__storeF64($l12, $l9);
+$t7 = __loadF64($l13);
+$t8 = F152::run($t7, $l9 - $l10);
+__storeF64($l13, $t8);
+$t9 = __loadI64($l14);
+$l17 = $t9;
+__storeI64($l14, (__ltu64($l17, $l6)) ? $l6 : $l17);
+F409::run($l15, $l1);
+return;
+} while (false);
+F45::run(698969625, 9);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

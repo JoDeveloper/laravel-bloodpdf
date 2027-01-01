@@ -9,15 +9,15 @@ $l3 = 0;
 $l4 = 0;
 $l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-F2271::run(($l2 + 16) & 0xFFFFFFFF);
+F2274::run(($l2 + 16) & 0xFFFFFFFF);
 $t0 = __loadI64($l2 + 16);
 $t1 = __loadI64($l2 + 24);
-F2279::run($l2, $l0, 2, $t0, $t1);
+F2282::run($l2, $l0, 2, $t0, $t1);
 $t2 = __loadI64($l2 + 8);
 $l0 = $t2;
 $t3 = __loadI64($l2);
 $l3 = $t3;
-F2280::run((int)(__ltu64(1, $l3)));
+F2283::run((int)(__ltu64(1, $l3)));
 do {
 do {
 $l4 = __add64($l3, 32);

@@ -1,9 +1,15 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1435 {
-public static function run($l0, $l1) {
-F98::run($l0, 1061375, 3);
-F665::run($l0, $l1);
-F98::run($l0, 1094863, 6);
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+$l8 = 0;
+$l8 = 1;
+do {
+$t0 = __ltu64($l7, 2);
+if ($t0) { break 1; }
+$t1 = F152::run($l3, $l4);
+$l8 = (($t1 <= (4.0))) ? ((__ltu64($l7, 4)) ? $l7 : 4) : $l7;
+} while (false);
+F1434::run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l8);
 }
 }

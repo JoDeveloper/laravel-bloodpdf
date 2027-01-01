@@ -1,44 +1,52 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1962 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l13 = 0.0;
-$l14 = 0.0;
+$l4 = 0.0;
+$l5 = 0.0;
 do {
-$t0 = F1635::run($l3, $l2);
-$t1 = F22::run(__fdiv(($t0 * (180.0)), (3.141592653589793)), 360.0);
-$l13 = $t1;
-$t2 = (((int)(($l13 < (0.0)))) === 0);
+$t0 = F22::run($l1, 360.0);
+$l4 = $t0;
+$t1 = (((int)(($l4 < (0.0)))) === 0);
+if ($t1) { break 1; }
+$l4 = $l4 + (360.0);
+$t2 = ($l4 != (360.0));
 if ($t2) { break 1; }
-$l13 = $l13 + (360.0);
-$t3 = ($l13 != (360.0));
-if ($t3) { break 1; }
-$l13 = 0.0;
+$l4 = 0.0;
 } while (false);
+$t3 = F375::run($l2, 0.0, 1.0);
+$l2 = $t3;
+$t4 = F375::run($l3, 0.0, 1.0);
+$l1 = $t4;
 do {
-$t4 = F1635::run($l6, $l5);
-$t5 = F22::run(__fdiv(($t4 * (180.0)), (3.141592653589793)), 360.0);
-$l14 = $t5;
-$t6 = (((int)(($l14 < (0.0)))) === 0);
-if ($t6) { break 1; }
-$l14 = $l14 + (360.0);
-$t7 = ($l14 != (360.0));
-if ($t7) { break 1; }
-$l14 = 0.0;
+do {
+$t5 = ($l2 != (0.0));
+if ($t5) { break 1; }
+$l4 = $l1;
+$l2 = $l1;
+break 2;
 } while (false);
-$t8 = F855::run($l5, $l6);
-$l6 = $t8;
-$t9 = F855::run($l2, $l3);
+$l3 = __fdiv($l4, (360.0));
+do {
+do {
+$t6 = (((int)(($l1 < (0.5)))) === 0);
+if ($t6) { break 1; }
+$l2 = $l1 * ($l2 + (1.0));
+break 2;
+} while (false);
+$l2 = ($l2 + $l1) - ($l2 * $l1);
+} while (false);
+$l5 = ($l1 + $l1) - $l2;
+$t7 = F2130::run($l5, $l2, $l3 + (0.3333333333333333));
+$l1 = $t7;
+$t8 = F2130::run($l5, $l2, $l3);
+$l4 = $t8;
+$t9 = F2130::run($l5, $l2, $l3 + (-0.3333333333333333));
 $l2 = $t9;
-$t10 = F1957::run($l13, (int)(($l2 <= $l11)), $l14, (int)(($l6 <= $l11)), $l7, $l8, $l12);
-$l13 = __fdiv(($t10 * (3.141592653589793)), (180.0));
-$t11 = F220::run($l13);
-$l14 = $t11;
-$l2 = ($l9 * $l2) + ($l10 * $l6);
-$t12 = F221::run($l13);
-__storeF64($l0 + 16, $l2 * $t12);
-__storeF64($l0 + 8, $l2 * $l14);
-__storeF64($l0, ($l1 * $l9) + ($l4 * $l10));
+} while (false);
+__storeF64($l0 + 16, $l2);
+__storeF64($l0 + 8, $l4);
+__storeF64($l0, $l1);
 }
 }

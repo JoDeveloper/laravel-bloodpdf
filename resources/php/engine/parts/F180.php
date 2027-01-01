@@ -21,17 +21,17 @@ return;
 $t2 = __loadI32($l0 + 8);
 $t3 = __loadI64($l0 + 16);
 $t4 = __loadI64($l0 + 24);
-F2675::run($t2, $t3, $t4);
+F2679::run($t2, $t3, $t4);
 return;
 } while (false);
 $t5 = __loadI32($l0 + 8);
 $t6 = __loadI64($l0 + 16);
 $t7 = __loadI64($l0 + 24);
-F2688::run($t5, $t6, $t7);
+F2692::run($t5, $t6, $t7);
 $t8 = __loadI32($l0 + 32);
 $t9 = __loadI64($l0 + 40);
 $t10 = __loadI64($l0 + 48);
-F2675::run($t8, $t9, $t10);
+F2679::run($t8, $t9, $t10);
 } while (false);
 }
 }

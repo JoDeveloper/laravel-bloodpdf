@@ -31,14 +31,14 @@ $l5 = $t1;
 $t2 = __loadI32($l1 + 64);
 $t3 = __loadI64($l1 + 72);
 $l6 = $t3;
-F265::run(($l3 + 148) & 0xFFFFFFFF, (($l6 === 0)) ? 1298368 : $t2, $l6, 1196643650);
+F265::run(($l3 + 148) & 0xFFFFFFFF, (($l6 === 0)) ? 1298624 : $t2, $l6, 1196643650);
 do {
 do {
 do {
 $t4 = __loadI328U($l3 + 148);
 $t5 = ($t4 !== 1);
 if ($t5) { break 1; }
-$l7 = (($l5 === 0)) ? 1298368 : $l4;
+$l7 = (($l5 === 0)) ? 1298624 : $l4;
 $t6 = __loadI32($l3 + 160);
 $t7 = __loadI32($l3 + 164);
 F268::run(($l3 + 104) & 0xFFFFFFFF, $l7, $l5, $t6, $t7);
@@ -138,7 +138,7 @@ if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 $t33 = ($l6 === 0);
 if ($t33) { break 2; }
 $t34 = __loadI3216U($l4);
-F1869::run(($l3 + 8) & 0xFFFFFFFF, $l1, $l7, $l5, $l8, $l11, $l15, $t34, 0, 0, 0, 1, ($l3 + 68) & 0xFFFFFFFF, ($l3 + 40) & 0xFFFFFFFF);
+F1873::run(($l3 + 8) & 0xFFFFFFFF, $l1, $l7, $l5, $l8, $l11, $l15, $t34, 0, 0, 0, 1, ($l3 + 68) & 0xFFFFFFFF, ($l3 + 40) & 0xFFFFFFFF);
 $l6 = __add64($l6, -1);
 $l4 = ($l4 + 4) & 0xFFFFFFFF;
 continue 1;

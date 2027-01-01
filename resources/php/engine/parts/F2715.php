@@ -1,30 +1,58 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2715 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-__storeI328($l0, 0);
-__storeI64($l3, $l4);
-$t0 = F2618::run($l1, $l2, $l3);
-$l3 = $t0;
-$t1 = __loadI64($l5 + 16);
-$l2 = $t1;
-__storeI64($l0 + 48, $l2);
-$t2 = __loadI64($l5 + 8);
-__storeI64($l0 + 40, $t2);
-$t3 = __loadI64($l5);
-__storeI64($l0 + 32, $t3);
-$l5 = $l3 & 255;
+$l3 = 0;
+$l4 = 0;
 do {
 do {
-$t4 = ($l2 > 0);
-if ($t4) { break 1; }
-$t5 = ($l2 !== -5764607523034234880);
-if ($t5) { break 2; }
+$t0 = __ltu64($l1, $l2);
+if ($t0) { break 1; }
+do {
+$l3 = __sub64($l1, $l2);
+$t1 = __ltu64($l3, 16);
+if ($t1) { break 1; }
+do {
+$t2 = __loadI64((($l0 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$l3 = $t2;
+$l3 = ((__add64($l3, 5063812098665367110)) | (__add64($l3, -3472328296227680304))) & -9187201950435737472;
+$t3 = ($l3 === 0);
+if ($t3) { break 1; }
+$s0 = __add64((__shru64((__ctz64($l3)), 3)), $l2);
+return $s0;
 } while (false);
-F73::run(($l0 + 32) & 0xFFFFFFFF);
+do {
+$l4 = __add64($l2, 8);
+$t4 = __loadI64((($l0 + (($l4 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$l3 = $t4;
+$l3 = ((__add64($l3, 5063812098665367110)) | (__add64($l3, -3472328296227680304))) & -9187201950435737472;
+$t5 = ($l3 === 0);
+if ($t5) { break 1; }
+$s0 = __add64((__shru64((__ctz64($l3)), 3)), $l4);
+return $s0;
 } while (false);
-__storeI328($l0 + 64, $l5);
-__storeI64($l0 + 56, $l4);
+$t6 = F2689::run($l0, $l1, __add64($l2, 16));
+$s0 = $t6;
+return $s0;
+} while (false);
+$t7 = __ltu64(7, $l3);
+if ($t7) { break 2; }
+} while (false);
+$t8 = F2689::run($l0, $l1, $l2);
+$s0 = $t8;
+return $s0;
+} while (false);
+do {
+$t9 = __loadI64((($l0 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$l3 = $t9;
+$l3 = ((__add64($l3, 5063812098665367110)) | (__add64($l3, -3472328296227680304))) & -9187201950435737472;
+$t10 = ($l3 === 0);
+if ($t10) { break 1; }
+$s0 = __add64((__shru64((__ctz64($l3)), 3)), $l2);
+return $s0;
+} while (false);
+$t11 = F2689::run($l0, $l1, __add64($l2, 8));
+return $t11;
 }
 }

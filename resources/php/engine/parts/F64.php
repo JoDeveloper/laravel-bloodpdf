@@ -8,7 +8,7 @@ $t0 = __loadI64($l0 + 16);
 $t1 = ($t0 < 1);
 if ($t1) { break 1; }
 $t2 = __loadI6432U($l0);
-F2556::run($t2);
+F2560::run($t2);
 } while (false);
 }
 }

@@ -19,7 +19,7 @@ do {
 do {
 do {
 $l7 = ($l1 + 32) & 0xFFFFFFFF;
-$t0 = F66::run($l7, 1240104);
+$t0 = F66::run($l7, 1240360);
 $t1 = (($t0 & 1) === 0);
 if ($t1) { break 1; }
 __storeI32($l5 + 28, 0);
@@ -34,7 +34,7 @@ $l8 = ($l9) ? ((__shru64($l8, 56)) & 31) : $t4;
 __storeI64($l5 + 32, $l8);
 $t5 = ($l8 === 0);
 if ($t5) { break 3; }
-F531::run($l5, ($l5 + 24) & 0xFFFFFFFF, 1, $l8, 0, 3676685193);
+F524::run($l5, ($l5 + 24) & 0xFFFFFFFF, 1, $l8, 0, 3676685193);
 $t6 = __loadI64($l5);
 $l10 = $t6;
 __storeI64($l5 + 72, $l10);
@@ -63,7 +63,7 @@ F64::run(($l5 + 72) & 0xFFFFFFFF);
 } while (false);
 $t12 = __loadI32($l2 + 80);
 $t13 = __loadI64((($l2 + 88) & 0xFFFFFFFF));
-$t14 = F532::run($l2, $t12, $t13, ($l5 + 48) & 0xFFFFFFFF);
+$t14 = F533::run($l2, $t12, $t13, ($l5 + 48) & 0xFFFFFFFF);
 $l8 = $t14;
 $t15 = __loadI64($l2 + 112);
 $t16 = !__ltu64($l8, $t15);

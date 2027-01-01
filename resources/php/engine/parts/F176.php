@@ -9,10 +9,10 @@ $l3 = 0;
 $l4 = 0;
 $l2 = ($__bloodpdfEngineG0 - 352) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-F2271::run(($l2 + 24) & 0xFFFFFFFF);
+F2274::run(($l2 + 24) & 0xFFFFFFFF);
 $t0 = __loadI64($l2 + 24);
 $t1 = __loadI64($l2 + 32);
-F2279::run(($l2 + 8) & 0xFFFFFFFF, $l1, 1, $t0, $t1);
+F2282::run(($l2 + 8) & 0xFFFFFFFF, $l1, 1, $t0, $t1);
 do {
 do {
 do {
@@ -38,7 +38,7 @@ if ($t6) { break 3; }
 $l4 = ($l1 & 0xFFFFFFFF);
 $t7 = __loadI64($l4);
 $l1 = $t7;
-$t8 = F2275::run();
+$t8 = F2278::run();
 __storeI64((($l3 & 0xFFFFFFFF)), $t8);
 __storeI328($l0, 1);
 __storeI64($l4, ($l1 & -65536) | 2);

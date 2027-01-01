@@ -1,26 +1,12 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2872 {
-public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
-do {
-$t0 = __loadI6432U($l0);
-$l1 = $t0;
-$t1 = ($l1 === 0);
-if ($t1) { break 1; }
-do {
-$t2 = (($l1 & 1) === 0);
-if ($t2) { break 1; }
-$t3 = F2096::run(0, 240, 1);
-__storeI32($l0, (($t3 & 0xFFFFFFFF)) | 1);
-return;
-} while (false);
-$t4 = F2096::run($l1, 240, 1);
-$l2 = ($t4 & 0xFFFFFFFF);
-__storeI32($l0, $l2);
-F73::run(($l2 + 72) & 0xFFFFFFFF);
-} while (false);
+public static function run($l0, $l1) {
+F2871::run($l0, $l1);
+F2871::run(($l0 + 24) & 0xFFFFFFFF, ($l1 + 24) & 0xFFFFFFFF);
+F2871::run(($l0 + 48) & 0xFFFFFFFF, ($l1 + 48) & 0xFFFFFFFF);
+F2871::run(($l0 + 72) & 0xFFFFFFFF, ($l1 + 72) & 0xFFFFFFFF);
+F2871::run(($l0 + 96) & 0xFFFFFFFF, ($l1 + 96) & 0xFFFFFFFF);
+F2871::run(($l0 + 120) & 0xFFFFFFFF, ($l1 + 120) & 0xFFFFFFFF);
 }
 }

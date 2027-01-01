@@ -19,7 +19,7 @@ The build reuses the [embedded engine](../../engine/) and worker source. It lowe
 
 `optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
 
-For handle initialization and name lookups, the translator checks a fingerprint of the generated arguments and function body before replacing a loop. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original loop. Review the new translation and test it against the original before updating a fingerprint.
+For handle initialization, name lookups and buffer appends, the translator checks a fingerprint of the generated arguments and function body. Appends that fit the current buffer read its header once. Growth, wide values and invalid addresses use the original checked code. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original implementation. Review the new translation and test it against the original before updating a fingerprint.
 
 ## Check the generated files
 

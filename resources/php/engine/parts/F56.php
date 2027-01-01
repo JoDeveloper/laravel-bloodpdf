@@ -5,12 +5,12 @@ public static function run() {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l0 = 0;
 do {
-$t0 = __loadI32(0 + 1298376);
+$t0 = __loadI32(0 + 1298632);
 $l0 = $t0;
 $t1 = ($l0 === 0);
 if ($t1) { break 1; }
-__storeI64(0 + 1296784, 0);
-__storeI32(0 + 1298376, 0);
+__storeI64(0 + 1297040, 0);
+__storeI32(0 + 1298632, 0);
 F10::run($l0);
 } while (false);
 }

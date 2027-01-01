@@ -6,7 +6,7 @@ global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $t0 = __loadI32($l0);
 $t1 = __loadI64($l0 + 8);
 $t2 = __loadI64($l0 + 16);
-F1594::run($t0, $t1, $t2);
+F1596::run($t0, $t1, $t2);
 $t3 = __loadI32($l0 + 24);
 $t4 = __loadI64($l0 + 32);
 $t5 = __loadI64($l0 + 40);

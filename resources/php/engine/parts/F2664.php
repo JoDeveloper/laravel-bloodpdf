@@ -1,42 +1,39 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2664 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, $l17, $l18, $l19, $l20, $l21, $l22, $l23, $l24, $l25, $l26, $l27, $l28, $l29, $l30, $l31, $l32) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-do {
-do {
-$t0 = __ltu64((__sub64(352, $l1)), $l3);
-if ($t0) { break 1; }
-do {
-$t1 = ($l3 !== 8);
-if ($t1) { break 1; }
-__storeI64((($l0 + (($l1 & 0xFFFFFFFF))) & 0xFFFFFFFF), $l2);
-return;
-} while (false);
-do {
-$t2 = __ltu64(3, $l3);
-if ($t2) { break 1; }
-$t3 = !__ltu64(350, $l1);
-if ($t3) { break 3; }
-F48::run(1704382179, 45);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-__storeI6432((($l0 + (($l1 & 0xFFFFFFFF))) & 0xFFFFFFFF), $l2);
-__storeI6432((((($l0 + (((__add64($l3, $l1)) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 4294967292) & 0xFFFFFFFF), __shru64($l2, ((($l3 << (3 & 63)) & 56) ^ 32)));
-return;
-} while (false);
-F49::run(1704382179);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-$l0 = ($l0 + (($l1 & 0xFFFFFFFF))) & 0xFFFFFFFF;
-__storeI6416($l0, $l2);
-do {
-$t4 = ($l1 === 350);
-if ($t4) { break 1; }
-__storeI648((($l0 + 2) & 0xFFFFFFFF), __shru64($l2, 16));
-return;
-} while (false);
-F48::run(1704382179, 50);
-throw new \RuntimeException('wasm trap: unreachable');
+__storeI328($l0 + 31, (((((($l32 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l32);
+__storeI328($l0 + 30, (((((($l31 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l31);
+__storeI328($l0 + 29, (((((($l30 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l30);
+__storeI328($l0 + 28, (((((($l29 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l29);
+__storeI328($l0 + 27, (((((($l28 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l28);
+__storeI328($l0 + 26, (((((($l27 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l27);
+__storeI328($l0 + 25, (((((($l26 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l26);
+__storeI328($l0 + 24, (((((($l25 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l25);
+__storeI328($l0 + 23, (((((($l24 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l24);
+__storeI328($l0 + 22, (((((($l23 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l23);
+__storeI328($l0 + 21, (((((($l22 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l22);
+__storeI328($l0 + 20, (((((($l21 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l21);
+__storeI328($l0 + 19, (((((($l20 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l20);
+__storeI328($l0 + 18, (((((($l19 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l19);
+__storeI328($l0 + 17, (((((($l18 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l18);
+__storeI328($l0 + 16, (((((($l17 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l17);
+__storeI328($l0 + 15, (((((($l16 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l16);
+__storeI328($l0 + 14, (((((($l15 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l15);
+__storeI328($l0 + 13, (((((($l14 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l14);
+__storeI328($l0 + 12, (((((($l13 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l13);
+__storeI328($l0 + 11, (((((($l12 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l12);
+__storeI328($l0 + 10, (((((($l11 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l11);
+__storeI328($l0 + 9, (((((($l10 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l10);
+__storeI328($l0 + 8, (((((($l9 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l9);
+__storeI328($l0 + 7, (((((($l8 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l8);
+__storeI328($l0 + 6, (((((($l7 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l7);
+__storeI328($l0 + 5, (((((($l6 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l6);
+__storeI328($l0 + 4, (((((($l5 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l5);
+__storeI328($l0 + 3, (((((($l4 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l4);
+__storeI328($l0 + 2, (((((($l3 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l3);
+__storeI328($l0 + 1, (((((($l2 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l2);
+__storeI328($l0, (((((($l1 + 4294967231) & 0xFFFFFFFF) & 255) < 26)) ? 32 : 0) | $l1);
 }
 }

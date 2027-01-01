@@ -9,7 +9,7 @@ $l3 = 0.0;
 $l4 = 0;
 $l2 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-F184::run(($l2 + 48) & 0xFFFFFFFF, $l1, 1234288);
+F184::run(($l2 + 48) & 0xFFFFFFFF, $l1, 1233952);
 $t0 = F197::run(($l2 + 48) & 0xFFFFFFFF, 1.0);
 $l3 = $t0;
 do {
@@ -24,7 +24,7 @@ if ($t3) { break 1; }
 __storeI64($l2 + 120, 0);
 __storeI64($l2 + 112, 10);
 __storeI32($l2 + 108, 0);
-__storeI32($l2 + 104, 1090224);
+__storeI32($l2 + 104, 1090195);
 F210::run($l2, (($l3 < (0.0))) ? (0.0) : $l3);
 $t4 = __loadI64($l2 + 16);
 $l4 = $t4;
@@ -39,7 +39,7 @@ $t7 = ($l4 < 1);
 if ($t7) { break 1; }
 F64::run(($l2 + 24) & 0xFFFFFFFF);
 } while (false);
-F188::run(($l2 + 104) & 0xFFFFFFFF, 1091203, 1, 4122274715);
+F188::run(($l2 + 104) & 0xFFFFFFFF, 1091174, 1, 4122274715);
 F189::run($l0, ($l2 + 104) & 0xFFFFFFFF);
 $t8 = __loadI64($l2 + 120);
 $t9 = ($t8 < 1);

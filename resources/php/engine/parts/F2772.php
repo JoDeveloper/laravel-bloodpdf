@@ -1,17 +1,21 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2772 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l2 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-__storeI64($l2 + 8, $l1);
-F2774::run($l0, ($l2 + 8) & 0xFFFFFFFF, 1819047278, 0, 0, 4);
-$t0 = __loadI64($l2 + 8);
-$l1 = $t0;
-$__bloodpdfEngineG0 = ($l2 + 16) & 0xFFFFFFFF;
-return $l1;
+$l4 = 0.0;
+$l5 = 0;
+$l6 = 0;
+$t0 = F2750::run($l2, $l3);
+$l4 = $t0;
+$l5 = $l1 << (62 & 63);
+$t1 = F2749::run($l2, $l3);
+$l6 = \unpack('q', \pack('e', $t1))[1];
+$t2 = __sub64(0, ($l1 & 1));
+$l1 = \unpack('q', \pack('e', $l4))[1];
+$t3 = ((__add64($l5, 4611686018427387904)) & (PHP_INT_MIN)) ^ $l6;
+$l6 = $t2 & ($l6 ^ $l1);
+__storeI64($l0 + 8, $t3 ^ $l6);
+__storeI64($l0, (($l5 & (PHP_INT_MIN)) ^ $l1) ^ $l6);
 }
 }

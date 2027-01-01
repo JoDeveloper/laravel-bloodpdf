@@ -5,13 +5,13 @@ public static function run() {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l0 = 0;
 do {
-$t0 = __loadI32(0 + 1294148);
+$t0 = __loadI32(0 + 1294404);
 $l0 = $t0;
 $t1 = (($l0 & 3) === 0);
 if ($t1) { break 1; }
-__storeI32(0 + 1294148, 2);
+__storeI32(0 + 1294404, 2);
 throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-__storeI32(0 + 1294148, $l0 | 1);
+__storeI32(0 + 1294404, $l0 | 1);
 }
 }

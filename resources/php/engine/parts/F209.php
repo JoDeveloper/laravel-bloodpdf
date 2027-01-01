@@ -11,7 +11,7 @@ $l3 = ($__bloodpdfEngineG0 - 80) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 do {
 do {
-$t0 = F248::run($l1, 1244984);
+$t0 = F248::run($l1, 1245240);
 $l1 = $t0;
 $t1 = ($l1 === 0);
 if ($t1) { break 1; }
@@ -39,7 +39,7 @@ F180::run(($l3 + 24) & 0xFFFFFFFF);
 break 2;
 } while (false);
 $l4 = 7;
-$l1 = 1088039;
+$l1 = 1088010;
 do {
 $l2 = __remu64($l2, 9);
 $t12 = __ltu64(7, $l2);

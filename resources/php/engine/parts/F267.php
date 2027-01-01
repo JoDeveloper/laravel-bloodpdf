@@ -25,14 +25,14 @@ $l6 = $t2;
 $t3 = ($l6 !== 0);
 if ($t3) { break 1; }
 $l1 = 0;
-$l7 = 1097374;
+$l7 = 1097345;
 $t4 = ($l4 === 0);
 if ($t4) { break 2; }
 F85::run($l5);
 $l3 = 0;
 break 2;
 } while (false);
-F2591::run(($l2 + 32) & 0xFFFFFFFF, $l5, $l6);
+F2595::run(($l2 + 32) & 0xFFFFFFFF, $l5, $l6);
 do {
 do {
 $t5 = __loadI64($l2 + 32);
@@ -43,7 +43,7 @@ $l3 = $l6;
 break 2;
 } while (false);
 $t7 = __loadI64($l2 + 40);
-F2620::run(($l2 + 8) & 0xFFFFFFFF, $l5, $l6, $t7);
+F2624::run(($l2 + 8) & 0xFFFFFFFF, $l5, $l6, $t7);
 $l1 = (int)(($l4 === 0));
 $t8 = __loadI64($l2 + 24);
 $l4 = $t8;

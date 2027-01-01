@@ -1,65 +1,86 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1232 {
-public static function run($l0) {
-global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-$t0 = __loadI64($l0 + 16);
-$l2 = $t0;
-$t1 = __loadI64($l0 + 8);
-$l3 = (int)(($l2 < -6917529027641081856));
-$l4 = ($l3) ? ((__shru64($l2, 56)) & 31) : $t1;
-$l2 = $l4;
-$t2 = __loadI32($l0);
-$l5 = ($l3) ? $l0 : $t2;
-$l0 = $l5;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+$l7 = 0;
+$l8 = 0;
+$l7 = 0;
+$l8 = 0;
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l6 = 0;
-$t3 = ($l2 === 0);
-if ($t3) { break 2; }
-$l2 = __add64($l2, -1);
-$t4 = __loadI328U($l0);
-$l3 = $t4;
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$t5 = ($l3 <= 215);
-if ($t5) { continue 1; }
-break;
-}
-__storeI64($l1 + 24, 0);
-__storeI64($l1 + 16, $l4);
-__storeI32($l1 + 8, $l5);
+$l1 = $l1 & 255;
+$t0 = ($l1 === ($l5 & 255));
+if ($t0) { break 1; }
+$l8 = 500000;
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t6 = F658::run(($l1 + 8) & 0xFFFFFFFF);
-$l0 = $t6;
-$t7 = ((($l0 + 4294959062) & 0xFFFFFFFF) < 5);
-if ($t7) { break 2; }
-$t8 = ((($l0 + 4294959002) & 0xFFFFFFFF) < 4);
-if ($t8) { break 2; }
-$t9 = ((($l0 + 4294959090) & 0xFFFFFFFF) < 2);
-if ($t9) { break 2; }
-$t10 = ($l0 === 1564);
-if ($t10) { break 2; }
-$t11 = ($l0 !== 1114112);
-if ($t11) { continue 1; }
+do {
+do {
+$t1 = ($l1 + 4294967295) & 0xFFFFFFFF;
+if ($t1 === 0) { break 1; } elseif ($t1 === 1) { break 2; } else { break 4; }
+} while (false);
+$t2 = (($l5 & 255) === 2);
+if ($t2) { break 2; }
 break 3;
-}
 } while (false);
-$l6 = 1;
+$t3 = (($l5 & 255) !== 1);
+if ($t3) { break 2; }
 } while (false);
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
-return $l6;
+$l8 = 50000;
+} while (false);
+$l1 = $l4 & 65535;
+$l5 = $l3 & 65535;
+$l4 = (($l1 > $l5)) ? $l1 : $l5;
+do {
+do {
+$l1 = $l0 & 65535;
+$l5 = (int)(($l1 < $l5));
+$t4 = $l5;
+if ($t4) { break 1; }
+$t5 = ($l1 <= $l4);
+if ($t5) { break 2; }
+} while (false);
+$l5 = ($l5) ? $l3 : $l4;
+$l3 = $l5 & 65535;
+$t6 = ($l3 === $l1);
+if ($t6) { break 1; }
+do {
+do {
+$t7 = (((($l0 + 4294966896) & 0xFFFFFFFF) & 65535) > 100);
+if ($t7) { break 1; }
+do {
+$t8 = (($l5 & 65535) <= ($l0 & 65535));
+if ($t8) { break 1; }
+$t9 = (($l5 & 65535) <= 500);
+if ($t9) { break 3; }
+} while (false);
+do {
+$t10 = (($l5 & 65535) >= ($l0 & 65535));
+if ($t10) { break 1; }
+$l7 = ((($l1 - $l3) & 0xFFFFFFFF) + 1000) & 0xFFFFFFFF;
+break 4;
+} while (false);
+$l7 = ((($l3 - $l1) & 0xFFFFFFFF) + 2000) & 0xFFFFFFFF;
+break 3;
+} while (false);
+do {
+$t11 = (($l0 & 65535) > 399);
+if ($t11) { break 1; }
+do {
+$t12 = (($l5 & 65535) >= ($l0 & 65535));
+if ($t12) { break 1; }
+$l7 = ($l1 - $l3) & 0xFFFFFFFF;
+break 4;
+} while (false);
+$l7 = ((($l3 - $l1) & 0xFFFFFFFF) + 1000) & 0xFFFFFFFF;
+break 3;
+} while (false);
+$t13 = (($l5 & 65535) > ($l0 & 65535));
+if ($t13) { break 1; }
+$l7 = ((($l1 - $l3) & 0xFFFFFFFF) + 1000) & 0xFFFFFFFF;
+break 2;
+} while (false);
+$l7 = ($l3 - $l1) & 0xFFFFFFFF;
+} while (false);
+$l5 = __sat_u32(((\abs(($l2 - $l6))) * (10.0)));
+return ((($l8 + (__mul32(((($l5 < 3999)) ? $l5 : 3999), 1000000))) & 0xFFFFFFFF) + $l7) & 0xFFFFFFFF;
 }
 }

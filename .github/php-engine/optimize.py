@@ -69,12 +69,28 @@ PACKED_STR_IDX = 'ef99f103692ef93b6b051ff7a71f87df50ad8e034b3c98b37053195f8471f8
 ASCII_CONTAINS_CI = '924841a7fb5dd5b77959f16afe004b072871fa1cffde2c0b886b76f8c61c6bba'
 # Blood 0.0.29 regenerated the same bodies with new helper IDs. Keep these
 # exact fingerprints separate so an unrelated function can never opt in.
-INITIALIZE_HANDLES_V18 = 'c85f2b669f2e1b05455d48471a1d9016399edc937d02c23d559375f4aa258cb5'
+INITIALIZE_HANDLES_V18 = 'bd8f7ae5d577bfec1e4582fce5722a6a8899ac0d41278607543b1865fb3ded0e'
 PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1fc3b570'
+BUFFER_PUSH_SLOT = '4295461691f922b07d655b283f14039e8c3d4bbc343f535a820dd1eff4e701f1'
+BUFFER_PUSH_SLOT_ALIGNED = 'a74879a7d680c0144a71bfbfb9169cb943c96833f0d7124e767c1b86eba9b5fe'
 
 
 def optimize_body(args, body):
     digest = sha256(f"{args}) {{\n{body}".encode()).hexdigest()
+    if digest in (BUFFER_PUSH_SLOT, BUFFER_PUSH_SLOT_ALIGNED):
+        # A wasm32 buffer holds a pointer, padding, u64 length and u64 capacity.
+        # Read the header once. For small in-capacity pushes the high word of
+        # the length stays zero and the address calculation fits a PHP integer.
+        # Keep the checked translation for growth, wide values and bad pointers.
+        start = '$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;'
+        return body.replace(start, r"""if ($l0 >= 0 && $l0 <= $__bloodpdfEngineN - 24 && $l1 >= 0 && $l1 <= 0x7FFFFFFF) {
+    [, $ptr, $len, $cap] = \unpack('P3', $__bloodpdfEngineM, $l0);
+    if ($len >= 0 && $len < $cap && $cap <= 0xFFFFFFFF) {
+        __storeI32($l0 + 8, $len + 1);
+        return (($ptr & 0xFFFFFFFF) + $len * $l1) & 0xFFFFFFFF;
+    }
+}
+""" + start, 1)
     if digest in (PACKED_STR_IDX, PACKED_STR_IDX_V18):
         # html.blood: the table starts at byte 1. Only whole, nonempty
         # entries can match. The number of earlier separators is the index.

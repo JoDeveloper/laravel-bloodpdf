@@ -39,7 +39,7 @@ $t5 = __ltu64(23, $l8);
 if ($t5) { break 1; }
 $t6 = __ltu64((__sub64(23, $l8)), $l3);
 if ($t6) { break 1; }
-F2560::run(__add64($l8, $l1), $l2, $l3);
+F2564::run(__add64($l8, $l1), $l2, $l3);
 $t7 = __loadI64((($l6 + 8) & 0xFFFFFFFF));
 $l8 = ((__add64($l8, $l3)) << (56 & 63)) | (PHP_INT_MIN);
 $t8 = __loadI64($l6);
@@ -52,13 +52,13 @@ if ($t9) { break 1; }
 $t10 = !__ltu64($l1, 2147483648);
 if ($t10) { break 3; }
 } while (false);
-$l11 = ($l10) ? 1097364 : (($l3 & 0xFFFFFFFF));
+$l11 = ($l10) ? 1097335 : (($l3 & 0xFFFFFFFF));
 $l12 = ($l10) ? 0 : (((__shru64($l3, 32)) & 0xFFFFFFFF));
 $t11 = __loadI64((($l6 + 16) & 0xFFFFFFFF));
 $l8 = ($l10) ? 0 : (($t11 & 72057594037927935) | $l8);
 break 3;
 } while (false);
-F2558::run(($l5 + 8) & 0xFFFFFFFF, $l9, $l8, $l7, $l2, $l3, $l4);
+F2562::run(($l5 + 8) & 0xFFFFFFFF, $l9, $l8, $l7, $l2, $l3, $l4);
 $t12 = __loadI64($l5 + 24);
 $l8 = $t12;
 $t13 = __loadI64($l5 + 16);

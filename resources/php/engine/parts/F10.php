@@ -29,7 +29,7 @@ $l2 = ($l1 + $l2) & 0xFFFFFFFF;
 } while (false);
 do {
 $l1 = ($l2 + $l0) & 0xFFFFFFFF;
-$t6 = __loadI32(0 + 1292420);
+$t6 = __loadI32(0 + 1292676);
 $t7 = ($l1 >= $t6);
 if ($t7) { break 1; }
 $t8 = __loadI32($l1);
@@ -44,7 +44,7 @@ F8::run($l0, $l2);
 } while (false);
 return;
 } while (false);
-F12::run(1097376);
+F12::run(1097348);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

@@ -24,7 +24,7 @@ __storeI64($l0, 0);
 break 2;
 } while (false);
 $t4 = __loadI32($l0);
-F2335::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 1, 1, 1);
+F2373::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 1, 1, 1);
 $t5 = __loadI64($l1 + 8);
 $l2 = $t5;
 $t6 = __loadI64($l1 + 16);

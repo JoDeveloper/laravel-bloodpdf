@@ -1,53 +1,44 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2049 {
-public static function run($l0) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
 $l3 = 0;
 $l4 = 0;
 $l5 = 0;
-$l6 = 0;
 do {
 do {
-$t0 = __loadI64((($l0 + 16) & 0xFFFFFFFF));
-$l1 = $t0;
-$t1 = __loadI64((($l0 + 8) & 0xFFFFFFFF));
-$l2 = (int)(($l1 < -6917529027641081856));
-$l1 = ($l2) ? ((__shru64($l1, 56)) & 31) : $t1;
-$t2 = (((int)(($l1 === 0))) === 0);
+do {
+$t0 = __loadI32($l1);
+$l3 = $t0;
+$t1 = __loadI32($l2);
+$l4 = ($l3 + $t1) & 0xFFFFFFFF;
+$t2 = ($l4 < $l3);
 if ($t2) { break 1; }
-$l3 = 0;
-break 2;
+$t3 = __loadI32($l1 + 4);
+$l3 = $t3;
+$t4 = __loadI32($l2 + 4);
+$l5 = ($l3 + $t4) & 0xFFFFFFFF;
+$t5 = ($l5 < $l3);
+if ($t5) { break 2; }
+$t6 = __loadI32($l1 + 8);
+$l1 = $t6;
+$t7 = __loadI32($l2 + 8);
+$l2 = ($l1 + $t7) & 0xFFFFFFFF;
+$t8 = ($l2 < $l1);
+if ($t8) { break 3; }
+__storeI32($l0 + 8, $l2);
+__storeI32($l0 + 4, $l5);
+__storeI32($l0, $l4);
+return;
 } while (false);
-$t3 = __loadI32($l0);
-$t4 = F1707::run(($l2) ? $l0 : $t3, $l1, 0);
-$l3 = $t4;
+F45::run(1117064094, 1);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$t5 = __loadI64($l0 + 56);
-$l1 = $t5;
-$l4 = 0;
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t6 = ($l1 === 0);
-if ($t6) { break 2; }
-$t7 = __loadI32($l0 + 48);
-$l2 = ($t7 + $l4) & 0xFFFFFFFF;
-$t8 = __loadI32($l2);
-$t9 = __loadI64((($l2 + 16) & 0xFFFFFFFF));
-$l5 = $t9;
-$l6 = (int)(($l5 < -6917529027641081856));
-$t10 = __loadI64((($l2 + 8) & 0xFFFFFFFF));
-$t11 = F1707::run(($l6) ? $l2 : $t8, ($l6) ? ((__shru64($l5, 56)) & 31) : $t10, 1);
-$l3 = $t11 | $l3;
-$l1 = __add64($l1, -1);
-$l4 = ($l4 + 24) & 0xFFFFFFFF;
-continue 1;
-}
+F45::run(1117064094, 6);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-return $l3;
+F45::run(1117064094, 11);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

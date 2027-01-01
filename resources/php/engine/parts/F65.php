@@ -20,9 +20,9 @@ $t2 = __loadI32($l1);
 $l5 = $t2;
 do {
 do {
-$t3 = F1698::run($l1);
+$t3 = F1703::run($l1);
 $l6 = $t3;
-$t4 = F1699::run($l1, $l6);
+$t4 = F1704::run($l1, $l6);
 $l7 = $t4;
 $t5 = __ltu64($l7, $l6);
 if ($t5) { break 1; }
@@ -32,7 +32,7 @@ if ($t6) { break 2; }
 F48::run(1430623518, 6);
 throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-F644::run(($l2 + 8) & 0xFFFFFFFF, (((($l3 < -6917529027641081856)) ? $l1 : $l5) + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF, __sub64($l7, $l6), 2861247037);
+F645::run(($l2 + 8) & 0xFFFFFFFF, (((($l3 < -6917529027641081856)) ? $l1 : $l5) + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF, __sub64($l7, $l6), 2861247037);
 $t7 = __loadI32($l2 + 12);
 $l1 = $t7;
 $t8 = __loadI64($l2 + 16);

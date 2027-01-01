@@ -10,7 +10,7 @@ $l4 = 0;
 $l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 $t0 = __loadI6432U($l0);
-F2335::run(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 80, 8, 3487039337);
+F2373::run(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 80, 8, 3487039337);
 $t1 = __loadI32($l3 + 8);
 $l4 = $t1;
 $t2 = __loadI64($l3 + 16);
@@ -26,7 +26,7 @@ if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 $t4 = ($l2 === 0);
 if ($t4) { break 2; }
 $l2 = __add64($l2, -1);
-F2073::run($l4);
+F2072::run($l4);
 $l4 = ($l4 + 80) & 0xFFFFFFFF;
 continue 1;
 }

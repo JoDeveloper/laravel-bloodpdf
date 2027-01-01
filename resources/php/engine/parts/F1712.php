@@ -1,30 +1,26 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1712 {
-public static function run($l0) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0;
 $l3 = 0;
-$l1 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
+$l4 = 0;
+$l3 = $l2 & 1;
+$l4 = ($l3) ? 46 : 0;
 do {
-do {
-$l2 = \unpack('q', \pack('e', $l0))[1];
-$l3 = $l2 & 9223372036854775807;
-$t0 = !__ltu64((__add64($l3, -4649438849678704640)), -285450810756694016);
-if ($t0) { break 1; }
-$t1 = F2757::run($l0, $l2, $l3);
-$l0 = $t1;
-break 2;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t0 = ($l1 === 0);
+if ($t0) { break 2; }
+$t1 = __loadI328U($l0);
+$l2 = $t1;
+$l4 = __add64((__mul64($l4, 31)), (((($l3) ? $l2 : (((((($l2 + 4294967205) & 0xFFFFFFFF) & 255) < 230)) ? $l2 : ($l2 | 32)))) & 255));
+$l1 = __add64($l1, -1);
+$l0 = ($l0 + 1) & 0xFFFFFFFF;
+continue 1;
+}
 } while (false);
-F2758::run($l1, $l0);
-$t2 = __loadF64($l1);
-$t3 = __loadI64($l1 + 8);
-$l0 = $t2 * (\unpack('e', \pack('q', (__add64((($t3 << (46 & 63)) & -4503599627370496), 4607182418800017408))))[1]);
-} while (false);
-$__bloodpdfEngineG0 = ($l1 + 16) & 0xFFFFFFFF;
-return $l0;
+return 1 << (((__shru64($l4, 6)) ^ $l4) & 63);
 }
 }

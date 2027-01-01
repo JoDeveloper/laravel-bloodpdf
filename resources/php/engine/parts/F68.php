@@ -8,6 +8,13 @@ $l3 = 0;
 $l4 = 0;
 $l5 = 0;
 $l6 = 0;
+if ($l0 >= 0 && $l0 <= $__bloodpdfEngineN - 24 && $l1 >= 0 && $l1 <= 0x7FFFFFFF) {
+    [, $ptr, $len, $cap] = \unpack('P3', $__bloodpdfEngineM, $l0);
+    if ($len >= 0 && $len < $cap && $cap <= 0xFFFFFFFF) {
+        __storeI32($l0 + 8, $len + 1);
+        return (($ptr & 0xFFFFFFFF) + $len * $l1) & 0xFFFFFFFF;
+    }
+}
 $l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 $t0 = __loadI32($l0);

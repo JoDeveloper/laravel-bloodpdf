@@ -11,7 +11,7 @@ $__bloodpdfEngineG0 = $l8;
 $l9 = ($l6 & 1) ? 1 : $l4;
 $l9 = $l9 & (__sub64(0, $l9));
 $l9 = (__ltu64(16, $l9)) ? $l9 : 16;
-F2565::run(($l8 + 8) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, (__ltu64($l9, 64)) ? $l9 : 64, $l7);
+F2569::run(($l8 + 8) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, (__ltu64($l9, 64)) ? $l9 : 64, $l7);
 do {
 $t0 = __loadI64($l8 + 8);
 $l4 = $t0;

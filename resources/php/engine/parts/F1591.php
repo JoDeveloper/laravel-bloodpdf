@@ -2,68 +2,20 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1591 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
 $l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-do {
-do {
-$t0 = ((($l1 + 4294967264) & 0xFFFFFFFF) < 95);
-if ($t0) { break 1; }
-$t1 = ((($l1 + 4294967136) & 0xFFFFFFFF) < 96);
-if ($t1) { break 1; }
-$l2 = 42;
-$t2 = ($l1 === 10004);
-if ($t2) { break 2; }
-$l2 = 63;
-$t3 = ($l1 > 65535);
-if ($t3) { break 2; }
-$l3 = 4294967295;
-$l4 = 1220864;
-$l5 = 35;
-$l6 = $l1 & 65535;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t4 = ($l5 === 0);
-if ($t4) { break 3; }
-$l5 = __add64($l5, -1);
-$l3 = ($l3 + 1) & 0xFFFFFFFF;
-$t5 = __loadI3216U($l4);
-$l1 = $t5;
-$l4 = ($l4 + 2) & 0xFFFFFFFF;
-$t6 = ($l1 !== $l6);
-if ($t6) { continue 1; }
-break;
-}
-$t7 = __loadI328U((($l3 + 1220934) & 0xFFFFFFFF));
-$l1 = $t7;
-} while (false);
-do {
-do {
-do {
-$l4 = $l1 & 255;
-$t8 = ((($l4 + 4294967256) & 0xFFFFFFFF) < 2);
-if ($t8) { break 1; }
-$t9 = ($l4 === 92);
-if ($t9) { break 1; }
-$t10 = (((($l1 + 4294967169) & 0xFFFFFFFF) & 255) < 161);
-if ($t10) { break 2; }
-break 3;
-} while (false);
-F99::run($l0, 92);
-break 2;
-} while (false);
-F99::run($l0, 92);
-F99::run($l0, (($l1 & 192) >> (6 & 31)) | 48);
-F99::run($l0, (($l1 >> (3 & 31)) & 7) | 48);
-$l2 = ($l1 & 7) | 48;
-break 2;
-} while (false);
-$l2 = $l1;
-} while (false);
-F99::run($l0, $l2);
+$l2 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+$t0 = __loadI328U(((($l1 & 15) + 1244352) & 0xFFFFFFFF));
+__storeI328($l2 + 15, $t0);
+$t1 = __loadI328U((((($l1 >> (4 & 31)) & 15) + 1244352) & 0xFFFFFFFF));
+__storeI328($l2 + 14, $t1);
+$t2 = __loadI328U((((($l1 >> (8 & 31)) & 15) + 1244352) & 0xFFFFFFFF));
+__storeI328($l2 + 13, $t2);
+$t3 = __loadI328U((((($l1 & 61440) >> (12 & 31)) + 1244352) & 0xFFFFFFFF));
+__storeI328($l2 + 12, $t3);
+F214::run($l0, ($l2 + 12) & 0xFFFFFFFF, 4);
+$__bloodpdfEngineG0 = ($l2 + 16) & 0xFFFFFFFF;
 }
 }

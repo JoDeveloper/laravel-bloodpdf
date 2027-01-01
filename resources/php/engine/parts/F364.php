@@ -34,7 +34,7 @@ $t2 = __loadI64($l3 + 40);
 __storeI64($l3 + 112, $t2);
 $t3 = __loadI64($l3 + 32);
 __storeI64($l3 + 104, $t3);
-F829::run(($l3 + 8) & 0xFFFFFFFF, ($l3 + 104) & 0xFFFFFFFF);
+F831::run(($l3 + 8) & 0xFFFFFFFF, ($l3 + 104) & 0xFFFFFFFF);
 $t4 = __loadI64($l3 + 24);
 $l7 = $t4;
 $t5 = __loadI64($l3 + 16);
@@ -94,7 +94,7 @@ if ($t18) { continue 2; }
 do {
 $t19 = __loadI32($l5 + 24);
 $l10 = ($t19 + $l9) & 0xFFFFFFFF;
-$t20 = F66::run($l10, 1240368);
+$t20 = F66::run($l10, 1240624);
 $t21 = (($t20 & 1) === 0);
 if ($t21) { break 1; }
 $t22 = __loadI64($l10 + 16);
@@ -138,7 +138,7 @@ $t36 = __loadI64($l3 + 96);
 $t37 = __loadI32($l3 + 56);
 $t38 = __loadI32($l3 + 60);
 $t39 = __loadI64($l3 + 64);
-F1615::run(($l3 + 152) & 0xFFFFFFFF, $t33, $t34, $t35, $t36, $t37, $t38, $t39, $l8);
+F1617::run(($l3 + 152) & 0xFFFFFFFF, $t33, $t34, $t35, $t36, $t37, $t38, $t39, $l8);
 } while (false);
 $l7 = __add64($l7, -1);
 $l9 = ($l9 + 56) & 0xFFFFFFFF;

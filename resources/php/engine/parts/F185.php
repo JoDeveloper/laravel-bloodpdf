@@ -34,7 +34,7 @@ do {
 $l6 = (int)(($l4 < -6917529027641081856));
 $l1 = ($l6) ? (($l1 + 8) & 0xFFFFFFFF) : $l5;
 $l3 = ($l6) ? ((__shru64($l4, 56)) & 31) : $l3;
-$t5 = F2605::run($l1, $l3, 0, ($l2 + 232) & 0xFFFFFFFF);
+$t5 = F2609::run($l1, $l3, 0, ($l2 + 232) & 0xFFFFFFFF);
 $l7 = $t5;
 $t6 = ($l7 === 0);
 if ($t6) { break 1; }
@@ -42,7 +42,7 @@ $t7 = __loadI64($l2 + 232);
 $l4 = $t7;
 break 2;
 } while (false);
-F2606::run(($l2 + 144) & 0xFFFFFFFF, $l1, $l3, ($l2 + 224) & 0xFFFFFFFF);
+F2610::run(($l2 + 144) & 0xFFFFFFFF, $l1, $l3, ($l2 + 224) & 0xFFFFFFFF);
 $t8 = __loadI64($l2 + 152);
 $l4 = $t8;
 $t9 = __loadI328U($l2 + 144);

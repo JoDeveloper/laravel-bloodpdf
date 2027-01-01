@@ -2,12 +2,12 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1239 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 do {
-$t0 = __loadI328U($l0);
-$t1 = ($t0 !== 1);
-if ($t1) { break 1; }
-F64::run(($l0 + 80) & 0xFFFFFFFF);
+$t0 = (($l0 & 1) === 0);
+if ($t0) { break 1; }
+F48::run(1054274592, 4294967295);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
+return $l0;
 }
 }

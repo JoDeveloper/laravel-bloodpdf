@@ -1,9 +1,19 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1003 {
-public static function run($l0) {
-$t0 = F375::run($l0 * (100.0), -32700.0, 32700.0);
-$l0 = \floor((((($l0 < (0.0))) ? (-0.5) : (0.5)) + $t0));
-return (($l0 != $l0)) ? 0 : (__sat_s32((__fmin((__fmax($l0, (-32768.0))), (32767.0)))));
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+F1901::run($l3, $l1, $l2, 0);
+$t0 = __loadI64($l3);
+$l4 = $t0;
+$t1 = __loadI64($l3 + 8);
+__storeI64($l0 + 8, $t1);
+__storeI64($l0, $l4);
+$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
 }
 }

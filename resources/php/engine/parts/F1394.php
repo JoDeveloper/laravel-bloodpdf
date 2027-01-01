@@ -1,15 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1394 {
-public static function run($l0, $l1, $l2, $l3) {
-$l4 = 0.0;
-do {
-$l3 = $l3 & 255;
-$t0 = ($l3 === 255);
-if ($t0) { break 1; }
-$l4 = __fdiv(((float)$l3), (255.0));
-$t1 = F840::run($l0, $l1, $l4, $l4);
-F1386::run($l2, $t1);
-} while (false);
+public static function run($l0, $l1) {
+F98::run($l0, 1061113, 3);
+F666::run($l0, $l1);
+F98::run($l0, 1093914, 4);
 }
 }

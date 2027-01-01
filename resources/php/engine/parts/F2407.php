@@ -1,54 +1,73 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2407 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
 $l6 = 0;
 $l7 = 0;
-$l6 = ($__bloodpdfEngineG0 - 640) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l6;
-__storeI328($l6 + 424, 0);
-__storeI328($l6 + 24, 0);
-__storeI328($l6 + 344, 0);
-__storeI328($l6 + 504, 0);
-__storeI328($l6 + 184, 0);
-__fill($__bloodpdfEngineM, ($l6 + 544) & 0xFFFFFFFF, 0, 48);
-__storeI64($l6 + 624, 0);
-__storeI32($l6 + 631, 0);
-__storeI3216($l6 + 635, 0);
-__storeI64($l6 + 592, 4607182418800017408);
-__storeI328($l6 + 637, 0);
-__storeI64($l6 + 616, 4607182418800017408);
-__storeI64($l6 + 608, 4607182418800017408);
-__storeI64($l6 + 600, 0);
-__storeI32($l6 + 625, $l5);
-__storeI328($l6 + 624, 1);
-F75::run(($l6 + 8) & 0xFFFFFFFF, 0, 4, 0, 56, 2574626269);
-$t0 = __loadI64($l6 + 16);
-$l7 = $t0;
-$t1 = __loadI32($l6 + 8);
-$l5 = $t1;
-__storeF64($l5 + 16, $l2);
-__storeF64($l5 + 8, $l1);
-__storeI328($l5, 0);
-__storeI328((($l5 + 224) & 0xFFFFFFFF), 3);
-$l4 = $l2 + $l4;
-__storeF64((($l5 + 184) & 0xFFFFFFFF), $l4);
-__storeF64((($l5 + 176) & 0xFFFFFFFF), $l1);
-__storeI328((($l5 + 168) & 0xFFFFFFFF), 1);
-__storeF64((($l5 + 128) & 0xFFFFFFFF), $l4);
-$l1 = $l1 + $l3;
-__storeF64((($l5 + 120) & 0xFFFFFFFF), $l1);
-__storeI328((($l5 + 112) & 0xFFFFFFFF), 1);
-__storeF64((($l5 + 72) & 0xFFFFFFFF), $l2);
-__storeF64((($l5 + 64) & 0xFFFFFFFF), $l1);
-__storeI328((($l5 + 56) & 0xFFFFFFFF), 1);
-__storeI64($l6 + 552, 5);
-__storeI32($l6 + 548, 0);
-__storeI64($l6 + 560, $l7);
-__storeI32($l6 + 544, $l5);
-F1357::run($l0, ($l6 + 24) & 0xFFFFFFFF);
-$__bloodpdfEngineG0 = ($l6 + 640) & 0xFFFFFFFF;
+$l3 = 0;
+$l4 = 1;
+$l5 = 0;
+do {
+do {
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$l6 = ($l0 + (((($l3 & 0xFFFFFFFF)) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+do {
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+do {
+$t0 = ($l2 !== $l3);
+if ($t0) { break 1; }
+$l3 = 0;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t1 = __ltu64(1, $l5);
+if ($t1) { break 4; }
+$t2 = !__ltu64($l3, $l2);
+if ($t2) { break 4; }
+$t3 = ($l1 === $l3);
+if ($t3) { break 7; }
+do {
+$t4 = __loadI32($l0);
+$t5 = $t4;
+if ($t5) { break 1; }
+__storeI32($l0, 1);
+$l5 = __add64($l5, 1);
+} while (false);
+$l0 = ($l0 + 4) & 0xFFFFFFFF;
+$l3 = __add64($l3, 1);
+continue 1;
+}
+} while (false);
+$t6 = ($l1 === $l3);
+if ($t6) { break 4; }
+$l3 = __add64($l3, 1);
+$t7 = __loadI32($l6);
+$l7 = $t7;
+$l6 = ($l6 + 4) & 0xFFFFFFFF;
+$t8 = ($l7 === 0);
+if ($t8) { continue 1; }
+break;
+}
+$l6 = $l4 & 1;
+$l5 = 1;
+$l4 = 0;
+$t9 = $l6;
+if ($t9) { continue 2; }
+} while (false);
+break;
+}
+return;
+} while (false);
+F48::run(686485517, 8);
+throw new \RuntimeException('wasm trap: unreachable');
+} while (false);
+F48::run(686485517, 40);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

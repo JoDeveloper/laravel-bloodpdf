@@ -1,48 +1,46 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2364 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l4 = ($__bloodpdfEngineG0 - 176) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-F184::run(($l4 + 120) & 0xFFFFFFFF, $l1, 1234456);
-$t0 = F197::run(($l4 + 120) & 0xFFFFFFFF, 1.0);
-$l5 = $t0;
+$l3 = 0;
+$l3 = 0;
 do {
-$t1 = __loadI328U($l4 + 120);
-$t2 = ($t1 < 2);
-if ($t2) { break 1; }
-F180::run(($l4 + 120) & 0xFFFFFFFF);
-} while (false);
-F184::run(($l4 + 64) & 0xFFFFFFFF, $l1, 1234048);
-$t3 = F197::run(($l4 + 64) & 0xFFFFFFFF, 0.0);
-$l6 = $t3;
-do {
-$t4 = __loadI328U($l4 + 64);
-$t5 = ($t4 < 2);
+$t0 = ($l0 === 4294967295);
+if ($t0) { break 1; }
+$t1 = !__ltu64($l0, $l2);
+if ($t1) { break 1; }
+$l3 = 1;
+$l0 = ($l1 + (__mul32($l0, 696))) & 0xFFFFFFFF;
+$t2 = __loadI32($l0 + 656);
+$t3 = ($t2 !== 2294967296);
+if ($t3) { break 1; }
+$t4 = __loadI328U($l0 + 648);
+$t5 = $t4;
 if ($t5) { break 1; }
-F180::run(($l4 + 64) & 0xFFFFFFFF);
+$t6 = __loadI64((($l0 + 248) & 0xFFFFFFFF));
+$t7 = ($t6 !== 0);
+if ($t7) { break 1; }
+$t8 = __loadI64((($l0 + 200) & 0xFFFFFFFF));
+$t9 = ($t8 !== 0);
+if ($t9) { break 1; }
+$t10 = __loadI64((($l0 + 464) & 0xFFFFFFFF));
+$t11 = ($t10 !== 0);
+if ($t11) { break 1; }
+$t12 = __loadI64((($l0 + 488) & 0xFFFFFFFF));
+$t13 = ($t12 !== 0);
+if ($t13) { break 1; }
+$t14 = __loadI328U($l0 + 691);
+$t15 = $t14;
+if ($t15) { break 1; }
+$t16 = __loadF64($l0 + 584);
+$t17 = ($t16 > (0.5));
+if ($t17) { break 1; }
+$t18 = __loadF64($l0 + 600);
+$t19 = ($t18 > (0.5));
+if ($t19) { break 1; }
+$l3 = 0;
 } while (false);
-F184::run(($l4 + 8) & 0xFFFFFFFF, $l1, 1234024);
-$t6 = F197::run(($l4 + 8) & 0xFFFFFFFF, 0.8);
-$l7 = $t6;
-do {
-$t7 = __loadI328U($l4 + 8);
-$t8 = ($t7 < 2);
-if ($t8) { break 1; }
-F180::run(($l4 + 8) & 0xFFFFFFFF);
-} while (false);
-$t9 = F198::run(1.0, $l5);
-$t10 = $l3 * $l7;
-$l3 = $t9;
-$l5 = __fdiv($t10, $l3);
-__storeF64($l0 + 8, $l5);
-__storeF64($l0, ((($l6 + (0.5)) - ($l3 * (0.5))) * $l5) + $l2);
-$__bloodpdfEngineG0 = ($l4 + 176) & 0xFFFFFFFF;
+return $l3;
 }
 }

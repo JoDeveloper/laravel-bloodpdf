@@ -2,49 +2,37 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2959 {
 public static function run($l0) {
-global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0;
-$l3 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
+F2960::run(($l0 + 272) & 0xFFFFFFFF);
+F1909::run(($l0 + 296) & 0xFFFFFFFF);
+F1909::run(($l0 + 320) & 0xFFFFFFFF);
+F2914::run(($l0 + 344) & 0xFFFFFFFF);
+F661::run(($l0 + 368) & 0xFFFFFFFF);
+$t0 = __loadI32($l0 + 392);
+$t1 = __loadI64($l0 + 400);
+$t2 = __loadI64($l0 + 408);
+F347::run($t0, $t1, $t2);
+F1909::run(($l0 + 416) & 0xFFFFFFFF);
+F319::run(($l0 + 144) & 0xFFFFFFFF);
+F1909::run(($l0 + 440) & 0xFFFFFFFF);
 do {
-$t0 = __loadI64($l0 + 16);
-$t1 = ($t0 === 0);
-if ($t1) { break 1; }
+$t3 = __loadI64($l0 + 480);
+$t4 = ($t3 === 0);
+if ($t4) { break 1; }
+$t5 = __loadI6432U($l0 + 464);
+F85::run($t5);
+} while (false);
 do {
-$t2 = __loadI64($l0 + 8);
-$l2 = $t2;
-$t3 = ($l2 !== 0);
-if ($t3) { break 1; }
-__storeI64($l0 + 16, 0);
-__storeI64($l0 + 8, 0);
-__storeI64($l0, 0);
-break 2;
+$t6 = __loadI64($l0 + 504);
+$t7 = ($t6 === 0);
+if ($t7) { break 1; }
+$t8 = __loadI6432U($l0 + 488);
+F85::run($t8);
 } while (false);
-$t4 = __loadI32($l0);
-F2335::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 104, 8, 1);
-$t5 = __loadI32($l1 + 8);
-$l3 = $t5;
-$t6 = __loadI64($l1 + 16);
-$l2 = $t6;
-$t7 = __loadI64($l1 + 24);
-__storeI64($l0 + 16, $t7);
-__storeI64($l0 + 8, $l2);
-__storeI32($l0 + 4, 0);
-__storeI32($l0, $l3);
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t8 = ($l2 === 0);
-if ($t8) { break 2; }
-$l2 = __add64($l2, -1);
-F2960::run($l3);
-$l3 = ($l3 + 104) & 0xFFFFFFFF;
-continue 1;
-}
-} while (false);
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
+$t9 = __loadI32($l0 + 512);
+$t10 = __loadI64($l0 + 520);
+$t11 = __loadI64($l0 + 528);
+F347::run($t9, $t10, $t11);
+F2251::run($l0);
 }
 }

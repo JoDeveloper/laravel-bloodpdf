@@ -11,7 +11,7 @@ $l5 = 0;
 $l6 = 0;
 $l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
-F2553::run($l3, $l0, $l1, $l2);
+F2557::run($l3, $l0, $l1, $l2);
 $t0 = __loadI64($l3 + 8);
 $l0 = $t0;
 do {
@@ -21,7 +21,7 @@ do {
 $l1 = $l1 & (__sub64(0, $l1));
 $t1 = __ltu64($l1, 17);
 if ($t1) { break 1; }
-$t2 = F2549::run($l0, $l1);
+$t2 = F2553::run($l0, $l1);
 $l4 = $t2;
 $t3 = ($l4 === 0);
 if ($t3) { break 2; }
@@ -76,8 +76,8 @@ $t9 = !__ltu64($l1, $l0);
 if ($t9) { break 1; }
 __storeI64((($l5 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF), 0);
 } while (false);
-$t10 = __loadI64(0 + 1296808);
-__storeI64(0 + 1296808, __add64($t10, $l0));
+$t10 = __loadI64(0 + 1297064);
+__storeI64(0 + 1297064, __add64($t10, $l0));
 $__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
 return $l4;
 }

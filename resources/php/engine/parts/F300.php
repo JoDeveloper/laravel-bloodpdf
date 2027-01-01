@@ -37,7 +37,7 @@ do {
 do {
 do {
 do {
-$t4 = F66::run(($l4 + 24) & 0xFFFFFFFF, 1233056);
+$t4 = F66::run(($l4 + 24) & 0xFFFFFFFF, 1233160);
 $t5 = (($t4 & 1) === 0);
 if ($t5) { break 1; }
 $l6 = (($l5 < -6917529027641081856)) ? $l7 : $l6;
@@ -109,7 +109,7 @@ $t20 = ($l5 < 1);
 if ($t20) { break 1; }
 F64::run(($l4 + 24) & 0xFFFFFFFF);
 } while (false);
-F2298::run($l10, $l2, $l3, $l6);
+F2311::run($l10, $l2, $l3, $l6);
 break 4;
 } while (false);
 do {
@@ -120,7 +120,7 @@ if ($t21) { break 2; }
 do {
 $t22 = __loadI32($l1);
 $l9 = ($t22 + $l2) & 0xFFFFFFFF;
-$t23 = F2299::run(($l9 + 96) & 0xFFFFFFFF, $l8, $l7);
+$t23 = F2312::run(($l9 + 96) & 0xFFFFFFFF, $l8, $l7);
 $t24 = $t23 & 1;
 if ($t24) { break 1; }
 $l2 = ($l2 + 136) & 0xFFFFFFFF;
@@ -135,7 +135,7 @@ $t26 = ($t25 < 1);
 if ($t26) { break 1; }
 F64::run(($l4 + 24) & 0xFFFFFFFF);
 } while (false);
-F2298::run($l10, $l9, $l3, $l6);
+F2311::run($l10, $l9, $l3, $l6);
 break 4;
 } while (false);
 $l2 = 0;

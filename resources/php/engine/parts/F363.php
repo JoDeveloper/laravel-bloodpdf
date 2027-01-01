@@ -41,7 +41,7 @@ $t2 = __loadI64($l4 + 56);
 __storeI64($l4 + 80, $t2);
 $t3 = __loadI64($l4 + 48);
 __storeI64($l4 + 72, $t3);
-F829::run(($l4 + 24) & 0xFFFFFFFF, ($l4 + 72) & 0xFFFFFFFF);
+F831::run(($l4 + 24) & 0xFFFFFFFF, ($l4 + 72) & 0xFFFFFFFF);
 $t4 = __loadI64($l4 + 40);
 $l11 = $t4;
 $t5 = __loadI64($l4 + 32);
@@ -132,7 +132,7 @@ __storeF64($l4 + 104, $l7);
 __storeF64($l4 + 96, $l7);
 __storeI64($l4 + 168, 4624971637328130867);
 __storeI64($l4 + 160, 4624971637328130867);
-F971::run(($l4 + 8) & 0xFFFFFFFF, ($l14 + 24) & 0xFFFFFFFF, ($l4 + 96) & 0xFFFFFFFF);
+F945::run(($l4 + 8) & 0xFFFFFFFF, ($l14 + 24) & 0xFFFFFFFF, ($l4 + 96) & 0xFFFFFFFF);
 $t26 = __loadI64($l4 + 8);
 $t27 = ($t26 === 1);
 if ($t27) { break 2; }

@@ -64,6 +64,21 @@ final class NativePhpTest extends TestCase
         self::assertSame($render(), $pdf);
     }
 
+    public function test_streamed_invoices_match_with_escaped_text_and_late_column_widths(): void
+    {
+        $html = '<style>table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #ccc;padding:4pt}'
+            .'.amount{text-align:right;font-variant-numeric:tabular-nums}</style><table><tbody>'
+            .str_repeat('<tr><td>Item (A) \\ B</td><td class="amount">35.20</td></tr>', 160)
+            .'<tr><td>Café</td><td class="amount">1,000,000.00</td></tr>'
+            .'<tr><td colspan="2"><b>End of invoice</b></td></tr></tbody></table>';
+        $render = static fn () => Pdf::html($html)->format('A4')->margin(12)->output();
+        $pdf = $render();
+        self::assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+
+        config(['bloodpdf.runtime' => 'auto']);
+        self::assertSame($render(), $pdf);
+    }
+
     public function test_paged_media_keyword_can_span_two_html_scan_chunks(): void
     {
         $prefix = '<!doctype html><p>Claim<!--';

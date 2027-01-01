@@ -10,7 +10,7 @@ if ($t1) { break 1; }
 $t2 = __loadI6432U($l0 + 128);
 F85::run($t2);
 } while (false);
-F624::run($l0);
-F1905::run(($l0 + 152) & 0xFFFFFFFF);
+F625::run($l0);
+F1909::run(($l0 + 152) & 0xFFFFFFFF);
 }
 }

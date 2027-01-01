@@ -7,7 +7,7 @@ do {
 $t0 = __loadI328U($l0);
 $t1 = ($t0 !== 1);
 if ($t1) { break 1; }
-F3112::run(($l0 + 8) & 0xFFFFFFFF);
+F661::run(($l0 + 16) & 0xFFFFFFFF);
 } while (false);
 }
 }

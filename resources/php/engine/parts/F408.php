@@ -96,7 +96,7 @@ if ($t41) { break 1; }
 $t42 = __loadI64((($l1 + 1792) & 0xFFFFFFFF));
 $t43 = ($t42 !== 0);
 if ($t43) { break 1; }
-$t44 = F1976::run($l1);
+$t44 = F1981::run($l1);
 $t45 = ($l7 | $t44) & 1;
 if ($t45) { break 4; }
 do {
@@ -132,7 +132,7 @@ $t62 = __loadI64((($l1 + 1936) & 0xFFFFFFFF));
 $t63 = ($t62 !== 0);
 if ($t63) { break 1; }
 $l5 = 1;
-$t64 = F548::run($l1);
+$t64 = F549::run($l1);
 $t65 = $t64 & 1;
 if ($t65) { break 1; }
 $t66 = __loadI328U($l1 + 3044);

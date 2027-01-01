@@ -7,7 +7,7 @@ global $__bloodpdfEngineG0;
 $l4 = 0;
 $l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
-F2565::run(($l4 + 8) & 0xFFFFFFFF, 0, 0, 0, $l1, $l2, 0, 8, $l3);
+F2569::run(($l4 + 8) & 0xFFFFFFFF, 0, 0, 0, $l1, $l2, 0, 8, $l3);
 do {
 $t0 = __loadI64($l4 + 8);
 $l3 = $t0;

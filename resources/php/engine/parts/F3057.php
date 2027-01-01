@@ -17,7 +17,7 @@ if ($t1) { break 2; }
 $t2 = __loadI32($l3);
 $t3 = __loadI64($l3 + 8);
 $t4 = __loadI64($l3 + 16);
-F347::run($t2, $t3, $t4);
+F1240::run($t2, $t3, $t4);
 $l1 = __add64($l1, -1);
 $l3 = ($l3 + 24) & 0xFFFFFFFF;
 continue 1;

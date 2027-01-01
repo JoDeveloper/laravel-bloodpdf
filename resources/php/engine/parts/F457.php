@@ -60,7 +60,7 @@ $l2 = $t10;
 $t11 = __loadI32($l5 + 32);
 $t12 = __loadI32($l5 + 36);
 $t13 = __loadI64($l5 + 40);
-F1537::run(($l5 + 104) & 0xFFFFFFFF, $l3, $t11, $t12, $t13, $l2);
+F1533::run(($l5 + 104) & 0xFFFFFFFF, $l3, $t11, $t12, $t13, $l2);
 $l4 = __add64($l4, -1);
 $l3 = ($l3 + 48) & 0xFFFFFFFF;
 continue 1;

@@ -1,5 +1,31 @@
 # Native invoice benchmarks
 
+## Optimized BloodPDF 1.8.0
+
+For a 1,000-item invoice, a reused worker took 3.049 ms, down from 4.215 ms. PHP took 2.59 seconds, down from 4.07 seconds. Both still took longer than 1.7.0. The optimized build beat the initial 1.8.0 median in all 30 reused-worker blocks and all three PHP blocks at this size.
+
+Median time in milliseconds on an Apple M4 running macOS 27.4, PHP 8.4.29 and Laravel 13.50.0. CLI OPcache and JIT were disabled. Both change columns compare the optimized build with the named version. Negative values mean less time.
+
+| Renderer | Items per invoice | 1.7.0 | Initial 1.8.0 | Optimized 1.8.0 | vs initial 1.8.0 | vs 1.7.0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh worker | 8 | 3.128 | 3.258 | 3.253 | -0.2% | +4.0% |
+| Fresh worker | 160 | 3.565 | 3.921 | 3.804 | -3.0% | +6.7% |
+| Fresh worker | 1,000 | 5.911 | 7.959 | 6.907 | -13.2% | +16.8% |
+| Reused worker | 8 | 0.268 | 0.303 | 0.303 | -0.1% | +13.1% |
+| Reused worker | 160 | 0.604 | 0.878 | 0.733 | -16.5% | +21.3% |
+| Reused worker | 1,000 | 2.355 | 4.215 | 3.049 | -27.6% | +29.5% |
+| PHP | 8 | 118.521 | 145.776 | 141.444 | -3.0% | +19.3% |
+| PHP | 160 | 445.605 | 676.264 | 535.012 | -20.9% | +20.1% |
+| PHP | 1,000 | 2,028.913 | 4,067.853 | 2,592.606 | -36.3% | +27.8% |
+| 8 separate exports | 1,000 | 59.112 | 77.387 | 66.176 | -14.5% | +12.0% |
+| 8 in one batch | 1,000 | 34.792 | 50.228 | 40.639 | -19.1% | +16.8% |
+
+The [raw timings](engine-1.8.0-tables.csv) cover [1.7.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1), [initial 1.8.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/9e27faf0042efc5c4347b5ce74bcd57369a1cdd7) and the [optimized worker bundle](https://github.com/JoDeveloper/laravel-bloodpdf/tree/49b1b8bf30f9557afaf41b07e13569bb4ca58467/resources/bin) with its matching PHP renderer. Each block ran all three versions in separate PHP processes, rotating which went first. We warmed up each case before timing and calculated changes from unrounded medians.
+
+- **Single invoices.** We timed `Pdf::html($html)->format('A4')->margin(12)->output()` after rendering the [Blade view](../.github/comparison/invoice.blade.php). Fresh workers rendered their first invoice. Reused workers rendered a different invoice before the timed call. At 8 and 160 items we took 300 native and 30 PHP samples per case in blocks of 10. At 1,000 items we took 90 native and 9 PHP samples in blocks of 3.
+- **Groups of eight.** The final two rows measure total time for eight 1,000-item invoices, including Blade rendering. We alternated separate exports and `Pdf::nativeBatch()` using the [batch benchmark](native-batch.php) workload for 30 rounds in blocks of 10.
+- **Output checks.** Every measured PDF from the optimized build matched the corresponding initial 1.8.0 PDF byte for byte. Within each version, fresh and reused workers agreed with PHP for every shared invoice number. Separate and batch exports had identical keys and PDF bytes. Poppler checked the first and last individual PDFs of each block for A4 dimensions, products, prices and totals. All three builds produced 1, 5 and 28 pages for 8, 160 and 1,000 items respectively.
+
 ## BloodPDF engine 1.7.0 to 1.8.0
 
 The 160-item invoice took 0.36 ms longer on a reused worker and 237 ms longer in PHP. Starting a fresh worker for an 8-item invoice took about the same time. The table shows median elapsed time on an Apple M4 running macOS 27.4, PHP 8.4.29 and Laravel 13.50.0. CLI OPcache and JIT were off.

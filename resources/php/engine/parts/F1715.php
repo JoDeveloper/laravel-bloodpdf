@@ -1,107 +1,152 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1715 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0;
-$l9 = 0;
+$l14 = 0;
+$l15 = 0;
+$l16 = 0.0;
+$l17 = 0.0;
+$l14 = 1;
 do {
 do {
 do {
-$l2 = __add64($l1, 1);
-$t0 = ($l2 === 0);
-if ($t0) { break 1; }
-$t1 = __loadI64($l0 + 16);
-$l1 = $t1;
-$t2 = __loadI64($l0 + 8);
-$l3 = (int)(($l1 < -6917529027641081856));
-$l4 = ($l3) ? ((__shru64($l1, 56)) & 31) : $t2;
-$t3 = __loadI32($l0);
-$l5 = ($l3) ? $l0 : $t3;
-$l6 = 1;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l7 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l8 = $l2;
-$t4 = (__s32($l6) < __s32(1));
-if ($t4) { break 5; }
-$l0 = ($l5 + (($l8 & 0xFFFFFFFF))) & 0xFFFFFFFF;
-$l9 = $l7 & 255;
-$l1 = $l8;
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t5 = !__ltu64($l1, $l4);
-if ($t5) { break 7; }
-$t6 = __loadI328U($l0);
-$l3 = $t6;
-$t7 = ($l9 === 0);
-if ($t7) { break 2; }
-$l2 = __add64($l1, 1);
-do {
-$t8 = ($l3 !== 92);
-if ($t8) { break 1; }
-$l0 = ($l0 + 2) & 0xFFFFFFFF;
-$l1 = __add64($l1, 2);
-$t9 = __ltu64($l2, $l4);
-if ($t9) { continue 2; }
+$t0 = __loadI64($l2 + 16);
+$l15 = $t0;
+$t1 = __loadI64($l2 + 8);
+$t2 = (((($l15 < -6917529027641081856)) ? ((__shru64($l15, 56)) & 31) : $t1) !== 0);
+if ($t2) { break 1; }
+$l16 = 0.0;
+$l11 = $l1;
+break 2;
 } while (false);
-break;
-}
-$l7 = (($l3 === $l9)) ? 0 : $l7;
-continue 2;
-} while (false);
-$l2 = __add64($l8, 1);
+$l14 = 0;
+$t3 = F63::run(1227656, $l2);
+$l2 = $t3;
+$t4 = (__s32($l2) < __s32(0));
+if ($t4) { break 2; }
+$l14 = 0;
 do {
-$t10 = ($l3 !== 92);
-if ($t10) { break 1; }
-$t11 = !__ltu64($l2, $l4);
-if ($t11) { break 1; }
-$l2 = __add64($l8, 2);
-continue 3;
+$t5 = ($l2 !== 17);
+if ($t5) { break 1; }
+$l11 = 0.0;
+$l16 = $l1;
+break 2;
 } while (false);
-$l7 = $l3;
-$t12 = ($l3 === 34);
-if ($t12) { continue 1; }
-$l7 = $l3;
-$t13 = ($l3 === 39);
-if ($t13) { continue 1; }
-break;
-}
+$l16 = 0.0;
+$l17 = (($l11 > (0.0))) ? $l11 : $l6;
+$l10 = (($l10 > (0.0))) ? $l10 : $l5;
+$l11 = 1.0;
 do {
 do {
-$t14 = ($l3 + 4294967173) & 0xFFFFFFFF;
-if ($t14 === 0) { break 1; } elseif ($t14 === 1) { continue 3; } elseif ($t14 === 2) { break 2; } else { continue 3; }
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+$t6 = $l2;
+if ($t6 === 0) { break 25; } elseif ($t6 === 1) { break 7; } elseif ($t6 === 2) { break 8; } elseif ($t6 === 3) { break 9; } elseif ($t6 === 4) { break 10; } elseif ($t6 === 5) { break 11; } elseif ($t6 === 6) { break 12; } elseif ($t6 === 7) { break 13; } elseif ($t6 === 8) { break 14; } elseif ($t6 === 9) { break 15; } elseif ($t6 === 10) { break 16; } elseif ($t6 === 11) { break 17; } elseif ($t6 === 12) { break 18; } elseif ($t6 === 13) { break 1; } elseif ($t6 === 14) { break 2; } elseif ($t6 === 15) { break 3; } elseif ($t6 === 16) { break 4; } elseif ($t6 === 17) { break 24; } elseif ($t6 === 18) { break 5; } elseif ($t6 === 19) { break 6; } elseif ($t6 === 20) { break 5; } elseif ($t6 === 21) { break 6; } elseif ($t6 === 22) { break 19; } elseif ($t6 === 23) { break 20; } elseif ($t6 === 24) { break 1; } elseif ($t6 === 25) { break 2; } elseif ($t6 === 26) { break 1; } elseif ($t6 === 27) { break 2; } elseif ($t6 === 28) { break 3; } elseif ($t6 === 29) { break 4; } elseif ($t6 === 30) { break 1; } elseif ($t6 === 31) { break 2; } elseif ($t6 === 32) { break 1; } elseif ($t6 === 33) { break 2; } elseif ($t6 === 34) { break 3; } elseif ($t6 === 35) { break 4; } elseif ($t6 === 36) { break 1; } elseif ($t6 === 37) { break 2; } elseif ($t6 === 38) { break 1; } elseif ($t6 === 39) { break 2; } elseif ($t6 === 40) { break 3; } elseif ($t6 === 41) { break 4; } elseif ($t6 === 42) { break 1; } elseif ($t6 === 43) { break 2; } elseif ($t6 === 44) { break 21; } elseif ($t6 === 45) { break 22; } elseif ($t6 === 46) { break 13; } elseif ($t6 === 47) { break 14; } elseif ($t6 === 48) { break 23; } else { break 24; }
 } while (false);
-$l0 = ($l6 + 1) & 0xFFFFFFFF;
-$t15 = (__s32($l0) < __s32($l6));
-if ($t15) { break 4; }
-$l6 = $l0;
-continue 2;
+$l11 = __fdiv($l5, (100.0));
+break 24;
 } while (false);
-$l6 = ($l6 + 4294967295) & 0xFFFFFFFF;
-$t16 = $l6;
-if ($t16) { continue 1; }
-break;
-}
-$s0 = $l8;
-return $s0;
+$l11 = __fdiv($l6, (100.0));
+break 23;
 } while (false);
-F45::run(181599971, 6);
-throw new \RuntimeException('wasm trap: unreachable');
+$t7 = F157::run($l5, $l6);
+$l11 = __fdiv($t7, (100.0));
+break 22;
 } while (false);
-F45::run(181599971, 101);
-throw new \RuntimeException('wasm trap: unreachable');
+$t8 = F152::run($l5, $l6);
+$l11 = __fdiv($t8, (100.0));
+break 21;
 } while (false);
-return $l4;
+$l11 = __fdiv($l10, (100.0));
+break 20;
+} while (false);
+$l11 = __fdiv($l17, (100.0));
+break 19;
+} while (false);
+$l11 = 0.75;
+break 18;
+} while (false);
+$l11 = 72.0;
+break 17;
+} while (false);
+$l11 = 28.346456692913385;
+break 16;
+} while (false);
+$l11 = 2.8346456692913384;
+break 15;
+} while (false);
+$l11 = 12.0;
+break 14;
+} while (false);
+$l11 = 0.7086614173228346;
+break 13;
+} while (false);
+$l11 = $l3;
+break 12;
+} while (false);
+$l11 = $l4;
+break 11;
+} while (false);
+$l11 = (($l12 > (0.0))) ? $l12 : ($l3 * (0.5));
+break 10;
+} while (false);
+$l11 = $l7;
+break 9;
+} while (false);
+$l11 = $l8;
+break 8;
+} while (false);
+$l11 = $l9;
+break 7;
+} while (false);
+$t9 = F157::run($l10, $l17);
+$l11 = __fdiv($t9, (100.0));
+break 6;
+} while (false);
+$t10 = F152::run($l10, $l17);
+$l11 = __fdiv($t10, (100.0));
+break 5;
+} while (false);
+$l11 = (($l13 > (0.0))) ? $l13 : ($l3 * (0.7));
+break 4;
+} while (false);
+$l11 = $l4 * (0.7);
+break 3;
+} while (false);
+$l11 = $l4 * (0.5);
+break 2;
+} while (false);
+$l11 = $l4 * (0.5);
+} while (false);
+$l11 = $l1 * $l11;
+} while (false);
+__storeI328($l0 + 24, $l14);
+__storeF64($l0 + 16, $l16);
+__storeF64($l0 + 8, $l11);
+$l14 = 1;
+} while (false);
+__storeI328($l0, $l14);
 }
 }

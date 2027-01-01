@@ -32,7 +32,7 @@ if ($t3) { break 1; }
 $t4 = (((($l8 + 4294967264) & 0xFFFFFFFF) & 65535) > 55263);
 if ($t4) { break 2; }
 } while (false);
-F979::run(($l5 + 24) & 0xFFFFFFFF, $l9);
+F953::run(($l5 + 24) & 0xFFFFFFFF, $l9);
 } while (false);
 $l6 = __add64($l6, 2);
 continue 1;

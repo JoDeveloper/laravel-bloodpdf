@@ -1,17 +1,24 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F860 {
-public static function run($l0, $l1) {
-$l2 = 0.0;
-$l2 = 0.0;
+public static function run($l0) {
+$l1 = 0;
+$l2 = 0;
 do {
-$t0 = ($l0 <= (0.0));
+$l1 = __sat_s64($l0);
+$t0 = ($l0 < ((float)$l1));
 if ($t0) { break 1; }
-$l1 = $l1 & 65535;
-$t1 = ($l1 === 0);
-if ($t1) { break 1; }
-$l2 = __fdiv(((__fdiv((\floor((($l0 * (133.33333333333334)) + (5.0E-5)))), (100.0))) * (0.75)), ((float)$l1));
+$s0 = $l1;
+return $s0;
 } while (false);
-return $l2;
+do {
+$l2 = __add64($l1, -1);
+$t1 = ($l2 >= $l1);
+if ($t1) { break 1; }
+$s0 = $l2;
+return $s0;
+} while (false);
+F45::run(428019318, 8);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

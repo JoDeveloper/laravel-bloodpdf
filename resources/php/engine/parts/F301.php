@@ -36,7 +36,7 @@ do {
 do {
 do {
 do {
-$t4 = F66::run(($l3 + 24) & 0xFFFFFFFF, 1233056);
+$t4 = F66::run(($l3 + 24) & 0xFFFFFFFF, 1233160);
 $t5 = (($t4 & 1) === 0);
 if ($t5) { break 1; }
 $l5 = (($l4 < -6917529027641081856)) ? $l6 : $l5;
@@ -80,7 +80,7 @@ if ($t12) { break 5; }
 $t13 = __loadI32($l1 + 24);
 $l2 = ($l2 + 48) & 0xFFFFFFFF;
 $l8 = ($t13 + $l2) & 0xFFFFFFFF;
-$t14 = F2299::run($l8, $l7, $l6);
+$t14 = F2312::run($l8, $l7, $l6);
 $t15 = (($t14 & 1) === 0);
 if ($t15) { continue 1; }
 break;

@@ -10,7 +10,7 @@ $t0 = __loadI328U($l0);
 $t1 = $t0;
 if ($t1 === 0) { break 1; } elseif ($t1 === 1) { break 2; } else { break 3; }
 } while (false);
-F660::run(($l0 + 8) & 0xFFFFFFFF);
+F661::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 } while (false);
 F64::run(($l0 + 8) & 0xFFFFFFFF);

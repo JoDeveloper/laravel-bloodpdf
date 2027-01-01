@@ -30,7 +30,7 @@ if ($t3) { break 1; }
 $t4 = __loadI64($l0 + 8);
 $t5 = ($t4 === 0);
 if ($t5) { break 2; }
-F1923::run($l0, 1);
+F1927::run($l0, 1);
 $t6 = __loadI64($l0 + 8);
 $l4 = $t6;
 $t7 = ($l4 === 0);
@@ -64,7 +64,7 @@ break 6;
 } while (false);
 $l6 = __add64($l3, -1);
 $l4 = __shru64($l6, 9);
-F1923::run($l0, __add64($l4, 1));
+F1927::run($l0, __add64($l4, 1));
 $t16 = __loadI64($l0 + 8);
 $l7 = $t16;
 $t17 = !__ltu64($l4, $l7);
@@ -101,7 +101,7 @@ if ($t26) { break 5; }
 __storeI64($l5, $l6);
 break 5;
 } while (false);
-F1923::run($l0, 0);
+F1927::run($l0, 0);
 break 4;
 } while (false);
 F48::run(1724760322, 38);
@@ -137,7 +137,7 @@ if ($t30) { break 1; }
 $t31 = __loadI64($l0 + 32);
 $t32 = ($t31 === 0);
 if ($t32) { break 1; }
-F1924::run(($l0 + 24) & 0xFFFFFFFF, 1);
+F1928::run(($l0 + 24) & 0xFFFFFFFF, 1);
 do {
 $t33 = __loadI64($l0 + 32);
 $l4 = $t33;
@@ -153,7 +153,7 @@ __storeI64($l2 + 24, 0);
 __storeI64($l2 + 16, $l4);
 __storeI32($l2 + 12, 0);
 __storeI32($l2 + 8, $l5);
-F1273::run(($l2 + 8) & 0xFFFFFFFF, $l4, $l4, 3449520645);
+F1286::run(($l2 + 8) & 0xFFFFFFFF, $l4, $l4, 3449520645);
 $t38 = __loadI32($l2 + 8);
 $l5 = $t38;
 $t39 = __loadI64($l2 + 16);
@@ -175,7 +175,7 @@ throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
 $l6 = __add64($l3, -1);
 $l4 = __shru64($l6, 13);
-F1924::run(($l0 + 24) & 0xFFFFFFFF, ($l5) ? 0 : (__add64($l4, 1)));
+F1928::run(($l0 + 24) & 0xFFFFFFFF, ($l5) ? 0 : (__add64($l4, 1)));
 $t43 = $l5;
 if ($t43) { break 1; }
 $t44 = __loadI64($l0 + 32);
@@ -196,7 +196,7 @@ __storeI64($l2 + 24, 0);
 __storeI64($l2 + 16, $l7);
 __storeI32($l2 + 12, 0);
 __storeI32($l2 + 8, $l5);
-F1273::run(($l2 + 8) & 0xFFFFFFFF, $l7, $l7, 3449520645);
+F1286::run(($l2 + 8) & 0xFFFFFFFF, $l7, $l7, 3449520645);
 $t50 = __loadI32($l2 + 8);
 $l5 = $t50;
 $t51 = __loadI64($l2 + 16);
@@ -226,7 +226,7 @@ if ($t58) { break 4; }
 $t59 = __loadI64($l0 + 56);
 $t60 = ($t59 === 0);
 if ($t60) { break 4; }
-F1925::run(($l0 + 48) & 0xFFFFFFFF, 1);
+F1929::run(($l0 + 48) & 0xFFFFFFFF, 1);
 $t61 = __loadI64($l0 + 56);
 $l4 = $t61;
 $t62 = ($l4 === 0);
@@ -241,7 +241,7 @@ __storeI64($l2 + 24, 0);
 __storeI64($l2 + 16, $l4);
 __storeI32($l2 + 12, 0);
 __storeI32($l2 + 8, $l5);
-F1294::run(($l2 + 8) & 0xFFFFFFFF, $l4, $l4, 3449520645);
+F1307::run(($l2 + 8) & 0xFFFFFFFF, $l4, $l4, 3449520645);
 $t66 = __loadI32($l2 + 8);
 $l5 = $t66;
 $t67 = __loadI64($l2 + 16);
@@ -269,7 +269,7 @@ throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
 $l6 = __add64($l3, -1);
 $l4 = __shru64($l6, 11);
-F1925::run(($l0 + 48) & 0xFFFFFFFF, ($l5) ? 0 : (__add64($l4, 1)));
+F1929::run(($l0 + 48) & 0xFFFFFFFF, ($l5) ? 0 : (__add64($l4, 1)));
 $t71 = $l5;
 if ($t71) { break 1; }
 $t72 = __loadI64($l0 + 56);
@@ -290,7 +290,7 @@ __storeI64($l2 + 24, 0);
 __storeI64($l2 + 16, $l7);
 __storeI32($l2 + 12, 0);
 __storeI32($l2 + 8, $l5);
-F1294::run(($l2 + 8) & 0xFFFFFFFF, $l7, $l7, 3449520645);
+F1307::run(($l2 + 8) & 0xFFFFFFFF, $l7, $l7, 3449520645);
 $t78 = __loadI32($l2 + 8);
 $l5 = $t78;
 $t79 = __loadI64($l2 + 16);

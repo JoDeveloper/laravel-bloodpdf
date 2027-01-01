@@ -2,7 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2843 {
 public static function run($l0) {
-F64::run($l0);
-F64::run(($l0 + 24) & 0xFFFFFFFF);
+F2844::run($l0);
 }
 }

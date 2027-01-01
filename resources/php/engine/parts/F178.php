@@ -10,13 +10,13 @@ $l4 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
 $l5 = 0;
 do {
-$t0 = F2598::run($l1, $l2, $l3);
+$t0 = F2602::run($l1, $l2, $l3);
 $l3 = $t0;
 $t1 = !__ltu64($l3, $l2);
 if ($t1) { break 1; }
 __storeI328($l0 + 8, 0);
 __storeI64($l4 + 8, $l3);
-$t2 = F2618::run($l1, $l2, ($l4 + 8) & 0xFFFFFFFF);
+$t2 = F2622::run($l1, $l2, ($l4 + 8) & 0xFFFFFFFF);
 $l1 = $t2;
 __storeI64($l0 + 56, 0);
 __storeI64($l0 + 48, 20);

@@ -12,17 +12,17 @@ $t0 = __loadI328U($l0);
 $t1 = $t0;
 if ($t1 === 0) { break 1; } elseif ($t1 === 1) { break 2; } elseif ($t1 === 2) { break 3; } elseif ($t1 === 3) { break 4; } else { break 5; }
 } while (false);
-F1343::run(($l0 + 8) & 0xFFFFFFFF);
+F1353::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 } while (false);
 F64::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 } while (false);
-F660::run(($l0 + 8) & 0xFFFFFFFF);
+F661::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 } while (false);
 F64::run(($l0 + 8) & 0xFFFFFFFF);
-F660::run(($l0 + 32) & 0xFFFFFFFF);
+F661::run(($l0 + 32) & 0xFFFFFFFF);
 } while (false);
 }
 }

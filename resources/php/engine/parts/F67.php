@@ -15,7 +15,7 @@ $l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
 $l5 = 0;
 $l6 = 0;
-$l7 = 1097374;
+$l7 = 1097345;
 do {
 do {
 do {
@@ -48,7 +48,7 @@ $t8 = __loadI328S((($l6 + (($l5 & 0xFFFFFFFF))) & 0xFFFFFFFF));
 $t9 = (__s32($t8) <= __s32(4294967231));
 if ($t9) { break 4; }
 } while (false);
-F644::run(($l4 + 8) & 0xFFFFFFFF, $l1, __sub64($l5, $l2), 876632365);
+F645::run(($l4 + 8) & 0xFFFFFFFF, $l1, __sub64($l5, $l2), 876632365);
 $t10 = __loadI64($l4 + 24);
 $l8 = $t10;
 $t11 = __loadI64($l4 + 16);

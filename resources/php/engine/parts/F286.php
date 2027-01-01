@@ -114,9 +114,9 @@ __storeI32($l4 + 168, $l8);
 __storeI64($l4 + 160, 0);
 __storeI64($l4 + 152, 12);
 __storeI32($l4 + 148, 0);
-__storeI32($l4 + 144, 1090080);
+__storeI32($l4 + 144, 1090051);
 F193::run($l2, ($l4 + 144) & 0xFFFFFFFF);
-F188::run(($l4 + 144) & 0xFFFFFFFF, 1093613, 3, 2594317933);
+F188::run(($l4 + 144) & 0xFFFFFFFF, 1093584, 3, 2594317933);
 F193::run(($l4 + 168) & 0xFFFFFFFF, ($l4 + 144) & 0xFFFFFFFF);
 do {
 $t27 = __loadI64($l4 + 184);
@@ -184,9 +184,9 @@ __storeI64($l4 + 32, $t51);
 __storeI64($l4 + 24, 0);
 __storeI64($l4 + 16, 12);
 __storeI32($l4 + 12, 0);
-__storeI32($l4 + 8, 1090080);
+__storeI32($l4 + 8, 1090051);
 F193::run($l2, ($l4 + 8) & 0xFFFFFFFF);
-F188::run(($l4 + 8) & 0xFFFFFFFF, 1093613, 3, 2594317933);
+F188::run(($l4 + 8) & 0xFFFFFFFF, 1093584, 3, 2594317933);
 F193::run(($l4 + 32) & 0xFFFFFFFF, ($l4 + 8) & 0xFFFFFFFF);
 do {
 $t52 = __loadI64($l4 + 48);

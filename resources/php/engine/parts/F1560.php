@@ -2,65 +2,22 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1560 {
 public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
 $l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l3 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
+$l3 = ($__bloodpdfEngineG0 - 624) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
-$l4 = ($l0 + 8) & 0xFFFFFFFF;
-do {
-do {
-$t0 = __loadF64($l1 + 248);
-$t1 = ($t0 == (0.0));
-if ($t1) { break 1; }
-$t2 = __loadI64((($l1 + 136) & 0xFFFFFFFF));
-$l5 = $t2;
-$t3 = __loadI64((($l1 + 128) & 0xFFFFFFFF));
-$l6 = (($l5 < -6917529027641081856)) ? ((__shru64($l5, 56)) & 31) : $t3;
-$t4 = ($l6 === 0);
-if ($t4) { break 1; }
-$t5 = __loadF64($l1 + 232);
-$t6 = ($t5 <= (0.0));
-if ($t6) { break 1; }
-__storeI64($l3 + 40, 0);
-__storeI64($l3 + 32, 0);
-__storeI64($l3 + 24, 0);
-__storeI64($l3 + 16, 0);
-__storeI64($l3 + 8, $l6);
-$l1 = ($l1 + 120) & 0xFFFFFFFF;
-$t7 = __loadI32($l1);
-__storeI32($l3, (($l5 < -6917529027641081856)) ? $l1 : $t7);
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t8 = F658::run($l3);
-$l1 = $t8;
-$t9 = ($l1 === 1114112);
-if ($t9) { break 2; }
-$t10 = F74::run(($l3 + 24) & 0xFFFFFFFF, 1, 1444216445);
-__storeI328($t10, (int)(($l1 === 32)));
-continue 1;
-}
-} while (false);
-$t11 = __loadI64($l3 + 24);
-__storeI64($l4, $t11);
-$t12 = __loadI64($l3 + 32);
-$l5 = $t12;
-__storeI64($l4 + 8, $l5);
-$t13 = __loadI64($l3 + 40);
-__storeI64($l4 + 16, $t13);
-__storeI328($l0, (int)(($l5 === $l2)));
-break 2;
-} while (false);
-__storeI64($l4, 0);
-__storeI328($l0, 0);
-__storeI64($l4 + 8, 0);
-__storeI64($l4 + 16, 0);
-} while (false);
-$__bloodpdfEngineG0 = ($l3 + 48) & 0xFFFFFFFF;
+__storeI328($l3, 12);
+$t0 = __loadI64($l1);
+__storeI64($l3 + 8, $t0);
+$t1 = __loadI64($l1 + 8);
+__storeI64($l3 + 16, $t1);
+$t2 = __loadI64($l1 + 16);
+__storeI64($l3 + 24, $t2);
+$t3 = __loadI64($l1 + 24);
+__storeI64($l3 + 32, $t3);
+__copy($__bloodpdfEngineM, ($l3 + 40) & 0xFFFFFFFF, $l2, 64);
+F60::run($l0, $l3);
+$__bloodpdfEngineG0 = ($l3 + 624) & 0xFFFFFFFF;
 }
 }

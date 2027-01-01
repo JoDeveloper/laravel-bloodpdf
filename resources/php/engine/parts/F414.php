@@ -90,8 +90,8 @@ __storeI64($l4 + 160, 0);
 $l8 = 0;
 __storeI32($l4 + 156, 0);
 __storeI32($l4 + 152, $l7);
-$l18 = ($l3 + 5832) & 0xFFFFFFFF;
-$l7 = ($l3 + 4992) & 0xFFFFFFFF;
+$l18 = ($l3 + 4952) & 0xFFFFFFFF;
+$l7 = ($l3 + 4112) & 0xFFFFFFFF;
 $l6 = $l2;
 do {
 do {
@@ -99,24 +99,24 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 $t15 = ($l6 === 0);
 if ($t15) { break 2; }
-$t16 = __loadI64($l3 + 5256);
+$t16 = __loadI64($l3 + 4376);
 $t17 = __loadI32((($l1 + 84) & 0xFFFFFFFF));
 $l12 = $t17;
 $t18 = !__ltu64($l12, $t16);
 if ($t18) { break 3; }
-$t19 = __loadI32($l3 + 5248);
+$t19 = __loadI32($l3 + 4368);
 $l19 = $t19;
 $t20 = __loadF64((($l1 + 8) & 0xFFFFFFFF));
 $l5 = $t20;
-F894::run(($l4 + 200) & 0xFFFFFFFF, $l5);
+F895::run(($l4 + 200) & 0xFFFFFFFF, $l5);
 $t21 = __loadF64((($l1 + 24) & 0xFFFFFFFF));
-F894::run(($l4 + 176) & 0xFFFFFFFF, $l5 + $t21);
-$t22 = F606::run($l1, $l7, $l18, $l17);
-F894::run(($l4 + 152) & 0xFFFFFFFF, $t22);
+F895::run(($l4 + 176) & 0xFFFFFFFF, $l5 + $t21);
+$t22 = F607::run($l1, $l7, $l18, $l17);
+F895::run(($l4 + 152) & 0xFFFFFFFF, $t22);
 $l10 = 0;
-$t23 = F564::run($l1, $l7, 0);
+$t23 = F565::run($l1, $l7, 0);
 __storeI328((($l14 + $l8) & 0xFFFFFFFF), $t23 & 255);
-$t24 = F565::run($l1, $l7, 0);
+$t24 = F566::run($l1, $l7, 0);
 __storeI328((($l13 + $l8) & 0xFFFFFFFF), $t24 & 255);
 do {
 $l12 = ($l19 + (__mul32($l12, 3128))) & 0xFFFFFFFF;

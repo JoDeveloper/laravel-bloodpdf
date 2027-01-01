@@ -14,8 +14,8 @@ if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 $t1 = ($l1 === 0);
 if ($t1) { break 2; }
 $l1 = __add64($l1, -1);
-F2790::run($l3);
-$l3 = ($l3 + 192) & 0xFFFFFFFF;
+F309::run($l3);
+$l3 = ($l3 + 152) & 0xFFFFFFFF;
 continue 1;
 }
 } while (false);

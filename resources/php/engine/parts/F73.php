@@ -20,7 +20,7 @@ if ($t2) { break 2; }
 } while (false);
 $t3 = __loadI6432U($l0);
 $t4 = __loadI64($l0 + 8);
-F2574::run(($l1 + 8) & 0xFFFFFFFF, $t3, $t4, $l2);
+F2578::run(($l1 + 8) & 0xFFFFFFFF, $t3, $t4, $l2);
 $t5 = __loadI64($l1 + 8);
 $l2 = $t5;
 $t6 = __loadI64($l1 + 16);

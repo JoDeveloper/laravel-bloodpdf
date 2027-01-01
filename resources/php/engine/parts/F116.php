@@ -443,7 +443,7 @@ if ($t146) { break 1; }
 F64::run(($l15 + 2848) & 0xFFFFFFFF);
 } while (false);
 __storeI64($l15 + 2852, 0);
-__storeI32($l15 + 2848, 1097374);
+__storeI32($l15 + 2848, 1097345);
 __storeI64($l15 + 2860, 0);
 __storeI32($l15 + 2868, 0);
 $t147 = __loadI32($l15 + 2872);

@@ -1,214 +1,22 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1052 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineTicks;
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l8 = 0.0;
-$l9 = 0;
-$l10 = 0;
-$l11 = 0;
-$l12 = 0.0;
-$l13 = 0;
-$l14 = 0;
-$l15 = 0;
-$l16 = 0;
-$l17 = 0;
-$l18 = 0;
-$l19 = 0;
-$l20 = 0;
-$l21 = 0;
-$l22 = 0;
-$l4 = ($__bloodpdfEngineG0 - 192) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$t0 = __loadF64($l3 + 24);
-$l5 = $t0;
-$t1 = __loadF64($l3 + 16);
-$l6 = $t1;
-$t2 = __loadF64($l3 + 8);
-$l7 = $t2;
-$t3 = __loadF64($l3);
-$l8 = $t3;
-F65::run(($l4 + 72) & 0xFFFFFFFF, $l1);
-$t4 = __loadI64($l4 + 88);
-$l9 = $t4;
-__storeI64($l4 + 184, $l9);
-$t5 = __loadI64($l4 + 80);
-__storeI64($l4 + 176, $t5);
-$t6 = __loadI64($l4 + 72);
-__storeI64($l4 + 168, $t6);
-F829::run(($l4 + 48) & 0xFFFFFFFF, ($l4 + 168) & 0xFFFFFFFF);
-$t7 = __loadI64($l4 + 64);
-$l10 = $t7;
-__storeI64($l4 + 160, $l10);
-$t8 = __loadI64($l4 + 56);
-$l11 = $t8;
-__storeI64($l4 + 152, $l11);
-$t9 = __loadI32($l4 + 52);
-__storeI32($l4 + 148, $t9);
-$t10 = __loadI32($l4 + 48);
-$l1 = $t10;
-__storeI32($l4 + 144, $l1);
-$l3 = 0;
+F1909::run(($l0 + 48) & 0xFFFFFFFF);
+F2812::run(($l0 + 72) & 0xFFFFFFFF);
+F1909::run(($l0 + 96) & 0xFFFFFFFF);
+F1909::run(($l0 + 120) & 0xFFFFFFFF);
+F1909::run(($l0 + 144) & 0xFFFFFFFF);
+F1909::run(($l0 + 168) & 0xFFFFFFFF);
+F1909::run(($l0 + 192) & 0xFFFFFFFF);
+F1909::run(($l0 + 216) & 0xFFFFFFFF);
 do {
-do {
-do {
-do {
-$l11 = __add64(((($l10 < -6917529027641081856)) ? ((__shru64($l10, 56)) & 31) : $l11), -1);
-$t11 = __ltu64(3, $l11);
-if ($t11) { break 1; }
-do {
-do {
-$t12 = ($l11 & 0xFFFFFFFF);
-if ($t12 === 0) { break 2; } elseif ($t12 === 1) { break 3; } elseif ($t12 === 2) { break 3; } elseif ($t12 === 3) { break 1; } else { break 2; }
+$t0 = __loadI64($l0 + 256);
+$t1 = ($t0 === 0);
+if ($t1) { break 1; }
+$t2 = __loadI6432U($l0 + 240);
+F85::run($t2);
 } while (false);
-$t13 = __loadI32(((($l10 < -6917529027641081856)) ? (($l4 + 144) & 0xFFFFFFFF) : $l1));
-$t14 = ($t13 !== 1701736302);
-if ($t14) { break 2; }
-$t15 = ($l10 < 1);
-if ($t15) { break 3; }
-F64::run(($l4 + 144) & 0xFFFFFFFF);
-break 3;
-} while (false);
-$t16 = __loadI328U(((($l10 < -6917529027641081856)) ? (($l4 + 144) & 0xFFFFFFFF) : $l1));
-$l3 = (int)(($t16 === 48));
-} while (false);
-do {
-$t17 = ($l10 < 1);
-if ($t17) { break 1; }
-F64::run(($l4 + 144) & 0xFFFFFFFF);
-} while (false);
-$t18 = ($l3 === 0);
-if ($t18) { break 2; }
-} while (false);
-do {
-$t19 = ($l9 < 1);
-if ($t19) { break 1; }
-F64::run(($l4 + 168) & 0xFFFFFFFF);
-} while (false);
-__storeI64($l0 + 7, 0);
-__storeI64($l0, 0);
-break 2;
-} while (false);
-F879::run(($l4 + 120) & 0xFFFFFFFF, ($l4 + 168) & 0xFFFFFFFF);
-do {
-$t20 = ($l9 < 1);
-if ($t20) { break 1; }
-F64::run(($l4 + 168) & 0xFFFFFFFF);
-} while (false);
-$l12 = 0.75;
-$l13 = 0;
-$l10 = 0;
-$t21 = __loadI64($l4 + 136);
-$l14 = $t21;
-$t22 = __loadI64($l4 + 128);
-$l15 = $t22;
-$t23 = __loadI32($l4 + 120);
-$l16 = $t23;
-$l17 = 0;
-$l18 = $l2;
-$l19 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l3 = ($l16 + (__mul32((($l10 & 0xFFFFFFFF)), 24))) & 0xFFFFFFFF;
-do {
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-do {
-do {
-do {
-$t24 = ($l15 === $l10);
-if ($t24) { break 1; }
-F829::run(($l4 + 24) & 0xFFFFFFFF, $l3);
-$t25 = __loadI64($l4 + 40);
-$l9 = $t25;
-__storeI64($l4 + 112, $l9);
-$t26 = __loadI64($l4 + 32);
-$l11 = $t26;
-__storeI64($l4 + 104, $l11);
-$t27 = __loadI32($l4 + 28);
-__storeI32($l4 + 100, $t27);
-$t28 = __loadI32($l4 + 24);
-$l20 = $t28;
-__storeI32($l4 + 96, $l20);
-$l21 = __add64($l10, 1);
-do {
-$t29 = F1050::run(($l4 + 96) & 0xFFFFFFFF);
-$l1 = $t29 & 255;
-$t30 = ($l1 === 10);
-if ($t30) { break 1; }
-$l10 = $l21;
-$l13 = $l1;
-$t31 = ($l9 < 1);
-if ($t31) { continue 9; }
-F64::run(($l4 + 96) & 0xFFFFFFFF);
-$l10 = $l21;
-$l13 = $l1;
-continue 9;
-} while (false);
-F2043::run(($l4 + 8) & 0xFFFFFFFF, $l3, $l8, $l7, $l6, $l5);
-$t32 = __loadI64($l4 + 8);
-$t33 = ($t32 === 1);
-if ($t33) { break 2; }
-$l1 = 0;
-$l22 = (int)(($l9 < -6917529027641081856));
-$t34 = ((($l22) ? ((__shru64($l9, 56)) & 31) : $l11) === 12);
-if ($t34) { break 3; }
-break 4;
-} while (false);
-F347::run($l16, $l15, $l14);
-__storeI328($l0 + 12, $l13);
-__storeI328($l0 + 14, $l17 & 1);
-__storeI328($l0 + 13, 1);
-__storeI32($l0 + 8, $l18);
-__storeF64($l0, ($l19 & 1) ? $l12 : (2.25));
-break 8;
-} while (false);
-$t35 = __loadI64($l4 + 16);
-$l12 = \unpack('e', \pack('q', $t35))[1];
-$l19 = 1;
-$l10 = $l21;
-$t36 = ($l9 < 1);
-if ($t36) { continue 6; }
-F64::run(($l4 + 96) & 0xFFFFFFFF);
-$l10 = $l21;
-continue 6;
-} while (false);
-$t37 = F21::run(($l22) ? (($l4 + 96) & 0xFFFFFFFF) : $l20, 1053324, 12);
-$l1 = (int)(($t37 === 0));
-} while (false);
-do {
-$t38 = ($l9 < 1);
-if ($t38) { break 1; }
-F64::run(($l4 + 96) & 0xFFFFFFFF);
-} while (false);
-$t39 = $l1;
-if ($t39) { break 2; }
-$l10 = __add64($l10, 1);
-$t40 = F1044::run($l3, $l2);
-$l9 = $t40;
-$l3 = ($l3 + 24) & 0xFFFFFFFF;
-$t41 = (($l9 & 255) !== 1);
-if ($t41) { continue 1; }
-break;
-}
-$l18 = ((__shru64($l9, 8)) & 0xFFFFFFFF);
-break 2;
-} while (false);
-$l10 = __add64($l10, 1);
-$l18 = $l2;
-} while (false);
-$l17 = $l1 ^ 1;
-continue 1;
-}
-} while (false);
-$__bloodpdfEngineG0 = ($l4 + 192) & 0xFFFFFFFF;
 }
 }

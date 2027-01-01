@@ -10,7 +10,7 @@ $l4 = 0;
 $l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 $t0 = __loadI6432U($l0);
-F2335::run(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 32, 8, 3975276861);
+F2373::run(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 32, 8, 3975276861);
 $t1 = __loadI32($l3 + 8);
 $l4 = $t1;
 $t2 = __loadI64($l3 + 16);
