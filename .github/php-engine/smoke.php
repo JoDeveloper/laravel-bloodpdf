@@ -37,5 +37,9 @@ $next = $renderer->render('<p>Another customer</p>', $options);
 if (str_contains($next, '/FontFile2') || spl_autoload_functions() !== $autoloaders) {
     throw new RuntimeException('Renderer state leaked into the next document.');
 }
+$peak = memory_get_peak_usage(true);
 printf("PHP %s rendered %d bytes with a chart and WOFF2 font, peak %.2f MiB\n",
-    PHP_VERSION, strlen($pdf), memory_get_peak_usage(true) / 1048576);
+    PHP_VERSION, strlen($pdf), $peak / 1048576);
+if ($peak >= 50 * 1048576) {
+    throw new RuntimeException('The restricted-host smoke test must use less than 50 MiB.');
+}

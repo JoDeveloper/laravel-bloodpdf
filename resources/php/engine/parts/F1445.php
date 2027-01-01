@@ -3,6 +3,6 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1445 {
 public static function run($l0, $l1) {
 F907::run($l0, $l1);
-F98::run($l0, 1094899, 4);
+namespace\f98($l0, 1094899, 4);
 }
 }

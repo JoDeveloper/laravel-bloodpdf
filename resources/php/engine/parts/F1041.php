@@ -2,15 +2,11 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1041 {
 public static function run($l0) {
-$l1 = 0.0;
-do {
-$l1 = __fdiv(((float)($l0 & 255)), (255.0));
-$t0 = (((int)(($l1 <= (0.04045)))) === 0);
-if ($t0) { break 1; }
-$s0 = __fdiv($l1, (12.92));
+$l1 = namespace\__fdiv(((float)($l0 & 255)), (255.0));
+if (((((int)(($l1 <= (0.04045)))) === 0))) { goto B0; }
+$s0 = namespace\__fdiv($l1, (12.92));
 return $s0;
-} while (false);
-$t1 = F478::run(__fdiv(($l1 + (0.055)), (1.055)), 2.4);
-return $t1;
+B0:
+return (F478::run(namespace\__fdiv(($l1 + (0.055)), (1.055)), 2.4));
 }
 }

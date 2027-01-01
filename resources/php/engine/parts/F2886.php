@@ -3,30 +3,22 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2886 {
 public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l3 = 0;
-do {
-$t0 = ($l2 === 0);
-if ($t0) { break 1; }
+if ((($l2 === 0))) { goto B3; }
 $l3 = $l0;
-do {
 while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t1 = ($l1 === 0);
-if ($t1) { break 2; }
-if (($addr = $l3) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
-$t2 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l3 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l3 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t4 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l1 === 0))) { goto B7; }
+$t2 = namespace\__loadI32($l3);
+$t3 = namespace\__loadI64($l3 + 8);
+$t4 = namespace\__loadI64($l3 + 16);
 F1538::run($t2, $t3, $t4);
-$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : __add64($l1, -1));
+$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
 $l3 = ($l3 + 88) & 0xFFFFFFFF;
 continue 1;
 }
-} while (false);
-F85::run($l0);
-} while (false);
+B7:
+namespace\f85($l0);
+B3:
 }
 }

@@ -2,32 +2,22 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1244 {
 public static function run($l0, $l1, $l2, $l3, $l4) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-do {
-do {
-do {
-do {
-do {
-$t0 = F1255::run($l2, $l3);
-$t1 = (($t0 & 255) + 4294967295) & 0xFFFFFFFF;
-if ($t1 === 0) { break 1; } elseif ($t1 === 1) { break 2; } elseif ($t1 === 2) { break 3; } elseif ($t1 === 3) { break 4; } else { break 5; }
-} while (false);
+$t1 = (((F1255::run($l2, $l3)) & 255) + 4294967295) & 0xFFFFFFFF;
+if ($t1 === 0) { goto B5; } elseif ($t1 === 1) { goto B4; } elseif ($t1 === 2) { goto B3; } elseif ($t1 === 3) { goto B2; } else { goto B1; }
+B5:
 F1239::run($l0, $l1, $l2, $l3, $l4);
 return;
-} while (false);
+B4:
 F1240::run($l0, $l1, $l2, $l3);
 return;
-} while (false);
+B3:
 F1241::run($l0, $l1, $l2, $l3);
 return;
-} while (false);
+B2:
 F1242::run($l0, $l1, $l2, $l3);
 return;
-} while (false);
-__storeI64($l0 + 24, 0);
-__storeI64($l0 + 16, 24);
-__storeI32($l0 + 12, 0);
-__storeI32($l0 + 8, 1052095);
-__storeI328($l0, 1);
+B1:
+namespace\__store24($l0 + 8, 0, 24, 1052095);
+namespace\__storeI328($l0, 1);
 }
 }

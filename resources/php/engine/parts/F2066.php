@@ -6,42 +6,33 @@ $l2 = 0;
 $l3 = 0;
 $l4 = 0;
 $l5 = 0;
-do {
-$t0 = (((int)(($l1 === 0))) === 0);
-if ($t0) { break 1; }
-F99::run($l0, 48);
+if (((((int)(($l1 === 0))) === 0))) { goto B4; }
+namespace\f99($l0, 48);
 return;
-} while (false);
-do {
-$l2 = __divs64($l1, 10);
-$l3 = (\is_int($v64 = 0 - $l1) ? $v64 : __sub64(0, $l1));
-$t1 = (((\is_int($v64 = $l2 * -10) ? $v64 : __mul64($l2, -10))) !== $l3);
-if ($t1) { break 1; }
+B4:
+$l2 = namespace\__divs64($l1, 10);
+$l3 = (\is_int($v64 = 0 - $l1) ? $v64 : namespace\__sub64(0, $l1));
+if (((((\is_int($v64 = $l2 * -10) ? $v64 : namespace\__mul64($l2, -10))) !== $l3))) { goto B10; }
 F1630::run($l0, $l2);
 return;
-} while (false);
-do {
-do {
-do {
-$t2 = ($l1 > -1);
-if ($t2) { break 1; }
-$t3 = ($l1 !== (PHP_INT_MIN));
-if ($t3) { break 2; }
-F45::run(1836400111, 35);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-$l2 = __divu64($l1, 10000);
-$l1 = __add64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : __mul64($l2, 4294957296))), $l1);
-break 2;
-} while (false);
-F99::run($l0, 45);
-$l2 = __divu64($l3, 10000);
-$l1 = __sub64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : __mul64($l2, 4294957296))), $l1);
-} while (false);
+B10:
+if ((($l1 > -1))) { goto B20; }
+if ((($l1 !== (PHP_INT_MIN)))) { goto B19; }
+namespace\f45(1836400111, 35);
+namespace\__trap();
+B20:
+$l2 = namespace\__divu64($l1, 10000);
+$l1 = namespace\__add64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : namespace\__mul64($l2, 4294957296))), $l1);
+goto B18;
+B19:
+namespace\f99($l0, 45);
+$l2 = namespace\__divu64($l3, 10000);
+$l1 = namespace\__sub64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : namespace\__mul64($l2, 4294957296))), $l1);
+B18:
 F726::run($l0, $l2);
-F99::run($l0, 46);
+namespace\f99($l0, 46);
 $l4 = ($l1 & 0xFFFFFFFF);
-$l5 = __divu($l4, 10);
-F716::run($l0, ((((((__remu((__divu($l4, 100)), 10)) << (8 & 31)) & 0xFFFFFFFF) | (__divu($l4, 1000))) | (((__remu($l5, 10)) << (16 & 31)) & 0xFFFFFFFF)) | (((((__mul32($l5, 4294967286)) + $l4) & 0xFFFFFFFF) << (24 & 31)) & 0xFFFFFFFF)) | 808464432);
+$l5 = namespace\__divu($l4, 10);
+F716::run($l0, ((((((namespace\__remu((namespace\__divu($l4, 100)), 10)) << (8 & 31)) & 0xFFFFFFFF) | (namespace\__divu($l4, 1000))) | (((namespace\__remu($l5, 10)) << (16 & 31)) & 0xFFFFFFFF)) | (((((namespace\__mul32($l5, 4294967286)) + $l4) & 0xFFFFFFFF) << (24 & 31)) & 0xFFFFFFFF)) | 808464432);
 }
 }

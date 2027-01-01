@@ -2,19 +2,14 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2165 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-__storeI328($l0 + 32, 1);
-if (($addr = $l1 + 3) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \ord($__bloodpdfEngineM[$addr]);
-__storeF64($l0 + 24, __fdiv(((float)$t0), (255.0)));
-if (($addr = $l1 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \ord($__bloodpdfEngineM[$addr]);
-__storeF64($l0 + 16, __fdiv(((float)$t1), (255.0)));
-if (($addr = $l1 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t2 = \ord($__bloodpdfEngineM[$addr]);
-__storeF64($l0 + 8, __fdiv(((float)$t2), (255.0)));
-if (($addr = $l1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t3 = \ord($__bloodpdfEngineM[$addr]);
-__storeF64($l0, __fdiv(((float)$t3), (255.0)));
+namespace\__storeI328($l0 + 32, 1);
+$t0 = namespace\__loadI328U($l1 + 3);
+namespace\__storeF64($l0 + 24, namespace\__fdiv(((float)$t0), (255.0)));
+$t1 = namespace\__loadI328U($l1 + 2);
+namespace\__storeF64($l0 + 16, namespace\__fdiv(((float)$t1), (255.0)));
+$t2 = namespace\__loadI328U($l1 + 1);
+namespace\__storeF64($l0 + 8, namespace\__fdiv(((float)$t2), (255.0)));
+$t3 = namespace\__loadI328U($l1);
+namespace\__storeF64($l0, namespace\__fdiv(((float)$t3), (255.0)));
 }
 }

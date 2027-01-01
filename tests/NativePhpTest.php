@@ -131,6 +131,30 @@ final class NativePhpTest extends TestCase
         self::assertSame(PHP_INT_MIN, Engine\__mul64(PHP_INT_MIN, -1));
     }
 
+    public function test_shared_php_stores_preserve_layout_and_trap_before_writing_past_memory(): void
+    {
+        require_once __DIR__.'/../resources/php/engine/runtime.php';
+
+        try {
+            Engine\__init();
+            $end = $GLOBALS['__bloodpdfEngineN'];
+            $expected = pack('V2P2', 0x89abcdef, 0, PHP_INT_MIN, PHP_INT_MAX);
+            Engine\__store24($end - 24, PHP_INT_MAX, PHP_INT_MIN, 0x89abcdef);
+            self::assertSame($expected, Engine\__mem_read($end - 24, 24));
+            try {
+                Engine\__zero24($end - 23);
+                self::fail('An out-of-bounds write must trap.');
+            } catch (\RuntimeException $exception) {
+                self::assertStringContainsString('out of bounds memory access', $exception->getMessage());
+            }
+            self::assertSame($expected, Engine\__mem_read($end - 24, 24));
+            Engine\__zero24($end - 24);
+            self::assertSame(str_repeat("\0", 24), Engine\__mem_read($end - 24, 24));
+        } finally {
+            Engine\__reset();
+        }
+    }
+
     public function test_php_batch_streams_documents_and_preserves_warning_keys(): void
     {
         Event::fake([NativeImageWarning::class]);

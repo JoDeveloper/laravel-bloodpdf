@@ -4,13 +4,11 @@ final class F2408 {
 public static function run($l0) {
 $l1 = 0;
 $l2 = 0;
-do {
-$t0 = ($l0 > 3);
-if ($t0) { break 1; }
+if ((($l0 > 3))) { goto B2; }
 $s0 = $l0;
 return $s0;
-} while (false);
-$l1 = __clz32($l0);
+B2:
+$l1 = namespace\__clz32($l0);
 $l2 = (30 - $l1) & 0xFFFFFFFF;
 return ($l2 << (32 & 63)) | ((((($l0 >> ($l2 & 31)) & 1) | (($l1 << (1 & 31)) & 0xFFFFFFFF)) ^ 62));
 }

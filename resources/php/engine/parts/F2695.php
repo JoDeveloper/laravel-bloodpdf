@@ -5,41 +5,31 @@ public static function run($l0) {
 global $__bloodpdfEngineTicks;
 $l1 = 0;
 $l2 = 0;
-do {
-do {
-$t0 = ((3758096383 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN));
-if ($t0) { break 1; }
+if ((((3758096383 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN)))) { goto B4; }
 $l1 = 16;
-do {
-$t1 = (($l0 ^ \PHP_INT_MIN) < (12 ^ \PHP_INT_MIN));
-if ($t1) { break 1; }
+if (((($l0 ^ \PHP_INT_MIN) < (12 ^ \PHP_INT_MIN)))) { goto B8; }
 $l1 = 32;
 while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t2 = __ltu64($l0, (__sub64($l1, (__shru64($l1, ((((262143 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? 3 : 2))))));
-if ($t2) { break 2; }
-do {
-do {
-$t3 = !(($l1 ^ \PHP_INT_MIN) < (65536 ^ \PHP_INT_MIN));
-if ($t3) { break 1; }
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((namespace\__ltu64($l0, (namespace\__sub64($l1, (namespace\__shru64($l1, ((((262143 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? 3 : 2)))))))) { goto B8; }
+if ((!(($l1 ^ \PHP_INT_MIN) < (65536 ^ \PHP_INT_MIN)))) { goto B17; }
 $l2 = 2;
-break 2;
-} while (false);
-$t4 = ($l1 < 0);
-if ($t4) { break 5; }
+goto B16;
+B17:
+if ((($l1 < 0))) { goto B3; }
 $l2 = 1;
-} while (false);
+B16:
 $l1 = $l1 << ($l2 & 63);
 continue 1;
 }
-} while (false);
+B8:
 $s0 = $l1;
 return $s0;
-} while (false);
+B4:
 F49::run(329967314);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-F45::run(329967314, 34);
-throw new \RuntimeException('wasm trap: unreachable');
+namespace\__trap();
+B3:
+namespace\f45(329967314, 34);
+namespace\__trap();
 }
 }

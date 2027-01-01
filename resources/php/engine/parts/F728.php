@@ -3,27 +3,22 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F728 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
-$l2 = 0;
 $l3 = 0;
 $l2 = (($l1 > 1048575)) ? 20 : ((($l1 > 65535)) ? 16 : 12);
-do {
-do {
 while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 $l3 = ($l1 >> ($l2 & 31)) & 15;
-F99::run($l0, (($l3 < 10)) ? ($l3 | 48) : (($l3 + 55) & 0xFFFFFFFF));
-$t0 = ($l2 === 0);
-if ($t0) { break 2; }
+namespace\f99($l0, (($l3 < 10)) ? ($l3 | 48) : (($l3 + 55) & 0xFFFFFFFF));
+if ((($l2 === 0))) { goto B4; }
 $l3 = ($l2 + 4294967292) & 0xFFFFFFFF;
-$t1 = ($l3 > $l2);
-if ($t1) { break 3; }
+if ((($l3 > $l2))) { goto B3; }
 $l2 = $l3;
 continue 1;
 }
-} while (false);
+B4:
 return;
-} while (false);
-F45::run(1743309515, 44);
-throw new \RuntimeException('wasm trap: unreachable');
+B3:
+namespace\f45(1743309515, 44);
+namespace\__trap();
 }
 }

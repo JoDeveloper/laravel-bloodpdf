@@ -2,88 +2,52 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2395 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-$l2 = 0;
 $l3 = 0;
 $l4 = 0;
-do {
-do {
-do {
-if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-$l1 = $t0;
-if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-$l2 = __add64(((($l1 < -6917529027641081856)) ? (((($l1 >> 56) & 255)) & 31) : $t1), -5);
-$t2 = ((7 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN));
-if ($t2) { break 1; }
-if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
-$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t3;
-do {
-do {
-do {
-do {
-do {
+$l1 = (namespace\__loadI64($l0 + 16));
+$t1 = namespace\__loadI64($l0 + 8);
+$l2 = namespace\__add64(((($l1 < -6917529027641081856)) ? (((($l1 >> 56) & 255)) & 31) : $t1), -5);
+if ((((7 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B5; }
+$l3 = (namespace\__loadI32($l0));
 $t4 = ($l2 & 0xFFFFFFFF);
-if ($t4 === 0) { break 3; } elseif ($t4 === 1) { break 6; } elseif ($t4 === 2) { break 6; } elseif ($t4 === 3) { break 6; } elseif ($t4 === 4) { break 1; } elseif ($t4 === 5) { break 6; } elseif ($t4 === 6) { break 2; } elseif ($t4 === 7) { break 4; } else { break 3; }
-} while (false);
-do {
+if ($t4 === 0) { goto B16; } elseif ($t4 === 1) { goto B5; } elseif ($t4 === 2) { goto B5; } elseif ($t4 === 3) { goto B5; } elseif ($t4 === 4) { goto B18; } elseif ($t4 === 5) { goto B5; } elseif ($t4 === 6) { goto B17; } elseif ($t4 === 7) { goto B15; } else { goto B16; }
+B18:
 $l0 = (($l1 < -6917529027641081856)) ? $l0 : $l3;
-if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t5 = \ord($__bloodpdfEngineM[$addr]);
-$t6 = ($t5 + 4294967196) & 0xFFFFFFFF;
-if ($t6 === 0) { break 1; } elseif ($t6 === 1) { break 6; } elseif ($t6 === 2) { break 5; } else { break 6; }
-} while (false);
+$t6 = ((namespace\__loadI328U($l0)) + 4294967196) & 0xFFFFFFFF;
+if ($t6 === 0) { goto B22; } elseif ($t6 === 1) { goto B5; } elseif ($t6 === 2) { goto B14; } else { goto B5; }
+B22:
 $l4 = 1;
-$t7 = __loadI64((($l0 + 1) & 0xFFFFFFFF));
-$t8 = ($t7 !== 7957695015191671401);
-if ($t8) { break 5; }
-break 6;
-} while (false);
-$t9 = F21::run((($l1 < -6917529027641081856)) ? $l0 : $l3, 1049983, 11);
-$t10 = $t9;
-if ($t10) { break 4; }
-break 6;
-} while (false);
+if ((((namespace\__loadI64((($l0 + 1) & 0xFFFFFFFF))) !== 7957695015191671401))) { goto B5; }
+goto B4;
+B17:
+if (((namespace\f21((($l1 < -6917529027641081856)) ? $l0 : $l3, 1049983, 11)))) { goto B5; }
+goto B3;
+B16:
 $l4 = 1;
 $l0 = (($l1 < -6917529027641081856)) ? $l0 : $l3;
-$t11 = __loadI6432U((($l0 + 1) & 0xFFFFFFFF));
-$t12 = __loadI6432U($l0);
-$t13 = ((($t11 << (32 & 63)) | $t12) !== 8245928668605214563);
-if ($t13) { break 3; }
-break 4;
-} while (false);
-do {
+$t11 = namespace\__loadI6432U((($l0 + 1) & 0xFFFFFFFF));
+$t12 = namespace\__loadI6432U($l0);
+if ((((($t11 << (32 & 63)) | $t12) !== 8245928668605214563))) { goto B5; }
+goto B4;
+B15:
 $l0 = (($l1 < -6917529027641081856)) ? $l0 : $l3;
-if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t14 = \ord($__bloodpdfEngineM[$addr]);
-$l4 = $t14;
-$t15 = ($l4 === 99);
-if ($t15) { break 1; }
-$t16 = ($l4 !== 119);
-if ($t16) { break 3; }
-$t17 = F21::run($l0, 1058947, 12);
-$t18 = ($t17 === 0);
-if ($t18) { break 5; }
-break 3;
-} while (false);
-$t19 = F21::run($l0, 1058182, 12);
-$t20 = ($t19 === 0);
-if ($t20) { break 4; }
-break 2;
-} while (false);
+$l4 = (namespace\__loadI328U($l0));
+if ((($l4 === 99))) { goto B47; }
+if ((($l4 !== 119))) { goto B5; }
+if ((((namespace\f21($l0, 1058947, 12)) === 0))) { goto B3; }
+goto B5;
+B47:
+if ((((namespace\f21($l0, 1058182, 12)) === 0))) { goto B3; }
+goto B5;
+B14:
 $l4 = 1;
-$t21 = __loadI64((($l0 + 1) & 0xFFFFFFFF));
-$t22 = ($t21 === 7312272888394182255);
-if ($t22) { break 2; }
-} while (false);
+if ((((namespace\__loadI64((($l0 + 1) & 0xFFFFFFFF))) === 7312272888394182255))) { goto B4; }
+B5:
 $l4 = 0;
-} while (false);
+B4:
 $s0 = $l4;
 return $s0;
-} while (false);
+B3:
 return 1;
 }
 }

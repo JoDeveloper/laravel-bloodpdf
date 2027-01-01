@@ -4,6 +4,6 @@ final class F1701 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $t0 = F68::run($l0, 320, 401794281);
-__copy($__bloodpdfEngineM, $t0, $l1, 320);
+namespace\__copy($__bloodpdfEngineM, $t0, $l1, 320);
 }
 }

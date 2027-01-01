@@ -2,97 +2,74 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F24 {
 public static function run($l0, $l1) {
-$l2 = 0;
 $l2 = ((($l1 ^ \PHP_INT_MIN) < (2 ^ \PHP_INT_MIN))) ? 1097356 : (($l1 & 0xFFFFFFFF));
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
 $t0 = (($l0 & 127) + 4294967295) & 0xFFFFFFFF;
-if ($t0 === 0) { break 2; } elseif ($t0 === 1) { break 3; } elseif ($t0 === 2) { break 4; } elseif ($t0 === 3) { break 5; } elseif ($t0 === 4) { break 6; } elseif ($t0 === 5) { break 7; } elseif ($t0 === 6) { break 8; } elseif ($t0 === 7) { break 9; } elseif ($t0 === 8) { break 10; } elseif ($t0 === 9) { break 11; } elseif ($t0 === 10) { break 12; } elseif ($t0 === 11) { break 13; } elseif ($t0 === 12) { break 14; } elseif ($t0 === 13) { break 15; } elseif ($t0 === 14) { break 16; } elseif ($t0 === 15) { break 17; } elseif ($t0 === 16) { break 18; } elseif ($t0 === 17) { break 19; } elseif ($t0 === 18) { break 20; } elseif ($t0 === 19) { break 21; } elseif ($t0 === 20) { break 22; } else { break 1; }
-} while (false);
+if ($t0 === 0) { goto B21; } elseif ($t0 === 1) { goto B20; } elseif ($t0 === 2) { goto B19; } elseif ($t0 === 3) { goto B18; } elseif ($t0 === 4) { goto B17; } elseif ($t0 === 5) { goto B16; } elseif ($t0 === 6) { goto B15; } elseif ($t0 === 7) { goto B14; } elseif ($t0 === 8) { goto B13; } elseif ($t0 === 9) { goto B12; } elseif ($t0 === 10) { goto B11; } elseif ($t0 === 11) { goto B10; } elseif ($t0 === 12) { goto B9; } elseif ($t0 === 13) { goto B8; } elseif ($t0 === 14) { goto B7; } elseif ($t0 === 15) { goto B6; } elseif ($t0 === 16) { goto B5; } elseif ($t0 === 17) { goto B4; } elseif ($t0 === 18) { goto B3; } elseif ($t0 === 19) { goto B2; } elseif ($t0 === 20) { goto B1; } else { goto B22; }
+B22:
 F23::run();
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B21:
 F25::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B20:
 F26::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B19:
 F27::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B18:
 F28::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B17:
 F29::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B16:
 F30::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B15:
 F31::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B14:
 F32::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B13:
 F33::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B12:
 F34::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B11:
 F35::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B10:
 F36::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B9:
 F37::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B8:
 F38::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B7:
 F39::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B6:
 F40::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B5:
 F41::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B4:
 F42::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B3:
 F12::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B2:
 F43::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B1:
 F44::run($l2);
-throw new \RuntimeException('wasm trap: unreachable');
+namespace\__trap();
 }
 }

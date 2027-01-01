@@ -4,16 +4,12 @@ final class F811 {
 public static function run($l0, $l1) {
 $l2 = 0.0;
 $l2 = 0.0;
-do {
-$t0 = (($l1 & 255) < 2);
-if ($t0) { break 1; }
-$t1 = (((int)(($l0 >= (0.0)))) === 0);
-if ($t1) { break 1; }
+if (((($l1 & 255) < 2))) { goto B2; }
+if (((((int)(($l0 >= (0.0)))) === 0))) { goto B2; }
 $l2 = $l0;
-$t2 = ($l0 != (0.0));
-if ($t2) { break 1; }
+if ((($l0 != (0.0)))) { goto B2; }
 $l2 = 0.0;
-} while (false);
+B2:
 return $l2;
 }
 }

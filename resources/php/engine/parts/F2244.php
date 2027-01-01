@@ -2,14 +2,10 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2244 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$t0 = namespace\__loadI32($l0);
+$t1 = namespace\__loadI64($l0 + 8);
+$t2 = namespace\__loadI64($l0 + 16);
 F2881::run($t0, $t1, $t2);
-F64::run(($l0 + 24) & 0xFFFFFFFF);
+namespace\f64(($l0 + 24) & 0xFFFFFFFF);
 }
 }

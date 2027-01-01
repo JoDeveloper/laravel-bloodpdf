@@ -2,8 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1849 {
 public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0.0;
 $l4 = 0.0;
 $l5 = 0.0;
 $l6 = 0.0;
@@ -12,91 +10,51 @@ $l8 = 0.0;
 $l9 = 0.0;
 $l10 = 0.0;
 $l11 = 0.0;
-do {
-do {
-$t0 = __loadF32($l1 + 32);
-$l3 = $t0;
-$t1 = (((int)(($l3 < (0.0)))) === 0);
-if ($t1) { break 1; }
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t2 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t2;
-break 2;
-} while (false);
+$l3 = (namespace\__loadF32($l1 + 32));
+if (((((int)(($l3 < (0.0)))) === 0))) { goto B10; }
+$l4 = (namespace\__loadF64($l1));
+goto B9;
+B10:
 $l4 = $l3;
-} while (false);
-do {
-do {
-$t3 = __loadF32($l1 + 36);
-$l3 = $t3;
-$t4 = (((int)(($l3 < (0.0)))) === 0);
-if ($t4) { break 1; }
-if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t5 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t5;
-break 2;
-} while (false);
+B9:
+$l3 = (namespace\__loadF32($l1 + 36));
+if (((((int)(($l3 < (0.0)))) === 0))) { goto B22; }
+$l5 = (namespace\__loadF64($l1 + 8));
+goto B21;
+B22:
 $l5 = $l3;
-} while (false);
-do {
-do {
-$t6 = __loadF32($l1 + 40);
-$l3 = $t6;
-$t7 = (((int)(($l3 < (0.0)))) === 0);
-if ($t7) { break 1; }
-if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l6 = $t8;
-break 2;
-} while (false);
+B21:
+$l3 = (namespace\__loadF32($l1 + 40));
+if (((((int)(($l3 < (0.0)))) === 0))) { goto B34; }
+$l6 = (namespace\__loadF64($l1 + 16));
+goto B33;
+B34:
 $l6 = $l3;
-} while (false);
-do {
-do {
-$t9 = __loadF32($l1 + 44);
-$l3 = $t9;
-$t10 = (((int)(($l3 < (0.0)))) === 0);
-if ($t10) { break 1; }
-if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t11 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l7 = $t11;
+B33:
+$l3 = (namespace\__loadF32($l1 + 44));
+if (((((int)(($l3 < (0.0)))) === 0))) { goto B46; }
+$l7 = (namespace\__loadF64($l1 + 24));
 $l8 = $l7;
-break 2;
-} while (false);
-if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t12 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l7 = $t12;
+goto B45;
+B46:
+$l7 = (namespace\__loadF64($l1 + 24));
 $l8 = $l3;
-} while (false);
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t13 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$t14 = F1883::run($t13, $l2);
-$l9 = $t14;
-if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t15 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$t16 = F1883::run($t15, $l2);
-$l10 = $t16;
-if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t17 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$t18 = F1883::run($t17, $l2);
-$l11 = $t18;
-$t19 = F1883::run($l7, $l2);
-$l7 = $t19;
-$t20 = F1883::run($l4, $l2);
-$l4 = $t20;
-$t21 = F1883::run($l5, $l2);
-$l5 = $t21;
-__storeI64($l0 + 48, 0);
-$t22 = F1883::run($l6, $l2);
-__storeF32($l0 + 40, __f32($t22));
-__storeF32($l0 + 36, __f32($l5));
-__storeF32($l0 + 32, __f32($l4));
-__storeF64($l0 + 24, $l7);
-__storeF64($l0 + 16, $l11);
-__storeF64($l0 + 8, $l10);
-__storeF64($l0, $l9);
-__storeI64($l0 + 56, 0);
-$t23 = F1883::run($l8, $l2);
-__storeF32($l0 + 44, __f32($t23));
+B45:
+$l9 = (F1883::run((namespace\__loadF64($l1)), $l2));
+$l10 = (F1883::run((namespace\__loadF64($l1 + 8)), $l2));
+$l11 = (F1883::run((namespace\__loadF64($l1 + 16)), $l2));
+$l7 = (F1883::run($l7, $l2));
+$l4 = (F1883::run($l4, $l2));
+$l5 = (F1883::run($l5, $l2));
+namespace\__storeI64($l0 + 48, 0);
+namespace\__storeF32($l0 + 40, namespace\__f32((F1883::run($l6, $l2))));
+namespace\__storeF32($l0 + 36, namespace\__f32($l5));
+namespace\__storeF32($l0 + 32, namespace\__f32($l4));
+namespace\__storeF64($l0 + 24, $l7);
+namespace\__storeF64($l0 + 16, $l11);
+namespace\__storeF64($l0 + 8, $l10);
+namespace\__storeF64($l0, $l9);
+namespace\__storeI64($l0 + 56, 0);
+namespace\__storeF32($l0 + 44, namespace\__f32((F1883::run($l8, $l2))));
 }
 }

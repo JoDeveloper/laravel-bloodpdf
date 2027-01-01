@@ -4,20 +4,15 @@ final class F408 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l1 = 0;
-do {
-if (($addr = $l0 + 2648) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+if (($addr = $l0 + 2648) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
 $t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l0 + 3208) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-$l1 = $t1;
-$t2 = (($l1 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN));
-if ($t2) { break 1; }
-F48::run(1928023046, 0);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-if (($addr = $l0 + 2640) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
-$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-$t4 = __loadF64((((($t3 + ((($l1 * 920) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 816) & 0xFFFFFFFF));
-return $t4;
+if (($addr = $l0 + 3208) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l1 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
+if (((($l1 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN)))) { goto B2; }
+namespace\f48(1928023046, 0);
+namespace\__trap();
+B2:
+if (($addr = $l0 + 2640) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+return (namespace\__loadF64((((((\unpack('V', $__bloodpdfEngineM, $addr)[1]) + ((($l1 * 920) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 816) & 0xFFFFFFFF)));
 }
 }

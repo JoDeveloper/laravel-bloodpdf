@@ -2,10 +2,8 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1705 {
 public static function run($l0, $l1) {
-do {
-$t0 = ($l1 === 0);
-if ($t0) { break 1; }
-F85::run($l0);
-} while (false);
+if ((($l1 === 0))) { goto B0; }
+namespace\f85($l0);
+B0:
 }
 }

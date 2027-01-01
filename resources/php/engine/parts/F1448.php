@@ -6,20 +6,19 @@ global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l6 = 0;
 $l7 = 0;
 F729::run($l0, $l1);
-F99::run($l0, 32);
+namespace\f99($l0, 32);
 F729::run($l0, $l2);
-F99::run($l0, 32);
+namespace\f99($l0, 32);
 F729::run($l0, $l3);
-F99::run($l0, 32);
+namespace\f99($l0, 32);
 F729::run($l0, $l4);
-if (($addr = $l5) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+if (($addr = $l5) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l5 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-$l6 = $t1;
+if (($addr = $l5 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l6 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
 $l7 = (int)(($l6 < -6917529027641081856));
-if (($addr = $l5 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+if (($addr = $l5 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
 $t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-F98::run($l0, ($l7) ? $l5 : $t0, ($l7) ? (((($l6 >> 56) & 255)) & 31) : $t2);
+namespace\f98($l0, ($l7) ? $l5 : $t0, ($l7) ? (((($l6 >> 56) & 255)) & 31) : $t2);
 }
 }

@@ -2,36 +2,26 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2900 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \ord($__bloodpdfEngineM[$addr]);
-$t1 = $t0;
-if ($t1 === 0) { break 1; } elseif ($t1 === 1) { break 2; } elseif ($t1 === 2) { break 7; } elseif ($t1 === 3) { break 3; } elseif ($t1 === 4) { break 7; } elseif ($t1 === 5) { break 7; } elseif ($t1 === 6) { break 4; } elseif ($t1 === 7) { break 7; } elseif ($t1 === 8) { break 5; } elseif ($t1 === 9) { break 6; } else { break 7; }
-} while (false);
-F73::run(($l0 + 8) & 0xFFFFFFFF);
+$t1 = (namespace\__loadI328U($l0));
+if ($t1 === 0) { goto B7; } elseif ($t1 === 1) { goto B6; } elseif ($t1 === 2) { goto B1; } elseif ($t1 === 3) { goto B5; } elseif ($t1 === 4) { goto B1; } elseif ($t1 === 5) { goto B1; } elseif ($t1 === 6) { goto B4; } elseif ($t1 === 7) { goto B1; } elseif ($t1 === 8) { goto B3; } elseif ($t1 === 9) { goto B2; } else { goto B1; }
+B7:
+namespace\f73(($l0 + 8) & 0xFFFFFFFF);
 return;
-} while (false);
-F73::run(($l0 + 8) & 0xFFFFFFFF);
+B6:
+namespace\f73(($l0 + 8) & 0xFFFFFFFF);
 return;
-} while (false);
-F73::run(($l0 + 8) & 0xFFFFFFFF);
+B5:
+namespace\f73(($l0 + 8) & 0xFFFFFFFF);
 return;
-} while (false);
+B4:
 F2901::run(($l0 + 8) & 0xFFFFFFFF);
 return;
-} while (false);
+B3:
 F2902::run(($l0 + 8) & 0xFFFFFFFF);
 return;
-} while (false);
-F73::run(($l0 + 16) & 0xFFFFFFFF);
-F73::run(($l0 + 48) & 0xFFFFFFFF);
-} while (false);
+B2:
+namespace\f73(($l0 + 16) & 0xFFFFFFFF);
+namespace\f73(($l0 + 48) & 0xFFFFFFFF);
+B1:
 }
 }

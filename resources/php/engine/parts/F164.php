@@ -2,30 +2,19 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F164 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l2 = 0;
 $l2 = 0;
-do {
-if (($addr = $l0 + 16) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \ord($__bloodpdfEngineM[$addr]);
-if (($addr = $l1 + 16) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \ord($__bloodpdfEngineM[$addr]);
-$t2 = ($t0 !== $t1);
-if ($t2) { break 1; }
-if (($addr = $l0) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t3 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t4 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$t5 = ($t3 != $t4);
-if ($t5) { break 1; }
-if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t6 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t7 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$t8 = ($t6 != $t7);
-if ($t8) { break 1; }
+$t0 = namespace\__loadI328U($l0 + 16);
+$t1 = namespace\__loadI328U($l1 + 16);
+if ((($t0 !== $t1))) { goto B3; }
+$t3 = namespace\__loadF64($l0);
+$t4 = namespace\__loadF64($l1);
+if ((($t3 != $t4))) { goto B3; }
+$t6 = namespace\__loadF64($l0 + 8);
+$t7 = namespace\__loadF64($l1 + 8);
+if ((($t6 != $t7))) { goto B3; }
 $l2 = 1;
-} while (false);
+B3:
 return $l2;
 }
 }

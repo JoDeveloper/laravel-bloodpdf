@@ -2,45 +2,30 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2157 {
 public static function run($l0, $l1, $l2) {
-do {
-$t0 = ($l1 !== 223);
-if ($t0) { break 1; }
-F99::run($l0, 83);
-F99::run($l0, 83);
+if ((($l1 !== 223))) { goto B0; }
+namespace\f99($l0, 83);
+namespace\f99($l0, 83);
 return;
-} while (false);
-do {
-$t1 = (($l2 & 1) === 0);
-if ($t1) { break 1; }
-$t2 = ($l1 !== 105);
-if ($t2) { break 1; }
+B0:
+if (((($l2 & 1) === 0))) { goto B7; }
+if ((($l1 !== 105))) { goto B7; }
 F1030::run($l0, 304);
 return;
-} while (false);
-$t3 = F1032::run($l1);
-$l2 = $t3;
-do {
-do {
-$t4 = ($l1 < 128);
-if ($t4) { break 1; }
-$t5 = ($l2 === $l1);
-if ($t5) { break 2; }
-} while (false);
+B7:
+$l2 = (F1032::run($l1));
+if ((($l1 < 128))) { goto B18; }
+if ((($l2 === $l1))) { goto B17; }
+B18:
 F1030::run($l0, $l2);
 return;
-} while (false);
-do {
-do {
-$t6 = F2158::run($l1, 1);
-$l1 = $t6;
-$t7 = ($l1 > 1114111);
-if ($t7) { break 1; }
-$t8 = ((($l1 + 4294909952) & 0xFFFFFFFF) < 4294965248);
-if ($t8) { break 2; }
-} while (false);
+B17:
+$l1 = (F2158::run($l1, 1));
+if ((($l1 > 1114111))) { goto B28; }
+if ((((($l1 + 4294909952) & 0xFFFFFFFF) < 4294965248))) { goto B27; }
+B28:
 F51::run(1707986656, 17);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+namespace\__trap();
+B27:
 F1030::run($l0, $l1);
 }
 }

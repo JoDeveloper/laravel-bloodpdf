@@ -3,34 +3,26 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1623 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l2 = 0;
 $l3 = 0;
 $l4 = 0;
 $l2 = 0;
-do {
 while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 $l3 = $l2;
-$t0 = ($l1 !== $l3);
-if ($t0) { break 1; }
+if ((($l1 !== $l3))) { goto B9; }
 $l3 = $l1;
-break 3;
-} while (false);
-$t1 = __loadI328S($l0);
-$l4 = $t1;
-$t2 = (($l4 >= 0x80000000 ? $l4 - 0x100000000 : $l4) < __s32(0));
-if ($t2) { break 2; }
-$t3 = ($l4 === 63);
-if ($t3) { break 2; }
+goto B6;
+B9:
+$l4 = (namespace\__loadI328S($l0));
+if (((($l4 >= 0x80000000 ? $l4 - 0x100000000 : $l4) < namespace\__s32(0)))) { goto B6; }
+if ((($l4 === 63))) { goto B6; }
 $l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l2 = (\is_int($v64 = $l3 + 1) ? $v64 : __add64($l3, 1));
-$t4 = (($l4 & 255) !== 45);
-if ($t4) { continue 1; }
+$l2 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
+if (((($l4 & 255) !== 45))) { continue 1; }
 break;
 }
-} while (false);
+B6:
 return (int)(!(($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)));
 }
 }

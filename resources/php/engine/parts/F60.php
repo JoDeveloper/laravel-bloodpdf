@@ -3,7 +3,7 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F60 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$t0 = F74::run($l0, 624, 3314399741);
-__copy($__bloodpdfEngineM, $t0, $l1, 624);
+$t0 = namespace\f74($l0, 624, 3314399741);
+namespace\__copy($__bloodpdfEngineM, $t0, $l1, 624);
 }
 }

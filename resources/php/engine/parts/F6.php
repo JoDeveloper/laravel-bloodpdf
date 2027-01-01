@@ -6,22 +6,16 @@ global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l1 = 0;
 $l2 = 0;
 $l3 = 0;
-do {
-do {
-$t0 = ((4294967280 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN));
-if ($t0) { break 1; }
+if ((((4294967280 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN)))) { goto B5; }
 $l1 = 1;
 $l2 = (((($l0 & 0xFFFFFFFF)) + 4294967295) & 0xFFFFFFFF) >> (16 & 31);
 $l3 = \intdiv(\strlen($__bloodpdfEngineM) - 8, 65536);
-$t1 = ($l2 < $l3);
-if ($t1) { break 2; }
+if ((($l2 < $l3))) { goto B4; }
 $l1 = 1;
-$t2 = __grow($__bloodpdfEngineM, ((($l2 - $l3) & 0xFFFFFFFF) + 1) & 0xFFFFFFFF);
-$t3 = ($t2 !== 4294967295);
-if ($t3) { break 2; }
-} while (false);
+if ((((namespace\__grow($__bloodpdfEngineM, ((($l2 - $l3) & 0xFFFFFFFF) + 1) & 0xFFFFFFFF)) !== 4294967295))) { goto B4; }
+B5:
 $l1 = 0;
-} while (false);
+B4:
 return $l1;
 }
 }

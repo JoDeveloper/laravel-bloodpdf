@@ -2,20 +2,15 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1676 {
 public static function run($l0) {
-do {
-$t0 = (((int)(($l0 <= (0.0)))) === 0);
-if ($t0) { break 1; }
+if (((((int)(($l0 <= (0.0)))) === 0))) { goto B0; }
 $s0 = 0;
 return $s0;
-} while (false);
-do {
-$t1 = (((int)(($l0 >= (255.0)))) === 0);
-if ($t1) { break 1; }
+B0:
+if (((((int)(($l0 >= (255.0)))) === 0))) { goto B6; }
 $s0 = 255;
 return $s0;
-} while (false);
-$t2 = F1251::run($l0);
-$l0 = $t2;
-return (($l0 != $l0)) ? 0 : (__sat_u32((__fmin((__fmax($l0, (0.0))), (255.0)))));
+B6:
+$l0 = (F1251::run($l0));
+return (($l0 != $l0)) ? 0 : (namespace\__sat_u32((namespace\__fmin((namespace\__fmax($l0, (0.0))), (255.0)))));
 }
 }

@@ -2,16 +2,11 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1031 {
 public static function run($l0) {
-$l1 = 0;
 $l1 = 1;
-do {
-$t0 = ($l0 === 223);
-if ($t0) { break 1; }
-$t1 = ((($l0 + 4294967199) & 0xFFFFFFFF) <= 25);
-if ($t1) { break 1; }
-$t2 = F1032::run($l0);
-$l1 = (int)(($t2 !== $l0));
-} while (false);
+if ((($l0 === 223))) { goto B1; }
+if ((((($l0 + 4294967199) & 0xFFFFFFFF) <= 25))) { goto B1; }
+$l1 = (int)(((F1032::run($l0)) !== $l0));
+B1:
 return $l1;
 }
 }

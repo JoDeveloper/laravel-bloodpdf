@@ -17,19 +17,26 @@ The build reuses the [embedded engine](../../engine/) and worker source. It lowe
 
 `memory.py` shares checked memory operations. `split.py` generates classes that load on demand, limits each module to 64 MiB of linear memory and adds deadline checks in loops. PHP also needs memory for application data, code and output. The calling code releases per-document state after success or failure. OPcache can reuse the compiled classes.
 
-`optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. After checking function fingerprints, the translator inlines simple integer operations and common loads in the PDF engine. It evaluates each address once and checks the full read against the current memory size. The WOFF2 decoder keeps its shared helpers. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
+`optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. If a bulk copy or fill would put PHP above its configured limit, the renderer writes in place in chunks of up to 64 KiB. The PDF engine also uses this path when the temporary copy would push allocated memory above 48 MiB. This budget applies to temporary copies only. Larger documents can still grow linear memory.
+
+For the PDF engine, `translate.sh` first builds a temporary module that counts memory reads while rendering the [stock report](../../engine/profile.php). The final pass inlines reads executed at least 1,024 times in that report. Other reads use shared helpers to keep the compiled PHP small. Both paths evaluate each address once and check the full read. The counters and profile stay in the temporary build directory. The WOFF2 decoder keeps its original shared helpers.
+
+After the fingerprint checks, `compact.py` shares common sequences of checked writes and moves small, frequently referenced functions into the runtime. It folds single-use temporaries into the next expression only when the operand is evaluated unconditionally. It turns one-shot Wasm blocks into forward jumps while preserving loops and their deadline checks.
 
 For handle initialization, name lookups and buffer appends, the translator checks a fingerprint of the generated arguments and function body. Appends that fit the current buffer read its header once. Growth, wide values and invalid addresses use the original checked code. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original implementation. Review the new translation and test it against the original before updating a fingerprint.
 
 ## Check the generated files
 
-Install Composer development dependencies and run both the package tests and the restricted-host check.
+Install Composer development dependencies and run the generator tests, package tests and restricted-host check.
 
 ```sh
+python3 -B .github/php-engine/test_compact.py
 php vendor/bin/phpunit
-php -d memory_limit=128M -d ffi.enable=0 \
+php -d memory_limit=50M -d ffi.enable=0 -d opcache.enable_cli=0 \
   -d disable_functions=proc_open,proc_get_status,proc_close,proc_terminate \
   .github/php-engine/smoke.php
 ```
+
+The restricted-host check measures the whole PHP process, including the Composer autoloader, WOFF2 decoding, vector chart and a second document. It fails at a peak of 50 MiB or higher. Application memory and document contents affect the peak in production.
 
 Commit the generated files in `resources/php` with the relevant source changes. Keep the licenses in [engine](../../engine/LICENSE), [the Blood runtime](../../engine/runtime/), [resources/php](../../resources/php/LICENSE-wasm2php) and [resources/woff2](../../resources/woff2/).

@@ -2,11 +2,7 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1768 {
 public static function run($l0, $l1, $l2, $l3, $l4) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l5 = 0;
-$l6 = 0.0;
-$l7 = 0.0;
 $l8 = 0.0;
 $l9 = 0.0;
 $l10 = 0.0;
@@ -14,77 +10,72 @@ $l11 = 0.0;
 $l12 = 0.0;
 $l5 = ($__bloodpdfEngineG0 - 448) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l5;
-do {
 $l6 = $l3 * (0.5);
 $l7 = $l4 * (0.5);
-$t0 = ($l6 < $l7);
-if ($t0) { break 1; }
-$t1 = ($l7 != $l7);
-if ($t1) { break 1; }
-do {
-$t2 = ($l6 == $l7);
-if ($t2) { break 1; }
+if ((($l6 < $l7))) { goto B9; }
+if ((($l7 != $l7))) { goto B9; }
+if ((($l6 == $l7))) { goto B16; }
 $l6 = $l7;
-break 2;
-} while (false);
+goto B9;
+B16:
 $l6 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l7))[1]) | (\unpack('q', \pack('e', $l6))[1]))))[1];
-} while (false);
-__storeF64($l5 + 408, $l2);
-__storeI328($l5 + 392, 0);
+B9:
+namespace\__storeF64($l5 + 408, $l2);
+namespace\__storeI328($l5 + 392, 0);
 $l8 = $l1 + $l6;
-__storeF64($l5 + 400, $l8);
+namespace\__storeF64($l5 + 400, $l8);
 F1395::run($l0, ($l5 + 392) & 0xFFFFFFFF);
-__storeF64($l5 + 352, $l2);
+namespace\__storeF64($l5 + 352, $l2);
 $l3 = $l1 + $l3;
 $l9 = $l3 - $l6;
-__storeF64($l5 + 344, $l9);
-__storeI328($l5 + 336, 1);
+namespace\__storeF64($l5 + 344, $l9);
+namespace\__storeI328($l5 + 336, 1);
 F1395::run($l0, ($l5 + 336) & 0xFFFFFFFF);
-__storeF64($l5 + 320, $l3);
-__storeF64($l5 + 304, $l3);
-__storeF64($l5 + 296, $l2);
+namespace\__storeF64($l5 + 320, $l3);
+namespace\__storeF64($l5 + 304, $l3);
+namespace\__storeF64($l5 + 296, $l2);
 $l10 = $l6 * (0.55228475);
 $l11 = $l9 + $l10;
-__storeF64($l5 + 288, $l11);
-__storeI328($l5 + 280, 2);
+namespace\__storeF64($l5 + 288, $l11);
+namespace\__storeI328($l5 + 280, 2);
 $l7 = $l2 + $l6;
-__storeF64($l5 + 328, $l7);
+namespace\__storeF64($l5 + 328, $l7);
 $l12 = $l7 - $l10;
-__storeF64($l5 + 312, $l12);
+namespace\__storeF64($l5 + 312, $l12);
 F1395::run($l0, ($l5 + 280) & 0xFFFFFFFF);
 $l7 = $l2 + $l4;
-__storeF64($l5 + 272, $l7);
-__storeF64($l5 + 264, $l9);
-__storeF64($l5 + 256, $l7);
-__storeF64($l5 + 248, $l11);
+namespace\__storeF64($l5 + 272, $l7);
+namespace\__storeF64($l5 + 264, $l9);
+namespace\__storeF64($l5 + 256, $l7);
+namespace\__storeF64($l5 + 248, $l11);
 $l6 = $l7 - $l6;
 $l4 = $l6 + $l10;
-__storeF64($l5 + 240, $l4);
-__storeF64($l5 + 232, $l3);
-__storeI328($l5 + 224, 2);
+namespace\__storeF64($l5 + 240, $l4);
+namespace\__storeF64($l5 + 232, $l3);
+namespace\__storeI328($l5 + 224, 2);
 F1395::run($l0, ($l5 + 224) & 0xFFFFFFFF);
-__storeF64($l5 + 184, $l7);
-__storeF64($l5 + 176, $l8);
-__storeI328($l5 + 168, 1);
+namespace\__storeF64($l5 + 184, $l7);
+namespace\__storeF64($l5 + 176, $l8);
+namespace\__storeI328($l5 + 168, 1);
 F1395::run($l0, ($l5 + 168) & 0xFFFFFFFF);
-__storeF64($l5 + 160, $l6);
-__storeF64($l5 + 152, $l1);
-__storeF64($l5 + 144, $l4);
-__storeF64($l5 + 136, $l1);
-__storeF64($l5 + 128, $l7);
+namespace\__storeF64($l5 + 160, $l6);
+namespace\__storeF64($l5 + 152, $l1);
+namespace\__storeF64($l5 + 144, $l4);
+namespace\__storeF64($l5 + 136, $l1);
+namespace\__storeF64($l5 + 128, $l7);
 $l6 = $l8 - $l10;
-__storeF64($l5 + 120, $l6);
-__storeI328($l5 + 112, 2);
+namespace\__storeF64($l5 + 120, $l6);
+namespace\__storeI328($l5 + 112, 2);
 F1395::run($l0, ($l5 + 112) & 0xFFFFFFFF);
-__storeF64($l5 + 104, $l2);
-__storeF64($l5 + 96, $l8);
-__storeF64($l5 + 88, $l2);
-__storeF64($l5 + 80, $l6);
-__storeF64($l5 + 72, $l12);
-__storeF64($l5 + 64, $l1);
-__storeI328($l5 + 56, 2);
+namespace\__storeF64($l5 + 104, $l2);
+namespace\__storeF64($l5 + 96, $l8);
+namespace\__storeF64($l5 + 88, $l2);
+namespace\__storeF64($l5 + 80, $l6);
+namespace\__storeF64($l5 + 72, $l12);
+namespace\__storeF64($l5 + 64, $l1);
+namespace\__storeI328($l5 + 56, 2);
 F1395::run($l0, ($l5 + 56) & 0xFFFFFFFF);
-__storeI328($l5, 3);
+namespace\__storeI328($l5, 3);
 F1395::run($l0, $l5);
 $__bloodpdfEngineG0 = ($l5 + 448) & 0xFFFFFFFF;
 }

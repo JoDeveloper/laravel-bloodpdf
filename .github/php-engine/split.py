@@ -1,20 +1,30 @@
 """Package a bounds-checked wasm2php translation as lazily loaded PHP code."""
 from pathlib import Path
+from itertools import count
+import json
 import re
 import sys
 
+from compact import compact, common_functions, helpers
 from optimize import arithmetic, inline_operations, memory_operations, optimize_body
 
-source, dest = map(Path, sys.argv[1:])
+source, dest = map(Path, sys.argv[1:3])
 text = source.read_text()
 namespace = re.search(r"^namespace (.+);$", text, re.M)[1]
 prefix = "__bloodpdf" + namespace.split("\\")[-1]
+engine = prefix == "__bloodpdfEngine"
+training = sys.argv[3:] == ["--train"]
+sites = count()
+hot = None
+if engine and not training:
+    reads = json.loads(Path(sys.argv[3]).read_text())
+    hot = {int(site) for site, hits in reads.items() if hits >= 1024}
 text = text.replace("$__hb", "$" + prefix)
 header, body = text.split("\nfunction f0(", 1)
 body, init = body.split("function __init()", 1)
 body = "function f0(" + body
 header = arithmetic(header)
-header = memory_operations(header)
+header = memory_operations(header, engine)
 header = header.replace('$M = substr($M, 0, -8) . str_repeat("\\0", $n * 65536 + 8)',
                         '$M .= str_repeat("\\0", $n * 65536)')
 header = header.replace("if ($old + $n > 65536) return 0xFFFFFFFF;",
@@ -36,12 +46,23 @@ used = set()
 # Keep PHP-callable entry points and table targets. Internal calls go directly
 # to methods so the caller pays no lazy-loader cost once the class is loaded.
 public = set(re.findall(r"=> (\d+),", init) + re.findall(r"\\f(\d+)'", init))
-for part in re.split(r"(?=^function f\d+\()", body, flags=re.M):
+functions = re.split(r"(?=^function f\d+\()", body, flags=re.M)
+common = common_functions(body, functions) if engine and not training else set()
+if engine and not training:
+    header += helpers
+
+
+def direct_call(match):
+    index = match[1]
+    return f"namespace\\f{index}(" if index in common else f"F{index}::run("
+
+
+for part in functions:
     if not part:
         continue
     signature, implementation = part.split("\n", 1)
     index, args = re.fullmatch(r"function f(\d+)\((.*?)\) \{", signature).groups()
-    if index in public:
+    if index in public and index not in common:
         proxies.append(f"{signature} return F{index}::run({args}); }}")
     implementation = re.sub(r"\bf(\d+)\(", r"F\1::run(", implementation)
     # Sample the deadline on loop back-edges, including loops without calls.
@@ -49,8 +70,14 @@ for part in re.split(r"(?=^function f\d+\()", body, flags=re.M):
         implementation = f"global ${prefix}Ticks;\n" + implementation.replace(
             "while (true) {", f"while (true) {{\nif ((++${prefix}Ticks & 8191) === 0) __deadline();")
     implementation = optimize_body(args, qualify(implementation).rstrip())
-    if prefix == "__bloodpdfEngine":
-        implementation = inline_operations(implementation)
+    if engine:
+        implementation = inline_operations(implementation, sites, hot)
+        if not training:
+            implementation = compact(implementation)
+            implementation = re.sub(r"\bF(\d+)::run\(", direct_call, implementation)
+            if index in common:
+                proxies.append(f"{signature}\n{implementation}")
+                continue
     path = parts / f"F{index}.php"
     used.add(path)
     path.write_text(f"<?php\nnamespace {namespace};\nfinal class F{index} {{\n"

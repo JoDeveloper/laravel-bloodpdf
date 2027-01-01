@@ -3,7 +3,7 @@ from hashlib import sha256
 import re
 
 
-def inline_operations(body):
+def inline_operations(body, sites=None, hot=None):
     """Inline common wasm2php operations on locals and small integer literals."""
     # Restrict operands to side-effect-free integer values. Keep the original
     # wrapping arithmetic whenever PHP promotes an overflowing result to float.
@@ -26,6 +26,12 @@ def inline_operations(body):
     formats = {"I32": (4, "V"), "I64": (8, "P"), "I3216U": (2, "v"), "F64": (8, "e"), "I328U": (1, "")}
 
     def load(match):
+        if sites is not None:
+            site = next(sites)
+            if hot is None:
+                return f"__hit({site});\n{match[0]}"
+            if site not in hot:
+                return match[0]
         target, op, address = match.groups()
         size, fmt = formats[op]
         read = rf"\unpack('{fmt}', $__bloodpdfEngineM, $addr)[1]" if fmt else r"\ord($__bloodpdfEngineM[$addr])"
@@ -45,16 +51,21 @@ def arithmetic(header):
     return header.replace('PHP_INT_', r'\PHP_INT_')
 
 
-def memory_operations(header):
+def memory_operations(header, engine=False):
     # substr_replace needs a second copy of linear memory. When space is
     # tight, copy in place in memmove order, even for overlapping ranges.
     start = header.index('function __copy(')
     end = header.index('function __grow(', start)
-    return header[:start] + r"""function __canCopy(int $bytes): bool
+    # Leave room for output and headers on small hosts. Larger documents
+    # can still grow linear memory and use the in-place paths below.
+    budget = (r"""$needed = \memory_get_usage(true) + $bytes;
+    return $needed <= 48 * 1048576 && ($limit < 0 || $needed + 8192 <= $limit);"""
+              if engine else r"return $limit < 0 || \memory_get_usage(true) + $bytes + 8192 <= $limit;")
+    helpers = r"""function __canCopy(int $bytes): bool
 {
     if (!\function_exists('ini_get') || !\function_exists('ini_parse_quantity') || !\function_exists('memory_get_usage')) return false;
     $limit = \ini_parse_quantity(\ini_get('memory_limit'));
-    return $limit < 0 || \memory_get_usage(true) + $bytes + 8192 <= $limit;
+    """ + budget + r"""
 }
 function __copy(string &$M, int $d, int $s, int $n): void
 {
@@ -93,7 +104,8 @@ function __fill(string &$M, int $d, int $v, int $n): void
         for ($j = $i; $j < $end; $j++) $M[$d + $j] = $c;
     }
 }
-""" + header[end:]
+"""
+    return header[:start] + helpers + header[end:]
 
 
 # Match the reviewed argument list and body, never a Wasm function number.

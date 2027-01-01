@@ -2,24 +2,18 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2164 {
 public static function run($l0, $l1, $l2) {
-do {
 $l2 = (($l2 < (0.0))) ? ($l2 + (1.0)) : ((($l2 > (1.0))) ? ($l2 + (-1.0)) : $l2);
-$t0 = (((int)(($l2 < (0.16666666666666666)))) === 0);
-if ($t0) { break 1; }
+if (((((int)(($l2 < (0.16666666666666666)))) === 0))) { goto B0; }
 $s0 = $l0 + ((($l1 - $l0) * (6.0)) * $l2);
 return $s0;
-} while (false);
-do {
-$t1 = ($l2 < (0.5));
-if ($t1) { break 1; }
-do {
-$t2 = ($l2 < (0.6666666666666666));
-if ($t2) { break 1; }
+B0:
+if ((($l2 < (0.5)))) { goto B7; }
+if ((($l2 < (0.6666666666666666)))) { goto B10; }
 $s0 = $l0;
 return $s0;
-} while (false);
+B10:
 $l1 = $l0 + ((($l1 - $l0) * ((0.6666666666666666) - $l2)) * (6.0));
-} while (false);
+B7:
 return $l1;
 }
 }

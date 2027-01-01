@@ -2,9 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2751 {
 public static function run($l0, $l1) {
-$l2 = 0.0;
-$l3 = 0.0;
-$l4 = 0.0;
 $l2 = $l0 * $l0;
 $l3 = $l2 * (0.5);
 $l4 = (1.0) - $l3;

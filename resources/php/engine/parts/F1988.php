@@ -4,10 +4,6 @@ final class F1988 {
 public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l8 = 0;
-$l9 = 0.0;
-$l10 = 0.0;
-$l11 = 0.0;
 $l12 = 0.0;
 $l13 = 0.0;
 $l14 = 0.0;
@@ -15,366 +11,197 @@ $l15 = 0.0;
 $l16 = 0.0;
 $l8 = ($__bloodpdfEngineG0 - 656) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l8;
-do {
-do {
-do {
-do {
-if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t0 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t0 = namespace\__loadF64($l1 + 24);
 $l9 = $l3 * $t0;
-if (($addr = $l2 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t1 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t1 = namespace\__loadF64($l2 + 24);
 $l10 = $l4 * $t1;
 $l11 = $l9 + $l10;
-$t2 = (((int)(($l11 <= (0.0)))) === 0);
-if ($t2) { break 1; }
-__fill($__bloodpdfEngineM, ($l0 + 8) & 0xFFFFFFFF, 0, 40);
-break 2;
-} while (false);
-$l10 = __fdiv($l10, $l11);
-$l9 = __fdiv($l9, $l11);
+if (((((int)(($l11 <= (0.0)))) === 0))) { goto B12; }
+namespace\__fill($__bloodpdfEngineM, ($l0 + 8) & 0xFFFFFFFF, 0, 40);
+goto B11;
+B12:
+$l10 = namespace\__fdiv($l10, $l11);
+$l9 = namespace\__fdiv($l9, $l11);
 $l11 = $l5 * $l11;
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-$t3 = ($l6 > 3);
-if ($t3) { break 1; }
-$t4 = ($l6 !== 1);
-if ($t4) { break 2; }
-} while (false);
+if ((($l6 > 3))) { goto B33; }
+if ((($l6 !== 1))) { goto B32; }
+B33:
 F1991::run(($l8 + 440) & 0xFFFFFFFF, $l1);
-if (($addr = $l8 + 456) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t5 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t5;
-if (($addr = $l8 + 448) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t6 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t6;
-if (($addr = $l8 + 440) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t7 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l13 = $t7;
+$l5 = (namespace\__loadF64($l8 + 456));
+$l12 = (namespace\__loadF64($l8 + 448));
+$l13 = (namespace\__loadF64($l8 + 440));
 F1991::run(($l8 + 416) & 0xFFFFFFFF, $l2);
 $l2 = 0;
-if (($addr = $l8 + 432) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l14 = $t8;
-if (($addr = $l8 + 424) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t9 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l15 = $t9;
-if (($addr = $l8 + 416) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t10 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l16 = $t10;
+$l14 = (namespace\__loadF64($l8 + 432));
+$l15 = (namespace\__loadF64($l8 + 424));
+$l16 = (namespace\__loadF64($l8 + 416));
 $t11 = ($l6 + 4294967295) & 0xFFFFFFFF;
-if ($t11 === 0) { break 5; } elseif ($t11 === 1) { break 10; } elseif ($t11 === 2) { break 10; } elseif ($t11 === 3) { break 2; } elseif ($t11 === 4) { break 2; } elseif ($t11 === 5) { break 3; } elseif ($t11 === 6) { break 3; } elseif ($t11 === 7) { break 4; } elseif ($t11 === 8) { break 4; } elseif ($t11 === 9) { break 6; } else { break 10; }
-} while (false);
+if ($t11 === 0) { goto B28; } elseif ($t11 === 1) { goto B9; } elseif ($t11 === 2) { goto B9; } elseif ($t11 === 3) { goto B31; } elseif ($t11 === 4) { goto B31; } elseif ($t11 === 5) { goto B30; } elseif ($t11 === 6) { goto B30; } elseif ($t11 === 7) { goto B29; } elseif ($t11 === 8) { goto B29; } elseif ($t11 === 9) { goto B27; } else { goto B9; }
+B32:
 F1992::run(($l8 + 632) & 0xFFFFFFFF, $l1);
-if (($addr = $l8 + 648) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t12 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t12;
-if (($addr = $l8 + 640) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t13 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t13;
-if (($addr = $l8 + 632) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t14 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l13 = $t14;
+$l5 = (namespace\__loadF64($l8 + 648));
+$l12 = (namespace\__loadF64($l8 + 640));
+$l13 = (namespace\__loadF64($l8 + 632));
 F1992::run(($l8 + 608) & 0xFFFFFFFF, $l2);
-if (($addr = $l8 + 624) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t15 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l14 = $t15;
-if (($addr = $l8 + 616) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t16 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l15 = $t16;
-if (($addr = $l8 + 608) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t17 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l16 = $t17;
-do {
-$t18 = $l6;
-if ($t18) { break 1; }
-__storeF64($l0 + 32, $l11);
-__storeF64($l0 + 24, ($l9 * $l5) + ($l10 * $l14));
-__storeF64($l0 + 16, ($l9 * $l12) + ($l10 * $l15));
-__storeF64($l0 + 8, ($l9 * $l13) + ($l10 * $l16));
-break 8;
-} while (false);
-$t19 = F372::run($l13, 0.0, 1.0);
-$l13 = $t19;
-$t20 = F372::run($l12, 0.0, 1.0);
-$l12 = $t20;
-$t21 = F372::run($l5, 0.0, 1.0);
-$l5 = $t21;
-$t22 = F372::run($l16, 0.0, 1.0);
-$l16 = $t22;
-$t23 = F372::run($l15, 0.0, 1.0);
-$l15 = $t23;
-$t24 = F372::run($l14, 0.0, 1.0);
-$l14 = $t24;
-do {
-do {
-$t25 = ($l6 !== 2);
-if ($t25) { break 1; }
+$l14 = (namespace\__loadF64($l8 + 624));
+$l15 = (namespace\__loadF64($l8 + 616));
+$l16 = (namespace\__loadF64($l8 + 608));
+if (($l6)) { goto B71; }
+namespace\__storeF64($l0 + 32, $l11);
+namespace\__storeF64($l0 + 24, ($l9 * $l5) + ($l10 * $l14));
+namespace\__storeF64($l0 + 16, ($l9 * $l12) + ($l10 * $l15));
+namespace\__storeF64($l0 + 8, ($l9 * $l13) + ($l10 * $l16));
+goto B11;
+B71:
+$l13 = (namespace\f372($l13, 0.0, 1.0));
+$l12 = (namespace\f372($l12, 0.0, 1.0));
+$l5 = (namespace\f372($l5, 0.0, 1.0));
+$l16 = (namespace\f372($l16, 0.0, 1.0));
+$l15 = (namespace\f372($l15, 0.0, 1.0));
+$l14 = (namespace\f372($l14, 0.0, 1.0));
+if ((($l6 !== 2))) { goto B93; }
 F1993::run(($l8 + 512) & 0xFFFFFFFF, $l13, $l12, $l5);
 F1993::run(($l8 + 488) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 512) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t26 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 520) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t27 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t27;
-if (($addr = $l8 + 488) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t28 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 496) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t29 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t29;
+$t26 = namespace\__loadF64($l8 + 512);
+$l5 = (namespace\__loadF64($l8 + 520));
+$t28 = namespace\__loadF64($l8 + 488);
+$l12 = (namespace\__loadF64($l8 + 496));
 $t30 = F1994::run($t26, (int)(($l5 <= (1.0E-7))), $t28, (int)(($l12 <= (1.0E-7))), $l3, $l4, $l7);
-if (($addr = $l8 + 528) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t31 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 504) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t32 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t31 = namespace\__loadF64($l8 + 528);
+$t32 = namespace\__loadF64($l8 + 504);
 F1995::run(($l8 + 464) & 0xFFFFFFFF, $t30, ($l9 * $l5) + ($l10 * $l12), ($l9 * $t31) + ($l10 * $t32));
-if (($addr = $l8 + 480) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t33 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t33;
-if (($addr = $l8 + 472) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t34 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t34;
-if (($addr = $l8 + 464) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t35 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t35;
-break 2;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 480));
+$l3 = (namespace\__loadF64($l8 + 472));
+$l10 = (namespace\__loadF64($l8 + 464));
+goto B92;
+B93:
 F1996::run(($l8 + 584) & 0xFFFFFFFF, $l13, $l12, $l5);
 F1996::run(($l8 + 560) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 584) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t36 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 592) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t37 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t37;
-if (($addr = $l8 + 600) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t38 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t38;
-if (($addr = $l8 + 560) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t39 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 568) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t40 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l13 = $t40;
-if (($addr = $l8 + 576) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t41 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l14 = $t41;
+$t36 = namespace\__loadF64($l8 + 584);
+$l5 = (namespace\__loadF64($l8 + 592));
+$l12 = (namespace\__loadF64($l8 + 600));
+$t39 = namespace\__loadF64($l8 + 560);
+$l13 = (namespace\__loadF64($l8 + 568));
+$l14 = (namespace\__loadF64($l8 + 576));
 $t42 = F1994::run($t36, (int)((($l5 + $l12) >= (0.9999999))), $t39, (int)((($l13 + $l14) >= (0.9999999))), $l3, $l4, $l7);
 F1997::run(($l8 + 536) & 0xFFFFFFFF, $t42, ($l9 * $l5) + ($l10 * $l13), ($l9 * $l12) + ($l10 * $l14));
-if (($addr = $l8 + 552) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t43 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t43;
-if (($addr = $l8 + 544) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t44 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t44;
-if (($addr = $l8 + 536) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t45 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t45;
-} while (false);
-__storeF64($l0 + 32, $l11);
-__storeF64($l0 + 8, $l10);
-__storeF64($l0 + 16, $l3);
-__storeF64($l0 + 24, $l4);
-break 7;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 552));
+$l3 = (namespace\__loadF64($l8 + 544));
+$l10 = (namespace\__loadF64($l8 + 536));
+B92:
+namespace\__storeF64($l0 + 32, $l11);
+namespace\__storeF64($l0 + 8, $l10);
+namespace\__storeF64($l0 + 16, $l3);
+namespace\__storeF64($l0 + 24, $l4);
+goto B11;
+B31:
 F1998::run(($l8 + 80) & 0xFFFFFFFF, $l13, $l12, $l5);
-if (($addr = $l8 + 96) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t46 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t46;
-if (($addr = $l8 + 88) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t47 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t47;
-if (($addr = $l8 + 80) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t48 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l13 = $t48;
+$l5 = (namespace\__loadF64($l8 + 96));
+$l12 = (namespace\__loadF64($l8 + 88));
+$l13 = (namespace\__loadF64($l8 + 80));
 F1998::run(($l8 + 56) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 72) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t49 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l14 = $t49;
-if (($addr = $l8 + 64) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t50 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l15 = $t50;
-if (($addr = $l8 + 56) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t51 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l16 = $t51;
-do {
-do {
-$t52 = ($l6 !== 4);
-if ($t52) { break 1; }
+$l14 = (namespace\__loadF64($l8 + 72));
+$l15 = (namespace\__loadF64($l8 + 64));
+$l16 = (namespace\__loadF64($l8 + 56));
+if ((($l6 !== 4))) { goto B158; }
 $l4 = ($l9 * $l5) + ($l10 * $l14);
 $l3 = ($l9 * $l12) + ($l10 * $l15);
 $l10 = ($l9 * $l13) + ($l10 * $l16);
-break 2;
-} while (false);
+goto B157;
+B158:
 F1999::run(($l8 + 32) & 0xFFFFFFFF, $l13, $l12, $l5, $l16, $l15, $l14, $l3, $l4, $l9, $l10, 1.0E-5, $l7);
-if (($addr = $l8 + 48) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t53 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t53;
-if (($addr = $l8 + 40) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t54 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t54;
-if (($addr = $l8 + 32) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t55 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t55;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 48));
+$l3 = (namespace\__loadF64($l8 + 40));
+$l10 = (namespace\__loadF64($l8 + 32));
+B157:
 F2000::run(($l8 + 8) & 0xFFFFFFFF, $l10, $l3, $l4);
-if (($addr = $l8 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t56 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t56;
-if (($addr = $l8 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t57 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t57;
-if (($addr = $l8 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t58 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t58;
-break 5;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 24));
+$l3 = (namespace\__loadF64($l8 + 16));
+$l10 = (namespace\__loadF64($l8 + 8));
+goto B26;
+B30:
 F1660::run(($l8 + 176) & 0xFFFFFFFF, $l13, $l12, $l5);
-if (($addr = $l8 + 192) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t59 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l5 = $t59;
-if (($addr = $l8 + 184) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t60 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l12 = $t60;
-if (($addr = $l8 + 176) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t61 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l13 = $t61;
+$l5 = (namespace\__loadF64($l8 + 192));
+$l12 = (namespace\__loadF64($l8 + 184));
+$l13 = (namespace\__loadF64($l8 + 176));
 F1660::run(($l8 + 152) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 168) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t62 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l14 = $t62;
-if (($addr = $l8 + 160) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t63 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l15 = $t63;
-if (($addr = $l8 + 152) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t64 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l16 = $t64;
-do {
-do {
-$t65 = ($l6 !== 6);
-if ($t65) { break 1; }
+$l14 = (namespace\__loadF64($l8 + 168));
+$l15 = (namespace\__loadF64($l8 + 160));
+$l16 = (namespace\__loadF64($l8 + 152));
+if ((($l6 !== 6))) { goto B198; }
 $l4 = ($l9 * $l5) + ($l10 * $l14);
 $l3 = ($l9 * $l12) + ($l10 * $l15);
 $l10 = ($l9 * $l13) + ($l10 * $l16);
-break 2;
-} while (false);
+goto B197;
+B198:
 F1999::run(($l8 + 128) & 0xFFFFFFFF, $l13, $l12, $l5, $l16, $l15, $l14, $l3, $l4, $l9, $l10, 1.0E-6, $l7);
-if (($addr = $l8 + 144) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t66 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t66;
-if (($addr = $l8 + 136) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t67 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t67;
-if (($addr = $l8 + 128) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t68 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t68;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 144));
+$l3 = (namespace\__loadF64($l8 + 136));
+$l10 = (namespace\__loadF64($l8 + 128));
+B197:
 F1662::run(($l8 + 104) & 0xFFFFFFFF, $l10, $l3, $l4);
-if (($addr = $l8 + 120) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t69 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t69;
-if (($addr = $l8 + 112) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t70 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t70;
-if (($addr = $l8 + 104) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t71 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t71;
-break 4;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 120));
+$l3 = (namespace\__loadF64($l8 + 112));
+$l10 = (namespace\__loadF64($l8 + 104));
+goto B26;
+B29:
 F2001::run(($l8 + 248) & 0xFFFFFFFF, $l13, $l12, $l5);
 F2001::run(($l8 + 224) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 248) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t72 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 224) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t73 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 256) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t74 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 232) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t75 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 264) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t76 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 240) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t77 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t72 = namespace\__loadF64($l8 + 248);
+$t73 = namespace\__loadF64($l8 + 224);
+$t74 = namespace\__loadF64($l8 + 256);
+$t75 = namespace\__loadF64($l8 + 232);
+$t76 = namespace\__loadF64($l8 + 264);
+$t77 = namespace\__loadF64($l8 + 240);
 F2002::run(($l8 + 200) & 0xFFFFFFFF, ($l9 * $t72) + ($l10 * $t73), ($l9 * $t74) + ($l10 * $t75), ($l9 * $t76) + ($l10 * $t77));
-if (($addr = $l8 + 216) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t78 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t78;
-if (($addr = $l8 + 208) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t79 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t79;
-if (($addr = $l8 + 200) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t80 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t80;
-break 3;
-} while (false);
+$l4 = (namespace\__loadF64($l8 + 216));
+$l3 = (namespace\__loadF64($l8 + 208));
+$l10 = (namespace\__loadF64($l8 + 200));
+goto B26;
+B28:
 $l4 = ($l9 * $l5) + ($l10 * $l14);
 $l3 = ($l9 * $l12) + ($l10 * $l15);
 $l10 = ($l9 * $l13) + ($l10 * $l16);
-break 2;
-} while (false);
+goto B26;
+B27:
 F2001::run(($l8 + 392) & 0xFFFFFFFF, $l13, $l12, $l5);
 F2001::run(($l8 + 368) & 0xFFFFFFFF, $l16, $l15, $l14);
-if (($addr = $l8 + 392) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t81 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 400) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t82 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 408) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t83 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t81 = namespace\__loadF64($l8 + 392);
+$t82 = namespace\__loadF64($l8 + 400);
+$t83 = namespace\__loadF64($l8 + 408);
 F2003::run(($l8 + 344) & 0xFFFFFFFF, $t81, $t82, $t83);
-if (($addr = $l8 + 368) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t84 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 376) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t85 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 384) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t86 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t84 = namespace\__loadF64($l8 + 368);
+$t85 = namespace\__loadF64($l8 + 376);
+$t86 = namespace\__loadF64($l8 + 384);
 F2003::run(($l8 + 320) & 0xFFFFFFFF, $t84, $t85, $t86);
-if (($addr = $l8 + 344) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t87 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 320) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t88 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 352) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t89 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 328) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t90 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 360) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t91 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 336) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t92 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t87 = namespace\__loadF64($l8 + 344);
+$t88 = namespace\__loadF64($l8 + 320);
+$t89 = namespace\__loadF64($l8 + 352);
+$t90 = namespace\__loadF64($l8 + 328);
+$t91 = namespace\__loadF64($l8 + 360);
+$t92 = namespace\__loadF64($l8 + 336);
 F2004::run(($l8 + 296) & 0xFFFFFFFF, ($l9 * $t87) + ($l10 * $t88), ($l9 * $t89) + ($l10 * $t90), ($l9 * $t91) + ($l10 * $t92));
-if (($addr = $l8 + 296) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t93 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 304) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t94 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-if (($addr = $l8 + 312) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t95 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t93 = namespace\__loadF64($l8 + 296);
+$t94 = namespace\__loadF64($l8 + 304);
+$t95 = namespace\__loadF64($l8 + 312);
 F2002::run(($l8 + 272) & 0xFFFFFFFF, $t93, $t94, $t95);
-if (($addr = $l8 + 288) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t96 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l4 = $t96;
-if (($addr = $l8 + 280) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t97 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l3 = $t97;
-if (($addr = $l8 + 272) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
-$t98 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l10 = $t98;
-} while (false);
-__storeF64($l0 + 32, $l11);
-__storeF64($l0 + 24, $l4);
-__storeF64($l0 + 16, $l3);
-__storeF64($l0 + 8, $l10);
+$l4 = (namespace\__loadF64($l8 + 288));
+$l3 = (namespace\__loadF64($l8 + 280));
+$l10 = (namespace\__loadF64($l8 + 272));
+B26:
+namespace\__storeF64($l0 + 32, $l11);
+namespace\__storeF64($l0 + 24, $l4);
+namespace\__storeF64($l0 + 16, $l3);
+namespace\__storeF64($l0 + 8, $l10);
 $l6 = 0;
-break 2;
-} while (false);
+goto B10;
+B11:
 $l6 = 1;
-} while (false);
-__storeI328($l0 + 40, $l6);
+B10:
+namespace\__storeI328($l0 + 40, $l6);
 $l2 = 1;
-} while (false);
-__storeI328($l0, $l2);
+B9:
+namespace\__storeI328($l0, $l2);
 $__bloodpdfEngineG0 = ($l8 + 656) & 0xFFFFFFFF;
 }
 }

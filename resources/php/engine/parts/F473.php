@@ -1,7 +1,0 @@
-<?php
-namespace JoDeveloper\LaravelPdf\Generated\Engine;
-final class F473 {
-public static function run($l0, $l1, $l2) {
-F153::run($l0, $l1, $l2);
-}
-}

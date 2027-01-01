@@ -2,12 +2,10 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1268 {
 public static function run($l0) {
-do {
-$t0 = (($l0 & 1) === 0);
-if ($t0) { break 1; }
-F48::run(1054274592, 4294967295);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
+if (((($l0 & 1) === 0))) { goto B0; }
+namespace\f48(1054274592, 4294967295);
+namespace\__trap();
+B0:
 return $l0;
 }
 }
