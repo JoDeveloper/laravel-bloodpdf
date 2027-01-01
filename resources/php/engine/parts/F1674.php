@@ -1,16 +1,18 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1674 {
-public static function run($l0) {
-if (((((int)(($l0 <= (0.0)))) === 0))) { goto B0; }
-$s0 = 0;
-return $s0;
-B0:
-if (((((int)(($l0 >= (255.0)))) === 0))) { goto B6; }
-$s0 = 255;
-return $s0;
-B6:
-$l0 = (F1251::run($l0));
-return (($l0 != $l0)) ? 0 : (namespace\__sat_u32((namespace\__fmin((namespace\__fmax($l0, (0.0))), (255.0)))));
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineG0;
+$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
+$t0 = namespace\__loadI6432U($l0);
+namespace\f2351(($l4 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 40, 8, $l3);
+$l2 = (namespace\__loadI64($l4 + 8));
+$l1 = (namespace\__loadI64($l4 + 16));
+namespace\__storeI64($l0 + 16, (namespace\__loadI64($l4 + 24)));
+namespace\__storeI64($l0 + 8, $l1);
+namespace\__storeI32($l0 + 4, 0);
+namespace\__storeI6432($l0, $l2);
+$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
 }
 }

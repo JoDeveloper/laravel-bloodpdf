@@ -1,6 +1,6 @@
 # Native renderer
 
-Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/tree/9f989b69d92e6de5b12db7375530815e1321b1e3) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
+Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.8.1](https://github.com/ilyasakin/bloodpdf/tree/78cfd50ea432a68b31e76629c406aa79f6207fd9) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
 

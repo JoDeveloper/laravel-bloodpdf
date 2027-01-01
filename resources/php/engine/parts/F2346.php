@@ -1,9 +1,25 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2346 {
-public static function run($l0, $l1) {
-$l2 = (namespace\__mul64(((((16 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? $l1 : 16), $l0)) << (2 & 63);
-$l2 = (((4096 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN))) ? $l2 : 4096;
-return (((2048 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN))) ? 131072 : ((((256 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? 131072 : (((((($l2 ^ \PHP_INT_MIN) < (131072 ^ \PHP_INT_MIN))) ? $l2 : 131072) & 0xFFFFFFFF)));
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l7 = 0.0;
+$l8 = 0;
+if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l7 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
+if ((($l7 <= (0.0)))) { goto B3; }
+if (($addr = $l1 + 12) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l8 = (\ord($__bloodpdfEngineM[$addr]));
+if ((($l8 < 2))) { goto B3; }
+if (($addr = $l1 + 11) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
+if (((((\ord($__bloodpdfEngineM[$addr])) & 255) === 0))) { goto B3; }
+if (($addr = $l1 + 8) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l1 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
+if ((($l8 !== 2))) { goto B21; }
+F1853::run($l0, $l2, $l1);
+return;
+B21:
+F1977::run($l0, $l3, $l4, $l5, $l6, $l1, $l7, $l8);
+B3:
 }
 }

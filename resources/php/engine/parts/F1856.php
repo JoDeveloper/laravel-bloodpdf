@@ -148,7 +148,7 @@ $l1 = $l14 * (1.72);
 if ((($l1 > (1.72)))) { goto B213; }
 $l1 = 1.72;
 B213:
-F2420::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l16 + $l1, $l3, $l9, $l14, $l5);
+F2422::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l16 + $l1, $l3, $l9, $l14, $l5);
 B158:
 $l1 = \floor($l17);
 if ((((namespace\__loadI328U($l6 + 3060)) !== 1))) { goto B224; }
@@ -159,7 +159,7 @@ $l16 = $l14;
 if ((($l14 > (0.75)))) { goto B230; }
 $l16 = 0.75;
 B230:
-F2420::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l4 + $l16, $l3, $l9, $l14, $l5);
+F2422::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l4 + $l16, $l3, $l9, $l14, $l5);
 B224:
 if ((((namespace\__loadI328U($l6 + 3061)) !== 1))) { goto B240; }
 $l16 = $l2 + ((($l13 * (0.5)) - ($l1 + $l13)) * (0.75));
@@ -169,7 +169,7 @@ $l1 = $l14;
 if ((($l14 > (0.75)))) { goto B246; }
 $l1 = 0.75;
 B246:
-F2420::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l16 - $l1, $l3, $l9, $l14, $l5);
+F2422::run(($l8 + 8) & 0xFFFFFFFF, $l11, $l16 - $l1, $l3, $l9, $l14, $l5);
 B240:
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l8 + 24)));
 namespace\__storeI64($l0 + 8, (namespace\__loadI64($l8 + 16)));

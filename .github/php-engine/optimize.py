@@ -159,11 +159,11 @@ function __fill(string &$M, int $d, int $v, int $n): void
 # the complete translations together, including the two trim boundary scans.
 # A changed helper or call target disables the shortcuts for the whole group.
 SHORT_STRINGS = {
-    '9028b2657ea5b8aaaf77b65fa2dea445aa595f4ea2855a2a5d56805b12618584': 'trim',
-    'eb42c2180db9691a1fa9bff3859c6b2acd036c7ced9ea758a3fe80f8637e4f3e': 'trim_start',
-    'df19d5ba6faa28b088dde285bdff79a298e45b4a1341a16b19e8ed9a8ab08857': 'trim_end',
-    'e170c2b6209e98e236c76b0a5af326dea92246d6483b5485e9e7fa6142e1084b': 'pack',
-    '9ca4d17a9757f84284a2c480c0ebad1db917633de199d092595be4b70cf6776f': 'lower',
+    '22556946d7504afa7c2f1013abdea34c8d91f84343d0d1d45bd525f152901937': 'trim',
+    '3abe97bb46b3e4503dba5d291cca52994b9e986d4c51f62a5c2dd3ff31fe46a8': 'trim_start',
+    '885a0b231ea436e90b2ff45af807d1a7111a62ba68dfa4dd1fdc79254296e2ea': 'trim_end',
+    '8101aaabc7e1bcf921598d689579add85fe56b7b3932cc9e10692119fae3457d': 'pack',
+    '785c17871279a2cfba940131966d75c453181241d07ff3b2875c7fd977579cce': 'lower',
 }
 
 
@@ -215,7 +215,7 @@ PACKED_STR_IDX = 'ef99f103692ef93b6b051ff7a71f87df50ad8e034b3c98b37053195f8471f8
 ASCII_CONTAINS_CI = '924841a7fb5dd5b77959f16afe004b072871fa1cffde2c0b886b76f8c61c6bba'
 # Blood 0.0.29 regenerated the same bodies with new helper IDs. Keep these
 # exact fingerprints separate so an unrelated function can never opt in.
-INITIALIZE_HANDLES_V18 = 'cc1fbf02413c2a5eed3c34624ee335689b5bbdb807f2ea81b89db60a760c4584'
+INITIALIZE_HANDLES_V18 = 'ff96fddf3199e6c87bf534c91ee99bbde1eceb845e9949949ab879e1c1f97850'
 PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1fc3b570'
 BUFFER_PUSH_SLOT = '4295461691f922b07d655b283f14039e8c3d4bbc343f535a820dd1eff4e701f1'
 BUFFER_PUSH_SLOT_ALIGNED = 'a74879a7d680c0144a71bfbfb9169cb943c96833f0d7124e767c1b86eba9b5fe'

@@ -17,7 +17,7 @@ if (($addr = $l0 + 80) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($a
 $l4 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
 if (($addr = $l2) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $t4 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-F1246::run(($l0 + 72) & 0xFFFFFFFF, ($l5) ? $l2 : $t4, $l3);
+F1250::run(($l0 + 72) & 0xFFFFFFFF, ($l5) ? $l2 : $t4, $l3);
 $l2 = (namespace\f74(($l0 + 96) & 0xFFFFFFFF, 12, 207963299));
 namespace\__storeI6416($l2 + 8, $l3);
 namespace\__storeI6432($l2 + 4, $l4);

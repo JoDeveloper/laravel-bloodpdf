@@ -51,7 +51,7 @@ B53:
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((!(($l10 ^ \PHP_INT_MIN) < ($l9 ^ \PHP_INT_MIN)))) { goto B48; }
-F960::run($l0, 0);
+F963::run($l0, 0);
 $l10 = (namespace\__loadI64($l0 + 8));
 continue 1;
 }

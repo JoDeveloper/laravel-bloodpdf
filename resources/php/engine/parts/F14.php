@@ -2,6 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F14 {
 public static function run() {
-return 1294836;
+return 1295156;
 }
 }

@@ -1,13 +1,16 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2426 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9) {
-$l10 = $l3 - $l1;
-$l11 = $l4 - $l2;
-F2427::run($l0, $l1 + (namespace\__fdiv($l10, (3.0))), $l2 + (namespace\__fdiv($l11, (3.0))), $l5, $l6, $l7, $l8);
-F2427::run($l0, $l1 + (namespace\__fdiv(($l10 + $l10), (3.0))), $l2 + (namespace\__fdiv(($l11 + $l11), (3.0))), $l5, $l6, $l7, $l8);
-if (((($l9 & 1) === 0))) { goto B4; }
-F2427::run($l0, $l3, $l4, $l5, $l6, $l7, $l8);
-B4:
+public static function run($l0, $l1, $l2) {
+$l3 = 1.0E-6;
+$l2 = $l2 - $l1;
+if ((($l2 < (1.0E-6)))) { goto B1; }
+if ((($l2 != $l2))) { goto B1; }
+$l3 = $l2;
+if ((($l2 != (1.0E-6)))) { goto B1; }
+$l3 = 1.0E-6;
+B1:
+$l2 = \floor((((namespace\f353(namespace\__fdiv(($l0 - $l1), $l3), 0.0, 1.0)) * (65535.0)) + (0.5)));
+return (($l2 != $l2)) ? 0 : (namespace\__sat_u32((namespace\__fmin((namespace\__fmax($l2, (0.0))), (65535.0)))));
 }
 }

@@ -1,5 +1,35 @@
 # Invoice benchmarks
 
+## Regular PHP tables
+
+On Apple M4 with PHP 8.4.29, the [160-item invoice](../.github/comparison/invoice.blade.php) took **6.63 ms** per regular render, down from 373.20 ms on `5475d2d5`. Peak PHP allocation fell from 52 to 20 MiB and process RSS from 84.06 to 51.55 MiB. The comparison app timed nine renders after one warm-up with HTML already built. All ten five-page PDFs matched the originals byte for byte.
+
+The batch test below includes Blade, the first render and cleanup for 64 distinct invoices per row. Times are totals in milliseconds. The prior prepared figures are medians of three runs. Other totals are single runs. [Individual times and SHA-256 hashes](php-tables-1.8.1.csv) include the peak PHP allocation for each batch.
+
+| Items | Regular before | Regular now | Prepared before | Prepared now | Peak MiB regular / prepared now |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 7,224.60 | 7,638.34 | 497.52 | 529.33 | 48 / 48 |
+| 160 | 23,818.29 | 459.83 | 1,292.37 | 373.39 | 14 / 16 |
+| 1,000 | 108,700.91 | 2,597.51 | 5,505.02 | 2,052.23 | 16 / 18 |
+
+All 384 PDFs matched the prior build byte for byte. Each batch ran in a fresh PHP process with CLI OPcache, FFI and process execution disabled. The 160- and 1,000-item batches ran with a 30 MiB PHP limit. The eight-item fixture used the general engine with a 48 MiB limit and was slower in this run. The [direct table path](../docs/rendering.md#regular-php-tables) applies only to supported layouts. Prepared batches also benefit during setup, so their speedup over current regular rendering is smaller than in the historical results below.
+
+## BloodPDF 1.8.1 upgrade
+
+We compared the [main baseline](https://github.com/JoDeveloper/laravel-bloodpdf/commit/e74001703d67fe4caf7b1ae18b9a1406d6b73fc1) with the customized 1.8.1 build on Apple M4, PHP 8.4.29. Each batch streamed 64 distinct [invoices](../.github/comparison/invoice.blade.php) with fixed-width numeric fields. The table shows total milliseconds including Blade, engine startup and preparation. The speedup compares the two PHP paths in 1.8.1.
+
+| Items | Native main | Native 1.8.1 | Prepared main | Prepared 1.8.1 | Full PHP 1.8.1 | Speedup |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 29.40 | 28.85 | 510.32 | 497.52 | 7,224.60 | 14.52× |
+| 160 | 65.84 | 66.60 | 1,293.18 | 1,292.37 | 23,818.29 | 18.43× |
+| 1,000 | 259.26 | 258.98 | 5,522.35 | 5,505.02 | 108,700.91 | 19.75× |
+
+Native macOS ARM64 and prepared results are medians of five and three measured batches respectively, alternating version order after one warm-up batch per version. Full PHP used one batch per size. Median full-render times per invoice went from 108.92 to 109.24 ms, 363.67 to 367.30 ms and 1,685.87 to 1,686.91 ms. The main full-render samples contained 12, 12 and 5 invoices. Small timing differences can reflect run-to-run variation. [Batch timings](engine-1.8.1.csv)
+
+With CLI OPcache and FFI disabled, all single-size PHP batches completed under a 48 MiB limit. We compared all 192 invoices byte for byte across the new worker and both PHP paths. They matched main after normalizing the two version strings in Creator and Producer. Poppler also checked page counts, headers, products, prices and totals for the first and last invoice in each batch.
+
+The separate mixed-size stress case below peaked at 52 MiB with CLI OPcache off and 16 MiB with it on for both main and 1.8.1. PHP allocation excludes shared OPcache storage.
+
 ## Prepared PHP batches
 
 For 64 invoices with the same layout, [`Pdf::preparedBatch()`](../docs/rendering.md#prepared-php-batches) was **14.4× to 19.7× faster** than `Pdf::nativeBatch()` in [v2.5.1](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v2.5.1). Both used PHP. Each invoice had a different invoice number, customer ID, product IDs, prices and total. Digit counts and punctuation stayed constant.

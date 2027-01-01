@@ -1,7 +1,10 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2627 {
-public static function run($l0) {
-return (($l0 ^ 4294967295) & ((((($l0 ^ 1549556828) + 4278124287) & 0xFFFFFFFF) | (($l0 + 3755991008) & 0xFFFFFFFF)) | ((($l0 ^ 572662306) + 4278124287) & 0xFFFFFFFF))) & 2155905152;
+public static function run($l0, $l1) {
+$l2 = namespace\__divu64($l1, 100000000);
+$l3 = (F2157::run(($l2 & 0xFFFFFFFF)));
+namespace\__storeI64($l0 + 8, (F2157::run(((namespace\__add64(((\is_int($v64 = $l2 * 4194967296) ? $v64 : namespace\__mul64($l2, 4194967296))), $l1)) & 0xFFFFFFFF))));
+namespace\__storeI64($l0, $l3);
 }
 }

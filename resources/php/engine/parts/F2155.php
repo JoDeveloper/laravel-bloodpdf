@@ -2,15 +2,9 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2155 {
 public static function run($l0) {
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l1 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-namespace\f20($l1, $l0, 0, 10, 0);
-$l2 = (namespace\__loadI64($l1));
-$l3 = (namespace\__loadI64($l1 + 8));
-$__bloodpdfEngineG0 = ($l1 + 16) & 0xFFFFFFFF;
-return (($l0 === 4611686018427387904)) ? 2 : (namespace\__add64($l3, (((int)(namespace\__ltu64(9223372036854775801, $l2))))));
+$l1 = namespace\__divu($l0, 10000);
+$l2 = (((((namespace\__mul32($l1, 4294957296)) + $l0) & 0xFFFFFFFF)) << (32 & 63)) | $l1;
+$l2 = namespace\__add64((namespace\__mul64(((namespace\__shru64(((\is_int($v64 = $l2 * 5243) ? $v64 : namespace\__mul64($l2, 5243))), 19)) & 545460846719), -6553599)), ($l2 << (16 & 63)));
+return namespace\__add64((namespace\__mul64(((namespace\__shru64(((\is_int($v64 = $l2 * 103) ? $v64 : namespace\__mul64($l2, 103))), 10)) & 4222189076152335), -2559)), ($l2 << (8 & 63)));
 }
 }

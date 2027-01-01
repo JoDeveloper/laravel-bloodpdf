@@ -13,7 +13,7 @@ if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((!(($l13 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B10; }
 F1871::run(($l12 + 32) & 0xFFFFFFFF, (\is_int($v64 = $l13 - $l8) ? $v64 : namespace\__sub64($l13, $l8)), $l9, $l10, $l11);
 F1872::run($l0, ($l12 + 32) & 0xFFFFFFFF);
-F960::run($l1, 0);
+F963::run($l1, 0);
 $l13 = (namespace\__loadI64($l0 + 8));
 continue 1;
 }
@@ -24,7 +24,7 @@ if ((namespace\__ltu64((namespace\__divu64(65536, $l13)), $l11))) { goto B26; }
 if ((($l11 === 0))) { goto B25; }
 $l5 = (\is_int($v64 = $l13 * $l11) ? $v64 : namespace\__mul64($l13, $l11));
 B26:
-$l11 = (namespace\f268($l5, 1, 3895699521));
+$l11 = (namespace\f272($l5, 1, 3895699521));
 namespace\__storeI64($l12 + 24, $l5);
 namespace\__storeI64($l12 + 16, $l5);
 namespace\__storeI32($l12 + 12, 0);

@@ -9,8 +9,8 @@ $l5 = 0;
 $l6 = 0;
 $l7 = 0;
 $l8 = 0;
-$t0 = namespace\__loadI64((($l0 + 3564) & 0xFFFFFFFF));
-$t1 = namespace\__loadI32((($l0 + 3572) & 0xFFFFFFFF));
+$t0 = namespace\__loadI64((($l0 + 4588) & 0xFFFFFFFF));
+$t1 = namespace\__loadI32((($l0 + 4596) & 0xFFFFFFFF));
 $l2 = (F1935::run($t0, $t1, $l1));
 if (((($l2 & 255) !== 1))) { goto B8; }
 $s0 = (((($l2 >> 32) & 4294967295)) & 0xFFFFFFFF);
@@ -23,7 +23,7 @@ $l4 = ($l3) ? (((($l2 >> 56) & 255)) & 31) : $t5;
 $l5 = ($l4 & 0xFFFFFFFF);
 $t6 = namespace\__loadI32($l1);
 $l6 = ($l3) ? $l1 : $t6;
-$l2 = (namespace\__loadI64($l0 + 3280));
+$l2 = (namespace\__loadI64($l0 + 4304));
 $l1 = ((((($l2 & 0xFFFFFFFF)) << (5 & 31)) & 0xFFFFFFFF) + 4294967264) & 0xFFFFFFFF;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
@@ -31,7 +31,7 @@ if (((((int)(($l2 === 0))) === 0))) { goto B31; }
 $s0 = 0;
 return $s0;
 B31:
-$l3 = ((namespace\__loadI32($l0 + 3272)) + $l1) & 0xFFFFFFFF;
+$l3 = ((namespace\__loadI32($l0 + 4296)) + $l1) & 0xFFFFFFFF;
 $l7 = (namespace\__loadI64((($l3 + 16) & 0xFFFFFFFF)));
 $t11 = namespace\__loadI64((($l3 + 8) & 0xFFFFFFFF));
 $l8 = (int)(($l7 < -6917529027641081856));

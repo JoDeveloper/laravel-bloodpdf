@@ -1,28 +1,33 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F510 {
-public static function run($l0) {
-$t0 = namespace\__loadI32($l0);
-$t1 = namespace\__loadI64($l0 + 8);
-$t2 = namespace\__loadI64($l0 + 16);
-F2829::run($t0, $t1, $t2);
-$t3 = namespace\__loadI32($l0 + 24);
-$t4 = namespace\__loadI64($l0 + 32);
-$t5 = namespace\__loadI64($l0 + 40);
-F3132::run($t3, $t4, $t5);
-$t6 = namespace\__loadI32($l0 + 48);
-$t7 = namespace\__loadI64($l0 + 56);
-$t8 = namespace\__loadI64($l0 + 64);
-F3164::run($t6, $t7, $t8);
-F448::run(($l0 + 72) & 0xFFFFFFFF);
-F3165::run(($l0 + 96) & 0xFFFFFFFF);
-F2819::run(($l0 + 120) & 0xFFFFFFFF);
-F3165::run(($l0 + 144) & 0xFFFFFFFF);
-if ((((namespace\__loadI64($l0 + 184)) === 0))) { goto B17; }
-namespace\f85((namespace\__loadI6432U($l0 + 168)));
-B17:
-if ((((namespace\__loadI64($l0 + 208)) === 0))) { goto B24; }
-namespace\f85((namespace\__loadI6432U($l0 + 192)));
-B24:
+public static function run($l0, $l1) {
+global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+if ((($l1 === 0))) { goto B8; }
+$l3 = (namespace\__loadI64($l0 + 8));
+$l1 = (\is_int($v64 = $l3 + $l1) ? $v64 : namespace\__add64($l3, $l1));
+if (((($l1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B7; }
+$l1 = ((($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? $l1 : $l3;
+if ((($l1 === 0))) { goto B8; }
+$l4 = (namespace\__loadI64($l0 + 16));
+if ((!(($l4 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
+$t6 = namespace\__loadI6432U($l0);
+$l5 = $l4 << (1 & 63);
+namespace\f78(($l2 + 8) & 0xFFFFFFFF, $t6, $l3, $l4, $l3, (($l4 < 1)) ? $l1 : (((($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? $l1 : $l5), 1, 1164100693);
+$l1 = (namespace\__loadI64($l2 + 8));
+namespace\__storeI64($l0 + 16, (namespace\__loadI64($l2 + 24)));
+namespace\__storeI32($l0 + 4, 0);
+namespace\__storeI6432($l0, $l1);
+B8:
+$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+return;
+B7:
+namespace\f45(582050346, 11);
+namespace\__trap();
 }
 }

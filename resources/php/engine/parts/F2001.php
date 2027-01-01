@@ -1,31 +1,58 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2001 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineG0;
-$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$l2 = (namespace\f374($l2, 0.0, 1.0));
-$l3 = (namespace\f374($l3, 0.0, 1.0));
-$l5 = $l2 + $l3;
-if (((((int)(($l5 >= (1.0)))) === 0))) { goto B5; }
-$l2 = namespace\__fdiv($l2, $l5);
-$l3 = $l2;
-$l1 = $l2;
-goto B4;
-B5:
-F1999::run(($l4 + 8) & 0xFFFFFFFF, $l1, 1.0, 0.5);
-$l5 = ((1.0) - $l2) - $l3;
-$t3 = namespace\__loadF64($l4 + 24);
-$l1 = $l2 + ($l5 * $t3);
-$t4 = namespace\__loadF64($l4 + 16);
-$l3 = $l2 + ($l5 * $t4);
-$t5 = namespace\__loadF64($l4 + 8);
-$l2 = $l2 + ($l5 * $t5);
-B4:
-namespace\__storeF64($l0 + 16, $l1);
-namespace\__storeF64($l0 + 8, $l3);
-namespace\__storeF64($l0, $l2);
-$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+$l7 = $l3 & 1;
+$l3 = $l1 & 1;
+$l8 = ($l3) ? (($l3) ? (($l7) ? (0.0) : $l2) : $l2) : $l0;
+if (($l3)) { goto B3; }
+if (($l7)) { goto B3; }
+$l8 = (F22::run($l0, 360.0));
+if (((((int)(($l8 < (0.0)))) === 0))) { goto B8; }
+$l8 = $l8 + (360.0);
+if ((($l8 != (360.0)))) { goto B8; }
+$l8 = 0.0;
+B8:
+$l2 = (F22::run($l2, 360.0));
+if (((((int)(($l2 < (0.0)))) === 0))) { goto B18; }
+$l2 = $l2 + (360.0);
+if ((($l2 != (360.0)))) { goto B18; }
+$l2 = 0.0;
+B18:
+$l0 = $l2 - $l8;
+$t8 = $l6 & 255;
+if ($t8 === 0) { goto B33; } elseif ($t8 === 1) { goto B32; } elseif ($t8 === 2) { goto B31; } elseif ($t8 === 3) { goto B30; } else { goto B29; }
+B33:
+if (((((int)(($l0 > (180.0)))) === 0))) { goto B37; }
+$l8 = $l8 + (360.0);
+goto B29;
+B37:
+if (((((int)(($l0 < (-180.0)))) === 0))) { goto B29; }
+$l2 = $l2 + (360.0);
+goto B29;
+B32:
+if (((((int)(($l0 > (0.0)))) === 0))) { goto B49; }
+if ((($l0 < (180.0)))) { goto B48; }
+B49:
+$l2 = (($l0 > (-180.0))) ? ((($l0 <= (0.0))) ? ($l2 + (360.0)) : $l2) : $l2;
+goto B29;
+B48:
+$l8 = $l8 + (360.0);
+goto B29;
+B31:
+if (((((int)(($l2 < $l8))) === 0))) { goto B29; }
+$l2 = $l2 + (360.0);
+goto B29;
+B30:
+if (((((int)(($l8 < $l2))) === 0))) { goto B29; }
+$l8 = $l8 + (360.0);
+B29:
+$l8 = (F22::run(($l5 * $l2) + ($l4 * $l8), 360.0));
+if (((((int)(($l8 < (0.0)))) === 0))) { goto B3; }
+$l8 = $l8 + (360.0);
+if ((($l8 != (360.0)))) { goto B3; }
+$l8 = 0.0;
+B3:
+return $l8;
 }
 }

@@ -1,8 +1,18 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F597 {
-public static function run($l0, $l1) {
-F1640::run($l0, 13);
-namespace\__storeI32((namespace\f74($l0, 4, 2006330947)), $l1);
+public static function run($l0) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l1 = 0;
+if (($addr = $l0 + 2648) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 3224) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l1 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
+if (((($l1 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN)))) { goto B2; }
+namespace\f48(2096706506, 0);
+namespace\__trap();
+B2:
+if (($addr = $l0 + 2640) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+return (namespace\__loadF64((((((\unpack('V', $__bloodpdfEngineM, $addr)[1]) + ((($l1 * 920) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 808) & 0xFFFFFFFF)));
 }
 }

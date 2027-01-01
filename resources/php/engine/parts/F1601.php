@@ -1,28 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1601 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 $l7 = 0;
-$l8 = 0;
-$l7 = 0;
-if ((((128 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B5; }
-if (($addr = $l6) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l8 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
-if ((($l8 === 0))) { goto B5; }
-namespace\__storeI32($l6, ($l8 + 4294967295) & 0xFFFFFFFF);
-if (($addr = $l3 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-if ((!(($l4 ^ \PHP_INT_MIN) < ($t3 ^ \PHP_INT_MIN)))) { goto B4; }
-if (($addr = $l3) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-if (((((F1602::run($l0, $l1, $l2, ($t5 + (((($l4 & 0xFFFFFFFF)) << (7 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF, $l5, $l6)) & 1) === 0))) { goto B5; }
-$l7 = (F2009::run($l0, $l1, $l2, $l3, $l4, $l5, $l6));
-B5:
-$s0 = $l7;
-return $s0;
-B4:
-namespace\f48(287087348, 26);
-namespace\__trap();
+$l3 = (namespace\__loadI64($l2 + 16));
+$t1 = namespace\__loadI64($l2 + 8);
+$l4 = (int)(($l3 < -6917529027641081856));
+$l5 = ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t1;
+$l6 = ($l5 & 0xFFFFFFFF);
+$t2 = namespace\__loadI32($l2);
+$l4 = ($l4) ? $l2 : $t2;
+$l3 = 0;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l1 !== $l3))) { goto B15; }
+$l3 = $l1;
+goto B12;
+B15:
+$l7 = (namespace\__loadI64((($l0 + 16) & 0xFFFFFFFF)));
+$t5 = namespace\__loadI64((($l0 + 8) & 0xFFFFFFFF));
+$l2 = (int)(($l7 < -6917529027641081856));
+if ((((($l2) ? (((($l7 >> 56) & 255)) & 31) : $t5) !== $l5))) { goto B21; }
+if ((($l5 === 0))) { goto B12; }
+$t8 = namespace\__loadI32($l0);
+if ((((namespace\f21(($l2) ? $l0 : $t8, $l4, $l6)) === 0))) { goto B12; }
+B21:
+$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
+$l0 = ($l0 + 48) & 0xFFFFFFFF;
+continue 1;
+}
+B12:
+return (int)((($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)));
 }
 }

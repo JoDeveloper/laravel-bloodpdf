@@ -20,12 +20,12 @@ namespace\__storeI64($l2 + 232, 0);
 $l6 = (int)(($l4 < -6917529027641081856));
 $l1 = ($l6) ? (($l1 + 8) & 0xFFFFFFFF) : $l5;
 $l3 = ($l6) ? (((($l4 >> 56) & 255)) & 31) : $l3;
-$l7 = (F2618::run($l1, $l3, 0, ($l2 + 232) & 0xFFFFFFFF));
+$l7 = (F2621::run($l1, $l3, 0, ($l2 + 232) & 0xFFFFFFFF));
 if ((($l7 === 0))) { goto B25; }
 $l4 = (namespace\__loadI64($l2 + 232));
 goto B24;
 B25:
-F2619::run(($l2 + 144) & 0xFFFFFFFF, $l1, $l3, ($l2 + 224) & 0xFFFFFFFF);
+F2622::run(($l2 + 144) & 0xFFFFFFFF, $l1, $l3, ($l2 + 224) & 0xFFFFFFFF);
 $l4 = (namespace\__loadI64($l2 + 152));
 if (((namespace\__loadI328U($l2 + 144)))) { goto B23; }
 $l7 = (namespace\__loadI64($l2 + 224));

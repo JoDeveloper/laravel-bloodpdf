@@ -4,9 +4,9 @@ final class F7 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 $l2 = 0;
-$t0 = namespace\__loadI32(0 + 1293128);
+$t0 = namespace\__loadI32(0 + 1293448);
 if ((($l0 !== $t0))) { goto B2; }
-namespace\__storeI32(0 + 1293128, 0);
+namespace\__storeI32(0 + 1293448, 0);
 return;
 B2:
 if (($addr = $l0 + 4) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
@@ -21,7 +21,7 @@ namespace\__storeI32($l2 + 8, $l0);
 goto B20;
 B21:
 $l2 = (F5::run($l1));
-namespace\__storeI32((($l2 << (2 & 31)) & 0xFFFFFFFF) + 1293132, $l0);
+namespace\__storeI32((($l2 << (2 & 31)) & 0xFFFFFFFF) + 1293452, $l0);
 if (($l0)) { goto B20; }
 F4::run($l2);
 return;

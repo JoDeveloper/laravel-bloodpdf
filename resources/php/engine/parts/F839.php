@@ -2,11 +2,21 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F839 {
 public static function run($l0, $l1) {
-$l2 = \abs($l1);
-if ((namespace\__ltu64(9218868437227405312, (\unpack('q', \pack('e', $l2))[1])))) { goto B0; }
-if ((($l2 == (INF)))) { goto B0; }
-$l0 = (namespace\__sat_s64(((namespace\f374($l1, -1000000000.0, 1000000000.0)) * (1024.0)))) ^ $l0;
-B0:
-return (\is_int($v64 = $l0 * 1099511628211) ? $v64 : namespace\__mul64($l0, 1099511628211));
+$l2 = 0;
+$l2 = 0;
+$t0 = namespace\__loadI32($l0 + 72);
+$t1 = namespace\__loadI32($l1 + 72);
+if ((($t0 !== $t1))) { goto B3; }
+$t3 = namespace\__loadI32($l0 + 76);
+$t4 = namespace\__loadI32($l1 + 76);
+if ((($t3 !== $t4))) { goto B3; }
+$t6 = namespace\__loadI32($l0 + 80);
+$t7 = namespace\__loadI32($l1 + 80);
+if ((($t6 !== $t7))) { goto B3; }
+if (((((F824::run($l0, $l1)) & 1) === 0))) { goto B3; }
+if (((((F824::run(($l0 + 24) & 0xFFFFFFFF, ($l1 + 24) & 0xFFFFFFFF)) & 1) === 0))) { goto B3; }
+$l2 = (F824::run(($l0 + 48) & 0xFFFFFFFF, ($l1 + 48) & 0xFFFFFFFF));
+B3:
+return $l2;
 }
 }

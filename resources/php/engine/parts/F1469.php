@@ -1,38 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1469 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-if (($addr = $l2) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l3 = (\ord($__bloodpdfEngineM[$addr]));
-if (($addr = $l0 + 52) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-if ((((\ord($__bloodpdfEngineM[$addr])) !== 1))) { goto B10; }
-if (($addr = $l0 + 56) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-if (((((\ord($__bloodpdfEngineM[$addr])) & 255) === ($l3 & 255)))) { goto B9; }
-B10:
-$l4 = (namespace\__loadI328U($l2 + 1));
-goto B8;
-B9:
-if (($addr = $l0 + 57) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l5 = (\ord($__bloodpdfEngineM[$addr]));
-if (($addr = $l2 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l4 = (\ord($__bloodpdfEngineM[$addr]));
-if ((($l5 !== $l4))) { goto B8; }
-$l4 = $l5;
-if (($addr = $l0 + 58) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t9 = \ord($__bloodpdfEngineM[$addr]);
-if (($addr = $l2 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t10 = \ord($__bloodpdfEngineM[$addr]);
-if ((($t9 === $t10))) { goto B7; }
-B8:
-F1441::run($l1, $l2);
-namespace\__storeI328($l0 + 57, $l4);
-namespace\__storeI328($l0 + 56, $l3);
-namespace\__storeI328($l0 + 52, 1);
-namespace\__storeI328($l0 + 58, (namespace\__loadI328U($l2 + 2)));
-B7:
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+global $__bloodpdfEngineTicks;
+$l12 = 0.0;
+$l13 = 0.0;
+$l14 = 0.0;
+$l8 = namespace\__fdiv(($l6 - $l5), (namespace\__u64tof($l7)));
+$l6 = $l8 * (0.25);
+$t0 = F220::run($l6);
+$t1 = F219::run($l6);
+$l6 = (namespace\__fdiv($t0, $t1)) * (1.3333333333333333);
+$l9 = $l4 * $l6;
+$l10 = $l3 * $l6;
+$l11 = 0;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l7 === $l11))) { goto B12; }
+$l6 = $l5 + ($l8 * (namespace\__u64tof($l11)));
+$l12 = (F219::run($l6));
+$l13 = (F220::run($l6));
+$l14 = $l8 + $l6;
+$l6 = (F219::run($l14));
+$l14 = (F220::run($l14));
+F430::run($l0, ($l1 + ($l3 * $l12)) - ($l10 * $l13), ($l9 * $l12) + ($l2 + ($l4 * $l13)), 1244936);
+$l12 = $l1 + ($l3 * $l6);
+$l13 = $l2 + ($l4 * $l14);
+F430::run($l0, $l12 + ($l10 * $l14), $l13 - ($l9 * $l6), 1244936);
+F430::run($l0, $l12, $l13, 1244984);
+$l11 = (\is_int($v64 = $l11 + 1) ? $v64 : namespace\__add64($l11, 1));
+continue 1;
+}
+B12:
 }
 }

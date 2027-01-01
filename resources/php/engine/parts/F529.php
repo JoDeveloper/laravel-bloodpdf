@@ -2,32 +2,35 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F529 {
 public static function run($l0, $l1) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l3 = 0;
 $l4 = 0;
 $l5 = 0;
-$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$l2 = ($__bloodpdfEngineG0 - 160) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-if ((($l1 === 0))) { goto B8; }
-$l3 = (namespace\__loadI64($l0 + 8));
-$l1 = (\is_int($v64 = $l3 + $l1) ? $v64 : namespace\__add64($l3, $l1));
-if (((($l1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B7; }
-$l1 = ((($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? $l1 : $l3;
-if ((($l1 === 0))) { goto B8; }
-$l4 = (namespace\__loadI64($l0 + 16));
-if ((!(($l4 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
-$t6 = namespace\__loadI6432U($l0);
-$l5 = $l4 << (1 & 63);
-namespace\f78(($l2 + 8) & 0xFFFFFFFF, $t6, $l3, $l4, $l3, (($l4 < 1)) ? $l1 : (((($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN))) ? $l1 : $l5), 1, 1164100693);
-$l1 = (namespace\__loadI64($l2 + 8));
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l2 + 24)));
-namespace\__storeI32($l0 + 4, 0);
-namespace\__storeI6432($l0, $l1);
-B8:
-$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
-return;
+$l3 = (namespace\__loadI64($l1 + 8));
+if ((($l3 === 0))) { goto B7; }
+$l4 = (namespace\__loadI64($l1 + 16));
+$l5 = (namespace\__loadI32($l1));
+$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
+namespace\__copy($__bloodpdfEngineM, $l2, ($l5 + (namespace\__mul32((($l3 & 0xFFFFFFFF)), 136))) & 0xFFFFFFFF, 136);
+if ((($l4 !== 0))) { goto B18; }
+namespace\__store24($l2 + 136, 0, $l3, $l5);
+F173::run(($l2 + 136) & 0xFFFFFFFF, $l3, $l3, 1627311993);
+$l3 = (namespace\__loadI64($l2 + 144));
+$l5 = (namespace\__loadI32($l2 + 136));
+namespace\__storeI64($l1 + 16, (namespace\__loadI64($l2 + 152)));
+namespace\__storeI32($l1 + 4, 0);
+namespace\__storeI32($l1, $l5);
+F532::run($l2);
+B18:
+namespace\__storeI328($l0, 0);
+namespace\__storeI64($l1 + 8, $l3);
+namespace\__copy($__bloodpdfEngineM, ($l0 + 8) & 0xFFFFFFFF, $l2, 136);
+goto B6;
 B7:
-namespace\f45(582050346, 11);
-namespace\__trap();
+namespace\__storeI328($l0, 1);
+B6:
+$__bloodpdfEngineG0 = ($l2 + 160) & 0xFFFFFFFF;
 }
 }

@@ -2,40 +2,20 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2591 {
 public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l4 = 0;
+$l3 = 0;
 $l5 = 0;
-$l6 = 0;
-$l3 = (namespace\__loadI64($l2));
-if ((!(($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B6; }
-namespace\__storeI64($l2, (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1)));
-$l0 = ($l0 + (($l3 & 0xFFFFFFFF))) & 0xFFFFFFFF;
-$l4 = (namespace\__loadI648U(((((namespace\__loadI328U($l0)) & 127) + 1249924) & 0xFFFFFFFF)));
-$l5 = (($l4 >> 1) & 9223372036854775807);
-if (((($l4 & 1) === 0))) { goto B17; }
-$l6 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l1 = 5;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l6 === $l3))) { goto B5; }
-namespace\__storeI64($l2, (\is_int($v64 = $l3 + 2) ? $v64 : namespace\__add64($l3, 2)));
-$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
-$l4 = (namespace\__loadI648U(((((namespace\__loadI328U($l0)) & 127) + 1249924) & 0xFFFFFFFF)));
-$l5 = (((($l4 >> 1) & 9223372036854775807)) << ($l1 & 63)) | $l5;
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l1 = (\is_int($v64 = $l1 + 5) ? $v64 : namespace\__add64($l1, 5));
-if (((((int)((($l4 & 1) === 0))) === 0))) { continue 1; }
-break;
-}
-B17:
-$s0 = $l5;
-return $s0;
+$l3 = 0;
+$l4 = (F2791::run($l1, 0, ((($l2 ^ \PHP_INT_MIN) < (8 ^ \PHP_INT_MIN))) ? $l2 : 8));
+if ((!(($l2 ^ \PHP_INT_MIN) < (9 ^ \PHP_INT_MIN)))) { goto B7; }
+$l5 = 0;
+goto B6;
+B7:
+$l5 = (F2791::run($l1, 8, namespace\__add64((((($l2 ^ \PHP_INT_MIN) < (16 ^ \PHP_INT_MIN))) ? $l2 : 16), -8)));
+if (((($l2 ^ \PHP_INT_MIN) < (17 ^ \PHP_INT_MIN)))) { goto B6; }
+$l3 = (F2791::run($l1, 16, (\is_int($v64 = $l2 + -16) ? $v64 : namespace\__add64($l2, -16))));
 B6:
-namespace\f48(1512518941, 6);
-namespace\__trap();
-B5:
-namespace\f48(1512518941, 40);
-namespace\__trap();
+namespace\__storeI64($l0 + 8, $l5);
+namespace\__storeI64($l0, $l4);
+namespace\__storeI64($l0 + 16, (($l2 << (56 & 63)) | $l3) | (PHP_INT_MIN));
 }
 }

@@ -17,7 +17,7 @@ namespace\__storeI64($l6 + 72, (namespace\__loadI64($l6 + 48)));
 namespace\__storeI64($l6 + 64, (namespace\__loadI64($l6 + 40)));
 namespace\__storeI64($l6 + 56, (namespace\__loadI64($l6 + 32)));
 $t5 = namespace\__loadF64($l1 + 264);
-F1986::run(($l6 + 8) & 0xFFFFFFFF, ($l6 + 56) & 0xFFFFFFFF, $l4, $l5, $t5);
+F1989::run(($l6 + 8) & 0xFFFFFFFF, ($l6 + 56) & 0xFFFFFFFF, $l4, $l5, $t5);
 $l8 = (namespace\__loadI64($l6 + 16));
 $l7 = (namespace\__loadI64($l6 + 8));
 if ((((namespace\__loadI64($l6 + 72)) <= 0))) { goto B7; }

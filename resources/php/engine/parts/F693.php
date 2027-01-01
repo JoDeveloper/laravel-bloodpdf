@@ -1,67 +1,23 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F693 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
-$l10 = 0.0;
-$l11 = 0.0;
-$l12 = 0.0;
-$l9 = (namespace\__loadI328U($l0 + 3270));
-if (((($l2 & 1) === 0))) { goto B11; }
-if (((namespace\__loadI328U($l3)) & 1)) { goto B11; }
-if (((namespace\__loadI32($l0 + 3224)))) { goto B11; }
-if (($l9 & 1)) { goto B10; }
-B11:
-if (($l9 & 1)) { goto B7; }
-if (((((int)(($l1 > (0.0)))) === 0))) { goto B8; }
-$t9 = namespace\f482($l0);
-if (((((int)(($l1 <= $t9))) === 0))) { goto B9; }
-$t11 = namespace\__loadF64($l0 + 3144);
-namespace\__storeF64($l0 + 3144, $l1 + $t11);
-return;
-B10:
-namespace\__storeI328($l3, 1);
-if ((($l4 != (0.0)))) { goto B36; }
-$l10 = $l4 + $l5;
-$l11 = (F481::run($l5, $l1));
-goto B35;
-B36:
-$l10 = $l4 + $l5;
-$l11 = $l1 + $l10;
-B35:
-$l12 = 0.0;
-$l1 = ($l6 & 1) ? $l10 : ((($l4 == (0.0))) ? $l11 : ($l1 + $l5));
-$t14 = namespace\f482($l0);
-if ((($l1 > $t14))) { goto B48; }
-$t16 = namespace\__loadF64($l0 + 3144);
-namespace\__storeF64($l0 + 3144, $l1 + $t16);
-if (((((int)(($l4 > (0.0)))) === 0))) { goto B55; }
-if (((($l6 & 1) === 0))) { goto B55; }
-namespace\__storeI328($l0 + 3270, 0);
-B55:
-$l12 = ((namespace\__loadI328U($l0 + 3268))) ? ($l11 - $l1) : (0.0);
-B48:
-namespace\__storeF64($l7, $l12);
-return;
+public static function run($l0, $l1) {
+$l2 = (namespace\__loadI32($l0 + 40));
+$l3 = (namespace\__loadI64($l0 + 48));
+$l4 = (namespace\__loadI6432U($l0 + 712));
+if ((((namespace\__loadI3216U($l0 + 770)) === 0))) { goto B9; }
+$l1 = namespace\__add64(($l1 << (2 & 63)), $l4);
+if ((!namespace\__ltu64($l3, ((\is_int($v64 = $l1 + 4) ? $v64 : namespace\__add64($l1, 4)))))) { goto B8; }
+goto B7;
 B9:
-if (($l8 & 1)) { goto B6; }
+$l1 = namespace\__add64(($l1 << (1 & 63)), $l4);
+if ((namespace\__ltu64($l3, ((\is_int($v64 = $l1 + 2) ? $v64 : namespace\__add64($l1, 2)))))) { goto B7; }
+$s0 = (((namespace\f695($l2, $l3, $l1)) & 65535) << (1 & 31)) & 0xFFFFFFFF;
+return $s0;
 B8:
-if (((((int)(($l1 < (0.0)))) === 0))) { goto B7; }
-$l5 = (namespace\__loadF64($l0 + 3144));
-$l1 = $l1 + $l5;
-$l4 = 0.0;
-if (((((int)(($l5 < (0.0)))) === 0))) { goto B78; }
-$l4 = $l1;
-goto B77;
-B78:
-if (((((int)(($l1 >= (0.0)))) === 0))) { goto B77; }
-$l4 = $l1;
-if ((($l1 != (0.0)))) { goto B77; }
-$l4 = 0.0;
-B77:
-namespace\__storeF64($l0 + 3144, $l4);
+$s0 = (F712::run($l2, $l3, $l1));
+return $s0;
 B7:
-return;
-B6:
-F485::run($l0);
+return 0;
 }
 }

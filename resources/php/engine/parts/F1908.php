@@ -16,13 +16,13 @@ $l6 = 0;
 $l7 = (\is_int($v64 = $l2 + 4) ? $v64 : namespace\__add64($l2, 4));
 if (((($l3 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B12; }
 if (((($l1 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B12; }
-$t3 = (((namespace\f257($l0, $l1, $l2)) & 65535) + 4294967295) & 0xFFFFFFFF;
+$t3 = (((namespace\f695($l0, $l1, $l2)) & 65535) + 4294967295) & 0xFFFFFFFF;
 if ($t3 === 0) { goto B20; } elseif ($t3 === 1) { goto B19; } else { goto B12; }
 B20:
 $l8 = (\is_int($v64 = $l2 + 6) ? $v64 : namespace\__add64($l2, 6));
 if (((($l3 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B12; }
-$l9 = (namespace\f257($l0, $l1, (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2))));
-$l10 = (namespace\f257($l0, $l1, $l7));
+$l9 = (namespace\f695($l0, $l1, (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2))));
+$l10 = (namespace\f695($l0, $l1, $l7));
 if (((($l4 & 65535) < ($l9 & 65535)))) { goto B12; }
 $l9 = ($l4 - $l9) & 0xFFFFFFFF;
 if (((($l9 & 65535) >= ($l10 & 65535)))) { goto B12; }
@@ -30,7 +30,7 @@ $l7 = namespace\__add64((($l9 & 65535) << (1 & 63)), $l8);
 if ((!namespace\__ltu64($l3, ((\is_int($v64 = $l7 + 2) ? $v64 : namespace\__add64($l7, 2)))))) { goto B18; }
 goto B12;
 B19:
-$l8 = (namespace\f257($l0, $l1, (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2)))) & 65535;
+$l8 = (namespace\f695($l0, $l1, (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2)))) & 65535;
 if ((namespace\__ltu64($l3, (namespace\__add64(((\is_int($v64 = $l8 * 6) ? $v64 : namespace\__mul64($l8, 6))), $l7))))) { goto B12; }
 $l3 = 0;
 while (true) {
@@ -42,10 +42,10 @@ if (((((int)(((namespace\__loadI64($l5 + 8)) === 0))) === 0))) { goto B56; }
 $t15 = namespace\__loadI64($l5);
 $l2 = (\is_int($v64 = $l7 + $t15) ? $v64 : namespace\__add64($l7, $t15));
 if (((($l2 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B55; }
-$l9 = (namespace\f257($l0, $l1, $l2));
+$l9 = (namespace\f695($l0, $l1, $l2));
 $l12 = (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2));
 if (((($l12 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B54; }
-$l10 = (namespace\f257($l0, $l1, $l12));
+$l10 = (namespace\f695($l0, $l1, $l12));
 $l13 = $l4 & 65535;
 if ((($l13 >= ($l9 & 65535)))) { goto B71; }
 $l8 = $l11;
@@ -70,7 +70,7 @@ $l3 = (\is_int($v64 = $l11 + 1) ? $v64 : namespace\__add64($l11, 1));
 continue 1;
 }
 B18:
-$l6 = (namespace\f257($l0, $l1, $l7));
+$l6 = (namespace\f695($l0, $l1, $l7));
 B12:
 $__bloodpdfEngineG0 = ($l5 + 16) & 0xFFFFFFFF;
 return $l6;

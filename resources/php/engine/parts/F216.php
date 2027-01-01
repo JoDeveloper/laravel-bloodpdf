@@ -16,7 +16,7 @@ namespace\__storeI64($l3 + 72, (namespace\__loadI64($l3 + 48)));
 namespace\__storeI64($l3 + 64, (namespace\__loadI64($l3 + 40)));
 namespace\__storeI64($l3 + 56, (namespace\__loadI64($l3 + 32)));
 $l4 = ($l3 + 32) & 0xFFFFFFFF;
-if (((((namespace\f885($l4, 1246968)) & 1) === 0))) { goto B23; }
+if (((((namespace\f888($l4, 1247288)) & 1) === 0))) { goto B23; }
 $l5 = (namespace\__loadI64($l3 + 72));
 $l6 = (($l5 >> 56) & 255);
 $l7 = (namespace\__loadI64($l3 + 64));
@@ -31,7 +31,7 @@ namespace\__storeI64($l3 + 16, -5764607523034234880);
 namespace\__storeI64($l3 + 8, $l5);
 namespace\__storeI32($l3 + 4, 0);
 namespace\__storeI32($l3, $l0);
-$l2 = (F2366::run($l3, 0.0));
+$l2 = (F2369::run($l3, 0.0));
 if ((((namespace\__loadI64($l3 + 72)) < 1))) { goto B49; }
 namespace\f64(($l3 + 56) & 0xFFFFFFFF);
 B49:

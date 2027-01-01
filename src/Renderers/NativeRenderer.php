@@ -14,6 +14,7 @@ use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
 use JoDeveloper\LaravelPdf\NativeRuntime;
 use JoDeveloper\LaravelPdf\Renderers\Prepared\NumericTemplate;
+use JoDeveloper\LaravelPdf\Renderers\Table\TableRenderer;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use Symfony\Component\Process\Process;
@@ -187,8 +188,20 @@ final class NativeRenderer
     /** @return array{string, list<string>} */
     private function phpOutput(string $html, RenderOptions $options): array
     {
+        $paper = $this->pageSize($options);
+        $margin = $this->marginArgument($options);
+        if (PHP_INT_SIZE >= 8 && ($paper === null || $paper === 'A4') && ! $options->landscape
+            && $options->preferCssPageSize !== false && ! $options->precisePaperSize && $options->scale === null
+            && ! $options->tagged && $options->headerHtml === null && $options->footerHtml === null
+            && $this->fonts === [] && $options->fonts === [] && str_contains($html, '<table>')) {
+            $pdf = TableRenderer::render($html, hrtime(true) + $this->timeout * 1_000_000_000);
+            if ($pdf !== null) {
+                return [$pdf, []];
+            }
+        }
+
         return NativeRuntime::renderPdf(
-            $html, $options, $this->pageSize($options), $this->marginArgument($options),
+            $html, $options, $paper, $margin,
             [...$this->fonts, ...$options->fonts], $this->timeout,
         );
     }

@@ -13,7 +13,7 @@ $l3 = 0;
 $l5 = 1;
 goto B4;
 B5:
-F2639::run($l4, $l1, $l3, $l5, $l2);
+F2642::run($l4, $l1, $l3, $l5, $l2);
 $t3 = namespace\__loadI64($l4 + 8);
 $l1 = (int)(((namespace\__loadI64($l4)) === 0));
 $l3 = ($l1) ? 0 : $t3;

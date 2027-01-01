@@ -1,32 +1,52 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F901 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineG0;
-$l4 = 0;
-$l2 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$l3 = $l1 & 255;
-if ((($l3 === 0))) { goto B6; }
-if ((($l3 !== 255))) { goto B10; }
-namespace\f99($l0, 49);
-goto B5;
-B10:
-namespace\__storeI3216($l2 + 10, 11824);
-$l1 = namespace\__divu((((namespace\__mul32(($l1 & 255), 10000)) + 127) & 0xFFFFFFFF), 255);
-namespace\__storeI328($l2 + 12, ((namespace\__divu($l1, 1000)) + 48) & 0xFFFFFFFF);
-$l3 = namespace\__divu($l1, 10);
-$l4 = namespace\__remu($l3, 10);
-namespace\__storeI328($l2 + 14, $l4 | 48);
-$l3 = ((namespace\__mul32($l3, 4294967286)) + $l1) & 0xFFFFFFFF;
-namespace\__storeI328($l2 + 15, $l3 | 48);
-$l1 = namespace\__remu(((namespace\__divu($l1, 100)) & 255), 10);
-namespace\__storeI328($l2 + 13, $l1 | 48);
-F213::run($l0, ($l2 + 10) & 0xFFFFFFFF, ($l3 & 65535) ? 6 : (($l4) ? 5 : (($l1) ? 4 : 3)));
-goto B5;
-B6:
-namespace\f99($l0, 48);
-B5:
-$__bloodpdfEngineG0 = ($l2 + 16) & 0xFFFFFFFF;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+$l8 = 0;
+$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
+namespace\__storeI64($l4, 0);
+namespace\__storeI64($l4 + 8, 0);
+namespace\__storeI64($l4 + 16, 0);
+$l5 = (namespace\__loadI32($l1));
+$l6 = (namespace\__loadI32($l2));
+$l2 = (namespace\__loadI328U($l2 + 3));
+$l7 = (namespace\__loadI328U($l1 + 3));
+$l8 = $l3 & 1;
+$l1 = ($l8) ? $l5 : (($l7) ? $l5 : (($l2) ? $l6 : $l5));
+namespace\__storeI32($l4 + 28, $l1);
+$l5 = ($l8) ? $l6 : (($l2) ? $l6 : (($l7) ? $l5 : $l6));
+namespace\__storeI32($l4 + 24, $l5);
+namespace\f98($l4, 1061628, 38);
+$l6 = $l3 | ((int)((($l1 & 16777215) === ($l5 & 16777215))));
+if ((($l3 ^ 4294967295) & 1)) { goto B27; }
+F904::run($l4, $l1 >> (24 & 31));
+goto B26;
+B27:
+if (($l6 & 1)) { goto B33; }
+F905::run($l4, ($l4 + 28) & 0xFFFFFFFF);
+goto B26;
+B33:
+F906::run($l4, ($l4 + 28) & 0xFFFFFFFF);
+B26:
+namespace\f98($l4, 1061620, 7);
+if (((($l3 & 1) === 0))) { goto B43; }
+F904::run($l4, $l5 >> (24 & 31));
+goto B42;
+B43:
+if (($l6 & 1)) { goto B49; }
+F905::run($l4, ($l4 + 24) & 0xFFFFFFFF);
+goto B42;
+B49:
+F906::run($l4, ($l4 + 24) & 0xFFFFFFFF);
+B42:
+namespace\f98($l4, 1068622, 9);
+$l3 = (F903::run($l0, $l4));
+$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+return $l3;
 }
 }

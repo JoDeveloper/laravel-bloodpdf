@@ -12,7 +12,7 @@ $l0 = 0;
 if ((($l3 === 0))) { goto B12; }
 if (((($l2 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B12; }
 if ((namespace\__ltu64($l4, ((\is_int($v64 = $l3 + 6) ? $v64 : namespace\__add64($l3, 6)))))) { goto B12; }
-$l6 = (namespace\f257($l1, $l2, (\is_int($v64 = $l3 + 4) ? $v64 : namespace\__add64($l3, 4))));
+$l6 = (namespace\f695($l1, $l2, (\is_int($v64 = $l3 + 4) ? $v64 : namespace\__add64($l3, 4))));
 if (((($l6 & 65535) === 0))) { goto B12; }
 $l0 = (F1908::run($l1, $l2, namespace\__add64($l3, ($l6 & 65535)), $l4, $l5));
 B12:

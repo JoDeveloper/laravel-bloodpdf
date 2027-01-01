@@ -1,23 +1,45 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1512 {
-public static function run($l0) {
-$l1 = 1;
-$l2 = (namespace\__loadI328U((($l0 + 1488) & 0xFFFFFFFF)));
-if ((($l2 === 2))) { goto B2; }
-if ((($l2 !== 3))) { goto B7; }
-if ((((namespace\__loadF64((($l0 + 1480) & 0xFFFFFFFF))) != (0.0)))) { goto B2; }
+public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+$l6 = 0;
+$l7 = 0;
+$l8 = 0.0;
+$l6 = 0;
+$l7 = 0;
+$t0 = (($l1 & 255) + 4294967295) & 0xFFFFFFFF;
+if ($t0 === 0) { goto B8; } elseif ($t0 === 1) { goto B9; } elseif ($t0 === 2) { goto B7; } else { goto B6; }
+B9:
+$l7 = 0;
+if (((($l4 & 255) === 0))) { goto B6; }
+$l3 = 0.0;
+$l2 = (namespace\__fdiv($l2, (100.0))) * $l5;
+if (((((int)(($l2 >= (0.0)))) === 0))) { goto B17; }
+$l3 = $l2;
+if ((($l2 != (0.0)))) { goto B17; }
+$l3 = 0.0;
+B17:
+$l7 = \unpack('q', \pack('e', $l3))[1];
+$l6 = 1;
+goto B6;
+B8:
+$l7 = \unpack('q', \pack('e', $l2))[1];
+$l6 = 1;
+goto B6;
 B7:
-$l2 = (namespace\__loadI328U((($l0 + 1560) & 0xFFFFFFFF)));
-if ((($l2 === 2))) { goto B2; }
-if ((($l2 !== 3))) { goto B18; }
-if ((((namespace\__loadF64((($l0 + 1552) & 0xFFFFFFFF))) != (0.0)))) { goto B2; }
-B18:
-$l2 = (namespace\__loadI328U((($l0 + 1584) & 0xFFFFFFFF)));
-if ((($l2 === 2))) { goto B2; }
-$t12 = namespace\__loadF64((($l0 + 1576) & 0xFFFFFFFF));
-$l1 = ((int)(($l2 === 3))) & ((int)(($t12 != (0.0))));
-B2:
-return $l1;
+$l7 = 0;
+if (((($l4 & 255) === 0))) { goto B6; }
+$l8 = 0.0;
+$l2 = $l2 + ((namespace\__fdiv($l3, (100.0))) * $l5);
+if (((((int)(($l2 >= (0.0)))) === 0))) { goto B38; }
+$l8 = $l2;
+if ((($l2 != (0.0)))) { goto B38; }
+$l8 = 0.0;
+B38:
+$l7 = \unpack('q', \pack('e', $l8))[1];
+$l6 = 1;
+B6:
+namespace\__storeI64($l0 + 8, $l7);
+namespace\__storeI64($l0, $l6);
 }
 }

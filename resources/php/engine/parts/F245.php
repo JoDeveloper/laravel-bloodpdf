@@ -11,11 +11,11 @@ B4:
 namespace\f73(($l0 + 8) & 0xFFFFFFFF);
 return;
 B3:
-F3145::run(($l0 + 8) & 0xFFFFFFFF);
+F3159::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 B2:
 F2843::run(($l0 + 8) & 0xFFFFFFFF);
-F3145::run(($l0 + 32) & 0xFFFFFFFF);
+F3159::run(($l0 + 32) & 0xFFFFFFFF);
 B1:
 }
 }

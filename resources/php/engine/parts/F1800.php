@@ -14,7 +14,7 @@ $l6 = 0;
 if ((($l4 > 15))) { goto B11; }
 if ((((namespace\__loadI3216U($l1 + 100)) === 0))) { goto B15; }
 $t3 = namespace\__loadI6432U($l1 + 96);
-F1157::run(($l5 + 16) & 0xFFFFFFFF, $l2, $t3);
+F1161::run(($l5 + 16) & 0xFFFFFFFF, $l2, $t3);
 $l7 = (namespace\__loadI64($l5 + 16));
 goto B14;
 B15:
@@ -30,7 +30,7 @@ $l10 = (namespace\__loadI32((($l9 + 84) & 0xFFFFFFFF)));
 if ((!(($l10 ^ \PHP_INT_MIN) < ($t7 ^ \PHP_INT_MIN)))) { goto B35; }
 $l10 = ((namespace\__loadI32($l3 + 256)) + ((($l10 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
 if (((((namespace\__loadI328U($l10 + 3036)) & 6) === 2))) { goto B34; }
-if (((((F919::run($l10)) & 1) === 0))) { goto B35; }
+if (((((F922::run($l10)) & 1) === 0))) { goto B35; }
 $t16 = namespace\__loadF64($l9 + 8);
 $t17 = namespace\__loadF64($l9 + 24);
 $l7 = \unpack('q', \pack('e', ($t16 + $t17)))[1];

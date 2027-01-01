@@ -1,60 +1,81 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1616 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineG0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l8 = 0.0;
-$l9 = 0.0;
-$l10 = 0.0;
-$l11 = 0.0;
-$l12 = 0.0;
-$l4 = ($__bloodpdfEngineG0 - 112) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$l5 = 0.0;
-F143::run(($l4 + 80) & 0xFFFFFFFF, $l2, 0.0);
-F144::run(($l4 + 48) & 0xFFFFFFFF, $l2);
-F568::run(($l4 + 8) & 0xFFFFFFFF, $l2, 0.0);
-$l6 = (namespace\__loadF64($l4 + 104));
-$l7 = (namespace\__loadF64($l4 + 88));
-$l8 = (namespace\__loadF64($l4 + 72));
-$l9 = (namespace\__loadF64($l4 + 56));
-$l10 = (($l6 + $l7) + $l8) + $l9;
-$l11 = 0.0;
-$l12 = (namespace\__loadF64($l4 + 32));
-if (((((int)(($l12 >= (0.0)))) === 0))) { goto B25; }
-$l11 = $l12;
-if ((($l12 != (0.0)))) { goto B25; }
-$l11 = 0.0;
-B25:
-$l11 = $l10 + $l11;
-$l10 = (namespace\__loadF64($l4 + 16));
-if (((((int)(($l10 >= (0.0)))) === 0))) { goto B36; }
-$l5 = $l10;
-if ((($l10 != (0.0)))) { goto B36; }
-$l5 = 0.0;
-B36:
-$l5 = $l11 + $l5;
-if ((((namespace\__loadI328U($l2 + 1464)) !== 1))) { goto B48; }
-$t12 = namespace\__loadI328U((($l2 + 3037) & 0xFFFFFFFF));
-$t13 = namespace\__loadF64($l2 + 1448);
-$t14 = F570::run($t12, $t13, $l7, $l6, $l9, $l8);
-$l5 = $l5 + $t14;
-$l11 = $l5;
-goto B47;
-B48:
-F1539::run(($l4 + 8) & 0xFFFFFFFF, $l1, $l3, $l2);
-$t15 = namespace\__loadF64($l4 + 16);
-$l11 = $l5 + $t15;
-$t16 = namespace\__loadF64($l4 + 8);
-$l5 = $l5 + $t16;
-B47:
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeF64($l0 + 8, $l11);
-namespace\__storeF64($l0, $l5);
-namespace\__storeI64($l0 + 24, 0);
-namespace\__storeI328($l0 + 32, 0);
-$__bloodpdfEngineG0 = ($l4 + 112) & 0xFFFFFFFF;
+public static function run($l0, $l1) {
+global $__bloodpdfEngineTicks;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+$l8 = 0;
+$l2 = 1;
+if (((((F1617::run($l0, $l1)) & 1) === 0))) { goto B10; }
+if (((F982::run($l0, $l1, 1239512)) & 1)) { goto B9; }
+if (((F1609::run($l0, $l1, 1248464)) & 1)) { goto B22; }
+$l3 = $l1;
+$l4 = (namespace\__loadI64($l0 + 152));
+goto B21;
+B22:
+$l4 = (namespace\__loadI64($l0 + 152));
+$l3 = $l1;
+if ((!(($l3 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B20; }
+$l5 = (namespace\__loadI32((((namespace\__loadI32($l0 + 144)) + ((($l1 * 28) & 0xFFFFFFFF))) & 0xFFFFFFFF)));
+if ((($l5 === 4294967295))) { goto B21; }
+$l2 = 1;
+if (((((F1609::run($l0, $l5, 1249184)) & 1) === 0))) { goto B21; }
+if (((F982::run($l0, $l5, 1239512)) & 1)) { goto B9; }
+B21:
+if ((!(($l3 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B19; }
+$l6 = (namespace\__loadI32($l0 + 144));
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+$l7 = $l1;
+$l1 = (namespace\__loadI32((($l6 + ((($l7 * 28) & 0xFFFFFFFF))) & 0xFFFFFFFF)));
+if ((($l1 === 4294967295))) { goto B10; }
+if (((((F1609::run($l0, $l1, 1239320)) & 1) === 0))) { goto B60; }
+if (((((F982::run($l0, $l1, 1239512)) & 1) === 0))) { goto B60; }
+if ((!(($l1 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B18; }
+$l2 = ((($l6 + ((($l1 * 28) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 4) & 0xFFFFFFFF;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+$l8 = 4294967295;
+$l2 = (namespace\__loadI32($l2));
+if ((($l2 === 4294967295))) { goto B70; }
+if ((!(($l2 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B17; }
+$l5 = ($l6 + ((($l2 * 28) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+if ((((namespace\__loadI328U((($l5 + 26) & 0xFFFFFFFF))) !== 1))) { goto B80; }
+$l8 = $l2;
+if (((F1609::run($l0, $l2, 1246328)) & 1)) { goto B70; }
+B80:
+$l2 = ($l5 + 8) & 0xFFFFFFFF;
+continue 1;
+}
+B70:
+if ((($l7 === $l8))) { goto B60; }
+$s0 = 1;
+return $s0;
+B60:
+if (((($l1 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { continue 1; }
+break;
+}
+namespace\f48(1009373103, 134);
+namespace\__trap();
+B20:
+namespace\f48(1009373103, 23);
+namespace\__trap();
+B19:
+namespace\f48(1009373103, 50);
+namespace\__trap();
+B18:
+namespace\f48(1009373103, 76);
+namespace\__trap();
+B17:
+namespace\f48(1009373103, 92);
+namespace\__trap();
+B10:
+$l2 = 0;
+B9:
+return $l2;
 }
 }

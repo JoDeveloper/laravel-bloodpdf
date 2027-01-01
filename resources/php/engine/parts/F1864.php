@@ -18,7 +18,7 @@ $l6 = namespace\__fdiv((($l4 - $l2) * $l6), $l11);
 $l7 = namespace\__fdiv((($l5 - $l3) * $l7), $l12);
 $l3 = ($l6 * $l6) + ($l7 * $l7);
 if (((((int)(($l3 < (1.0E-12)))) === 0))) { goto B17; }
-$l7 = (namespace\f374($l8, 0.0, 1.0));
+$l7 = (namespace\f353($l8, 0.0, 1.0));
 $l13 = (namespace\__loadI64((($l9 + 8) & 0xFFFFFFFF)));
 if (((((int)(($l13 === 0))) === 0))) { goto B26; }
 $l9 = 0;
@@ -56,7 +56,7 @@ namespace\__storeI64($l10 + 88, (namespace\__loadI64($l9 + 16)));
 $l2 = (namespace\__loadF64($l1));
 $l5 = (namespace\__loadF64($l1 + 8));
 $l4 = (namespace\__loadF64($l9 + 24));
-F1552::run(($l10 + 72) & 0xFFFFFFFF);
+F1558::run(($l10 + 72) & 0xFFFFFFFF);
 namespace\__storeF64($l10 + 96, $l4);
 namespace\__storeI3216($l10 + 137, 1);
 $l4 = namespace\__fdiv($l8, $l3);
@@ -69,7 +69,7 @@ namespace\__storeF64($l10 + 120, $l2 + ($l6 * $l3));
 namespace\__fill($__bloodpdfEngineM, ($l10 + 8) & 0xFFFFFFFF, 0, 64);
 namespace\__storeI64($l10 + 48, -4647714812233515008);
 namespace\__storeI64($l10 + 40, -4647714812233515008);
-F1553::run($l0, $l1, ($l10 + 8) & 0xFFFFFFFF, ($l10 + 72) & 0xFFFFFFFF);
+F1559::run($l0, $l1, ($l10 + 8) & 0xFFFFFFFF, ($l10 + 72) & 0xFFFFFFFF);
 B7:
 $__bloodpdfEngineG0 = ($l10 + 144) & 0xFFFFFFFF;
 }

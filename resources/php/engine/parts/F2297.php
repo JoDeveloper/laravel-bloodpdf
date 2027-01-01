@@ -1,14 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2297 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, $l17, $l18, $l19, $l20, $l21, $l22, $l23, $l24, $l25, $l26, $l27, $l28, $l29, $l30, $l31) {
-F2745::run($l0, $l4, $l8, $l12, $l16, $l17);
-F2745::run($l1, $l5, $l9, $l13, $l18, $l19);
-F2745::run($l2, $l6, $l10, $l14, $l20, $l21);
-F2745::run($l3, $l7, $l11, $l15, $l22, $l23);
-F2745::run($l0, $l5, $l10, $l15, $l24, $l25);
-F2745::run($l1, $l6, $l11, $l12, $l26, $l27);
-F2745::run($l2, $l7, $l8, $l13, $l28, $l29);
-F2745::run($l3, $l4, $l9, $l14, $l30, $l31);
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l5 = 0;
+$l3 = ($__bloodpdfEngineG0 - 144) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+$l4 = 0;
+namespace\__fill($__bloodpdfEngineM, ($l3 + 16) & 0xFFFFFFFF, 0, 128);
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l2 === $l4))) { goto B8; }
+F587::run($l3, $l1, $l4);
+$l5 = (namespace\__loadI64($l3));
+if (((($l5 & 255) !== 1))) { goto B14; }
+F270::run(($l3 + 16) & 0xFFFFFFFF, $l4, (((($l5 >> 32) & 4294967295)) & 0xFFFFFFFF));
+B14:
+$l4 = ($l4 + 1) & 0xFFFFFFFF;
+continue 1;
+}
+B8:
+namespace\__copy($__bloodpdfEngineM, $l0, ($l3 + 16) & 0xFFFFFFFF, 128);
+$__bloodpdfEngineG0 = ($l3 + 144) & 0xFFFFFFFF;
 }
 }

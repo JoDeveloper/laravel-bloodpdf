@@ -12,7 +12,7 @@ $__bloodpdfEngineG0 = $l5;
 $l6 = 0.0;
 if ((($l4 >= 32))) { goto B9; }
 if ((((namespace\__loadI328U($l0 + 102)) !== 3))) { goto B12; }
-F478::run($l5, $l0, $l1, $l2, $l3);
+F459::run($l5, $l0, $l1, $l2, $l3);
 $l6 = (namespace\__loadF64($l5 + 16));
 goto B9;
 B12:

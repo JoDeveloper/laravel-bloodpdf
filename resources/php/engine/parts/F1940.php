@@ -17,15 +17,15 @@ $l15 = 0;
 $l5 = ($__bloodpdfEngineG0 - 160) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l5;
 namespace\__storeI64($l5 + 140, 0);
-namespace\__storeI32($l5 + 136, 1097744);
+namespace\__storeI32($l5 + 136, 1098060);
 namespace\__storeI64($l5 + 148, 0);
 $l6 = 0;
 namespace\__storeI32($l5 + 156, 0);
 namespace\__storeI64($l5 + 116, 0);
-namespace\__storeI32($l5 + 112, 1097744);
+namespace\__storeI32($l5 + 112, 1098060);
 namespace\__storeI64($l5 + 124, 0);
 namespace\__storeI32($l5 + 132, 0);
-$l7 = ($l1 + 1472) & 0xFFFFFFFF;
+$l7 = ($l1 + 2496) & 0xFFFFFFFF;
 $l8 = ((($l5 + 32) & 0xFFFFFFFF) + 8) & 0xFFFFFFFF;
 $l9 = 4;
 while (true) {
@@ -52,7 +52,7 @@ F92::run(($l5 + 112) & 0xFFFFFFFF, $l10, $l12, 1581813555);
 $l6 = 1;
 goto B29;
 B37:
-F726::run(($l5 + 32) & 0xFFFFFFFF, $l7, $l4, ($l2 + 8) & 0xFFFFFFFF);
+F720::run(($l5 + 32) & 0xFFFFFFFF, $l7, $l4, ($l2 + 8) & 0xFFFFFFFF);
 if (((namespace\__loadI328U($l5 + 32)))) { goto B33; }
 goto B29;
 B34:
@@ -104,7 +104,7 @@ $l9 = $l11;
 goto B29;
 B30:
 $t31 = F1934::run($l1, $l10);
-F801::run(($l5 + 8) & 0xFFFFFFFF, $l11, $t31);
+F795::run(($l5 + 8) & 0xFFFFFFFF, $l11, $t31);
 $l12 = (namespace\__loadI64($l5 + 24));
 namespace\__storeI64($l5 + 104, $l12);
 $l13 = (namespace\__loadI64($l5 + 16));

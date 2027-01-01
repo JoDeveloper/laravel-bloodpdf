@@ -13,7 +13,7 @@ $l3 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
 if ((($l3 !== 4294967295))) { goto B7; }
 if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l4 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
-F546::run(($l2 + 8) & 0xFFFFFFFF);
+F526::run(($l2 + 8) & 0xFFFFFFFF);
 $t3 = namespace\f74($l1, 696, 2699387437);
 namespace\__copy($__bloodpdfEngineM, $t3, ($l2 + 8) & 0xFFFFFFFF, 696);
 namespace\__storeI6432($l0 + 92, $l4);

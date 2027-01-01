@@ -3,29 +3,28 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F646 {
 public static function run($l0, $l1, $l2, $l3) {
 $l5 = 0;
-$l6 = 0;
+$t0 = namespace\__loadI64($l1 + 264);
 $l4 = (namespace\__loadI32($l0 + 84));
-if ((!(($l4 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B5; }
-$l5 = 7;
-$l4 = (namespace\__loadI328U((((($l1 + ((($l4 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 3083) & 0xFFFFFFFF)));
-if ((($l4 === 7))) { goto B3; }
-$l5 = (namespace\__loadI328U($l0 + 102));
-if ((($l5 === 3))) { goto B4; }
-if ((($l3 > 31))) { goto B4; }
-$l6 = (namespace\__loadI64($l0 + 40));
-if ((($l6 === 0))) { goto B4; }
-if (($l5)) { goto B4; }
-$l0 = ((namespace\__loadI32($l0 + 32)) + (namespace\__mul32((($l6 & 0xFFFFFFFF)), 104))) & 0xFFFFFFFF;
-if ((((namespace\__loadI328U((($l0 + 4294967294) & 0xFFFFFFFF))) === 3))) { goto B4; }
-$l5 = 7;
-if (((((F646::run(($l0 + 4294967192) & 0xFFFFFFFF, $l1, $l2, ($l3 + 1) & 0xFFFFFFFF)) & 255) !== 7))) { goto B4; }
-goto B3;
-B5:
-namespace\f48(1800271632, 1);
-namespace\__trap();
+if ((!(($l4 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN)))) { goto B4; }
+$l5 = 1;
+$l1 = ((namespace\__loadI32($l1 + 256)) + ((($l4 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+if ((((namespace\__loadI328U($l1 + 3085)) === 1))) { goto B3; }
+if (((namespace\__loadI328U($l1 + 600)))) { goto B2; }
+if (((namespace\__loadI328U($l1 + 176)))) { goto B2; }
+if (((namespace\__loadI328U($l1 + 1016)))) { goto B2; }
+if ((((namespace\__loadI64((($l1 + 2536) & 0xFFFFFFFF))) !== 0))) { goto B2; }
+if ((((namespace\__loadI64((($l1 + 1792) & 0xFFFFFFFF))) !== 0))) { goto B2; }
+$l1 = (namespace\__loadI32($l0 + 92));
+if ((($l1 === 4294967295))) { goto B3; }
+if ((!(($l1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B3; }
+if ((((namespace\__loadI64((((($l2 + ((($l1 * 696) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 200) & 0xFFFFFFFF))) === 0))) { goto B3; }
+goto B2;
 B4:
-$l5 = $l4;
+namespace\f48(1988432148, 1);
+namespace\__trap();
 B3:
+$l5 = 0;
+B2:
 return $l5;
 }
 }

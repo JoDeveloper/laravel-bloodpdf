@@ -2,9 +2,8 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1092 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l3 = 0;
 $l4 = 0;
 $l5 = 0;
 $l6 = 0;
@@ -13,99 +12,127 @@ $l8 = 0;
 $l9 = 0;
 $l10 = 0;
 $l11 = 0;
-$l2 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
+$l2 = ($__bloodpdfEngineG0 - 256) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-namespace\__zero24($l2 + 24);
-$l3 = (namespace\__loadI64($l1 + 16));
-$t1 = namespace\__loadI64($l1 + 8);
-$l4 = (int)(($l3 < -6917529027641081856));
-$l5 = ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t1;
-$t2 = namespace\__loadI32($l1);
-$l6 = ($l4) ? $l1 : $t2;
 $l3 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((!(($l3 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B31; }
-$l7 = ($l3 & 0xFFFFFFFF);
-$l4 = ($l6 + $l7) & 0xFFFFFFFF;
-$l8 = (namespace\__loadI328U($l4));
-if ((($l8 > 32))) { goto B34; }
-if (((((((namespace\__shru64(4294981120, $l8)) & 0xFFFFFFFF)) & 1) === 0))) { goto B34; }
-$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
-continue 1;
-B34:
-if ((($l8 !== 46))) { goto B30; }
-$l4 = ($l6 + $l7) & 0xFFFFFFFF;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l5 !== $l3))) { goto B51; }
-$l3 = $l5;
-goto B27;
+namespace\__fill($__bloodpdfEngineM, ($l2 + 96) & 0xFFFFFFFF, 0, 40);
+namespace\__fill($__bloodpdfEngineM, ($l2 + 56) & 0xFFFFFFFF, 0, 40);
+namespace\f65(($l2 + 32) & 0xFFFFFFFF, $l1);
+$l4 = (namespace\__loadI64($l2 + 48));
+namespace\__storeI64($l2 + 248, $l4);
+$l5 = (namespace\__loadI64($l2 + 40));
+namespace\__storeI64($l2 + 240, $l5);
+namespace\__storeI64($l2 + 232, (namespace\__loadI64($l2 + 32)));
+F887::run(($l2 + 8) & 0xFFFFFFFF, ($l2 + 232) & 0xFFFFFFFF);
+$l6 = (namespace\__loadI64($l2 + 24));
+namespace\__storeI64($l2 + 224, $l6);
+$l7 = (namespace\__loadI64($l2 + 16));
+namespace\__storeI64($l2 + 216, $l7);
+namespace\__storeI32($l2 + 212, (namespace\__loadI32($l2 + 12)));
+$l1 = (namespace\__loadI32($l2 + 8));
+namespace\__storeI32($l2 + 208, $l1);
+$l8 = (int)(($l6 < -6917529027641081856));
+if ((((($l8) ? (((($l6 >> 56) & 255)) & 31) : $l7) !== 4))) { goto B36; }
+$l3 = (int)(((namespace\__loadI32((($l8) ? (($l2 + 208) & 0xFFFFFFFF) : $l1))) === 1869903201));
+B36:
+if ((($l6 < 1))) { goto B43; }
+namespace\f64(($l2 + 208) & 0xFFFFFFFF);
+B43:
+if (($l3)) { goto B51; }
+if (((((($l4 < -6917529027641081856)) ? (((($l4 >> 56) & 255)) & 31) : $l5) !== 0))) { goto B50; }
 B51:
-if ((((namespace\__loadI328U($l4)) !== 46))) { goto B27; }
-$l4 = ($l4 + 1) & 0xFFFFFFFF;
-$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
-continue 1;
-}
-B31:
-if ((((namespace\__loadI64($l2 + 32)) !== 0))) { goto B65; }
-$t13 = namespace\__loadI32($l2 + 24);
-$t14 = namespace\__loadI64($l2 + 40);
-namespace\f346($t13, 0, $t14);
-namespace\__storeI328($l0, 0);
-goto B29;
-B65:
-namespace\__storeI328($l0, 1);
-namespace\__storeI64($l0 + 8, (namespace\__loadI64($l2 + 24)));
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l2 + 32)));
-namespace\__storeI64($l0 + 24, (namespace\__loadI64($l2 + 40)));
-goto B29;
-B30:
-$l7 = (F2101::run($l8));
-if (((namespace\__s32((namespace\__s8_32($l8 & 255))) < namespace\__s32(0)))) { goto B87; }
-if (((($l7 & 1) === 0))) { goto B86; }
-B87:
-$l9 = $l3;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l5 !== $l9))) { goto B96; }
-$l9 = $l5;
-goto B28;
-B96:
-$l8 = (namespace\__loadI328S($l4));
-if (((F2101::run($l8)) & 1)) { goto B102; }
-if (((($l8 >= 0x80000000 ? $l8 - 0x100000000 : $l8) > namespace\__s32(4294967295)))) { goto B28; }
-B102:
-$l4 = ($l4 + 1) & 0xFFFFFFFF;
-$l9 = (\is_int($v64 = $l9 + 1) ? $v64 : namespace\__add64($l9, 1));
-continue 1;
-}
-B86:
-$t26 = namespace\__loadI32($l2 + 24);
-$t27 = namespace\__loadI64($l2 + 32);
-$t28 = namespace\__loadI64($l2 + 40);
-namespace\f346($t26, $t27, $t28);
-namespace\__storeI328($l0, 0);
-B29:
-$__bloodpdfEngineG0 = ($l2 + 48) & 0xFFFFFFFF;
-return;
-B28:
-namespace\f67($l2, $l1, $l3, $l9);
-$l3 = (namespace\__loadI64($l2));
-$l10 = (namespace\__loadI64($l2 + 8));
-$l11 = (namespace\__loadI64($l2 + 16));
-$l4 = (namespace\f74(($l2 + 24) & 0xFFFFFFFF, 24, 2169310339));
-namespace\__storeI64($l4 + 16, $l11);
-namespace\__storeI64($l4 + 8, $l10);
-namespace\__storeI64($l4, $l3);
-$l3 = $l9;
-continue 1;
-B27:
-$l4 = (namespace\f281(($l2 + 24) & 0xFFFFFFFF, 24, 2169310339));
-namespace\__store24($l4, 0, 1, 1089019);
-$t34 = namespace\__loadI64($l2 + 32);
-namespace\__storeI64($l2 + 32, (\is_int($v64 = $t34 + 1) ? $v64 : namespace\__add64($t34, 1)));
-continue 1;
-}
+if ((($l4 < 1))) { goto B49; }
+namespace\f64(($l2 + 232) & 0xFFFFFFFF);
+goto B49;
+B50:
+F1028::run(($l2 + 184) & 0xFFFFFFFF, ($l2 + 232) & 0xFFFFFFFF, 47);
+if ((($l4 < 1))) { goto B63; }
+namespace\f64(($l2 + 232) & 0xFFFFFFFF);
+B63:
+$l6 = (namespace\__loadI64($l2 + 192));
+if ((($l6 !== 0))) { goto B68; }
+$t16 = namespace\__loadI32($l2 + 184);
+$t17 = namespace\__loadI64($l2 + 200);
+namespace\f325($t16, 0, $t17);
+goto B49;
+B68:
+namespace\__storeI64($l2 + 164, 0);
+$l3 = 1098060;
+namespace\__storeI32($l2 + 160, 1098060);
+namespace\__storeI64($l2 + 172, 0);
+$l1 = 0;
+namespace\__storeI32($l2 + 180, 0);
+namespace\__storeI64($l2 + 140, 0);
+namespace\__storeI32($l2 + 136, 1098060);
+namespace\__storeI64($l2 + 148, 0);
+namespace\__storeI32($l2 + 156, 0);
+$l9 = (namespace\__loadI32($l2 + 184));
+F1115::run(($l2 + 96) & 0xFFFFFFFF, $l9);
+$l8 = (namespace\__loadI328U($l2 + 128));
+$l10 = ($l8) ? (($l2 + 136) & 0xFFFFFFFF) : (($l2 + 160) & 0xFFFFFFFF);
+namespace\__storeI64($l10, (namespace\__loadI64($l2 + 104)));
+namespace\__storeI64($l10 + 8, (namespace\__loadI64($l2 + 112)));
+namespace\__storeI64($l10 + 16, (namespace\__loadI64($l2 + 120)));
+$t23 = namespace\__loadI32($l2 + 96);
+$l10 = ($l8) ? 0 : $t23;
+$l11 = (namespace\__loadI32($l2 + 132));
+$l8 = ($l8) ? ((($l11 > 1)) ? $l11 : 1) : 1;
+if ((($l6 === 1))) { goto B107; }
+F1115::run(($l2 + 56) & 0xFFFFFFFF, ($l9 + 24) & 0xFFFFFFFF);
+$t26 = namespace\__loadI64($l2 + 200);
+namespace\f325($l9, $l6, $t26);
+$l6 = (namespace\__loadI64($l2 + 80));
+$l4 = (namespace\__loadI64($l2 + 72));
+$l1 = (namespace\__loadI32($l2 + 68));
+$l3 = (namespace\__loadI32($l2 + 64));
+if (((namespace\__loadI328U($l2 + 88)))) { goto B121; }
+$l9 = (namespace\__loadI32($l2 + 56));
+if (((($l10 >= 0x80000000 ? $l10 - 0x100000000 : $l10) < namespace\__s32(1)))) { goto B105; }
+if (((($l9 >= 0x80000000 ? $l9 - 0x100000000 : $l9) <= ($l10 >= 0x80000000 ? $l10 - 0x100000000 : $l10)))) { goto B105; }
+$l7 = (namespace\__loadI64($l2 + 176));
+$t37 = namespace\__loadI64($l2 + 168);
+if (((((($l7 < -6917529027641081856)) ? (((($l7 >> 56) & 255)) & 31) : $t37) !== 0))) { goto B105; }
+$l8 = ((((($l6 < -6917529027641081856)) ? (((($l6 >> 56) & 255)) & 31) : $l4) === 0)) ? (($l9 - $l10) & 0xFFFFFFFF) : $l8;
+goto B105;
+B121:
+$l8 = (namespace\__loadI32($l2 + 92));
+$l9 = (int)(($l8 > 1));
+if ((((namespace\__loadI64($l2 + 152)) < 1))) { goto B142; }
+namespace\f64(($l2 + 136) & 0xFFFFFFFF);
+B142:
+$l8 = ($l9) ? $l8 : 1;
+namespace\__storeI64($l2 + 152, $l6);
+namespace\__storeI64($l2 + 144, $l4);
+namespace\__storeI32($l2 + 140, $l1);
+namespace\__storeI32($l2 + 136, $l3);
+$l3 = 1098060;
+$l1 = 0;
+goto B106;
+B107:
+$t42 = namespace\__loadI64($l2 + 200);
+namespace\f325($l9, 1, $t42);
+B106:
+$l6 = 0;
+$l4 = 0;
+$l9 = 0;
+B105:
+namespace\__storeI32($l0 + 80, $l9);
+namespace\__storeI32($l0 + 76, $l8);
+namespace\__storeI32($l0 + 72, $l10);
+namespace\__storeI64($l0, (namespace\__loadI64($l2 + 160)));
+namespace\__storeI64($l0 + 8, (namespace\__loadI64($l2 + 168)));
+namespace\__storeI64($l0 + 16, (namespace\__loadI64($l2 + 176)));
+namespace\__storeI64($l0 + 40, $l6);
+namespace\__storeI64($l0 + 32, $l4);
+namespace\__storeI32($l0 + 28, $l1);
+namespace\__storeI32($l0 + 24, $l3);
+namespace\__storeI64($l0 + 48, (namespace\__loadI64($l2 + 136)));
+namespace\__storeI64($l0 + 56, (namespace\__loadI64($l2 + 144)));
+namespace\__storeI64($l0 + 64, (namespace\__loadI64($l2 + 152)));
+goto B48;
+B49:
+F2366::run($l0);
+B48:
+$__bloodpdfEngineG0 = ($l2 + 256) & 0xFFFFFFFF;
 }
 }

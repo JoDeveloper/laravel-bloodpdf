@@ -1,17 +1,30 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F635 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineG0;
-$l3 = ($__bloodpdfEngineG0 - 112) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
-$l4 = (namespace\__loadI328U($l1));
-namespace\__storeI328($l1, 0);
-if ((($l4 === 0))) { goto B7; }
-namespace\__copy($__bloodpdfEngineM, ($l3 + 8) & 0xFFFFFFFF, ($l1 + 8) & 0xFFFFFFFF, 104);
-F673::run($l0, ($l3 + 8) & 0xFFFFFFFF, $l2);
-B7:
-$__bloodpdfEngineG0 = ($l3 + 112) & 0xFFFFFFFF;
+$l10 = 0.0;
+$l11 = 0.0;
+$l12 = 0.0;
+$l8 = ($__bloodpdfEngineG0 - 144) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l8;
+$l9 = ($l0 + 32) & 0xFFFFFFFF;
+F632::run($l9, $l1);
+$l10 = 0.0;
+$l11 = (namespace\__loadF64($l0 + 8));
+$l12 = ((namespace\__loadF64($l0 + 24)) - $l6) - $l7;
+if (((((int)(($l12 >= (0.0)))) === 0))) { goto B12; }
+$l10 = $l12;
+if ((($l12 != (0.0)))) { goto B12; }
+$l10 = 0.0;
+B12:
+namespace\__storeF64($l8 + 32, $l10);
+namespace\__storeF64($l8 + 24, (namespace\__loadF64($l0 + 16)));
+namespace\__storeF64($l8 + 8, (namespace\__loadF64($l0)));
+namespace\__storeF64($l8 + 16, $l7 + ($l6 + $l11));
+F146::run(($l8 + 40) & 0xFFFFFFFF, 8, ($l8 + 8) & 0xFFFFFFFF, $l4, $l5, 0, 0, $l2);
+namespace\f454($l9, ($l8 + 40) & 0xFFFFFFFF);
+F632::run($l9, $l3);
+$__bloodpdfEngineG0 = ($l8 + 144) & 0xFFFFFFFF;
 }
 }

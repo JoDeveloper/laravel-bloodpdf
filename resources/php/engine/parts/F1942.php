@@ -14,7 +14,7 @@ $__bloodpdfEngineG0 = $l6;
 $l7 = 1.0E+18;
 if ((($l5 >= 32))) { goto B11; }
 if ((((namespace\__loadI328U($l0 + 102)) !== 3))) { goto B14; }
-F478::run($l6, $l0, $l1, $l3, $l4);
+F459::run($l6, $l0, $l1, $l3, $l4);
 $l7 = (namespace\__loadF64($l6));
 goto B11;
 B14:
@@ -28,7 +28,7 @@ $l7 = 1.0E+18;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l9 === 0))) { goto B24; }
-$l11 = (F577::run($l2, $l10));
+$l11 = (F560::run($l2, $l10));
 $l7 = (($l11 < $l7)) ? $l11 : $l7;
 $l9 = (\is_int($v64 = $l9 + -1) ? $v64 : namespace\__add64($l9, -1));
 $l10 = (\is_int($v64 = $l10 + 1) ? $v64 : namespace\__add64($l10, 1));

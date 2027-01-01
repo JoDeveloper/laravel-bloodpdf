@@ -1,45 +1,25 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2394 {
-public static function run($l0, $l1) {
-$l2 = (namespace\__loadI328U($l0 + 72));
-$l3 = (namespace\__loadI328U($l1 + 72));
-if ((($l2 === $l3))) { goto B1; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B1:
-$l2 = (namespace\__loadI32($l0 + 48));
-$l3 = (namespace\__loadI32($l1 + 48));
-if ((($l2 === $l3))) { goto B11; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B11:
-$l2 = (namespace\__loadI32($l0 + 52));
-$l3 = (namespace\__loadI32($l1 + 52));
-if ((($l2 === $l3))) { goto B21; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B21:
-$l2 = (namespace\__loadI32($l0 + 56));
-$l3 = (namespace\__loadI32($l1 + 56));
-if ((($l2 === $l3))) { goto B31; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B31:
-$l2 = (namespace\__loadI32($l0 + 60));
-$l3 = (namespace\__loadI32($l1 + 60));
-if ((($l2 === $l3))) { goto B41; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B41:
-$l2 = (namespace\__loadI32($l0 + 64));
-$l3 = (namespace\__loadI32($l1 + 64));
-if ((($l2 === $l3))) { goto B51; }
-$s0 = (int)(($l2 > $l3));
-return $s0;
-B51:
-$t18 = namespace\__loadI32($l0 + 68);
-$t19 = namespace\__loadI32($l1 + 68);
-return (int)(($t18 > $t19));
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineG0;
+$l3 = ($__bloodpdfEngineG0 - 624) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+namespace\__storeI64($l3 + 96, 0);
+namespace\__storeI64($l3 + 88, 0);
+namespace\__storeI328($l3, 12);
+namespace\__storeI64($l3 + 80, -4647714812233515008);
+namespace\__storeI64($l3 + 72, -4647714812233515008);
+namespace\__storeI64($l3 + 8, (namespace\__loadI64($l1)));
+namespace\__storeI64($l3 + 16, (namespace\__loadI64($l1 + 8)));
+namespace\__storeI64($l3 + 24, (namespace\__loadI64($l1 + 16)));
+namespace\__storeI64($l3 + 32, (namespace\__loadI64($l1 + 24)));
+$l2 = (($l2 > (0.0))) ? $l2 : (0.0);
+namespace\__storeF64($l3 + 64, $l2);
+namespace\__storeF64($l3 + 56, $l2);
+namespace\__storeF64($l3 + 48, $l2);
+namespace\__storeF64($l3 + 40, $l2);
+F921::run($l0, $l3);
+$__bloodpdfEngineG0 = ($l3 + 624) & 0xFFFFFFFF;
 }
 }

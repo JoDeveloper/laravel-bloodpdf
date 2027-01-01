@@ -17,7 +17,7 @@ $l14 = 0;
 $l15 = 0;
 $l4 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
-F604::run($l4, $l1, $l2);
+F587::run($l4, $l1, $l2);
 $l5 = 0;
 $l6 = (namespace\__loadI64($l4));
 if (((($l6 & 255) !== 1))) { goto B19; }

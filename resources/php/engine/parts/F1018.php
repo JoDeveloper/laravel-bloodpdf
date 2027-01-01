@@ -1,54 +1,31 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1018 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineTicks;
-$l3 = 0;
-$l4 = 0;
-$l6 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = $l2 & 1;
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l4 = ($__bloodpdfEngineG0 - 288) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
+$l5 = ($l4 + 16) & 0xFFFFFFFF;
+$l3 = $l3 & 1;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l2 = ($l0 + (((($l4 & 0xFFFFFFFF)) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l1 !== $l4))) { goto B14; }
-$s0 = 0;
-return $s0;
-B14:
-$l4 = (\is_int($v64 = $l4 + 1) ? $v64 : namespace\__add64($l4, 1));
-$l6 = (namespace\__loadI32($l2));
-if ((((($l6 + 4294959002) & 0xFFFFFFFF) < 3))) { goto B23; }
-if ((($l6 !== 8297))) { goto B21; }
-if ((($l3 === 0))) { goto B22; }
-$l3 = ($l3 + 4294967295) & 0xFFFFFFFF;
-continue 2;
-B23:
-$l3 = ($l3 + 1) & 0xFFFFFFFF;
-if (($l3)) { continue 2; }
-namespace\f45(1063191947, 25);
-namespace\__trap();
-B22:
-$l3 = 0;
-if ((($l5 === 0))) { continue 2; }
-goto B8;
-B21:
-$l2 = ($l2 + 4) & 0xFFFFFFFF;
-if (($l3)) { continue 1; }
-break;
+if ((($l2 === 0))) { goto B7; }
+F529::run(($l4 + 8) & 0xFFFFFFFF, $l0);
+if (((namespace\__loadI328U($l4 + 8)))) { goto B13; }
+namespace\__copy($__bloodpdfEngineM, ($l4 + 152) & 0xFFFFFFFF, $l5, 136);
+if ((($l3 === 0))) { goto B18; }
+$t4 = namespace\f74($l1, 136, 1724786551);
+namespace\__copy($__bloodpdfEngineM, $t4, ($l4 + 152) & 0xFFFFFFFF, 136);
+goto B13;
+B18:
+F172::run(($l4 + 152) & 0xFFFFFFFF);
+B13:
+$l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
+continue 1;
 }
-$l3 = 255;
-$l2 = (F1019::run($l6)) & 255;
-if ((($l2 === 1))) { goto B8; }
-$l3 = 0;
-if (((($l2 & 30) !== 2))) { continue 1; }
-break;
-}
-$s0 = 1;
-return $s0;
-B8:
-return $l3;
+B7:
+$__bloodpdfEngineG0 = ($l4 + 288) & 0xFFFFFFFF;
 }
 }

@@ -13,7 +13,7 @@ namespace\__storeI64($l5 + 32, $l3);
 namespace\__storeI32($l5 + 28, $l2);
 namespace\__storeI32($l5 + 24, $l1);
 $l6 = ($l0 + 920) & 0xFFFFFFFF;
-$l7 = (F380::run($l6, ($l5 + 24) & 0xFFFFFFFF));
+$l7 = (F359::run($l6, ($l5 + 24) & 0xFFFFFFFF));
 if (((($l7 & 255) !== 1))) { goto B12; }
 $l0 = (((($l7 >> 32) & 4294967295)) & 0xFFFFFFFF);
 if ((($l4 < 1))) { goto B11; }
@@ -35,7 +35,7 @@ $l8 = (namespace\f74($l8, 24, 2950132361));
 namespace\__storeI64($l8 + 16, (namespace\__loadI64($l5 + 16)));
 namespace\__storeI64($l8 + 8, (namespace\__loadI64($l5 + 8)));
 namespace\__storeI64($l8, (namespace\__loadI64($l5)));
-F384::run($l6, $l1, $l2, $l3, $l4, $l0);
+F363::run($l6, $l1, $l2, $l3, $l4, $l0);
 B11:
 $__bloodpdfEngineG0 = ($l5 + 48) & 0xFFFFFFFF;
 return $l0;

@@ -1,23 +1,22 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1752 {
-public static function run($l0, $l1, $l2) {
-$l2 = \abs($l2);
-$l1 = namespace\__fdiv($l1, $l2);
-$t0 = ($l0 + 4294967295) & 0xFFFFFFFF;
-if ($t0 === 0) { goto B6; } elseif ($t0 === 1) { goto B5; } elseif ($t0 === 2) { goto B4; } else { goto B3; }
-B6:
-$l1 = \ceil($l1);
-goto B2;
+public static function run($l0) {
+global $__bloodpdfEngineG0;
+$l1 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l1;
+$l2 = \unpack('q', \pack('e', $l0))[1];
+$l3 = $l2 & 9223372036854775807;
+if ((!namespace\__ltu64((namespace\__add64($l3, -4649438849678704640)), -285450810756694016))) { goto B5; }
+$l0 = (F2772::run($l0, $l2, $l3));
+goto B4;
 B5:
-$l1 = \floor($l1);
-goto B2;
+F2773::run($l1, $l0);
+$t2 = namespace\__loadF64($l1);
+$t3 = namespace\__loadI64($l1 + 8);
+$l0 = $t2 * (\unpack('e', \pack('q', (namespace\__add64((($t3 << (46 & 63)) & -4503599627370496), 4607182418800017408))))[1]);
 B4:
-$l1 = namespace\__ftrunc($l1);
-goto B2;
-B3:
-$l1 = \floor(($l1 + (0.5)));
-B2:
-return $l2 * $l1;
+$__bloodpdfEngineG0 = ($l1 + 16) & 0xFFFFFFFF;
+return $l0;
 }
 }

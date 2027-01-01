@@ -35,7 +35,7 @@ $t5 = namespace\__loadF64($l3 + 32);
 namespace\__storeF64($l3 + 32, ($l2 * (0.11)) + $t5);
 $l1 = (namespace\f74(($l3 + 8) & 0xFFFFFFFF, 72, 3826916285));
 namespace\__storeI64($l1 + 4, 0);
-namespace\__storeI32($l1, 1097744);
+namespace\__storeI32($l1, 1098060);
 namespace\__storeI64($l1 + 12, 0);
 namespace\__storeI64($l1 + 20, 0);
 namespace\__storeI32($l1 + 28, 0);

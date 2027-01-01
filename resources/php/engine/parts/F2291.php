@@ -1,26 +1,39 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2291 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
-$t0 = namespace\__loadI6432U($l0);
-namespace\f2348(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 112, 8, 895210457);
-$l4 = (namespace\__loadI32($l3 + 8));
-$l2 = (namespace\__loadI64($l3 + 16));
-namespace\__store24($l0, (namespace\__loadI64($l3 + 24)), $l2, $l4);
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l2 === 0))) { goto B17; }
-$l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
-F2836::run($l4);
-$l4 = ($l4 + 112) & 0xFFFFFFFF;
-continue 1;
-}
-B17:
-$__bloodpdfEngineG0 = ($l3 + 32) & 0xFFFFFFFF;
+public static function run($l0) {
+F1327::run(($l0 + 1048) & 0xFFFFFFFF);
+namespace\f64(($l0 + 1112) & 0xFFFFFFFF);
+namespace\f64(($l0 + 1136) & 0xFFFFFFFF);
+F266::run($l0);
+namespace\f665(($l0 + 792) & 0xFFFFFFFF);
+F2815::run(($l0 + 1160) & 0xFFFFFFFF);
+F2815::run(($l0 + 1184) & 0xFFFFFFFF);
+namespace\f1944(($l0 + 1208) & 0xFFFFFFFF);
+F2816::run(($l0 + 1232) & 0xFFFFFFFF);
+F2815::run(($l0 + 1256) & 0xFFFFFFFF);
+F2815::run(($l0 + 1280) & 0xFFFFFFFF);
+F2817::run(($l0 + 1304) & 0xFFFFFFFF);
+$t0 = namespace\__loadI32($l0 + 1328);
+$t1 = namespace\__loadI64($l0 + 1336);
+$t2 = namespace\__loadI64($l0 + 1344);
+namespace\f325($t0, $t1, $t2);
+F297::run(($l0 + 920) & 0xFFFFFFFF);
+F2818::run(($l0 + 1352) & 0xFFFFFFFF);
+F2815::run(($l0 + 1376) & 0xFFFFFFFF);
+F2815::run(($l0 + 1400) & 0xFFFFFFFF);
+if ((((namespace\__loadI64($l0 + 1440)) === 0))) { goto B21; }
+namespace\f85((namespace\__loadI6432U($l0 + 1424)));
+B21:
+if ((((namespace\__loadI64($l0 + 1464)) === 0))) { goto B28; }
+namespace\f85((namespace\__loadI6432U($l0 + 1448)));
+B28:
+namespace\f1944(($l0 + 1472) & 0xFFFFFFFF);
+F2819::run(($l0 + 1496) & 0xFFFFFFFF);
+F2819::run(($l0 + 1520) & 0xFFFFFFFF);
+F427::run(($l0 + 1544) & 0xFFFFFFFF);
+if ((((namespace\__loadI64($l0 + 1584)) === 0))) { goto B39; }
+namespace\f85((namespace\__loadI6432U($l0 + 1568)));
+B39:
 }
 }
