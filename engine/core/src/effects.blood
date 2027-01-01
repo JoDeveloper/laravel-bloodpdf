@@ -60,45 +60,6 @@ priv fn paint_gradient_border(mut cmds: Vec<DrawCommand>, st: ComputedStyle, rec
     true
 }
 
-// Keep auxiliary glyphs inside a PDF mask so copy/paste only sees the source text.
-// For blur, sample a bounded Gaussian disk independently of the page resolution.
-priv fn paint_glyph_mask(mut out: Vec<DrawCommand>, run: TextRun, dx: f64, dy: f64, sigma: f64, color: Color) -> () {
-    if color.is_transparent() || (run.gids.is_empty() && run.text.is_empty()) { return }
-    let mask_cmds: Vec<DrawCommand> = []
-    let count = if sigma <= 0.125 { 1u64 } else { 37u64 }
-    for i in 0..count {
-        let layer = run.clone()
-        layer.tag_id = 0u32
-        layer.decorative = true
-        layer.stroke_color = .None
-        layer.x += dx
-        layer.y += dy
-        layer.color = Color.white()
-        if count > 1 {
-            let t = (i.to_f64() + 0.5) / count.to_f64()
-            let dist = sigma * std.f64.sqrt(-2.0 * std.f64.ln(1.0 - t))
-            let angle = i.to_f64() * 2.399963229728653
-            layer.x += dist * std.f64.cos(angle)
-            layer.y += dist * std.f64.sin(angle)
-            layer.snap_y = false
-            layer.color.a = 9u8
-        }
-        mask_cmds.push(DrawCommand.DrawText { run: move layer })
-    }
-    let pad = run.font_size * 1.5 + sigma * 3.0
-    let rect = Rect { x: run.x + dx - pad, y: run.y + dy - pad, w: run.width + pad * 2.0, h: pad * 2.0 }
-    out.push(DrawCommand.BeginSoftMask { is_alpha: true, mask_cmds: move mask_cmds })
-    out.push(DrawCommand.FillRect { rect, radii: CornerRadii.zero(), color })
-    out.push(DrawCommand.EndSoftMask)
-}
-
-priv fn paint_text_shadows(mut out: Vec<DrawCommand>, run: TextRun, shadows: [BoxShadow]) -> () {
-    for i in 0..shadows.len() {
-        let sh = shadows[shadows.len() - 1u64 - i]
-        paint_glyph_mask(mut out, run, sh.offset_x, sh.offset_y, sh.blur * 0.5, sh.color)
-    }
-}
-
 priv fn backdrop_intersects(r: Rect, area: Rect) -> bool {
     r.x < area.x + area.w && r.y < area.y + area.h && r.x + r.w > area.x && r.y + r.h > area.y
 }

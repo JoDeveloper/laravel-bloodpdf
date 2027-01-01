@@ -1,6 +1,6 @@
 # Native renderer
 
-Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.7.0](https://github.com/ilyasakin/bloodpdf/tree/1298547a89bc0ea567423e95a2d4d4b413d79f09) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
+Edit `core/src/` here to change HTML, CSS, SVG, layout or PDF output. We build from [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/tree/9f989b69d92e6de5b12db7375530815e1321b1e3) with local changes for [CSS effects](../docs/rendering.md#native-css-effects), Flexbox on the document body and stylesheet reuse in batches. The package builds directly from this directory. No upstream checkout or release is needed.
 
 `worker/src/main.blood` calls the core streaming renderer. Laravel passes page settings and local font paths as arguments, writes HTML to stdin and reads PDF bytes from stdout. The worker has no file output or remote resource loader.
 
@@ -28,7 +28,7 @@ The worker keeps one compiled stylesheet index per batch, including for invoices
 
 ## Rebuild after editing
 
-Install the [Blood 0.0.25 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.25) and the platform linker on a development machine. From this directory, on Linux x64 with musl-dev and lld installed, run
+Install the [Blood 0.0.29 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and the platform linker on a development machine. From this directory, on Linux x64 with musl-dev and lld installed, run
 
 ```sh
 blood test
