@@ -26,9 +26,9 @@ Inline data URLs in the body, header and footer share a 16 MiB encoded budget. O
 
 The bundled engine limits a PNG’s inflated scanlines and decoded color and alpha planes to 8 MiB combined. The same limit applies to BMP color and alpha planes and to GIF palette indices and decoded planes. The engine retains up to 16 MiB of image data per document, including backgrounds and templates. An image that exceeds the decoder budget is skipped and can trigger an [image warning](#native-images). Resize large images before embedding them.
 
-Set `BLOODPDF_RUNTIME=php` to force the in-process renderer. This is useful on shared hosting and `noexec` mounts. We translate the engine from WebAssembly to PHP at build time. You need 64-bit PHP 8.2 or later. There is no runtime dependency on `proc_open`, FFI or a WebAssembly extension. Refresh cached configuration and restart long-running queue workers after switching. PHP OPcache improves repeated requests. Allow 128 MiB PHP memory for simple PDFs and 256 MiB for larger reports with charts or embedded fonts. Each translated module has a separate 64 MiB linear memory limit. PHP also needs memory for Laravel, compiled code and your data. Test large exports against both limits.
+Set `BLOODPDF_RUNTIME=php` to force the in-process renderer. This is useful on shared hosting and `noexec` mounts. We translate the engine from WebAssembly to PHP at build time. You need 64-bit PHP 8.2 or later. There is no runtime dependency on `proc_open`, FFI or a WebAssembly extension. Refresh cached configuration and restart long-running queue workers after switching. PHP OPcache improves repeated requests. Supported A4 tables render [without the general engine](#regular-php-tables) and peak around 14 MiB. Allow 128 MiB PHP memory for other simple PDFs and 256 MiB for larger reports with charts or embedded fonts. Each translated module has a separate 64 MiB linear memory limit. PHP also needs memory for Laravel, compiled code and your data. Test large exports against both limits.
 
-Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config`. Set `BLOODPDF_BINARY` only for a compatible custom executable and use a trusted absolute path. The existing `php artisan bloodpdf:install-charts` command now verifies the bundled worker against its [checksum](../resources/SHA256SUMS) offline. See the [build guide](../engine/README.md).
+Publish optional settings with `php artisan vendor:publish --tag=bloodpdf-config`. Set `BLOODPDF_BINARY` only for a compatible custom executable and use a trusted absolute path. An absolute path to the bundled executable keeps worker reuse and batches. The existing `php artisan bloodpdf:install-charts` command now verifies the bundled worker against its [checksum](../resources/SHA256SUMS) offline. See the [build guide](../engine/README.md).
 
 ## Upgrade from 1.x
 
@@ -210,7 +210,7 @@ On Linux and macOS, the first PDF in a Laravel request or queue job starts the b
 
 Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
 
-Windows, custom binaries, registered font files, header and footer templates, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. The PHP fallback continues to run in process.
+Windows, custom binaries other than the bundled executable, registered font files, header and footer templates, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. The PHP fallback continues to run in process.
 
 ## Export invoices in batches
 
@@ -263,7 +263,9 @@ The PHP runtime can render a narrow subset of A4 tables directly. It parses the 
 
 The [invoice fixture](../.github/comparison/invoice.blade.php) shows the supported structure. Use a titled document with a single style block, an A4 page with whole-millimetre margins, 10pt sans-serif body text and a full-width collapsed table. The table has 1–2,048 rows including its header, single-line ASCII labels and right-aligned values, uniform padding and bottom borders. An optional heading needs an explicit size. HTML is limited to 256 KiB on this path.
 
-Other documents use the general engine automatically, including documents with images, custom fonts, extra CSS, wrapping text, tagging or page templates. Budget memory for the general engine when inputs vary. See the [measurements and limitations](../benchmarks/README.md#regular-php-tables).
+Tables of 1–127 rows follow the engine's regular layout and tables of 128–2,048 rows use its streaming layout. Both produce the same bytes as the general engine. An 8-item invoice renders in about 1 ms and peaks at 14 MiB; a 160-item invoice takes about 6 ms. See [short PHP tables](../benchmarks/README.md#short-php-tables) and [regular PHP tables](../benchmarks/README.md#regular-php-tables).
+
+Other documents use the general engine automatically, including documents with images, custom fonts, extra CSS, wrapping text, tagging or page templates. Budget memory for that engine when inputs vary.
 
 ### Prepared PHP batches
 
