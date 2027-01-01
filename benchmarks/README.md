@@ -1,5 +1,20 @@
 # Invoice benchmarks
 
+## Short PHP tables
+
+On Apple M4 with PHP 8.4.29 (2027-01-01), the direct PHP path now renders tables of 1–127 rows as well as the streaming layout above. Single [invoice](../.github/comparison/invoice.blade.php) renders build HTML with Blade first and time only the `Pdf::html($html)->format('A4')->margin(12)->output()` call; the medians cover nine fresh documents after one warm-up render. Both runs used CLI OPcache, JIT and pcov disabled and a 48 MiB limit unless noted. Peak PHP allocation is the process peak from `memory_get_peak_usage(true)`. Every output matched the general engine by SHA-256.
+
+| Items | Before (ms) | After (ms) | Speedup | Peak before / after (MiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 97.43 | 0.90 | 108× | 48 / 14 |
+| 30 | 162.34 | 1.68 | 97× | 48 / 14 |
+| 60 | 258.70 | 3.11 | 83× | 48 / 14 |
+| 126 | 462.98 | 5.99 | 77× | 48 / 14 |
+| 127 | 4.69 | 4.67 | 1.0× | 14 / 14 |
+| 160 | 5.64 | 5.66 | 1.0× | 14 / 14 |
+
+The 127-item and larger invoices already used the streaming layout, and 1,000-item (32.24 / 32.31 ms) and 2,047-item (65.36 / 65.44 ms) renders were unchanged. A 64-document batch of 8-item invoices through `Pdf::nativeBatch()` took 6,509.9 ms before and 63.1 ms after (103×), peaking at 48 and 14 MiB. With CLI OPcache enabled the 8-item invoice went from 88.88 to 0.82 ms and from 14 to 6 MiB. An 8-item invoice now renders under a 20 MiB memory limit; before the change it exhausted a 30 MiB limit in the general engine.
+
 ## Regular PHP tables
 
 On Apple M4 with PHP 8.4.29, the [160-item invoice](../.github/comparison/invoice.blade.php) took **6.63 ms** per regular render, down from 373.20 ms on `5475d2d5`. Peak PHP allocation fell from 52 to 20 MiB and process RSS from 84.06 to 51.55 MiB. The comparison app timed nine renders after one warm-up with HTML already built. All ten five-page PDFs matched the originals byte for byte.

@@ -19,11 +19,19 @@ final class TablePdf
 
     private array $empty = [];
 
-    public function __construct(private readonly int $deadline) {}
+    /** @var list<string> */
+    private array $queued = [];
+
+    public function __construct(private readonly int $deadline, private readonly bool $regular = false) {}
 
     public function page(string $commands): void
     {
         $this->check();
+        if ($this->regular) {
+            $this->queued[] = $commands;
+
+            return;
+        }
         $id = 7 + 4 * count($this->pages);
         $content = $id + 2;
         $packed = BloodDeflate::compress($commands);
@@ -39,6 +47,9 @@ final class TablePdf
 
     public function finish(string $title, string $heading, string $destination): string
     {
+        if ($this->regular) {
+            return $this->finishRegular($title, $heading, $destination);
+        }
         foreach ($this->empty as $id) {
             $this->object($id, "<< /Length 0 >>\nstream\n\nendstream");
         }
@@ -54,6 +65,42 @@ final class TablePdf
             $outlines = " /Outlines $root 0 R";
         }
         $this->object(1, "<< /Type /Catalog /Pages 2 0 R$outlines >>");
+
+        return $this->trailer();
+    }
+
+    private function finishRegular(string $title, string $heading, string $destination): string
+    {
+        // The engine's regular layout writes fonts first, then one stream per page.
+        $this->fonts(7);
+        $count = count($this->queued);
+        $kids = [];
+        foreach ($this->queued as $i => $commands) {
+            $page = 9 + $i;
+            $content = 9 + $count + $i;
+            $packed = BloodDeflate::compress($commands);
+            $this->check();
+            $this->object($content, '<< /Filter /FlateDecode /Length '.strlen($packed)." >>\nstream\n".$packed."\nendstream");
+            $this->object($page, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 594.96 841.92] /Contents $content 0 R /Resources 6 0 R >>");
+            $kids[] = "$page 0 R";
+        }
+        $this->object(3, '<< /Title ('.self::escape($title).') /Creator (bloodpdf 1.8.1) /Producer (bloodpdf 1.8.1 \(Pure Blood\)) >>');
+        $this->object(2, '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.$count.' >>');
+        $outlines = '';
+        if ($heading !== '') {
+            $root = 9 + 2 * $count;
+            $item = $root + 1;
+            $this->object($item, '<< /Title ('.self::escape($heading).") /Parent $root 0 R /Dest [9 0 R /XYZ null $destination null] >>");
+            $this->object($root, "<< /Type /Outlines /First $item 0 R /Last $item 0 R /Count 1 >>");
+            $outlines = " /Outlines $root 0 R";
+        }
+        $this->object(1, "<< /Type /Catalog /Pages 2 0 R$outlines >>");
+
+        return $this->trailer();
+    }
+
+    private function trailer(): string
+    {
         $count = count($this->offsets) + 1;
         $xref = strlen($this->bytes);
         $this->bytes .= "xref\n0 $count\n0000000000 65535 f \n";

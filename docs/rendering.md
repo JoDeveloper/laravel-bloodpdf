@@ -261,7 +261,7 @@ For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../b
 
 The PHP runtime can render a narrow subset of A4 tables directly. It parses the HTML, measures text and paginates every document independently. There is no template setup or cross-document cache. Both single renders and ordinary batches can use this path.
 
-The [invoice fixture](../.github/comparison/invoice.blade.php) shows the supported structure. Use a titled document with a single style block, an A4 page with whole-millimetre margins, 10pt sans-serif body text and a full-width collapsed table. The table has 128–2,048 rows including its header, single-line ASCII labels and right-aligned values, uniform padding and bottom borders. An optional heading needs an explicit size. HTML is limited to 256 KiB on this path.
+The [invoice fixture](../.github/comparison/invoice.blade.php) shows the supported structure. Use a titled document with a single style block, an A4 page with whole-millimetre margins, 10pt sans-serif body text and a full-width collapsed table. The table has 1–2,048 rows including its header, single-line ASCII labels and right-aligned values, uniform padding and bottom borders. An optional heading needs an explicit size. HTML is limited to 256 KiB on this path.
 
 Other documents use the general engine automatically, including documents with images, custom fonts, extra CSS, wrapping text, tagging or page templates. Budget memory for the general engine when inputs vary. See the [measurements and limitations](../benchmarks/README.md#regular-php-tables).
 
