@@ -58,7 +58,7 @@ Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.g
 composer require jodeveloper/laravel-bloodpdf
 ```
 
-**Upgrading to v2.5.0?** The new [rendering limits](docs/rendering.md) cap each PDF at 16 MiB. Split larger reports into separate PDFs and resize images that exceed the decoder budget.
+**Upgrading from v2.4 or earlier?** The [rendering limits](docs/rendering.md) introduced in v2.5.0 cap each PDF at 16 MiB. Split larger reports into separate PDFs and resize images that exceed the decoder budget.
 
 Export an existing [invoice route](https://jodeveloper.github.io/laravel-bloodpdf/#route) from a separate download action.
 

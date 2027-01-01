@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.5.1
+
+- Speed up [small invoices and large tables](benchmarks/README.md) in the PHP renderer. Compared with v2.5.0, median render time fell by 16.6% for eight items and 7.8% for 1,000 items. All 117 benchmark PDFs matched v2.5.0 byte for byte.
+
 ## v2.5.0
 
 - Upgrade the native workers and PHP renderer to [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0). The update improves pagination for large tables, supports tabular figures and keeps short CSS page sizes for labels.
