@@ -22,6 +22,8 @@ use Throwable;
 
 final class NativeRenderer
 {
+    private ?bool $bundled = null;
+
     /**
      * @param  list<array{family: string, path: string}>  $fonts
      * @param  (Closure(): ?NativeWorker)|null  $worker
@@ -422,8 +424,17 @@ final class NativeRenderer
 
     private function usesBundledBinary(): bool
     {
+        if ($this->bundled !== null) {
+            return $this->bundled;
+        }
         // Published config files from 1.0 and 1.1 default to the bare command name.
-        return $this->binary === null || $this->binary === 'bloodpdf';
+        if ($this->binary === null || $this->binary === 'bloodpdf') {
+            return $this->bundled = true;
+        }
+        $bundled = BundledBinaries::bloodpdf();
+        $path = realpath($this->binary);
+
+        return $this->bundled = $bundled !== null && $path !== false && $path === realpath($bundled);
     }
 
     private function resolveBinary(): ?string
