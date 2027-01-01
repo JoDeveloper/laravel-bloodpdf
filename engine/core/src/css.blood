@@ -12000,7 +12000,19 @@ priv fn css_add_sheet_rules(
             can_fast_cache = false
         }
         if css_parse_complex_selector(r.selector) is .Some(cs) {
-            css_sel_scan_requirements(cs, mut need_elem_idx, mut need_elem_cnt, mut need_prev_elem, mut need_type, mut can_fast_cache, mut has_first_child)
+            // The bundled UA sheet uses these five simple form-control rules.
+            // They are safe to index without disabling the cache globally.
+            // Input and button nodes are excluded from the fast path below,
+            // while author selectors with :disabled/:enabled stay conservative.
+            let ua_form_state_rule = is_ua && (
+                r.selector == "input:disabled" || r.selector == "button:disabled"
+                || r.selector == "input[type=\"button\"]:disabled"
+                || r.selector == "input[type=\"submit\"]:disabled"
+                || r.selector == "input[type=\"reset\"]:disabled"
+            )
+            if !ua_form_state_rule {
+                css_sel_scan_requirements(cs, mut need_elem_idx, mut need_elem_cnt, mut need_prev_elem, mut need_type, mut can_fast_cache, mut has_first_child)
+            }
             let ridx = rules.len().to_u32()
             let rightmost = cs.compounds[cs.compounds.len() - 1].clone()
             let has_cp = false
@@ -13695,7 +13707,11 @@ priv fn css_compute_single_element(
     let fast_fbits: u8 = 0u8
     let fast_cls_s: u64 = 0u64
     let fast_cls_e: u64 = 0u64
-    if index.fast_elem_cache_ok && containers.is_empty() && !node.is_svg && !is_html_elem
+    let is_fast_form_control = if node.tag_id.to_u64() < tree.tag_pool.len() {
+        let tag_name = tree.tag_pool[node.tag_id.to_u64()]
+        tag_name == "input" || tag_name == "button"
+    } else { false }
+    if index.fast_elem_cache_ok && !is_fast_form_control && containers.is_empty() && !node.is_svg && !is_html_elem
         && node.tag_id != dom.bdi_tag_id
         && (!dom.has_table_pres_attr || (node.tag_id != dom.td_tag_id && node.tag_id != dom.th_tag_id))
         && parent_id != DOM_NONE && parent_id != node_id

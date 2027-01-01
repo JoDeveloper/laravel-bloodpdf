@@ -24652,12 +24652,13 @@ priv fn parse_attr_pct_opt(dom: DomTree, node_id: u32, name: str) -> Option<f64>
 }
 
 // During automatic column sizing, plain cells need just the width of the
-// whole line and its widest word. Resolve the font once per sampled style.
+// whole line and its widest word. Resolve font, horizontal chrome and margins once per style.
 priv fn measure_plain_cell(
-    state: LayoutState, fonts: FontRegistry, node_id: u32, sid: u32, depth: u32, mut font_ids: Vec<u32>,
+    state: LayoutState, fonts: FontRegistry, node_id: u32, sid: u32, depth: u32,
+    mut metrics: Vec<(u32, f64, f64)>,
 ) -> Option<IntrinsicWidths> {
     let idx = sid.to_u64()
-    if depth > 48u32 || idx >= font_ids.len() { return .None }
+    if depth > 48u32 || idx >= metrics.len() { return .None }
     let s = state.styled.pool.styles[idx]
     if s.display != Display.TableCell || s.position != Position.Static || s.white_space != WhiteSpace.Normal
         || s.text_transform != TextTransform.None || s.overflow_wrap_anywhere || s.word_break_all
@@ -24671,10 +24672,16 @@ priv fn measure_plain_cell(
     if tag != "td" && tag != "th" { return .None }
     let text = state.dom.node_text(fc)
     if !is_clean_printable_ascii(text) || !text_only_breaks_at_spaces(text) { return .None }
-    if font_ids[idx] == DOM_NONE {
-        font_ids[idx] = fonts.resolve(s.font_family, s.font_weight, s.font_style, s.font_stretch)
+    if metrics[idx].0 == DOM_NONE {
+        let fid = fonts.resolve(s.font_family, s.font_weight, s.font_style, s.font_stretch)
+        let pad = resolve_padding(s, 0.0)
+        let border = resolve_border(s)
+        let margin = resolve_margin(s, 0.0)
+        let chrome = pad.left + pad.right + border.left + border.right
+        let margins = std.f64.max(0.0, margin.left) + std.f64.max(0.0, margin.right)
+        metrics[idx] = (fid, chrome, margins)
     }
-    let fid = font_ids[idx]
+    let (fid, chrome, margins) = metrics[idx]
     let line = measure_text_with_fallback(fonts, fid, s, text)
     let widest = 0.0
     let start = 0u64
@@ -24686,11 +24693,6 @@ priv fn measure_plain_cell(
     }
     if start == 0u64 { widest = std.f64.max(0.0, line) }
     else { widest = std.f64.max(widest, measure_text_with_fallback(fonts, fid, s, text[start..text.len()])) }
-    let pad = resolve_padding(s, 0.0)
-    let border = resolve_border(s)
-    let margin = resolve_margin(s, 0.0)
-    let chrome = pad.left + pad.right + border.left + border.right
-    let margins = std.f64.max(0.0, margin.left) + std.f64.max(0.0, margin.right)
     .Some(IntrinsicWidths { min_w: widest + chrome + margins, max_w: std.f64.max(0.0, line) + chrome + margins })
 }
 
@@ -24713,7 +24715,9 @@ priv fn measure_section_cols(
     mut col_max: Vec<f64>,
     mut col_pct_bp: Vec<f64>,
 ) -> () {
-    let font_ids = if is_fixed_layout { [] } else { Vec.filled<u32>(std.num.min(2048u64, state.styled.pool.styles.len()), DOM_NONE) }
+    let metrics = if is_fixed_layout { [] } else {
+        Vec.filled<(u32, f64, f64)>(std.num.min(2048u64, state.styled.pool.styles.len()), (DOM_NONE, 0.0, 0.0))
+    }
     let span_cells: Vec<(TableCellInfo, u64, u64)> = []
     let fixed_scanned = false
     let sec_global_r: u64 = 0u64
@@ -24862,7 +24866,7 @@ priv fn measure_section_cols(
                         col_sample_sid[c] = csid
                         col_sample_chrome[c] = content_box_add
                     }
-                    let iw = measure_plain_cell(state, fonts, cell.node_id, csid, depth, mut font_ids)
+                    let iw = measure_plain_cell(state, fonts, cell.node_id, csid, depth, mut metrics)
                         ?? measure_node_intrinsic_impl(state, fonts, cell.node_id, depth, true)
                     let cell_min = blink_layout_unit_ceil_pt(if has_grid_bdr {
                         f64_max(0.0, iw.min_w - (cell_bl + cell_br) + eff_bh)

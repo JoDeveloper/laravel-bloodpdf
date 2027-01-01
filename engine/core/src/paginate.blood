@@ -553,7 +553,10 @@ priv struct Paginator {
     lazy_ctx: Option<LazyTableContext>
     relayout_ctx: Option<RelayoutContext> = .None
     laid_page_w: f64 = 0.0
-    sw: Option<StreamingPdfWriter>
+    // Empty for retained pages, one writer for direct streaming. An indexed
+    // slot lets the encoder mutate the writer in place on every run and
+    // border without moving it out of an Option and back.
+    sw: Vec<StreamingPdfWriter>
     overlay_specs: Vec<ResolvedPageStyle>
     overlay_spec_keys: Vec<(str, bool, bool, bool)>
     deferred_overlays: Vec<DeferredPageOverlay>
@@ -938,7 +941,7 @@ priv fn Paginator.new(
         lazy_ctx: .None
         relayout_ctx: .None
         laid_page_w: first_cw
-        sw: .None
+        sw: []
         overlay_specs: []
         overlay_spec_keys: []
         deferred_overlays: []
@@ -1335,28 +1338,24 @@ priv fn enc_append_cmds(mut p: Paginator, pw: f64, ph: f64) -> () {
     if p.stream_cmds.is_empty() {
         return
     }
-    if std.mem.take(mut p.sw) is .Some(sw) {
-        p.stream_enc.append_commands_direct(mut sw, pw, ph, mut p.stream_cmds, p.stream_compress)
-        p.sw = .Some(move sw)
+    if !p.sw.is_empty() {
+        p.stream_enc.append_commands_direct(mut p.sw[0], pw, ph, mut p.stream_cmds, p.stream_compress)
     } else {
         p.stream_enc.append_commands(pw, ph, mut p.stream_cmds, p.stream_compress)
     }
 }
 
 priv fn enc_fill_rect_fast(mut p: Paginator, rect: Rect, col: Color, ph: f64) -> () {
-    if std.mem.take(mut p.sw) is .Some(sw) {
-        p.stream_enc.emit_fill_rect_fast_direct(mut sw, rect, col, ph)
-        p.sw = .Some(move sw)
+    if !p.sw.is_empty() {
+        p.stream_enc.emit_fill_rect_fast_direct(mut p.sw[0], rect, col, ph)
     } else {
         p.stream_enc.emit_fill_rect_fast(rect, col, ph)
     }
 }
 
 priv fn enc_pool_run_fast(mut p: Paginator, run_idx: u64, ph: f64, y_eff: f64) -> bool {
-    if std.mem.take(mut p.sw) is .Some(sw) {
-        let ok = p.stream_enc.emit_pool_run_fast_direct(mut sw, p.run_pool, run_idx, ph, y_eff)
-        p.sw = .Some(move sw)
-        ok
+    if !p.sw.is_empty() {
+        p.stream_enc.emit_pool_run_fast_direct(mut p.sw[0], p.run_pool, run_idx, ph, y_eff)
     } else {
         p.stream_enc.emit_pool_run_fast(p.run_pool, run_idx, ph, y_eff)
     }
@@ -1408,11 +1407,17 @@ priv fn emit_box_runs_fast(
         } else {
             rc.y
         }
-        // Runs that may pass a side of the page area are culled like the painter's runs.
+        // cull_run_to_clip keeps a Standard 14 run whole when its ink
+        // touches the clip. A baseline origin strictly inside proves that
+        // intersection without materializing the run. Keep the original
+        // horizontal guard for fonts that can be trimmed per glyph.
         let fs = rst.font_size.to_f64()
-        let inside = paint_clip_contains_box(
-            page_clip, rc.x.to_f64() - fs, page_clip.y, rc.x.to_f64() + rc.width.to_f64() + fs, page_clip.y,
-        )
+        let x = rc.x.to_f64()
+        let inside = if rst.font_id < 14u16 {
+            paint_clip_touches(page_clip, x, y_eff, x, y_eff)
+        } else {
+            paint_clip_contains_box(page_clip, x - fs, page_clip.y, x + rc.width.to_f64() + fs, page_clip.y)
+        }
         if !inside || can_paint_color(fonts, rst.font_id.to_u32()) || !enc_pool_run_fast(mut p, r_idx, ph, y_eff) {
             let run = p.run_pool.materialize(r_idx)
             run.y = y_eff
@@ -1710,7 +1715,7 @@ priv fn flush_ready_pages(
     let limit = std.num.min(flush_up_to, p.pages.len())
     while p.stream_flushed_up_to < limit {
         let pg_u = p.stream_flushed_up_to
-        let direct_sw = p.sw.is_some()
+        let direct_sw = !p.sw.is_empty()
         if !direct_sw && p.stream_pages.len() <= pg_u {
             let need = pg_u + 1u64
             p.stream_pages.reserve(need - p.stream_pages.len())
@@ -1786,9 +1791,8 @@ priv fn flush_ready_pages(
         } else {
             let sw_page_id: u32 = 0u32
             if direct_sw {
-                if std.mem.take(mut p.sw) is .Some(sw) {
-                    sw_page_id = p.stream_enc.begin_page_direct(mut sw, fonts)
-                    p.sw = .Some(move sw)
+                if !p.sw.is_empty() {
+                    sw_page_id = p.stream_enc.begin_page_direct(mut p.sw[0], fonts)
                 }
             } else {
                 p.stream_enc.begin_page(fonts)
@@ -1877,9 +1881,9 @@ priv fn flush_ready_pages(
                 } else {
                     p.template_links
                 }
-                if std.mem.take(mut p.sw) is .Some(sw) {
+                if !p.sw.is_empty() {
                     let (ul_id, ov_id, an_id) = p.stream_enc.finish_direct_into_sw(
-                        mut sw,
+                        mut p.sw[0],
                         sw_page_id,
                         pw,
                         ph,
@@ -1890,7 +1894,6 @@ priv fn flush_ready_pages(
                             reserve_annots: has_links
                         },
                     )
-                    p.sw = .Some(move sw)
                     let sidx = intern_overlay_spec(
                         mut p.overlay_specs,
                         mut p.overlay_spec_keys,
@@ -3767,7 +3770,7 @@ priv fn Paginator.place_abs_slot(
 // Draws the boxes of an absolute box on the pages from `pg_u` on that are already written, as
 // forms over them (or under them with a negative z-index).
 priv fn Paginator.paint_late_boxes(mut p: Paginator, pg_u: u64, z: i32, fonts: FontRegistry, images: [DecodedImage]) -> () {
-    if p.sw.is_none() || p.tall_abs_depth > 0u32 { return }
+    if p.sw.is_empty() || p.tall_abs_depth > 0u32 { return }
     let is_under = z != Z_INDEX_AUTO && z < 0i32
     for pi in pg_u..std.num.min(p.stream_flushed_up_to, p.deferred_overlays.len()) {
         if p.pages[pi].boxes.is_empty() { continue }
@@ -3778,11 +3781,10 @@ priv fn Paginator.paint_late_boxes(mut p: Paginator, pg_u: u64, z: i32, fonts: F
             mut p.stream_cmds, move late, p.style_pool, p.edge_pool,
             p.run_pool, mut p.extras, fonts, images, page_side_clip(p.pages[pi]),
         )
-        if std.mem.take(mut p.sw) is .Some(sw) {
+        if !p.sw.is_empty() {
             let fm_idx = p.stream_enc.emit_reusable_form_xobj(
-                mut sw, p.pages[pi].spec.width, p.pages[pi].spec.height, mut p.stream_cmds, fonts, p.stream_compress,
+                mut p.sw[0], p.pages[pi].spec.width, p.pages[pi].spec.height, mut p.stream_cmds, fonts, p.stream_compress,
             )
-            p.sw = .Some(move sw)
             if is_under {
                 p.deferred_overlays[pi].extra_under_forms.push((fm_idx, 0.0, 0.0))
             } else {
@@ -15674,7 +15676,7 @@ priv fn init_streaming_paginator_root(
         init_cfg.standard = options.pdf_standard
         sw.set_standard_config(move init_cfg)
     }
-    p.sw = .Some(move sw)
+    p.sw.push(move sw)
     let had_chrome = has_visible_chrome(root_box, p.style_pool, p.edge_pool, p.extras.view_of())
     p.pages_alike = pages_are_alike(sheet)
     if p.pages_alike { take_canvas_background(mut p, mut root_box) }
@@ -16520,16 +16522,15 @@ priv fn sess_emit_deferred_tocs(
                     mut sess.p.stream_cmds, move tb, sess.p.style_pool, sess.p.edge_pool,
                     sess.p.run_pool, mut sess.p.extras, fonts, images.view_of(), toc_clip,
                 )
-                if std.mem.take(mut sess.p.sw) is .Some(sw) {
+                if !sess.p.sw.is_empty() {
                     let fm_idx = sess.p.stream_enc.emit_reusable_form_xobj(
-                        mut sw,
+                        mut sess.p.sw[0],
                         sess.p.deferred_overlays[pg_u].width,
                         sess.p.deferred_overlays[pg_u].height,
                         mut sess.p.stream_cmds,
                         fonts,
                         sess.p.stream_compress,
                     )
-                    sess.p.sw = .Some(move sw)
                     sess.p.deferred_overlays[pg_u].extra_over_forms.push((fm_idx, 0.0, 0.0))
                 }
                 sess.p.run_pool.truncate(saved_runs)
@@ -16592,11 +16593,10 @@ priv fn sess_flush_late_positioned(
                 mut sess.p.stream_cmds, move fb, sess.p.style_pool, sess.p.edge_pool,
                 sess.p.run_pool, mut sess.p.extras, fonts, images, paint_clip_unbounded(),
             )
-            if std.mem.take(mut sess.p.sw) is .Some(sw) {
+            if !sess.p.sw.is_empty() {
                 let fm_idx = sess.p.stream_enc.emit_reusable_form_xobj(
-                    mut sw, base_pw, base_ph, mut sess.p.stream_cmds, fonts, sess.p.stream_compress,
+                    mut sess.p.sw[0], base_pw, base_ph, mut sess.p.stream_cmds, fonts, sess.p.stream_compress,
                 )
-                sess.p.sw = .Some(move sw)
                 sess.late_fixed_forms.push((fm_idx, base_ph, is_underlay))
             }
             sess.p.run_pool.truncate(saved_runs)
@@ -17108,13 +17108,13 @@ pub fn StreamingPaginatorSession.step_overlays(
     if sess.overlay_cursor >= total_ov {
         return false
     }
-    let total_pages = if sess.p.sw is .Some(sw) { sw.page_count() } else { 0u32 }
+    let total_pages = if !sess.p.sw.is_empty() { sess.p.sw[0].page_count() } else { 0u32 }
     let end = std.num.min(total_ov, sess.overlay_cursor + batch_limit)
-    if std.mem.take(mut sess.p.sw) is .Some(sw) {
+    if !sess.p.sw.is_empty() {
         while sess.overlay_cursor < end {
             let idx = sess.overlay_cursor
             let ov = sess.p.deferred_overlays[idx]
-            let page_obj_id = sw.page_obj_id(ov.page_num - 1u32)
+            let page_obj_id = sess.p.sw[0].page_obj_id(ov.page_num - 1u32)
             if ov.underlay_id != 0u32 {
                 let under_forms: Vec<(u32, f64, f64)> = []
                 for k in 0..ov.extra_under_forms.len() {
@@ -17130,11 +17130,11 @@ pub fn StreamingPaginatorSession.step_overlays(
                 }
                 if under_forms.is_empty() {
                     let empty_b: Vec<u8> = []
-                    sw.write_overlay_stream(ov.underlay_id, empty_b.view_of(), false)
+                    sess.p.sw[0].write_overlay_stream(ov.underlay_id, empty_b.view_of(), false)
                 } else {
                     sess.p.stream_cmds.truncate(0u64)
                     let ul_bytes = sess.p.stream_enc.encode_overlay_direct(
-                        mut sw,
+                        mut sess.p.sw[0],
                         page_obj_id,
                         ov.width,
                         ov.height,
@@ -17143,7 +17143,7 @@ pub fn StreamingPaginatorSession.step_overlays(
                         fonts,
                         sess.p.stream_compress,
                     )
-                    sw.write_overlay_stream(ov.underlay_id, ul_bytes.view_of(), sess.p.stream_compress)
+                    sess.p.sw[0].write_overlay_stream(ov.underlay_id, ul_bytes.view_of(), sess.p.stream_compress)
                 }
             }
             if ov.overlay_id != 0u32 {
@@ -17230,10 +17230,10 @@ pub fn StreamingPaginatorSession.step_overlays(
                 )
                 if over_forms.is_empty() && sess.p.stream_cmds.is_empty() {
                     let empty_b: Vec<u8> = []
-                    sw.write_overlay_stream(ov.overlay_id, empty_b.view_of(), false)
+                    sess.p.sw[0].write_overlay_stream(ov.overlay_id, empty_b.view_of(), false)
                 } else {
                     let ov_bytes = sess.p.stream_enc.encode_overlay_direct(
-                        mut sw,
+                        mut sess.p.sw[0],
                         page_obj_id,
                         ov.width,
                         ov.height,
@@ -17242,13 +17242,12 @@ pub fn StreamingPaginatorSession.step_overlays(
                         fonts,
                         sess.p.stream_compress,
                     )
-                    sw.write_overlay_stream(ov.overlay_id, ov_bytes.view_of(), sess.p.stream_compress)
+                    sess.p.sw[0].write_overlay_stream(ov.overlay_id, ov_bytes.view_of(), sess.p.stream_compress)
                 }
             }
             advance_running_state(mut sess.running_strings, mut sess.running_elems_state, ov.string_last.view_of(), ov.running_last.view_of())
             sess.overlay_cursor = idx + 1u64
         }
-        sess.p.sw = .Some(move sw)
     }
     if sess.overlay_cursor >= total_ov {
         sess.p.deferred_overlays = []
@@ -17275,9 +17274,9 @@ pub fn StreamingPaginatorSession.finish_trailer(
     mut images: Vec<DecodedImage>,
     named: [NamedImageEntry],
 ) -> () {
-    if std.mem.take(mut sess.p.sw) is .Some(sw) {
-        sw.set_tags(move tags)
-        sw.set_standard_config(move std_cfg)
+    if !sess.p.sw.is_empty() {
+        sess.p.sw[0].set_tags(move tags)
+        sess.p.sw[0].set_standard_config(move std_cfg)
         // Resolve & emit any deferred /Annots arrays (if streamed pages contained links)
         for ai in 0..sess.p.deferred_annots.len() {
             let da = sess.p.deferred_annots[ai]
@@ -17290,7 +17289,7 @@ pub fn StreamingPaginatorSession.finish_trailer(
                     }
                 }
             }
-            sw.write_page_annots_array(da.page_index, da.annots_id, da.page_height, links.view_of())
+            sess.p.sw[0].write_page_annots_array(da.page_index, da.annots_id, da.page_height, links.view_of())
         }
         sess.p.deferred_annots = []
         sess.p.raw_links = []
@@ -17298,34 +17297,30 @@ pub fn StreamingPaginatorSession.finish_trailer(
         for cimg in move cropped {
             images.push(move cimg)
         }
-        sw.write_trailer_and_eof_with_named(meta, fonts, mut images, sess.p.outlines.view_of(), named)
-        sess.p.sw = .Some(move sw)
+        sess.p.sw[0].write_trailer_and_eof_with_named(meta, fonts, mut images, sess.p.outlines.view_of(), named)
     }
 }
 
 pub fn StreamingPaginatorSession.take_output_chunk(mut sess: StreamingPaginatorSession) -> Vec<u8> {
-    if std.mem.take(mut sess.p.sw) is .Some(sw) {
-        let out = sw.take_output_chunk()
-        sess.p.sw = .Some(move sw)
-        out
+    if !sess.p.sw.is_empty() {
+        sess.p.sw[0].take_output_chunk()
     } else {
         []
     }
 }
 
 pub fn StreamingPaginatorSession.output_len(sess: StreamingPaginatorSession) -> u64 {
-    if sess.p.sw is .Some(sw) { sw.output_len() } else { 0u64 }
+    if !sess.p.sw.is_empty() { sess.p.sw[0].output_len() } else { 0u64 }
 }
 
 pub fn StreamingPaginatorSession.clear_output(mut sess: StreamingPaginatorSession) -> () {
-    if std.mem.take(mut sess.p.sw) is .Some(sw) {
-        sw.clear_output()
-        sess.p.sw = .Some(move sw)
+    if !sess.p.sw.is_empty() {
+        sess.p.sw[0].clear_output()
     }
 }
 
 pub fn StreamingPaginatorSession.into_bytes(move sess: StreamingPaginatorSession) -> Vec<u8> {
-    if std.mem.take(mut sess.p.sw) is .Some(sw) {
+    if sess.p.sw.pop() is .Some(sw) {
         sw.into_bytes()
     } else {
         []
@@ -17333,5 +17328,5 @@ pub fn StreamingPaginatorSession.into_bytes(move sess: StreamingPaginatorSession
 }
 
 pub fn StreamingPaginatorSession.page_count(sess: StreamingPaginatorSession) -> u32 {
-    if sess.p.sw is .Some(sw) { sw.page_count() } else { 0u32 }
+    if !sess.p.sw.is_empty() { sess.p.sw[0].page_count() } else { 0u32 }
 }

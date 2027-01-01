@@ -4666,3 +4666,21 @@ test "test_reg180_fast_elem_cache_bounds_check_data_start" {
     sess.style_initial(tree)
     assert sess.node_style.len() == tree.nodes.len()
 }
+
+test "element cache distinguishes controls in a disabled fieldset's legends" {
+    let html = "<fieldset disabled><legend><input><button></button></legend><legend><input><button></button></legend></fieldset>"
+    let dom = parse_html(html)
+    // Both legends and their children have identical attributes and styles.
+    // Only the first legend is exempt from the disabled fieldset.
+    let .Some(first) = dom_find_first_tag(dom, "legend") else { assert false; return }
+    let a = dom.first_child(first)
+    let b = dom.first_child(dom.next_sibling(first))
+    let sheet = parse_stylesheet("")
+    let sess = CssStyleSession.new(sheet, 400.0, 300.0)
+    assert sess.index.fast_elem_cache_ok
+    let styled = compute_styles(dom, sheet, 400.0, 300.0)
+    assert styled.style_of(a).color == Color.black()
+    assert styled.style_of(b).color == Color.rgb(84, 84, 84)
+    assert styled.style_of(dom.next_sibling(a)).color == Color.black()
+    assert styled.style_of(dom.next_sibling(b)).color != Color.black()
+}

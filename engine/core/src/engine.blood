@@ -610,6 +610,14 @@ pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fon
     move result
 }
 
+// Only selectors that index siblings need the count beyond this batch.
+// Defer lookahead until the stylesheet has been indexed, including on reuse.
+priv fn sr_count_siblings(mut css: CssStyleSession, parser: StreamingHtmlParser, container_id: u32, rows: bool) {
+    if css.can_stream_children() { return }
+    css.more_rows = if rows { parser.rows_after_batch() } else { parser.blocks_after_batch() }
+    css.more_rows_parent = if css.more_rows > 0u32 { container_id } else { DOM_NONE }
+}
+
 priv fn sr_process_batch(
     mut r: StreamingRenderer,
     container_id: u32,
@@ -620,8 +628,6 @@ priv fn sr_process_batch(
     mut fonts: FontRegistry,
     mut ext_images: ImageCache,
 ) -> () {
-    let more_rows = if is_table_rows { r.parser.rows_after_batch() } else { r.parser.blocks_after_batch() }
-    let more_rows_parent = if more_rows > 0u32 { container_id } else { DOM_NONE }
     if !r.active {
         // Keep the parser sources intact in case the first batch falls back.
         let sources: Vec<str> = []
@@ -644,8 +650,7 @@ priv fn sr_process_batch(
         r.content_h = content_h
 
         let css = css_session_with_index(sheet, viewport_w, viewport_h, move prepared.index)
-        css.more_rows_parent = more_rows_parent
-        css.more_rows = more_rows
+        sr_count_siblings(mut css, r.parser, container_id, is_table_rows)
         css.ch_faces = fonts.ch_faces()
         css.style_initial(dom)
         if reusable {
@@ -814,8 +819,7 @@ priv fn sr_process_batch(
     if std.mem.take(mut r.css) is .Some(css) {
         dom.root_font_size = css.rem_pt / 0.75
         if std.mem.take(mut r.sess) is .Some(sess) {
-            css.more_rows_parent = more_rows_parent
-            css.more_rows = more_rows
+            sr_count_siblings(mut css, r.parser, container_id, is_table_rows)
             sess.style_batch(mut css, dom, container_id, batch_node_start, base_elem_index)
             css.more_rows_parent = DOM_NONE
             sess.tag_batch(mut r.tags, mut dom, batch_node_start, css)

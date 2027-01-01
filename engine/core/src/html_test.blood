@@ -1119,6 +1119,34 @@ test "test_reg180_scan_remaining_tbody_omitted_close_tags" {
     assert saw_batch
 }
 
+test "streamed column hints agree for plain and nested cell text" {
+    for row in [
+        "<tr><td>  Late café item </td><td>1024.00</td></tr>",
+        "<TR><TD>Late<br>café item</TD><TD><b>1024</b>.00</TD></TR>",
+    ] {
+        let p = StreamingHtmlParser.new()
+        p.batch_row_limit = 2u32
+        let prefix = "<html><body><table><tbody><tr><td>a</td></tr><tr><td>b</td></tr>"
+        let tail = "<tr><td>longword</td><td colspan='2'>ignored text</td></tr></tbody></table></body></html>"
+        p.feed_owned_str("${prefix}${row}${tail}")
+        let saw_batch = false
+        loop {
+            match p.step(true) {
+                HtmlFeedStep.NeedMore | HtmlFeedStep.Done => break
+                HtmlFeedStep.BatchReady { .. } => {
+                    let cols = p.scan_remaining_tbody_col_tokens()
+                    assert cols.len() == 2u64
+                    assert cols[0].0 == "longword" && cols[0].1 == "Late café item"
+                    assert cols[1].0 == "1024.00" && cols[1].1 == "1024.00"
+                    saw_batch = true
+                    break
+                }
+            }
+        }
+        assert saw_batch
+    }
+}
+
 test "test_reg180_rows_after_batch_ignores_quoted_tags" {
     // rows_after_batch must skip quoted attribute values so "</tbody>" / "<table>" / '</table>'
     // inside attributes do not prematurely terminate or corrupt the remaining row count.

@@ -635,7 +635,7 @@ priv fn HtmlBuilder.find_foster_table(b: HtmlBuilder) -> Option<u32> {
         return .None
     }
     let top_tag: view str = b.tag_pool[top_node.tag_id.to_u64()]
-    if !packed_str_has(";table;tbody;thead;tfoot;tr;", top_tag) {
+    if top_tag != "tr" && top_tag != "table" && top_tag != "tbody" && top_tag != "thead" && top_tag != "tfoot" {
         return .None
     }
     let idx: i64 = b.open_stack.len().to_i64() - 1
@@ -2072,7 +2072,7 @@ priv fn StreamingHtmlParser.step_on_str(mut p: StreamingHtmlParser, input: str, 
                 .Some(tbl_id) => p.builder.insert_node_before(tbl_id, NodeKind.Element, stored_tid, in_svg, attr_start, attr_len)
                 .None => p.builder.append_node(NodeKind.Element, stored_tid, in_svg, attr_start, attr_len)
             }
-            if !in_svg && !should_self_close && p.builder.template_depth == 0 {
+            if !in_svg && !should_self_close && p.builder.template_depth == 0 && (tfl & HTML_TF_IN_TABLE) == 0u32 {
                 if packed_str_has(";b;strong;i;em;u;s;small;code;mark;font;", tag_lower) && p.builder.active_fmt.len() < 8u64 {
                     p.builder.active_fmt.push((stored_tid, attr_start, attr_len))
                 } else if tag_lower == "p" && !p.builder.active_fmt.is_empty() {
@@ -2323,13 +2323,37 @@ pub fn StreamingHtmlParser.blocks_after_batch(p: StreamingHtmlParser) -> u32 {
     0u32
 }
 
+priv fn record_column_text(mut out: Vec<(str, str)>, cur_col: u64, text: str) {
+    let txt = text.trim()
+    if !txt.is_empty() {
+        if out.len() <= cur_col {
+            out.reserve(cur_col + 1u64 - out.len())
+            while out.len() <= cur_col { out.push(("", "")) }
+        }
+        if txt.len() > out[cur_col].1.len() {
+            out[cur_col].1 = txt.clone()
+        }
+        let tn = txt.len()
+        let ti: u64 = 0u64
+        while ti < tn {
+            while ti < tn && (txt.byte(ti) == ' ' || txt.byte(ti) == '\t' || txt.byte(ti) == '\n' || txt.byte(ti) == '\r') { ti += 1 }
+            let ws = ti
+            while ti < tn && txt.byte(ti) != ' ' && txt.byte(ti) != '\t' && txt.byte(ti) != '\n' && txt.byte(ti) != '\r' { ti += 1 }
+            if ti > ws && (ti - ws) > out[cur_col].0.len() {
+                out[cur_col].0 = txt[ws..ti].clone()
+            }
+        }
+    }
+}
+
 // Zero-DOM streaming lookahead over buffered remaining <tbody> rows:
 // tracks only the longest unbreakable word and longest cell text per column (O(num_cols) memory)
 // so `table-layout: auto` matches Blink's full-table column sizing without ever disabling streaming!
 pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParser) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
     let s = p.buf_str
-    let n = s.len()
+    let bytes: [u8] = s
+    let n = bytes.len()
     let i = p.cursor
     let table_depth: u32 = 0u32
     let in_tr = false
@@ -2339,22 +2363,22 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
     let cell_buf = std.bytes.Bytes.new()
     let flush_cell = false
     while i < n {
-        let b = s.byte(i)
+        let b = bytes[i]
         if b == '<' {
-            if i + 3 < n && s.byte(i + 1) == '!' && s.byte(i + 2) == '-' && s.byte(i + 3) == '-' {
+            if i + 3 < n && bytes[i + 1] == '!' && bytes[i + 2] == '-' && bytes[i + 3] == '-' {
                 let j = i + 4
-                while j + 2 < n && !(s.byte(j) == '-' && s.byte(j + 1) == '-' && s.byte(j + 2) == '>') { j += 1 }
+                while j + 2 < n && !(bytes[j] == '-' && bytes[j + 1] == '-' && bytes[j + 2] == '>') { j += 1 }
                 i = if j + 3 <= n { j + 3 } else { n }
                 continue
             }
-            let close = i + 1 < n && s.byte(i + 1) == '/'
+            let close = i + 1 < n && bytes[i + 1] == '/'
             let ns = if close { i + 2 } else { i + 1 }
             let ne = ns
-            while ne < n && html_is_tag_name_char(s.byte(ne)) { ne += 1 }
+            while ne < n && html_is_tag_name_char(bytes[ne]) { ne += 1 }
             let tag_end = ne
             let q: u8 = 0u8
             while tag_end < n {
-                let tb = s.byte(tag_end)
+                let tb = bytes[tag_end]
                 if q != 0u8 {
                     if tb == q { q = 0u8 }
                 } else if tb == '"' || tb == '\'' {
@@ -2366,7 +2390,7 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
                 tag_end += 1
             }
             let name: view str = s[ns..ne]
-            if std.text.eq_ignore_ascii_case(name, "table") {
+            if name.len() == 5u64 && std.text.eq_ignore_ascii_case(name, "table") {
                 if close {
                     if table_depth == 0u32 { break }
                     table_depth -= 1u32
@@ -2377,12 +2401,12 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
                 let reset_col = false
                 let has_next_colspan = false
                 let next_colspan = 1u64
-                if std.text.eq_ignore_ascii_case(name, "tbody")
+                if name.len() == 5u64 && (std.text.eq_ignore_ascii_case(name, "tbody")
                     || std.text.eq_ignore_ascii_case(name, "tfoot")
-                    || std.text.eq_ignore_ascii_case(name, "thead")
+                    || std.text.eq_ignore_ascii_case(name, "thead"))
                 {
                     if close || !in_tr { break }
-                } else if std.text.eq_ignore_ascii_case(name, "tr") {
+                } else if name == "tr" || std.text.eq_ignore_ascii_case(name, "tr") {
                     if close {
                         if in_cell { flush_cell = true; in_cell = false }
                         in_tr = false
@@ -2391,7 +2415,7 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
                         in_tr = true
                         reset_col = true
                     }
-                } else if std.text.eq_ignore_ascii_case(name, "td") || std.text.eq_ignore_ascii_case(name, "th") {
+                } else if name == "td" || std.text.eq_ignore_ascii_case(name, "td") || std.text.eq_ignore_ascii_case(name, "th") {
                     if close {
                         if in_cell { flush_cell = true; in_cell = false }
                     } else {
@@ -2401,7 +2425,9 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
                         has_next_colspan = true
                         next_colspan = 1u64
                         let attrs: view str = s[ne..tag_end]
-                        let cpos = try { std.text.find(attrs, "colspan")? } catch { std.NotFound { .. } => attrs.len() }
+                        let cpos = if attrs.len() >= 8u64 {
+                            try { std.text.find(attrs, "colspan")? } catch { std.NotFound { .. } => attrs.len() }
+                        } else { attrs.len() }
                         if cpos < attrs.len() {
                             let k = cpos + 7u64
                             while k < attrs.len() && (attrs.byte(k) == ' ' || attrs.byte(k) == '=' || attrs.byte(k) == '"' || attrs.byte(k) == '\'') { k += 1 }
@@ -2421,26 +2447,8 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
                 if flush_cell {
                     flush_cell = false
                     if cur_colspan == 1u64 && cur_col < 64u64 && !cell_buf.is_empty() {
-                        let txt = cell_buf.into_str_lossy().trim()
-                        if !txt.is_empty() {
-                            if out.len() <= cur_col {
-                                out.reserve(cur_col + 1u64 - out.len())
-                                while out.len() <= cur_col { out.push(("", "")) }
-                            }
-                            if txt.len() > out[cur_col].1.len() {
-                                out[cur_col].1 = txt.clone()
-                            }
-                            let tn = txt.len()
-                            let ti: u64 = 0u64
-                            while ti < tn {
-                                while ti < tn && (txt.byte(ti) == ' ' || txt.byte(ti) == '\t' || txt.byte(ti) == '\n' || txt.byte(ti) == '\r') { ti += 1 }
-                                let ws = ti
-                                while ti < tn && txt.byte(ti) != ' ' && txt.byte(ti) != '\t' && txt.byte(ti) != '\n' && txt.byte(ti) != '\r' { ti += 1 }
-                                if ti > ws && (ti - ws) > out[cur_col].0.len() {
-                                    out[cur_col].0 = txt[ws..ti].clone()
-                                }
-                            }
-                        }
+                        let txt = cell_buf.into_str_lossy()
+                        record_column_text(mut out, cur_col, txt)
                     }
                     cell_buf = std.bytes.Bytes.new()
                     cur_col = cur_col + cur_colspan
@@ -2455,6 +2463,26 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
             }
             i = tag_end
         } else {
+            // Borrow ordinary text up to the closing tag. Only a new
+            // column maximum needs an owned string. Preserve the buffered
+            // path for nested markup, split text and whitespace folding.
+            if in_cell && table_depth == 0u32 && cell_buf.is_empty() && cur_colspan == 1u64 && cur_col < 64u64 {
+                let end = i
+                while end < n && end - i < 512u64 {
+                    let ch = bytes[end]
+                    if ch == '<' || ch == '\n' || ch == '\r' || ch == '\t' { break }
+                    end += 1
+                }
+                if end + 5u64 <= n && bytes[end] == '<' && bytes[end + 1] == '/'
+                    && bytes[end + 2] == 't' && (bytes[end + 3] == 'd' || bytes[end + 3] == 'h') && bytes[end + 4] == '>'
+                {
+                    record_column_text(mut out, cur_col, s[i..end])
+                    cur_col += 1u64
+                    in_cell = false
+                    i = end + 5u64
+                    continue
+                }
+            }
             if in_cell && table_depth == 0u32 && cell_buf.len() < 512u64 {
                 if b == '\n' || b == '\r' || b == '\t' {
                     b_byte(mut cell_buf, ' ')

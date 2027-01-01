@@ -761,12 +761,7 @@ priv fn deflate_dist_index(d: u32) -> (u32, u32) {
     if d < 4u32 {
         return (d, 0u32)
     }
-    let b: u32 = 0u32
-    let t = d
-    if t >= 256u32 { t = t >> 8u32; b = b + 8u32 }
-    if t >= 16u32 { t = t >> 4u32; b = b + 4u32 }
-    if t >= 4u32 { t = t >> 2u32; b = b + 2u32 }
-    if t >= 2u32 { b = b + 1u32 }
+    let b = 31u32 - std.u32.leading_zeros(d)
     let extra = b - 1u32
     ((b << 1u32) | ((d >> extra) & 1u32), extra)
 }
@@ -778,7 +773,7 @@ priv fn deflate_dist_index(d: u32) -> (u32, u32) {
 priv fn huff_code_lengths(freqs: [u32], limit: u32) -> Vec<u8> {
     let n_all = freqs.len()
     let lens = Vec.filled<u8>(n_all, 0u8)
-    let syms: Vec<u32> = []
+    let syms = Vec.with_capacity<u32>(n_all)
     for i in 0..n_all {
         if freqs[i] > 0u32 {
             syms.push(i.to_u32())
@@ -861,6 +856,14 @@ priv fn huff_code_lengths(freqs: [u32], limit: u32) -> Vec<u8> {
         dpth += 1u32
         used = 0
     }
+    // Lengths are already in descending order. Most page streams fit the
+    // limit directly, with no need to rebuild them from a histogram.
+    if a[0] <= limit {
+        for i in 0..n {
+            lens[syms[i].to_u64()] = a[i].to_u8()
+        }
+        return lens
+    }
     // Limit the lengths (miniz's tdefl_huffman_enforce_max_code_size).
     let num_codes = Vec.filled<u32>(64, 0u32)
     for i in 0..n {
@@ -901,6 +904,16 @@ priv fn huff_code_lengths(freqs: [u32], limit: u32) -> Vec<u8> {
     lens
 }
 
+priv const DEFLATE_REVERSE_BYTE: [u8; 256] = deflate_reverse_bytes()
+
+priv fn deflate_reverse_bytes() -> [u8; 256] {
+    let rev = [0u8; 256]
+    for i in 0u64..256u64 {
+        rev[i] = reverse_bits(i.to_u32(), 8u32).to_u8()
+    }
+    rev
+}
+
 // Canonical codes for `lens`, bit-reversed for LSB-first output.
 priv fn huff_codes(lens: [u8]) -> Vec<u16> {
     let bl_count = Vec.filled<u32>(16, 0u32)
@@ -921,7 +934,9 @@ priv fn huff_codes(lens: [u8]) -> Vec<u16> {
         if l > 0u32 {
             let c = next_code[l.to_u64()]
             next_code[l.to_u64()] = c + 1u32
-            codes[i] = reverse_bits(c, l).to_u16()
+            let lo = DEFLATE_REVERSE_BYTE[(c & 255u32).to_u64()].to_u32()
+            let hi = DEFLATE_REVERSE_BYTE[(c >> 8u32).to_u64()].to_u32()
+            codes[i] = (((lo << 8u32) | hi) >> (16u32 - l)).to_u16()
         }
     }
     codes
@@ -933,6 +948,7 @@ priv fn huff_min_two(mut freqs: Vec<u32>, n: u64) {
     for i in 0..n {
         if freqs[i] > 0u32 {
             used += 1
+            if used == 2u64 { return }
         }
     }
     let k: u64 = 0
@@ -1032,8 +1048,8 @@ priv fn deflate_block_u16(
     let seq: Vec<u8> = Vec.with_capacity<u8>(hlit + hdist)
     seq.push_bytes(lit_l.view_of()[0..hlit])
     seq.push_bytes(dist_l.view_of()[0..hdist])
-    let rle_s: Vec<u8> = []
-    let rle_x: Vec<u8> = []
+    let rle_s = Vec.with_capacity<u8>(hlit + hdist)
+    let rle_x = Vec.with_capacity<u8>(hlit + hdist)
     huff_rle_lengths(seq.view_of(), mut rle_s, mut rle_x)
     let cl_f = Vec.filled<u32>(19, 0u32)
     for sy in rle_s {
@@ -1111,10 +1127,7 @@ priv fn deflate_block_u16(
                 bits += le
             }
             if bits >= 32u32 {
-                out.push((bbuf & 0xFFu64).to_u8())
-                out.push(((bbuf >> 8u64) & 0xFFu64).to_u8())
-                out.push(((bbuf >> 16u64) & 0xFFu64).to_u8())
-                out.push(((bbuf >> 24u64) & 0xFFu64).to_u8())
+                out.push_u32_le(bbuf.to_u32())
                 bbuf = bbuf >> 32u64
                 bits -= 32u32
             }
@@ -1131,10 +1144,7 @@ priv fn deflate_block_u16(
             bits += lit_l[t.to_u64()].to_u32()
         }
         if bits >= 32u32 {
-            out.push((bbuf & 0xFFu64).to_u8())
-            out.push(((bbuf >> 8u64) & 0xFFu64).to_u8())
-            out.push(((bbuf >> 16u64) & 0xFFu64).to_u8())
-            out.push(((bbuf >> 24u64) & 0xFFu64).to_u8())
+            out.push_u32_le(bbuf.to_u32())
             bbuf = bbuf >> 32u64
             bits -= 32u32
         }

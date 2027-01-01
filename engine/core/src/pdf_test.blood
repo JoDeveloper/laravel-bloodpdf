@@ -1812,6 +1812,44 @@ test "pdf writer emits S1 two-pass baseline Tj plus silent positioned marks with
     assert bytes_contains_ascii(cp.stream_bytes.view_of(), "4.5 3.25 Td<0004>Tj\n")
 }
 
+test "pdf pool fast path emits Standard14 ASCII byte-identically" {
+    let run = TextRun {
+        x: 50.0
+        y: 100.0
+        font_id: 0u32
+        font_size: 10.0
+        color: Color.black()
+        text: "Invoice (50100) \\USD"
+        gids: []
+        letter_spacing: 0.0
+        word_spacing: 0.0
+        width: 80.0
+        kerns: []
+        snap_y: true
+    }
+    let pool = TextRunPool.new()
+    let ridx = pool.push_text_run(run.clone())
+
+    let fast_enc = PageStreamEncoder.new()
+    assert fast_enc.emit_pool_run_fast(pool, ridx.to_u64(), 200.0, 100.0)
+    let fast = fast_enc.finish_page(300.0, 200.0, [], false)
+
+    let fallback_enc = PageStreamEncoder.new()
+    fallback_enc.append_commands(
+        300.0,
+        200.0,
+        mut [DrawCommand.DrawText { run: move run }],
+        false,
+    )
+    let fallback = fallback_enc.finish_page(300.0, 200.0, [], false)
+
+    assert bytes_contains_ascii(fast.stream_bytes.view_of(), "(Invoice \\(50100\\) \\\\USD) Tj\n")
+    assert fast.stream_bytes.len() == fallback.stream_bytes.len()
+    for i in 0..fast.stream_bytes.len() {
+        assert fast.stream_bytes[i] == fallback.stream_bytes[i]
+    }
+}
+
 test "streaming pdf writer flushes chunks incrementally with exact xref offsets and deferred overlays" {
     let sw = StreamingPdfWriter.new(true)
     let assembled = std.bytes.Bytes.new()

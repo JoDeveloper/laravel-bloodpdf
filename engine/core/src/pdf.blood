@@ -5446,8 +5446,9 @@ pub fn PageStreamEncoder.emit_fill_rect_fast(
     emit_fill_rect_fast_impl(mut enc.dummy_writer, mut enc.tr, mut enc.raw_buf, mut enc.stream_state, rect, color, height)
 }
 
-// Zero-alloc direct emission of a plain TrueType CompactTextRun straight from TextRunPool!
-// Returns `false` if the run requires full `materialize()` (alpha, spacing, Standard14, mark y_off, ActualText).
+// Emit a plain CompactTextRun directly from TextRunPool.
+// Returns `false` if the run requires full `materialize()` (alpha, spacing, non-ASCII
+// Standard14, mark y_off, ActualText, etc.).
 priv fn emit_pool_run_fast_impl(
     mut tr: PageResourceTracker,
     mut raw_buf: std.bytes.Bytes,
@@ -5465,12 +5466,21 @@ priv fn emit_pool_run_fast_impl(
     }
     let fid = rs.font_id.to_u32()
     let gl = r.gid_len.to_u64()
+    let is_std14 = fid < 14u32
+    // Standard14 runs do not carry subset GIDs in the compact pool. Keep the
+    // exact WinAnsi text operator used by `emit_text_run`, but only take this
+    // path for printable ASCII. Anything needing Unicode mapping
+    // remains on the materializing fallback.
+    let std14_text: str = if is_std14 && gl == 0u64 { pool.run_text_at(run_idx) } else { "" }
+    let std14_ascii = is_std14 && gl == 0u64 && !std14_text.is_empty() && (for i in 0..std14_text.len() {
+        let c = std14_text.byte(i)
+        if c < 32u8 || c >= 127u8 { break false }
+    } else { true })
     let has_pos_marks = (rs.flags & COMPACT_RUN_FLAG_POS_MARKS) != 0u16
     let has_legacy_y = !has_pos_marks && (rs.flags & COMPACT_RUN_FLAG_HAS_Y_OFF) != 0u16
     if rs.color.a < 255u8
-        || gl == 0u64
-        || fid < 14u32
-        || fid >= tt_end_id
+        || (!is_std14 && (gl == 0u64 || fid >= tt_end_id))
+        || (is_std14 && (!std14_ascii || has_pos_marks))
         || (rs.flags & COMPACT_RUN_FLAG_ACTUAL_TEXT) != 0u16
         || (rs.flags & COMPACT_RUN_FLAG_SYNTH_BOLD) != 0u16
         || rs.oblique_tan != 0.0f32
@@ -5487,7 +5497,8 @@ priv fn emit_pool_run_fast_impl(
     }
     set_fill_rgb_tracked(mut stream_state, mut raw_buf, rs.color)
     ensure_text_font(mut stream_state, mut raw_buf, fid, rs.font_size.to_f64())
-    if tr.tagged { begin_mark(mut tr, mut raw_buf, r.tag_id) }
+    let marked = tr.tagged && !tr.in_figure
+    if marked { begin_mark(mut tr, mut raw_buf, r.tag_id) }
     let base_pdf_y = height - y_override
     let rx = r.x.to_f64()
     push_text_pos_tracked(mut stream_state, mut raw_buf, rx, base_pdf_y)
@@ -5495,7 +5506,7 @@ priv fn emit_pool_run_fast_impl(
     let gs = r.gid_start.to_u64()
     let has_k = false
     let ks: u64 = 0u64
-    if r.kern_start != TEXT_KERN_NONE {
+    if !std14_ascii && r.kern_start != TEXT_KERN_NONE {
         ks = r.kern_start.to_u64()
         for ki in 0..(gl - 1u64) {
             if std.f64.abs(pool.kern_at(ks + ki).to_f64()) > 0.001 {
@@ -5504,7 +5515,12 @@ priv fn emit_pool_run_fast_impl(
             }
         }
     }
-    if has_k {
+    if std14_ascii {
+        // Keep this byte-for-byte identical to the materialized Standard14
+        // path, including escaping parentheses and backslashes.
+        push_winansi_literal(mut raw_buf, std14_text)
+        b_str(mut raw_buf, " Tj\n")
+    } else if has_k {
         b_str(mut raw_buf, "[<")
         let done: u64 = 0u64
         for i in 0..(gl - 1u64) {
@@ -5539,7 +5555,7 @@ priv fn emit_pool_run_fast_impl(
             }
         }
     }
-    if tr.tagged { b_str(mut raw_buf, "EMC\n") }
+    if marked { b_str(mut raw_buf, "EMC\n") }
     true
 }
 
