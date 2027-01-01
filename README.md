@@ -44,7 +44,7 @@ This separate test enabled worker reuse for Laravel BloodPDF and Spatie’s Bloo
 | 160 items | Laravel BloodPDF | 3.55 ms | 0.62 ms |
 | 160 items | Spatie with BloodPDF | 3.60 ms | 0.68 ms |
 
-On Linux and macOS, `main` can reuse a worker within a request or queue job. **Fresh worker** includes startup for the first PDF and leaves the process running. **Reused worker** measures the next PDF after the worker rendered a different invoice.
+On Linux and macOS, Laravel BloodPDF can [reuse a worker](docs/rendering.md#repeated-exports) within a request or queue job. **Fresh worker** includes startup for the first PDF and leaves the process running. **Reused worker** measures the next PDF after the worker rendered a different invoice.
 
 [All 2,400 timings](benchmarks/native-facades.csv) · [Test setup and 16-invoice results](benchmarks/README.md)
 
@@ -57,6 +57,8 @@ Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.g
 ```sh
 composer require jodeveloper/laravel-bloodpdf
 ```
+
+**Upgrading to v2.5.0?** The new [rendering limits](docs/rendering.md) cap each PDF at 16 MiB. Split larger reports into separate PDFs and resize images that exceed the decoder budget.
 
 Export an existing [invoice route](https://jodeveloper.github.io/laravel-bloodpdf/#route) from a separate download action.
 

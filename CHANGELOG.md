@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## v2.5.0
 
 - Upgrade the native workers and PHP renderer to [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0). The update improves pagination for large tables, supports tabular figures and keeps short CSS page sizes for labels.
+- Reuse a bundled worker for compatible exports within a Laravel request or queue job on Linux and macOS. Set `BLOODPDF_REUSE_WORKER=false` to [start a new process for each export](docs/rendering.md#repeated-exports).
 - Speed up large tables in both renderers by reusing cell measurements, styles and collapsed borders. Native workers use profile-guided builds, and the PHP renderer inlines checked memory reads and integer operations. See the [invoice benchmarks](benchmarks/README.md).
 - Reduce the PHP renderer’s peak memory by sharing infrequent reads and repeated writes. The restricted-host chart and WOFF2 test now checks that peak allocation stays below 50 MiB.
 - Limit each PDF to 16 MiB across fresh, reusable, batch and PHP renderers. Count inline assets and bound image decoding and retention. See the [rendering limits](docs/rendering.md).
