@@ -41,7 +41,7 @@ if ((($l1 === 0))) { goto B18; }
 namespace\__storeI32($l3, $l7 | $l8);
 $l2 = ($l3 + $l8) & 0xFFFFFFFF;
 $l3 = ($l5 + $l3) & 0xFFFFFFFF;
-$t10 = namespace\__loadI32(0 + 1292740);
+$t10 = namespace\__loadI32(0 + 1293124);
 if ((($l3 >= $t10))) { goto B59; }
 $l6 = (namespace\__loadI32($l3));
 if (($l6 & 1)) { goto B59; }
@@ -54,7 +54,7 @@ goto B18;
 B51:
 $l9 = 0;
 $l10 = ($l5 + $l3) & 0xFFFFFFFF;
-$l11 = (namespace\__loadI32(0 + 1292740));
+$l11 = (namespace\__loadI32(0 + 1293124));
 if ((($l10 >= $l11))) { goto B76; }
 if (($addr = $l10) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l9 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
@@ -70,9 +70,9 @@ goto B18;
 B92:
 namespace\__storeI32($l3, $l8 | $l7);
 $l1 = ($l8 + $l3) & 0xFFFFFFFF;
-$t19 = namespace\__loadI32(0 + 1292740);
+$t19 = namespace\__loadI32(0 + 1293124);
 if ((($l1 !== $t19))) { goto B100; }
-namespace\__storeI32(0 + 1292744, 0);
+namespace\__storeI32(0 + 1293128, 0);
 goto B18;
 B100:
 namespace\__storeI32($l1, (namespace\__loadI32($l1)) | 2);
@@ -103,7 +103,7 @@ $l4 = 0;
 if ((($l12 === $l11))) { goto B34; }
 goto B31;
 B35:
-F12::run(1097356);
+F12::run(1097748);
 namespace\__trap();
 B34:
 $l16 = $l8;
@@ -113,7 +113,7 @@ if (($l5)) { goto B33; }
 if (($l13)) { goto B31; }
 $l17 = (\is_int($v64 = $l4 + $l16) ? $v64 : namespace\__add64($l4, $l16));
 if (((((F6::run($l17)) & 1) === 0))) { goto B31; }
-namespace\__storeI6432(0 + 1292740, $l17);
+namespace\__storeI6432(0 + 1293124, $l17);
 $l15 = $l8;
 B33:
 F7::run($l4, $l14);
@@ -132,9 +132,9 @@ F8::run(($l4 + $l8) & 0xFFFFFFFF, ($l15 - $l8) & 0xFFFFFFFF);
 goto B19;
 B183:
 $l1 = ($l8 + $l4) & 0xFFFFFFFF;
-$t40 = namespace\__loadI32(0 + 1292740);
+$t40 = namespace\__loadI32(0 + 1293124);
 if ((($l1 !== $t40))) { goto B189; }
-namespace\__storeI32(0 + 1292744, 0);
+namespace\__storeI32(0 + 1293128, 0);
 $s0 = $l2;
 return $s0;
 B189:
@@ -142,8 +142,8 @@ namespace\__storeI32($l1, (namespace\__loadI32($l1)) | 2);
 $s0 = $l2;
 return $s0;
 B32:
-namespace\__storeI6432(0 + 1292740, $l17);
-namespace\__storeI32(0 + 1292744, 0);
+namespace\__storeI6432(0 + 1293124, $l17);
+namespace\__storeI32(0 + 1293128, 0);
 namespace\__storeI32($l3, $l7 | $l8);
 goto B18;
 B31:

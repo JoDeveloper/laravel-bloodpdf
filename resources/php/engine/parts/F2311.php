@@ -1,29 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2311 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
-global $__bloodpdfEngineG0;
-$l6 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l6;
-namespace\f97(($l6 + 8) & 0xFFFFFFFF, namespace\__add64(((\is_int($v64 = $l2 + $l4) ? $v64 : namespace\__add64($l2, $l4))), 96));
-namespace\f98(($l6 + 8) & 0xFFFFFFFF, 1093517, 3);
-if ((($l2 === 0))) { goto B6; }
-F212::run(($l6 + 8) & 0xFFFFFFFF, $l1, $l2);
-namespace\f99(($l6 + 8) & 0xFFFFFFFF, 32);
-B6:
-if (((($l5 & 1) === 0))) { goto B13; }
-namespace\f98(($l6 + 8) & 0xFFFFFFFF, 1092305, 29);
-goto B12;
-B13:
-namespace\f98(($l6 + 8) & 0xFFFFFFFF, 1092338, 8);
-B12:
-F726::run(($l6 + 8) & 0xFFFFFFFF, $l4);
-namespace\f98(($l6 + 8) & 0xFFFFFFFF, 1094050, 11);
-F212::run(($l6 + 8) & 0xFFFFFFFF, $l3, $l4);
-namespace\f98(($l6 + 8) & 0xFFFFFFFF, 1055299, 10);
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l6 + 24)));
-namespace\__storeI64($l0 + 8, (namespace\__loadI64($l6 + 16)));
-namespace\__storeI64($l0, (namespace\__loadI64($l6 + 8)));
-$__bloodpdfEngineG0 = ($l6 + 32) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+namespace\__fill($__bloodpdfEngineM, $l0, 0, 48);
+namespace\__storeI64($l0 + 48, (namespace\__loadI64($l1 + 48)));
+namespace\__storeI64($l0 + 56, (namespace\__loadI64($l1 + 56)));
+namespace\__storeI64($l0 + 64, (namespace\__loadI64($l1 + 64)));
+$l4 = (namespace\__loadI32($l1 + 89));
+$l5 = (namespace\__loadI3216U($l1 + 94));
+$l6 = (namespace\__loadI64($l1 + 76));
+$l7 = (namespace\__loadI328U($l1 + 93));
+$l1 = (namespace\__loadI328U($l1 + 88));
+F285::run(($l0 + 48) & 0xFFFFFFFF);
+namespace\__storeI328($l0 + 88, $l1);
+namespace\__storeI32($l0 + 72, $l2);
+namespace\__storeI328($l0 + 93, $l7);
+namespace\__storeI64($l0 + 76, $l6);
+namespace\__storeI3216($l0 + 94, $l5);
+namespace\__storeI32($l0 + 89, $l4);
+namespace\__storeI32($l0 + 84, ((($l3 & 0xFFFFFFFF)) + 1) & 0xFFFFFFFF);
 }
 }

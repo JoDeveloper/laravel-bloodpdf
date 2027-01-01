@@ -8,7 +8,7 @@ $l6 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l6;
 namespace\__zero24($l6 + 8);
 $l7 = 0;
-if (((F2077::run($l1, $l2, $l3, $l4, $l5, 1.0, 0.0, 0.0, 1.0, 0, ($l6 + 8) & 0xFFFFFFFF)) & 1)) { goto B10; }
+if (((F2082::run($l1, $l2, $l3, $l4, $l5, 1.0, 0.0, 0.0, 1.0, 0, ($l6 + 8) & 0xFFFFFFFF)) & 1)) { goto B10; }
 if ((((namespace\__loadI64($l6 + 24)) === 0))) { goto B9; }
 namespace\f85((namespace\__loadI6432U($l6 + 8)));
 goto B9;

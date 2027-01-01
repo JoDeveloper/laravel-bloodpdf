@@ -17,7 +17,7 @@ $t1 = namespace\__loadI64($l1 + 8);
 $l7 = (($l6 < -6917529027641081856)) ? (((($l6 >> 56) & 255)) & 31) : $t1;
 if ((($l7 !== 0))) { goto B11; }
 $l8 = 0;
-$l9 = 1097352;
+$l9 = 1097744;
 $l7 = 0;
 goto B10;
 B11:
@@ -112,7 +112,7 @@ namespace\__storeI32($l4 + 120, $l10);
 $l8 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l9 = (F719::run(($l4 + 120) & 0xFFFFFFFF));
+$l9 = (F713::run(($l4 + 120) & 0xFFFFFFFF));
 $t38 = ($l9 + 4294967287) & 0xFFFFFFFF;
 if ($t38 === 0) { goto B166; } elseif ($t38 === 1) { goto B167; } elseif ($t38 === 2) { goto B163; } elseif ($t38 === 3) { goto B163; } elseif ($t38 === 4) { goto B168; } else { goto B165; }
 B168:
@@ -153,7 +153,7 @@ B164:
 namespace\f45(823519814, 245);
 namespace\__trap();
 B163:
-F1030::run(($l4 + 144) & 0xFFFFFFFF, $l9);
+F1033::run(($l4 + 144) & 0xFFFFFFFF, $l9);
 $l11 = (\is_int($v64 = $l11 + 1) ? $v64 : namespace\__add64($l11, 1));
 if ((($l11 === 0))) { goto B24; }
 $l8 = 0;
@@ -173,14 +173,14 @@ if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 $l8 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l2 = (F719::run(($l4 + 96) & 0xFFFFFFFF));
+$l2 = (F713::run(($l4 + 96) & 0xFFFFFFFF));
 $t47 = ($l2 + 4294967287) & 0xFFFFFFFF;
 if ($t47 === 0) { goto B238; } elseif ($t47 === 1) { goto B239; } elseif ($t47 === 2) { goto B241; } elseif ($t47 === 3) { goto B238; } elseif ($t47 === 4) { goto B240; } else { goto B242; }
 B242:
 if ((($l2 === 32))) { goto B238; }
 if ((($l2 === 1114112))) { goto B25; }
 B241:
-F1030::run(($l4 + 144) & 0xFFFFFFFF, $l2);
+F1033::run(($l4 + 144) & 0xFFFFFFFF, $l2);
 $l9 = 0;
 continue 2;
 B240:
@@ -209,7 +209,7 @@ continue 1;
 break;
 }
 B25:
-F264::run($l4, ($l4 + 144) & 0xFFFFFFFF);
+F265::run($l4, ($l4 + 144) & 0xFFFFFFFF);
 $l7 = (namespace\__loadI64($l4 + 16));
 $l5 = (namespace\__loadI64($l4 + 8));
 $l8 = (namespace\__loadI32($l4 + 4));
@@ -241,7 +241,7 @@ $l1 = $l9;
 continue 1;
 }
 B300:
-F264::run(($l4 + 24) & 0xFFFFFFFF, ($l4 + 168) & 0xFFFFFFFF);
+F265::run(($l4 + 24) & 0xFFFFFFFF, ($l4 + 168) & 0xFFFFFFFF);
 $l7 = (namespace\__loadI64($l4 + 40));
 $l5 = (namespace\__loadI64($l4 + 32));
 $l8 = (namespace\__loadI32($l4 + 28));

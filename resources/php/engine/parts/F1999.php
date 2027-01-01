@@ -1,28 +1,35 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1999 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12) {
-$l14 = 0.0;
-$l13 = (F22::run(namespace\__fdiv(((F1675::run($l3, $l2)) * (180.0)), (3.141592653589793)), 360.0));
-if (((((int)(($l13 < (0.0)))) === 0))) { goto B2; }
-$l13 = $l13 + (360.0);
-if ((($l13 != (360.0)))) { goto B2; }
-$l13 = 0.0;
+public static function run($l0, $l1, $l2, $l3) {
+$l5 = 0.0;
+$l4 = (F22::run($l1, 360.0));
+if (((((int)(($l4 < (0.0)))) === 0))) { goto B2; }
+$l4 = $l4 + (360.0);
+if ((($l4 != (360.0)))) { goto B2; }
+$l4 = 0.0;
 B2:
-$l14 = (F22::run(namespace\__fdiv(((F1675::run($l6, $l5)) * (180.0)), (3.141592653589793)), 360.0));
-if (((((int)(($l14 < (0.0)))) === 0))) { goto B13; }
-$l14 = $l14 + (360.0);
-if ((($l14 != (360.0)))) { goto B13; }
-$l14 = 0.0;
-B13:
-$l6 = (F911::run($l5, $l6));
-$l2 = (F911::run($l2, $l3));
-$l13 = namespace\__fdiv(((F1994::run($l13, (int)(($l2 <= $l11)), $l14, (int)(($l6 <= $l11)), $l7, $l8, $l12)) * (3.141592653589793)), (180.0));
-$l14 = (F218::run($l13));
-$l2 = ($l9 * $l2) + ($l10 * $l6);
-$t12 = F219::run($l13);
-namespace\__storeF64($l0 + 16, $l2 * $t12);
-namespace\__storeF64($l0 + 8, $l2 * $l14);
-namespace\__storeF64($l0, ($l1 * $l9) + ($l4 * $l10));
+$l2 = (namespace\f374($l2, 0.0, 1.0));
+$l1 = (namespace\f374($l3, 0.0, 1.0));
+if ((($l2 != (0.0)))) { goto B17; }
+$l4 = $l1;
+$l2 = $l1;
+goto B16;
+B17:
+$l3 = namespace\__fdiv($l4, (360.0));
+if (((((int)(($l1 < (0.5)))) === 0))) { goto B26; }
+$l2 = $l1 * ($l2 + (1.0));
+goto B25;
+B26:
+$l2 = ($l2 + $l1) - ($l2 * $l1);
+B25:
+$l5 = ($l1 + $l1) - $l2;
+$l1 = (F2167::run($l5, $l2, $l3 + (0.3333333333333333)));
+$l4 = (F2167::run($l5, $l2, $l3));
+$l2 = (F2167::run($l5, $l2, $l3 + (-0.3333333333333333)));
+B16:
+namespace\__storeF64($l0 + 16, $l2);
+namespace\__storeF64($l0 + 8, $l4);
+namespace\__storeF64($l0, $l1);
 }
 }

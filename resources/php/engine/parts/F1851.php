@@ -12,7 +12,7 @@ if ((($l2 === 1))) { goto B3; }
 $l3 = (namespace\__loadF64($l1));
 if ((($l3 <= (0.0)))) { goto B3; }
 namespace\__storeI328($l0 + 12, $l2);
-namespace\__storeF64($l0, (F1557::run($l3)));
+namespace\__storeF64($l0, (F1555::run($l3)));
 namespace\__storeI3216($l0 + 13, 0);
 namespace\__storeI32($l0 + 8, (namespace\__loadI32($l1 + 8)));
 return;

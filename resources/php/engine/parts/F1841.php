@@ -334,7 +334,7 @@ $l15 = \ceil((namespace\__fdiv((\abs($l16)), (1.5707963267948966))));
 $l33 = (($l15 < (1.0))) ? 1 : (namespace\__sat_u64($l15));
 $l34 = (\is_int($v64 = $l33 + -1) ? $v64 : namespace\__add64($l33, -1));
 $l27 = namespace\__fdiv($l16, (namespace\__u64tof($l33)));
-$l16 = (F1757::run($l27 * (0.25))) * (1.3333333333333333);
+$l16 = (F1755::run($l27 * (0.25))) * (1.3333333333333333);
 $l35 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();

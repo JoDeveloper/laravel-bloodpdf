@@ -33,7 +33,7 @@ namespace\__storeI64($l8 + 16, $l10);
 namespace\__storeI64($l8 + 8, $l9);
 F1390::run(($l8 + 160) & 0xFFFFFFFF, $l1, ($l8 + 8) & 0xFFFFFFFF);
 F1389::run(($l8 + 32) & 0xFFFFFFFF, $l3, $l4, $l5, $l2, $l6, ($l8 + 336) & 0xFFFFFFFF, ($l8 + 160) & 0xFFFFFFFF, 1);
-F338::run(($l8 + 336) & 0xFFFFFFFF);
+F340::run(($l8 + 336) & 0xFFFFFFFF);
 $t9 = namespace\__loadI32($l8 + 288);
 $t10 = namespace\__loadI64($l8 + 296);
 $t11 = namespace\__loadI64($l8 + 304);
@@ -48,7 +48,7 @@ B23:
 $t15 = namespace\__loadI32($l8 + 312);
 $t16 = namespace\__loadI64($l8 + 328);
 F1392::run($t15, 0, $t16);
-F338::run(($l8 + 336) & 0xFFFFFFFF);
+F340::run(($l8 + 336) & 0xFFFFFFFF);
 B22:
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l8 + 304)));
 namespace\__storeI64($l0 + 8, (namespace\__loadI64($l8 + 296)));

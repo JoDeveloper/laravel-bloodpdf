@@ -1,5 +1,20 @@
 namespace bloodpdf
 
+test "PDF streams count previous flushes without keeping a large buffer" {
+    assert !pdf_output_exceeded(MAX_PDF_OUTPUT_BYTES)
+    assert pdf_output_exceeded(MAX_PDF_OUTPUT_BYTES + 1u64)
+    let sw = StreamingPdfWriter.new(false)
+    let chunk = Vec.filled<u8>(65536u64, 0u8)
+    let count = MAX_PDF_OUTPUT_BYTES / chunk.len()
+    for i in 0u64..count {
+        sw.write_overlay_stream(10u32 + i.to_u32(), chunk.view_of(), false)
+        if pdf_output_exceeded(sw.output_len()) { break }
+        sw.clear_output()
+    }
+    assert pdf_output_exceeded(sw.output_len())
+    assert sw.into_bytes().is_empty()
+}
+
 priv fn bytes_contains_ascii(haystack: [u8], needle: str) -> bool {
     let nlen = needle.len()
     if nlen == 0 {

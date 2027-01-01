@@ -19,7 +19,7 @@ $l22 = 0;
 $l10 = 0;
 $l11 = (int)(($l1 === 0));
 if (($l11)) { goto B15; }
-$l10 = ((F292::run($l1, 1, 3253753787)) & 0xFFFFFFFF);
+$l10 = ((F293::run($l1, 1, 3253753787)) & 0xFFFFFFFF);
 $l12 = ($l1 & 0xFFFFFFFF);
 if ((($l12 === 0))) { goto B15; }
 namespace\__fill($__bloodpdfEngineM, $l10, 1, $l12);
@@ -265,7 +265,7 @@ if ((($l9 != (0.0)))) { goto B368; }
 B369:
 $l9 = 0.0;
 B368:
-$l9 = (F619::run($l8 * $l9));
+$l9 = (F678::run($l8 * $l9));
 $t79 = namespace\__loadF64($l0);
 if (((((int)(($l9 > $t79))) === 0))) { goto B357; }
 namespace\__storeF64($l0, $l9);

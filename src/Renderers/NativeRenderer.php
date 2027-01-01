@@ -8,6 +8,7 @@ use Closure;
 use Generator;
 use Illuminate\Contracts\Events\Dispatcher;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Assets\InlineImages;
 use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
@@ -44,6 +45,7 @@ final class NativeRenderer
     {
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
+        InlineImages::check($html, $options->headerHtml, $options->footerHtml);
 
         $binary = $this->nativeBinary();
 
@@ -67,6 +69,7 @@ final class NativeRenderer
                 if (! is_string($html)) {
                     throw new InvalidArgumentException('Each native batch document must be an HTML string.');
                 }
+                InlineImages::check($html, $options->headerHtml, $options->footerHtml);
                 yield $key => $this->renderPhp($html, $options, $offset++, $key);
             }
 
@@ -92,6 +95,7 @@ final class NativeRenderer
             }
 
             foreach ($group as [$key, $html]) {
+                InlineImages::check($html, $options->headerHtml, $options->footerHtml);
                 yield $key => $this->renderHtml($html, $options, $this->batchBinary(), $documentOffset, $key, reuseWorker: false);
                 $documentOffset++;
             }
@@ -133,6 +137,7 @@ final class NativeRenderer
     {
         [$arguments, $css, $input] = $this->command($options, $this->batchBinary());
         foreach ($documents as $index => [, $html]) {
+            InlineImages::check($html, $options->headerHtml, $options->footerHtml);
             if ($css !== null) {
                 $html = $this->injectCss($html, $css);
             }
@@ -140,7 +145,7 @@ final class NativeRenderer
             $input .= pack('N', strlen($html)).$html;
         }
 
-        $output = new NativeBatchOutput;
+        $output = new NativeBatchOutput(count($documents));
         $process = $this->run([...$arguments, '--batch', '1'], $input, $output);
         // Older bundled workers only accept one HTML document per process.
         if ($process->getExitCode() === 2 && $output->error() === 'unsupported render option --batch') {
@@ -192,12 +197,28 @@ final class NativeRenderer
                 }
             }
         }
-        $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html);
-        $this->checkExit($process);
+        $pdf = '';
+        $stderr = '';
+        $collect = static function (string $type, string $data) use (&$pdf, &$stderr): void {
+            if ($type === Process::ERR) {
+                $remaining = RenderLimits::MAX_DIAGNOSTIC_BYTES - strlen($stderr);
+                if ($remaining > 0) {
+                    $stderr .= substr($data, 0, $remaining);
+                }
 
-        $warnings = $this->imageWarnings($process->getErrorOutput());
+                return;
+            }
+            if (strlen($data) > RenderLimits::MAX_PDF_BYTES - strlen($pdf)) {
+                throw new RenderException('BloodPDF exceeded the allowed PDF output of 16 MiB.');
+            }
+            $pdf .= $data;
+        };
+        $process = $this->run($arguments, $prefix === '' ? $html : $prefix.$html, $collect);
+        $this->checkExit($process, $stderr);
 
-        return $this->completeDocument($process->getOutput(), $warnings[0] ?? [], $documentIndex, $documentKey);
+        $warnings = $this->imageWarnings($stderr);
+
+        return $this->completeDocument($pdf, $warnings[0] ?? [], $documentIndex, $documentKey);
     }
 
     /**
@@ -306,29 +327,38 @@ final class NativeRenderer
     /**
      * @param  list<string>  $arguments
      */
-    private function run(array $arguments, string $input, ?NativeBatchOutput $batch = null): Process
+    private function run(array $arguments, string $input, callable $collect): Process
     {
         try {
             $process = new Process($arguments);
             $process->setInput($input);
             $process->setTimeout($this->timeout);
-            if ($batch !== null) {
-                $process->disableOutput();
-            }
-            $process->run($batch);
-        } catch (RenderException $exception) {
-            throw $exception;
+            $process->disableOutput();
+            $process->run(static function (string $type, string $data) use (&$collect): void {
+                if ($collect !== null) {
+                    $collect($type, $data);
+                }
+            });
         } catch (Throwable $exception) {
+            // stop() can drain pending data. Avoid re-entering a collector
+            // that already rejected a frame or appending to an oversized PDF.
+            $collect = null;
+            if (isset($process) && $process->isStarted()) {
+                $process->stop(0);
+            }
+            if ($exception instanceof RenderException) {
+                throw $exception;
+            }
             throw new RenderException('Unable to start the BloodPDF process: '.$exception->getMessage(), 0, $exception);
         }
 
         return $process;
     }
 
-    private function checkExit(Process $process, ?string $error = null): void
+    private function checkExit(Process $process, string $error): void
     {
         if (! $process->isSuccessful()) {
-            $details = $error ?? trim($process->getErrorOutput());
+            $details = trim($error);
             if ($details === 'unsupported render option --templates') {
                 throw new RenderException('Native headers and footers require the bundled renderer from Laravel BloodPDF 1.8 or later. Check BLOODPDF_BINARY.');
             }
@@ -343,7 +373,8 @@ final class NativeRenderer
     /** @param list<string> $warnings */
     private function completeDocument(string $pdf, array $warnings, int $documentIndex, int|string|null $documentKey): string
     {
-        if (! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
+        if (strlen($pdf) > RenderLimits::MAX_PDF_BYTES
+            || ! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
             throw new RenderException('BloodPDF returned an invalid or incomplete PDF document.');
         }
 

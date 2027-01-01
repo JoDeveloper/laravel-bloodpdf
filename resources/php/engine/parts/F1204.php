@@ -12,7 +12,7 @@ $l9 = ($__bloodpdfEngineG0 - 144) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l9;
 F1206::run(($l9 + 40) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, 1, 1);
 $t0 = namespace\__loadI32($l9 + 128);
-F110::run(($l9 + 8) & 0xFFFFFFFF, $t0, ($l1 + 2000) & 0xFFFFFFFF);
+F111::run(($l9 + 8) & 0xFFFFFFFF, $t0, ($l1 + 2000) & 0xFFFFFFFF);
 $l8 = (namespace\__loadF64($l9 + 16));
 $l7 = (namespace\__loadF64($l9 + 32));
 $l10 = (namespace\__loadF64($l9 + 56));

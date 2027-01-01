@@ -12,6 +12,6 @@ $t3 = namespace\__loadI32($l1 + 24);
 namespace\__copy($__bloodpdfEngineM, $l0, ($t3 + ((($l3 * 1624) & 0xFFFFFFFF))) & 0xFFFFFFFF, 40);
 return;
 B2:
-F713::run($l0, (((($l2 + 4294967295) & 0xFFFFFFFF) < 13)) ? $l2 : 0);
+F707::run($l0, (((($l2 + 4294967295) & 0xFFFFFFFF) < 13)) ? $l2 : 0);
 }
 }

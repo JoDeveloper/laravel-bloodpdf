@@ -9,7 +9,7 @@ $l2 = 0;
 $l3 = (\is_int($v64 = $l1 * $l0) ? $v64 : namespace\__mul64($l1, $l0));
 if ((((2147483647 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B4; }
 $l2 = 0;
-$l1 = (namespace\__loadI32(0 + 1292740));
+$l1 = (namespace\__loadI32(0 + 1293124));
 $l4 = ($l3 & 0xFFFFFFFF);
 $l0 = (F3::run($l4, 16));
 if ((($l0 === 0))) { goto B4; }

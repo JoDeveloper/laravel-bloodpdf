@@ -10,8 +10,8 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l1 === 0))) { goto B6; }
 $l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
-F3100::run($l3);
-$l3 = ($l3 + 64) & 0xFFFFFFFF;
+F440::run($l3);
+$l3 = ($l3 + 872) & 0xFFFFFFFF;
 continue 1;
 }
 B6:

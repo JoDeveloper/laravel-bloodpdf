@@ -1,36 +1,25 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F744 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineG0;
-$l4 = 0;
-$l5 = 0;
-$l2 = ($__bloodpdfEngineG0 - 272) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$l3 = (namespace\__loadI64($l1 + 8));
-if ((($l3 === 0))) { goto B7; }
-$l4 = (namespace\__loadI64($l1 + 16));
-$l5 = (namespace\__loadI32($l1));
-$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
-namespace\__copy($__bloodpdfEngineM, ($l2 + 8) & 0xFFFFFFFF, ($l5 + (namespace\__mul32((($l3 & 0xFFFFFFFF)), 240))) & 0xFFFFFFFF, 240);
-if ((($l4 !== 0))) { goto B18; }
-namespace\__store24($l2 + 248, 0, $l3, $l5);
-F795::run(($l2 + 248) & 0xFFFFFFFF, $l3, $l3, 1627311993);
-$l3 = (namespace\__loadI64($l2 + 256));
-$l5 = (namespace\__loadI32($l2 + 248));
-namespace\__storeI64($l1 + 16, (namespace\__loadI64($l2 + 264)));
-namespace\__storeI32($l1 + 4, 0);
-namespace\__storeI32($l1, $l5);
-F796::run(($l2 + 8) & 0xFFFFFFFF);
-B18:
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l1 + 8, $l3);
-namespace\__copy($__bloodpdfEngineM, ($l0 + 8) & 0xFFFFFFFF, ($l2 + 8) & 0xFFFFFFFF, 240);
-goto B6;
-B7:
-namespace\__storeI328($l0, 1);
-B6:
-$__bloodpdfEngineG0 = ($l2 + 272) & 0xFFFFFFFF;
+$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
+$t0 = namespace\__loadI6432U($l0);
+namespace\f2348(($l4 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 2808, 8, $l3);
+$l3 = (namespace\__loadI32($l4 + 8));
+$l2 = (namespace\__loadI64($l4 + 16));
+namespace\__store24($l0, (namespace\__loadI64($l4 + 24)), $l2, $l3);
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l2 === 0))) { goto B16; }
+F54::run($l3, 10);
+$l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
+$l3 = ($l3 + 2808) & 0xFFFFFFFF;
+continue 1;
+}
+B16:
+$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
 }
 }

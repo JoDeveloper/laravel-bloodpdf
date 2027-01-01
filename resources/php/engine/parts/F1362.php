@@ -44,12 +44,12 @@ namespace\__storeI64($l15 + 304, 0);
 namespace\__storeI64($l15 + 296, 0);
 namespace\__storeI32($l15 + 340, 4294967295);
 namespace\__storeI64($l15 + 332, -1);
-namespace\__storeI32($l15 + 168, 1097352);
+namespace\__storeI32($l15 + 168, 1097744);
 namespace\__storeI328($l15 + 345, 0);
 namespace\__storeI64($l15 + 172, 0);
 namespace\__storeI64($l15 + 180, 0);
 namespace\__storeI32($l15 + 188, 0);
-F1176::run($l0, $l15);
+F1175::run($l0, $l15);
 $__bloodpdfEngineG0 = ($l15 + 352) & 0xFFFFFFFF;
 }
 }

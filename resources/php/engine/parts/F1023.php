@@ -12,7 +12,7 @@ $l3 = (namespace\__loadI64($l2 + 40));
 namespace\__storeI64($l2 + 64, $l3);
 namespace\__storeI64($l2 + 56, (namespace\__loadI64($l2 + 32)));
 namespace\__storeI64($l2 + 48, (namespace\__loadI64($l2 + 24)));
-F670::run($l2, ($l2 + 48) & 0xFFFFFFFF);
+F884::run($l2, ($l2 + 48) & 0xFFFFFFFF);
 $l4 = (namespace\__loadI64($l2 + 16));
 namespace\__storeI64($l2 + 88, $l4);
 namespace\__storeI64($l2 + 80, (namespace\__loadI64($l2 + 8)));
@@ -20,10 +20,10 @@ namespace\__storeI64($l2 + 72, (namespace\__loadI64($l2)));
 if ((($l3 < 1))) { goto B22; }
 namespace\f64(($l2 + 48) & 0xFFFFFFFF);
 B22:
-$t8 = (namespace\f63(1219808, ($l2 + 72) & 0xFFFFFFFF));
+$t8 = (namespace\f63(1219688, ($l2 + 72) & 0xFFFFFFFF));
 if ($t8 === 0) { goto B31; } elseif ($t8 === 1) { goto B30; } elseif ($t8 === 2) { goto B29; } elseif ($t8 === 3) { goto B28; } else { goto B32; }
 B32:
-$l3 = (F1027::run(($l2 + 72) & 0xFFFFFFFF));
+$l3 = (F1029::run(($l2 + 72) & 0xFFFFFFFF));
 if ((($l4 < 1))) { goto B39; }
 namespace\f64(($l2 + 72) & 0xFFFFFFFF);
 B39:

@@ -46,7 +46,7 @@ namespace\__storeI64($l2 + 24, -5764607523034234880);
 namespace\__storeI32($l2 + 12, 0);
 namespace\__storeI32($l2 + 8, $l1);
 namespace\__storeI64($l2 + 16, (\is_int($v64 = $l3 - $l6) ? $v64 : namespace\__sub64($l3, $l6)));
-if (((namespace\f341($l0, ($l2 + 8) & 0xFFFFFFFF)) & 1)) { goto B14; }
+if (((namespace\f343($l0, ($l2 + 8) & 0xFFFFFFFF)) & 1)) { goto B14; }
 B42:
 $l6 = (\is_int($v64 = $l3 + 1) ? $v64 : namespace\__add64($l3, 1));
 continue 1;

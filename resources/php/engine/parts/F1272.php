@@ -28,9 +28,9 @@ namespace\__storeI64($l1 + 16, $l4);
 namespace\__storeI32($l1 + 8, $l5);
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l0 = (F719::run(($l1 + 8) & 0xFFFFFFFF));
+$l0 = (F713::run(($l1 + 8) & 0xFFFFFFFF));
 if ((($l0 === 1114112))) { goto B15; }
-if (((((F1924::run($l0)) & 1) === 0))) { continue 1; }
+if (((((F1927::run($l0)) & 1) === 0))) { continue 1; }
 $l3 = ($l0 + 4294965520) & 0xFFFFFFFF;
 $l5 = 1;
 if ((((($l0 + 4294965664) & 0xFFFFFFFF) < 10))) { continue 1; }

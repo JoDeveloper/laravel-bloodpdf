@@ -4,7 +4,7 @@ final class F80 {
 public static function run($l0) {
 $l1 = 0;
 if (((($l0 & 4294967040) !== 1536))) { goto B2; }
-$s0 = ((namespace\__loadI328U((($l0 + 1237913) & 0xFFFFFFFF))) & 8) >> (3 & 31);
+$s0 = ((namespace\__loadI328U((($l0 + 1238297) & 0xFFFFFFFF))) & 8) >> (3 & 31);
 return $s0;
 B2:
 if ((($l0 >= 768))) { goto B9; }

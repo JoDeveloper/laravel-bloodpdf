@@ -61,10 +61,13 @@ final class NativeWorker
 
             $this->write(pack('N', strlen($html)).$html, $deadline);
             $size = unpack('N', $this->read(4, $deadline))[1];
+            if ($size < 1 || $size > RenderLimits::MAX_PDF_BYTES) {
+                throw new RenderException('BloodPDF returned an oversized PDF document.');
+            }
             $pdf = $this->read($size, $deadline);
             // The bundled worker writes at most three short warning lines before
             // the PDF header. No other document is in flight on these pipes.
-            $stderr = stream_get_contents($this->pipes[2]);
+            $stderr = $this->readDiagnostic();
             if ($stderr === false || ! str_starts_with($pdf, '%PDF-') || ! str_contains($pdf, '%%EOF')) {
                 throw new RenderException('BloodPDF returned an invalid or incomplete PDF document.');
             }
@@ -119,13 +122,30 @@ final class NativeWorker
             $this->wait(false, $deadline);
             $chunk = fread($this->pipes[1], min(65536, $length - strlen($buffer)));
             if ($chunk === false || $chunk === '') {
-                $error = trim((string) stream_get_contents($this->pipes[2]));
+                $error = $this->readDiagnostic();
                 throw new RenderException('BloodPDF rendering failed: '.($error ?: 'incomplete worker response'));
             }
             $buffer .= $chunk;
         }
 
         return $buffer;
+    }
+
+    private function readDiagnostic(): string
+    {
+        $buffer = '';
+        while (is_resource($this->pipes[2]) && ! feof($this->pipes[2])) {
+            $chunk = @fread($this->pipes[2], 8192);
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+            if (strlen($buffer) + strlen($chunk) > RenderLimits::MAX_DIAGNOSTIC_BYTES) {
+                throw new RenderException('BloodPDF worker returned excessive diagnostic output.');
+            }
+            $buffer .= $chunk;
+        }
+
+        return trim($buffer);
     }
 
     private function wait(bool $writing, int $deadline): void

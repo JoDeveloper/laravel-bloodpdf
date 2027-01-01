@@ -6,7 +6,7 @@ global $__bloodpdfEngineG0;
 $l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 $t0 = namespace\__loadI6432U($l0);
-namespace\f2349(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 24, 8, 151085461);
+namespace\f2348(($l3 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 24, 8, 151085461);
 $l2 = (namespace\__loadI64($l3 + 8));
 $l1 = (namespace\__loadI64($l3 + 16));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l3 + 24)));

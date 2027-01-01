@@ -1,55 +1,33 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2769 {
-public static function run($l0, $l1) {
-$l3 = 0.0;
-$l4 = 0;
-$l2 = 1.0;
-if ((($l0 == (1.0)))) { goto B4; }
-if ((($l1 == (0.0)))) { goto B4; }
-if ((((int)(($l0 != $l0))) | ((int)(($l1 != $l1))))) { goto B10; }
-if ((($l1 != (1.0)))) { goto B9; }
-$s0 = $l0;
-return $s0;
-B10:
-$s0 = $l0 + $l1;
-return $s0;
-B9:
-$l2 = 0.0;
-if ((($l0 != (0.0)))) { goto B22; }
-$l3 = INF;
-if ((((\unpack('q', \pack('e', $l0))[1]) === 0))) { goto B26; }
-$l4 = (F2770::run($l1)) & 1;
-$l2 = ($l4) ? (-0.0) : (0.0);
-$l3 = ($l4) ? (-INF) : (INF);
-B26:
-$s0 = (($l1 < (0.0))) ? $l3 : $l2;
-return $s0;
-B22:
-if ((($l0 < (0.0)))) { goto B37; }
-$s0 = (F2771::run($l0, $l1));
-return $s0;
-B37:
-if ((((\abs($l1)) == (INF)))) { goto B3; }
-if ((($l0 != (-INF)))) { goto B46; }
-$l4 = (F2770::run($l1)) & 1;
-$s0 = (($l1 > (0.0))) ? (($l4) ? (-INF) : (INF)) : (($l4) ? (-0.0) : (0.0));
-return $s0;
-B46:
-if ((((namespace\__ftrunc($l1)) == $l1))) { goto B54; }
-$s0 = NAN;
-return $s0;
-B54:
-$l0 = (F2771::run(-$l0, $l1));
-$l2 = ((F2770::run($l1)) & 1) ? (-$l0) : $l0;
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineG0;
+$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+if ((namespace\__ltu64(4363988038922010623, $l2))) { goto B5; }
+$l0 = 1.0;
+goto B4;
+B5:
+if ((namespace\__ltu64($l2, 9218868437227405313))) { goto B11; }
+$l0 = \unpack('e', \pack('q', ($l1 | 2251799813685248)))[1];
+goto B4;
+B11:
+if ((($l1 < 0))) { goto B18; }
+if ((!namespace\__ltu64(4649454530587146735, $l2))) { goto B17; }
+$l0 = INF;
+goto B4;
+B18:
+if ((!namespace\__ltu64(4649765476928139345, $l2))) { goto B17; }
+$l0 = 0.0;
+goto B4;
+B17:
+F2770::run($l3, $l0);
+$t5 = namespace\__loadI64($l3 + 8);
+$t6 = namespace\__loadF64($l3);
+$l0 = (F2771::run(namespace\__shru64((namespace\__add64($t5, -4816599801472675840)), 6), $t6));
 B4:
-$s0 = $l2;
-return $s0;
-B3:
-if ((($l0 != (-1.0)))) { goto B68; }
-$s0 = 1.0;
-return $s0;
-B68:
-return (F2771::run(-$l0, $l1));
+$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
+return $l0;
 }
 }

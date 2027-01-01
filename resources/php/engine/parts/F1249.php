@@ -30,7 +30,7 @@ if ((($l3 >= 0))) { goto B59; }
 namespace\f45(1156251316, 40);
 namespace\__trap();
 B60:
-$l6 = (F2412::run($l1, $l2, $l14, $l3)) & 255;
+$l6 = (F2418::run($l1, $l2, $l14, $l3)) & 255;
 $l15 = $l6;
 $t14 = ($l14 + 4294967295) & 0xFFFFFFFF;
 if ($t14 === 0) { goto B82; } elseif ($t14 === 1) { goto B81; } elseif ($t14 === 2) { goto B57; } elseif ($t14 === 3) { goto B80; } else { goto B57; }
@@ -58,7 +58,7 @@ namespace\__storeI328((($l8 + $l1) & 0xFFFFFFFF), $l15);
 if (((($l7 & 1) === 0))) { goto B18; }
 $t20 = namespace\__loadI32($l0 + 24);
 $l2 = (namespace\__loadI64($l0 + 32));
-$l0 = (F1252::run((($l2 === 0)) ? 1298688 : $t20, $l2, 0));
+$l0 = (F1252::run((($l2 === 0)) ? 1299072 : $t20, $l2, 0));
 if ((!(($l5 ^ \PHP_INT_MIN) < ($l11 ^ \PHP_INT_MIN)))) { goto B33; }
 $l14 = ((($l6 & 65535) !== ($l0 & 65535))) ? 4294967295 : 0;
 goto B19;
@@ -258,7 +258,7 @@ B346:
 namespace\f48(1156251316, 388);
 namespace\__trap();
 B24:
-$l1 = (F2412::run($l1, $l2, $l14, $l3)) & 255;
+$l1 = (F2418::run($l1, $l2, $l14, $l3)) & 255;
 B23:
 $l3 = $l1 & 255;
 $l4 = (\is_int($v64 = $l3 * 3) ? $v64 : namespace\__mul64($l3, 3));
@@ -337,7 +337,7 @@ namespace\__storeI328((($l8 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF), ($l1) ? $l16 
 if (((($l7 & 1) === 0))) { goto B18; }
 $t113 = namespace\__loadI32($l0 + 24);
 $l2 = (namespace\__loadI64($l0 + 32));
-$l0 = (($l2 === 0)) ? 1298688 : $t113;
+$l0 = (($l2 === 0)) ? 1299072 : $t113;
 $l1 = (F1252::run($l0, $l2, 0));
 $l8 = (F1252::run($l0, $l2, 2));
 $l0 = (F1252::run($l0, $l2, 4));

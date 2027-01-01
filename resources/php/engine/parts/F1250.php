@@ -51,7 +51,7 @@ $l0 = $l0 * (0.5);
 continue 1;
 }
 B55:
-$l2 = (namespace\f372($l0, 0.0, 1.0));
+$l2 = (namespace\f374($l0, 0.0, 1.0));
 goto B5;
 B51:
 $l3 = ($l3 + 4294967295) & 0xFFFFFFFF;

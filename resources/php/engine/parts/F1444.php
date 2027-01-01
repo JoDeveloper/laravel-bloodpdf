@@ -1,16 +1,26 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1444 {
-public static function run($l0, $l1, $l2, $l3) {
-$l4 = 0;
-$l5 = 0;
-F729::run($l0, $l1);
-namespace\f99($l0, 32);
-F729::run($l0, $l2);
-$t0 = namespace\__loadI32($l3);
-$l4 = (namespace\__loadI64($l3 + 16));
-$l5 = (int)(($l4 < -6917529027641081856));
-$t2 = namespace\__loadI64($l3 + 8);
-namespace\f98($l0, ($l5) ? $l3 : $t0, ($l5) ? (((($l4 >> 56) & 255)) & 31) : $t2);
+public static function run($l0, $l1, $l2) {
+$l4 = 0.0;
+$l3 = (($l2 > (0.5))) ? $l2 : (0.5);
+$l1 = $l1 & 255;
+if ((((1 << ($l1 & 31)) & 0xFFFFFFFF) & 999)) { goto B3; }
+if ((($l1 !== 3))) { goto B2; }
+$l4 = $l3 + $l3;
+$l1 = (int)(($l2 >= (2.25)));
+F1451::run($l0, ($l1) ? $l4 : ($l3 * (3.0)), ($l1) ? $l2 : $l4);
+return;
+B3:
+namespace\f98($l0, 1095189, 7);
+return;
+B2:
+if (((((int)(($l2 > (1.5)))) === 0))) { goto B17; }
+namespace\f98($l0, 1094024, 7);
+F722::run($l0, $l3 + $l3);
+namespace\f98($l0, 1095190, 6);
+return;
+B17:
+F1451::run($l0, $l3, $l3);
 }
 }

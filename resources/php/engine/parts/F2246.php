@@ -1,32 +1,32 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2246 {
-public static function run($l0) {
-global $__bloodpdfEngineG0;
-$l2 = 0;
+public static function run($l0, $l1) {
 $l3 = 0;
 $l4 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-F2484::run($l0);
-F2852::run(($l0 + 24) & 0xFFFFFFFF);
-if ((((namespace\__loadI64($l0 + 64)) === 0))) { goto B9; }
-$l2 = (namespace\__loadI64($l0 + 56));
-if ((($l2 !== 0))) { goto B13; }
-$l3 = ($l0 + 48) & 0xFFFFFFFF;
-namespace\__zero24($l3);
-goto B9;
-B13:
-$t4 = namespace\__loadI32($l0 + 48);
-namespace\f2349(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 56, 8, 1);
-$l2 = (namespace\__loadI64($l1 + 8));
-$l4 = (namespace\__loadI64($l1 + 16));
-namespace\__storeI64($l0 + 64, (namespace\__loadI64($l1 + 24)));
-namespace\__storeI64($l0 + 56, $l4);
-namespace\__storeI32($l0 + 52, 0);
-namespace\__storeI6432($l0 + 48, $l2);
-B9:
-F500::run(($l0 + 72) & 0xFFFFFFFF);
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
+$l5 = 0;
+$l2 = (namespace\__loadI64(0 + 1297504));
+if ((($l2 === -1))) { goto B4; }
+$l3 = 0;
+if (((((int)((($l1 & ((\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1)))) === 0))) === 0))) { goto B11; }
+$l4 = (namespace\__loadI64(0 + 1297512));
+$l5 = namespace\__add64(((\is_int($v64 = $l0 + $l1) ? $v64 : namespace\__add64($l0, $l1))), 8);
+$l0 = (F2579::run($l5));
+if ((($l0 === 0))) { goto B11; }
+namespace\__storeI64(0 + 1297512, (\is_int($v64 = $l5 + $l4) ? $v64 : namespace\__add64($l5, $l4)));
+namespace\__storeI64(0 + 1297504, (\is_int($v64 = $l2 + 1) ? $v64 : namespace\__add64($l2, 1)));
+$l3 = (namespace\__add64(((\is_int($v64 = $l0 + $l1) ? $v64 : namespace\__add64($l0, $l1))), 7)) & ((\is_int($v64 = 0 - $l1) ? $v64 : namespace\__sub64(0, $l1)));
+$l1 = (\is_int($v64 = $l3 + -8) ? $v64 : namespace\__add64($l3, -8));
+if (((($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B10; }
+namespace\__storeI64((($l1 & 0xFFFFFFFF)), $l0);
+B11:
+$s0 = $l3;
+return $s0;
+B10:
+namespace\f45(1655168434, 92);
+namespace\__trap();
+B4:
+F24::run(11, 0);
+namespace\__trap();
 }
 }

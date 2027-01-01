@@ -19,8 +19,8 @@ namespace\__zero24($l0);
 goto B14;
 B15:
 $l4 = $l2 & 65535;
-$l2 = (F714::run($l1, $l4));
-$l5 = (F714::run($l1, (\is_int($v64 = $l4 + 1) ? $v64 : namespace\__add64($l4, 1))));
+$l2 = (F708::run($l1, $l4));
+$l5 = (F708::run($l1, (\is_int($v64 = $l4 + 1) ? $v64 : namespace\__add64($l4, 1))));
 if ((($l5 <= $l2))) { goto B28; }
 $l4 = $l5;
 $l6 = $l2;
@@ -33,9 +33,9 @@ namespace\__zero24($l0);
 goto B14;
 B37:
 $t9 = namespace\__loadI32($l1 + 40);
-$l2 = (($l9 === 0)) ? 1298688 : $t9;
+$l2 = (($l9 === 0)) ? 1299072 : $t9;
 $l4 = (\is_int($v64 = $l7 + $l6) ? $v64 : namespace\__add64($l7, $l6));
-if (((namespace\__s32((namespace\__s16_32((F261::run($l2, $l9, $l4)) & 65535))) < namespace\__s32(0)))) { goto B50; }
+if (((namespace\__s32((namespace\__s16_32((F262::run($l2, $l9, $l4)) & 65535))) < namespace\__s32(0)))) { goto B50; }
 namespace\__zero24($l0);
 goto B14;
 B50:
@@ -46,8 +46,8 @@ $l6 = (\is_int($v64 = $l4 + 4) ? $v64 : namespace\__add64($l4, 4));
 if (((($l6 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B27; }
 if (((($l8 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B68; }
 $l6 = 2;
-$l1 = (namespace\f256($l2, $l9, $l4));
-$l5 = (namespace\f256($l2, $l9, (\is_int($v64 = $l4 + 2) ? $v64 : namespace\__add64($l4, 2))));
+$l1 = (namespace\f257($l2, $l9, $l4));
+$l5 = (namespace\f257($l2, $l9, (\is_int($v64 = $l4 + 2) ? $v64 : namespace\__add64($l4, 2))));
 namespace\__storeI3216((namespace\f74(($l3 + 8) & 0xFFFFFFFF, 2, 3951619271)), $l5);
 $l4 = namespace\__add64((($l1 & 1) ? 8 : 6), $l4);
 if (($l1 & 8)) { goto B79; }

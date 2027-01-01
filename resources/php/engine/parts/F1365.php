@@ -8,7 +8,7 @@ $l6 = 0;
 $l7 = 0;
 $l4 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
-F666::run(($l4 + 96) & 0xFFFFFFFF, $l0, $l1, $l2);
+F726::run(($l4 + 96) & 0xFFFFFFFF, $l0, $l1, $l2);
 if ((((namespace\__loadI328U($l4 + 96)) === 0))) { goto B8; }
 namespace\__storeI64($l4 + 88, (namespace\__loadI64($l4 + 120)));
 namespace\__storeI64($l4 + 80, (namespace\__loadI64($l4 + 112)));
@@ -27,7 +27,7 @@ if ((($l5 < 1))) { goto B8; }
 namespace\f64(($l4 + 48) & 0xFFFFFFFF);
 goto B8;
 B33:
-F671::run(($l4 + 8) & 0xFFFFFFFF, ($l4 + 48) & 0xFFFFFFFF);
+F2027::run(($l4 + 8) & 0xFFFFFFFF, ($l4 + 48) & 0xFFFFFFFF);
 $l6 = (namespace\__loadI64($l4 + 16));
 $l7 = (namespace\__loadI64($l4 + 8));
 if ((($l5 < 1))) { goto B46; }

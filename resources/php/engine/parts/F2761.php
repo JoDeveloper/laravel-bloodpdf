@@ -1,35 +1,42 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2761 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-if ((!(($l1 ^ \PHP_INT_MIN) < (320 ^ \PHP_INT_MIN)))) { goto B7; }
-$l2 = (($l1 >> 5) & 576460752303423487);
-$l3 = (\is_int($v64 = 8 - $l2) ? $v64 : namespace\__sub64(8, $l2));
-if ((!(($l3 ^ \PHP_INT_MIN) < (10 ^ \PHP_INT_MIN)))) { goto B6; }
-$l4 = ($l2 & 0xFFFFFFFF);
-$l5 = (namespace\__loadI6432U((($l0 + ((((9 - $l4) & 0xFFFFFFFF) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF)));
-$l6 = 0;
-$l3 = (namespace\__loadI6432U((($l0 + (((($l3 & 0xFFFFFFFF)) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF)));
-$l2 = $l1 & 31;
-if ((($l2 !== 0))) { goto B20; }
-$s0 = ($l3 << (32 & 63)) | $l5;
+public static function run($l0) {
+$l3 = 0.0;
+$l4 = 0.0;
+$l1 = \abs($l0);
+$l2 = \unpack('q', \pack('e', $l1))[1];
+if ((namespace\__ltu64(-423338364972826625, (namespace\__add64($l2, -4904419994206470144))))) { goto B2; }
+$s0 = (namespace\__ltu64((namespace\__add64($l2, -9218868437227405313)), -4737786807993761793)) ? $l0 : (namespace\__copysign((1.5707963267948966), $l0));
 return $s0;
-B20:
-if ((((255 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B27; }
-$l6 = (namespace\__loadI6432U((($l0 + ((($l4 ^ 7) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF)));
-B27:
-$s0 = (($l3 << (((\is_int($v64 = 32 - $l2) ? $v64 : namespace\__sub64(32, $l2))) & 63)) | (namespace\__shru64($l5, $l2))) | ($l6 << (((\is_int($v64 = 64 - $l2) ? $v64 : namespace\__sub64(64, $l2))) & 63));
-return $s0;
-B7:
-namespace\f48(2013635073, 10);
-namespace\__trap();
-B6:
-namespace\f48(2013635073, 17);
-namespace\__trap();
+B2:
+$l3 = 0.0;
+if (((((int)(($l1 < (0.4375)))) === 0))) { goto B12; }
+$l4 = 0.0;
+goto B11;
+B12:
+if (((((int)(($l1 < (1.1875)))) === 0))) { goto B18; }
+if (((((int)(($l1 < (0.6875)))) === 0))) { goto B21; }
+$l1 = namespace\__fdiv((($l1 + $l1) + (-1.0)), ($l1 + (2.0)));
+$l4 = 2.2698777452961687E-17;
+$l3 = 0.4636476090008061;
+goto B11;
+B21:
+$l1 = namespace\__fdiv(($l1 + (-1.0)), ($l1 + (1.0)));
+$l4 = 3.061616997868383E-17;
+$l3 = 0.7853981633974483;
+goto B11;
+B18:
+if ((($l1 < (2.4375)))) { goto B34; }
+$l1 = namespace\__fdiv((-1.0), $l1);
+$l4 = 6.123233995736766E-17;
+$l3 = 1.5707963267948966;
+goto B11;
+B34:
+$l1 = namespace\__fdiv(($l1 + (-1.5)), (($l1 * (1.5)) + (1.0)));
+$l4 = 1.3903311031230998E-17;
+$l3 = 0.982793723247329;
+B11:
+return namespace\__copysign((F2764::run($l1, $l3, $l4)), $l0);
 }
 }

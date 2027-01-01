@@ -17,9 +17,9 @@ $l0 = (namespace\__loadI32($l4));
 goto B19;
 B20:
 $l0 = ($l0 + 1304) & 0xFFFFFFFF;
-F497::run(($l5 + 8) & 0xFFFFFFFF, $l0, $l6);
+F561::run(($l5 + 8) & 0xFFFFFFFF, $l0, $l6);
 namespace\__storeI32($l5 + 3032, (namespace\__loadI32($l2)));
-$l0 = (F139::run($l0, ($l5 + 8) & 0xFFFFFFFF));
+$l0 = (F140::run($l0, ($l5 + 8) & 0xFFFFFFFF));
 namespace\__storeI32($l4, $l0);
 namespace\__storeI32($l3, $l6);
 B19:

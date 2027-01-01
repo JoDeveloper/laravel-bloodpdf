@@ -2,42 +2,28 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2158 {
 public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
 $l4 = 0;
-$l5 = 0;
-if ((($l0 > 125311))) { goto B6; }
-$l2 = $l0;
-$l3 = (($l2 >> 5) & 576460752303423487);
-$l4 = $l3 & 4094;
-if ((((3915 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B10; }
-$t2 = namespace\__loadI328U(((((($l3 & 0xFFFFFFFF)) | 1) + 1061560) & 0xFFFFFFFF));
-$t3 = namespace\__loadI328U((((($l4 & 0xFFFFFFFF)) + 1061560) & 0xFFFFFFFF));
-$l2 = namespace\__add64((namespace\__add64(($l2 & 63), (((($t2 + 96) & 0xFFFFFFFF) & 127)))), ((((($t3 + 96) & 0xFFFFFFFF) & 127)) << (7 & 63)));
-if (((($l2 ^ \PHP_INT_MIN) < (4135 ^ \PHP_INT_MIN)))) { goto B9; }
-namespace\f48(1640754338, 39);
-namespace\__trap();
-B10:
-namespace\f48(1640754338, 18);
-namespace\__trap();
-B9:
-$l5 = ((($l2 & 0xFFFFFFFF)) << (1 & 31)) & 0xFFFFFFFF;
-$t5 = namespace\__loadI328U((($l5 + 1251689) & 0xFFFFFFFF));
-$t6 = namespace\__loadI328U((($l5 + 1251690) & 0xFFFFFFFF));
-$l2 = ((((($t5 + 96) & 0xFFFFFFFF) & 127)) << (7 & 63)) | (((($t6 + 96) & 0xFFFFFFFF) & 127));
-if ((($l2 === 0))) { goto B6; }
-$l1 = namespace\__add64(((\is_int($v64 = $l2 * 3) ? $v64 : namespace\__mul64($l2, 3))), $l1);
-if ((!(($l1 ^ \PHP_INT_MIN) < (588 ^ \PHP_INT_MIN)))) { goto B5; }
-$l5 = namespace\__mul32((($l1 & 0xFFFFFFFF)), 3);
-$t9 = namespace\__loadI328U((($l5 + 1249924) & 0xFFFFFFFF));
-$t10 = namespace\__loadI328U((($l5 + 1249926) & 0xFFFFFFFF));
-$t11 = namespace\__loadI328U((($l5 + 1249925) & 0xFFFFFFFF));
-$l0 = (((((((((((($t9 + 96) & 0xFFFFFFFF) & 127) << (14 & 31)) & 0xFFFFFFFF) + $l0) & 0xFFFFFFFF) + ((($t10 + 96) & 0xFFFFFFFF) & 127)) & 0xFFFFFFFF) + ((((($t11 + 96) & 0xFFFFFFFF) & 127) << (7 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF) + 4293918720) & 0xFFFFFFFF;
-B6:
-$s0 = $l0;
-return $s0;
+$l2 = 1000000000;
+$l3 = $l1 & 255;
+if ((($l3 === 1))) { goto B5; }
+$l2 = 0;
+if ((($l3 === 0))) { goto B5; }
+if ((($l0 <= (0.0)))) { goto B5; }
+$l4 = namespace\__mul64((namespace\__s32((namespace\__sat_s32(((F1555::run($l0)) * (100.0)))))), 10);
+$l3 = ($l4 & 0xFFFFFFFF);
+if (((((((($l4 >> 32) & 4294967295)) & 0xFFFFFFFF)) !== ((($l3 >= 0x80000000 ? $l3 - 0x100000000 : $l3) >> (31 & 31)) & 0xFFFFFFFF)))) { goto B4; }
+$l2 = (namespace\__loadI32(((($l1 & 255) << (2 & 31)) & 0xFFFFFFFF) + 1244776));
+$t6 = (int)((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) < namespace\__s32(0)));
+$l2 = ($l3 + $l2) & 0xFFFFFFFF;
+if ((($t6 !== ((int)((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) < ($l3 >= 0x80000000 ? $l3 - 0x100000000 : $l3))))))) { goto B3; }
 B5:
-namespace\f48(1535662753, 13);
+$s0 = $l2;
+return $s0;
+B4:
+namespace\f45(162003250, 23);
+namespace\__trap();
+B3:
+namespace\f45(162003250, 42);
 namespace\__trap();
 }
 }

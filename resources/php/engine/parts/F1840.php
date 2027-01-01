@@ -26,7 +26,7 @@ namespace\__copy($__bloodpdfEngineM, ($l0 + 32) & 0xFFFFFFFF, $l3, 64);
 goto B13;
 B16:
 $l2 = ($l2 + 64) & 0xFFFFFFFF;
-F1552::run(($l5 + 64) & 0xFFFFFFFF, $l1, $l2);
+F1550::run(($l5 + 64) & 0xFFFFFFFF, $l1, $l2);
 F1402::run($l5, $l3, $l2);
 namespace\__storeI64($l0 + 24, (namespace\__loadI64($l5 + 88)));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l5 + 80)));
@@ -36,10 +36,10 @@ namespace\__copy($__bloodpdfEngineM, ($l0 + 32) & 0xFFFFFFFF, $l5, 64);
 goto B13;
 B15:
 $l4 = ($l2 + 64) & 0xFFFFFFFF;
-F1552::run(($l5 + 160) & 0xFFFFFFFF, $l1, $l4);
+F1550::run(($l5 + 160) & 0xFFFFFFFF, $l1, $l4);
 F1402::run(($l5 + 96) & 0xFFFFFFFF, $l3, $l4);
 $l1 = ($l2 + 32) & 0xFFFFFFFF;
-F1552::run(($l5 + 64) & 0xFFFFFFFF, ($l5 + 160) & 0xFFFFFFFF, $l1);
+F1550::run(($l5 + 64) & 0xFFFFFFFF, ($l5 + 160) & 0xFFFFFFFF, $l1);
 F1402::run($l5, ($l5 + 96) & 0xFFFFFFFF, $l1);
 namespace\__storeI64($l0 + 24, (namespace\__loadI64($l5 + 88)));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l5 + 80)));

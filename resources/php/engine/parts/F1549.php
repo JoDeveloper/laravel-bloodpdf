@@ -1,43 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1549 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
+public static function run($l0) {
+$l1 = 0.0;
 $l2 = 0.0;
-$l3 = 0.0;
-$l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l2 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-$l3 = (namespace\f1590($l2));
-if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l4 = (\unpack('e', $__bloodpdfEngineM, $addr)[1]);
-$l5 = (namespace\f1590($l4));
-if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t4 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l6 = (namespace\f1590($l2 + $t4));
-$l2 = 0.0;
-if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t6 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
-$l7 = (namespace\f1590($l4 + $t6));
-$l4 = 0.0;
-$l6 = $l6 - $l3;
-if (((((int)(($l6 >= (0.0)))) === 0))) { goto B27; }
-$l4 = $l6;
-if ((($l6 != (0.0)))) { goto B27; }
-$l4 = 0.0;
-B27:
-$l6 = $l7 - $l5;
-if (((((int)(($l6 >= (0.0)))) === 0))) { goto B36; }
-$l2 = $l6;
-if ((($l6 != (0.0)))) { goto B36; }
-$l2 = 0.0;
-B36:
-namespace\__storeF64($l0 + 24, $l2);
-namespace\__storeF64($l0 + 16, $l4);
-namespace\__storeF64($l0 + 8, $l5);
-namespace\__storeF64($l0, $l3);
+$l1 = 0.0;
+if ((((namespace\__loadI328U($l0 + 11)) !== 255))) { goto B4; }
+$t3 = ((namespace\__loadI328U($l0 + 12)) + 4294967294) & 0xFFFFFFFF;
+if ($t3 === 0) { goto B9; } elseif ($t3 === 1) { goto B4; } elseif ($t3 === 2) { goto B4; } elseif ($t3 === 3) { goto B8; } else { goto B4; }
+B9:
+$s0 = (F1555::run((namespace\__loadF64($l0)))) * (0.5);
+return $s0;
+B8:
+$l2 = (namespace\__loadF64($l0));
+if (((((int)(($l2 >= (1.5)))) === 0))) { goto B4; }
+$l1 = 1.0;
+$l2 = \floor((namespace\__fdiv(((\floor((($l2 * (1.3333333333333333)) + (0.5)))) + (1.0)), (3.0))));
+if ((($l2 < (1.0)))) { goto B24; }
+$l1 = $l2;
+if ((($l2 != (1.0)))) { goto B24; }
+$l1 = 1.0;
+B24:
+$l1 = ($l1 * (0.75)) * (0.5);
+B4:
+return $l1;
 }
 }

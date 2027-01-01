@@ -1154,6 +1154,35 @@ test "gh267 data uri with mismatched raster mime falls back to magic-byte sniffi
     assert failed
 }
 
+test "large grayscale alpha PNG is rejected before inflate or pixel allocation" {
+    let empty: Vec<u8> = []
+    // Empty image data ensures the size check runs before decompression.
+    let png = img_test_make_png(8191u32, 8191u32, 8u8, 4u8, empty.view_of(), empty.view_of(), empty.view_of())
+    let failed = try { let _ = decode_png(99u32, png.view_of())?; false } catch { PdfError { message } => message.contains("memory limit") }
+    assert failed
+}
+
+test "decoded image byte accounting includes color alpha and palette planes" {
+    let image = DecodedImage {
+        id: 1u32
+        format: ImageFormat.Png
+        width: 2u32
+        height: 2u32
+        bits_per_component: 8u8
+        color_space: ImageColorSpace.DeviceRGB
+        data: [1u8, 2u8, 3u8, 4u8]
+        alpha: [5u8, 6u8]
+        palette: [7u8, 8u8, 9u8]
+    }
+    assert decoded_image_bytes(image) == 9u64
+    let state = new_layout_state(empty_dom_tree(), empty_styled_tree(), ImageCache.new(), 100.0, 100.0)
+    state.image_bytes = IMG_MAX_DOCUMENT_IMAGE_BYTES - 9u64
+    assert push_layout_image(mut state, image.clone())
+    assert !push_layout_image(mut state, move image)
+    assert state.images.len() == 1u64
+    assert state.image_bytes == IMG_MAX_DOCUMENT_IMAGE_BYTES
+}
+
 test "pixel-level CSS color filters apply exact Rec.709 sRGB matrix on PNG pixels" {
     let empty: Vec<u8> = []
     // 2x1 RGB PNG: pixel 0 = pure green (0, 255, 0), pixel 1 = pure red (255, 0, 0)

@@ -2,8 +2,8 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F504 {
 public static function run($l0) {
-F284::run($l0);
-F284::run(($l0 + 24) & 0xFFFFFFFF);
-F284::run(($l0 + 48) & 0xFFFFFFFF);
+if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
+F2820::run(($l0 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

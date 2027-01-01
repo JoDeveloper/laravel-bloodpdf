@@ -34,7 +34,7 @@ B36:
 $t6 = namespace\__loadI64($l0 + 32);
 if ((!(($l1 ^ \PHP_INT_MIN) < ($t6 ^ \PHP_INT_MIN)))) { goto B25; }
 $l14 = ((namespace\__loadI32($l0 + 24)) + $l12) & 0xFFFFFFFF;
-$l15 = (F276::run($l14, $l13));
+$l15 = (F277::run($l14, $l13));
 if (((namespace\__loadI328U((($l2 + 24) & 0xFFFFFFFF))))) { goto B24; }
 $l4 = 0;
 $l10 = 0;
@@ -54,16 +54,16 @@ $l4 = 0;
 $l10 = 0;
 $l18 = namespace\__add64(($l17 << (1 & 63)), $l18);
 if ((namespace\__ltu64($l20, ((\is_int($v64 = $l18 + 4) ? $v64 : namespace\__add64($l18, 4)))))) { goto B54; }
-$l17 = ((namespace\f256($l19, $l20, $l18)) & 65535) << (1 & 63);
-$l18 = ((namespace\f256($l19, $l20, (\is_int($v64 = $l18 + 2) ? $v64 : namespace\__add64($l18, 2)))) & 65535) << (1 & 63);
+$l17 = ((namespace\f257($l19, $l20, $l18)) & 65535) << (1 & 63);
+$l18 = ((namespace\f257($l19, $l20, (\is_int($v64 = $l18 + 2) ? $v64 : namespace\__add64($l18, 2)))) & 65535) << (1 & 63);
 goto B75;
 B76:
 $l4 = 0;
 $l10 = 0;
 $l18 = namespace\__add64(($l17 << (2 & 63)), $l18);
 if ((namespace\__ltu64($l20, ((\is_int($v64 = $l18 + 8) ? $v64 : namespace\__add64($l18, 8)))))) { goto B54; }
-$l17 = (F255::run($l19, $l20, $l18));
-$l18 = (F255::run($l19, $l20, (\is_int($v64 = $l18 + 4) ? $v64 : namespace\__add64($l18, 4))));
+$l17 = (F256::run($l19, $l20, $l18));
+$l18 = (F256::run($l19, $l20, (\is_int($v64 = $l18 + 4) ? $v64 : namespace\__add64($l18, 4))));
 B75:
 $l4 = 0;
 if (((($l17 ^ \PHP_INT_MIN) < ($l18 ^ \PHP_INT_MIN)))) { goto B58; }
@@ -78,8 +78,8 @@ $l10 = 0;
 $t29 = namespace\__loadI6432U($l14 + 720);
 $l17 = (\is_int($v64 = $l17 + $t29) ? $v64 : namespace\__add64($l17, $t29));
 if ((namespace\__ltu64($l20, ((\is_int($v64 = $l17 + 10) ? $v64 : namespace\__add64($l17, 10)))))) { goto B54; }
-$t31 = F261::run($l19, $l20, (\is_int($v64 = $l17 + 2) ? $v64 : namespace\__add64($l17, 2)));
-$t32 = F261::run($l19, $l20, (\is_int($v64 = $l17 + 6) ? $v64 : namespace\__add64($l17, 6)));
+$t31 = F262::run($l19, $l20, (\is_int($v64 = $l17 + 2) ? $v64 : namespace\__add64($l17, 2)));
+$t32 = F262::run($l19, $l20, (\is_int($v64 = $l17 + 6) ? $v64 : namespace\__add64($l17, 6)));
 $l10 = \unpack('q', \pack('e', (namespace\__fdiv((((((float)namespace\__s32((namespace\__s16_32($t31 & 65535)))) + ((float)namespace\__s32((namespace\__s16_32($t32 & 65535))))) * (0.5)) * (1000.0)), ((float)$l16)))))[1];
 $l4 = 1;
 B54:
@@ -103,7 +103,7 @@ namespace\__trap();
 B24:
 $l21 = (namespace\__loadF32((($l2 + 4) & 0xFFFFFFFF)));
 B23:
-$l13 = (F122::run($l14, $l13, 0, 65535));
+$l13 = (F123::run($l14, $l13, 0, 65535));
 namespace\__storeF32((namespace\f74($l9, 4, 4099199627)), namespace\__f32(($l8 * (namespace\__fdiv(($l6 + $l21), (1000.0))))));
 $l23 = (namespace\__loadF32((($l2 + 8) & 0xFFFFFFFF)));
 namespace\__storeF32((namespace\f74($l9, 4, 4099199627)), namespace\__f32(($l8 * (namespace\__fdiv($l23, (1000.0))))));

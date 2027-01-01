@@ -1,32 +1,24 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2440 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineG0;
-$l5 = ($__bloodpdfEngineG0 - 64) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l5;
-$l6 = (namespace\__loadI64($l1 + 8));
-if ((($l6 === 0))) { goto B4; }
-$t2 = namespace\__loadI32($l1);
-F2448::run(($l5 + 40) & 0xFFFFFFFF, $l0, $t2, $l6, 0, $l2, $l3);
-namespace\__storeI64($l1 + 8, 0);
-if ((((namespace\__loadI64($l5 + 48)) === 0))) { goto B12; }
-namespace\__storeI648((($l5 + 31) & 0xFFFFFFFF), 0);
-namespace\__storeI6416((($l5 + 29) & 0xFFFFFFFF), 0);
-namespace\__storeI6432($l5 + 25, 0);
-namespace\__storeI32($l5 + 32, 0);
-namespace\__storeI328($l5 + 24, 0);
-namespace\__storeI3216($l5 + 36, 8);
-namespace\__storeI64($l5, (namespace\__loadI64($l5 + 40)));
-namespace\__storeI64($l5 + 8, (namespace\__loadI64($l5 + 48)));
-namespace\__storeI64($l5 + 16, (namespace\__loadI64($l5 + 56)));
-F2441::run($l4, $l5);
-goto B4;
-B12:
-$t8 = namespace\__loadI32($l5 + 40);
-$t9 = namespace\__loadI64($l5 + 56);
-F1155::run($t8, 0, $t9);
-B4:
-$__bloodpdfEngineG0 = ($l5 + 64) & 0xFFFFFFFF;
+$l2 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+$l3 = 0;
+if (($l1 & 1)) { goto B5; }
+namespace\__storeI32($l2 + 12, 4294967295);
+if (((((F105::run(($l0 + 3024) & 0xFFFFFFFF, ($l2 + 12) & 0xFFFFFFFF)) & 1) === 0))) { goto B5; }
+if ((((namespace\__loadI328U($l0 + 2708)) !== 2))) { goto B5; }
+namespace\__storeI32($l2 + 8, 4285953654);
+if (((((F105::run(($l0 + 2704) & 0xFFFFFFFF, ($l2 + 8) & 0xFFFFFFFF)) & 1) === 0))) { goto B5; }
+$l1 = ($l0 + 2696) & 0xFFFFFFFF;
+if (((((int)(((\abs(((namespace\__loadF64($l1)) + (-0.75)))) < (0.01)))) === 0))) { goto B5; }
+if (((((F842::run(($l0 + 2712) & 0xFFFFFFFF, $l1)) & 1) === 0))) { goto B5; }
+if (((((F842::run(($l0 + 2728) & 0xFFFFFFFF, $l1)) & 1) === 0))) { goto B5; }
+$l3 = (F842::run(($l0 + 2744) & 0xFFFFFFFF, $l1));
+B5:
+$__bloodpdfEngineG0 = ($l2 + 16) & 0xFFFFFFFF;
+return $l3;
 }
 }

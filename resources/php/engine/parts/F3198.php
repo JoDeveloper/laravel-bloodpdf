@@ -2,7 +2,8 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F3198 {
 public static function run($l0) {
-F337::run($l0);
-F2255::run(($l0 + 288) & 0xFFFFFFFF);
+if ((((namespace\__loadI64($l0 + 16)) === 0))) { goto B1; }
+namespace\f85((namespace\__loadI6432U($l0)));
+B1:
 }
 }

@@ -1,18 +1,15 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2414 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-$l7 = (F280::run($l0, 624, 4259886273));
-namespace\__storeF64($l7 + 48, $l5);
-namespace\__storeI32($l7 + 40, $l4);
-namespace\__storeF64($l7 + 32, $l2);
-namespace\__storeF64($l7 + 24, $l3);
-namespace\__storeF64($l7 + 16, $l2);
-namespace\__storeF64($l7 + 8, $l1);
-$l4 = $l6 & 255;
-namespace\__storeI328($l7 + 56, ($l4) ? $l6 : 2);
-namespace\__storeI328($l7, ($l4) ? 23 : 22);
-$t1 = namespace\__loadI64($l0 + 8);
-namespace\__storeI64($l0 + 8, (\is_int($v64 = $t1 + 1) ? $v64 : namespace\__add64($t1, 1)));
+public static function run($l0) {
+$l1 = 0;
+$l2 = 0;
+if ((($l0 > 3))) { goto B2; }
+$s0 = $l0;
+return $s0;
+B2:
+$l1 = namespace\__clz32($l0);
+$l2 = (30 - $l1) & 0xFFFFFFFF;
+return ($l2 << (32 & 63)) | ((((($l0 >> ($l2 & 31)) & 1) | (($l1 << (1 & 31)) & 0xFFFFFFFF)) ^ 62));
 }
 }

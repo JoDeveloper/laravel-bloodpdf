@@ -1,35 +1,33 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F243 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l3 = 0;
+public static function run($l0, $l1) {
+global $__bloodpdfEngineG0;
+$l3 = 0.0;
 $l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-if ((((namespace\__loadI328U($l1)) !== 5))) { goto B8; }
-$l3 = (namespace\__loadI32($l1 + 32));
-$l4 = (namespace\__loadI64($l1 + 40));
-$l5 = (namespace\__loadI32($l1 + 8));
-$l6 = (namespace\__loadI64($l1 + 16));
-$l7 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l6 === $l7))) { goto B8; }
-if (((F245::run($l2, $l5)))) { goto B25; }
-if ((!(($l7 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B7; }
-F206::run($l0, $l5, $l3);
-B25:
-$l5 = ($l5 + 24) & 0xFFFFFFFF;
-$l3 = ($l3 + 56) & 0xFFFFFFFF;
-$l7 = (\is_int($v64 = $l7 + 1) ? $v64 : namespace\__add64($l7, 1));
-continue 1;
-}
-B8:
-return;
-B7:
-namespace\f48(1023555281, 19);
-namespace\__trap();
+$l2 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+namespace\f183(($l2 + 48) & 0xFFFFFFFF, $l1, 1234656);
+$l3 = (namespace\f196(($l2 + 48) & 0xFFFFFFFF, 1.0));
+if ((((namespace\__loadI328U($l2 + 48)) < 2))) { goto B9; }
+namespace\f179(($l2 + 48) & 0xFFFFFFFF);
+B9:
+if (((((int)(($l3 < (1.0)))) === 0))) { goto B15; }
+namespace\__store24($l2 + 104, 0, 10, 1090599);
+F209::run($l2, (($l3 < (0.0))) ? (0.0) : $l3);
+$l4 = (namespace\__loadI64($l2 + 16));
+namespace\__storeI64($l2 + 40, $l4);
+namespace\__storeI64($l2 + 32, (namespace\__loadI64($l2 + 8)));
+namespace\__storeI64($l2 + 24, (namespace\__loadI64($l2)));
+namespace\f192(($l2 + 24) & 0xFFFFFFFF, ($l2 + 104) & 0xFFFFFFFF);
+if ((($l4 < 1))) { goto B31; }
+namespace\f64(($l2 + 24) & 0xFFFFFFFF);
+B31:
+namespace\f187(($l2 + 104) & 0xFFFFFFFF, 1091578, 1, 4122274715);
+namespace\f188($l0, ($l2 + 104) & 0xFFFFFFFF);
+if ((((namespace\__loadI64($l2 + 120)) < 1))) { goto B15; }
+namespace\f64(($l2 + 104) & 0xFFFFFFFF);
+B15:
+$__bloodpdfEngineG0 = ($l2 + 128) & 0xFFFFFFFF;
 }
 }

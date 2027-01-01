@@ -1,29 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1692 {
-public static function run($l0) {
-global $__bloodpdfEngineTicks;
-$l1 = 0;
-$l3 = 0;
-$l4 = 0;
-$l1 = 0;
-$l2 = (namespace\__loadI64((($l0 + 40) & 0xFFFFFFFF)));
-if ((($l2 === 0))) { goto B6; }
-$l2 = (\is_int($v64 = $l2 + 1) ? $v64 : namespace\__add64($l2, 1));
-$l3 = 102;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
-if (((((int)(($l2 === 0))) === 0))) { goto B15; }
-$l1 = 1;
-goto B6;
-B15:
-$l4 = ((namespace\__loadI32($l0 + 32)) + $l3) & 0xFFFFFFFF;
-$l3 = ($l3 + 104) & 0xFFFFFFFF;
-if ((((namespace\__loadI328U($l4)) === 3))) { continue 1; }
-break;
-}
-B6:
-return $l1;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9) {
+F834::run(($l0 + 80) & 0xFFFFFFFF, $l1, $l2, $l3, $l4);
+F834::run(($l0 + 104) & 0xFFFFFFFF, $l5, $l6, $l7, $l8);
+F598::run($l0, $l9);
 }
 }

@@ -101,7 +101,7 @@ $l1 = 0;
 namespace\__storeI32($l3 + 28, 0);
 namespace\__storeI32($l3 + 24, $l8);
 namespace\__storeI64($l3 + 32, (\is_int($v64 = $l14 - $l4) ? $v64 : namespace\__sub64($l14, $l4)));
-F889::run(($l3 + 8) & 0xFFFFFFFF, ($l3 + 24) & 0xFFFFFFFF);
+F887::run(($l3 + 8) & 0xFFFFFFFF, ($l3 + 24) & 0xFFFFFFFF);
 if ((((namespace\__loadI64($l3 + 8)) !== 1))) { goto B13; }
 $l2 = (namespace\__loadI64($l3 + 16));
 namespace\__storeI64($l0 + 16, $l14);

@@ -2,16 +2,11 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2526 {
 public static function run($l0, $l1, $l2) {
-if ((($l2 === 0))) { goto B2; }
-if (((($l1 & 255) === 2))) { goto B1; }
-B2:
-$l2 = $l1 & 255;
-$t2 = namespace\__loadI32((($l2 << (2 & 31)) & 0xFFFFFFFF) + 1239104);
-$t3 = namespace\__loadI64((($l2 << (3 & 31)) & 0xFFFFFFFF) + 1239080);
-namespace\f98($l0, $t2, $t3);
-return;
-B1:
-F904::run($l0, 1245576, $l2);
-namespace\f99($l0, 93);
+$t0 = namespace\__loadI32($l1);
+$l3 = (namespace\__loadI64($l1 + 16));
+$l4 = (int)(($l3 < -6917529027641081856));
+$t2 = namespace\__loadI64($l1 + 8);
+namespace\f98($l0, ($l4) ? $l1 : $t0, ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t2);
+F2019::run($l0, $l2);
 }
 }

@@ -2,17 +2,22 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1512 {
 public static function run($l0) {
-$t0 = namespace\__loadI32($l0);
-$t1 = namespace\__loadI64($l0 + 8);
-$t2 = namespace\__loadI64($l0 + 16);
-F320::run($t0, $t1, $t2);
-$t3 = namespace\__loadI32($l0 + 24);
-$t4 = namespace\__loadI64($l0 + 32);
-$t5 = namespace\__loadI64($l0 + 40);
-F320::run($t3, $t4, $t5);
-$t6 = namespace\__loadI32($l0 + 48);
-$t7 = namespace\__loadI64($l0 + 56);
-$t8 = namespace\__loadI64($l0 + 64);
-namespace\f153($t6, $t7, $t8);
+$l1 = 1;
+$l2 = (namespace\__loadI328U((($l0 + 1488) & 0xFFFFFFFF)));
+if ((($l2 === 2))) { goto B2; }
+if ((($l2 !== 3))) { goto B7; }
+if ((((namespace\__loadF64((($l0 + 1480) & 0xFFFFFFFF))) != (0.0)))) { goto B2; }
+B7:
+$l2 = (namespace\__loadI328U((($l0 + 1560) & 0xFFFFFFFF)));
+if ((($l2 === 2))) { goto B2; }
+if ((($l2 !== 3))) { goto B18; }
+if ((((namespace\__loadF64((($l0 + 1552) & 0xFFFFFFFF))) != (0.0)))) { goto B2; }
+B18:
+$l2 = (namespace\__loadI328U((($l0 + 1584) & 0xFFFFFFFF)));
+if ((($l2 === 2))) { goto B2; }
+$t12 = namespace\__loadF64((($l0 + 1576) & 0xFFFFFFFF));
+$l1 = ((int)(($l2 === 3))) & ((int)(($t12 != (0.0))));
+B2:
+return $l1;
 }
 }

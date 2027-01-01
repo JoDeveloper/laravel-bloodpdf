@@ -9,29 +9,29 @@ $l4 = 0;
 namespace\__storeI32($l0, $l1 | 2);
 $l2 = ($l1 + $l0) & 0xFFFFFFFF;
 namespace\__storeI32((($l2 + 4294967292) & 0xFFFFFFFF), $l1);
-$t0 = namespace\__loadI32(0 + 1292740);
+$t0 = namespace\__loadI32(0 + 1293124);
 if ((($l2 !== $t0))) { goto B7; }
-namespace\__storeI32(0 + 1292744, $l0);
+namespace\__storeI32(0 + 1293128, $l0);
 namespace\__storeI32($l0 + 4, 0);
 return;
 B7:
 $l3 = (F5::run($l1));
 $l4 = ($l3 << (2 & 31)) & 0xFFFFFFFF;
-if (($addr = $l4 + 1292748) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+if (($addr = $l4 + 1293132) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l1 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
 namespace\__storeI32($l0 + 8, $l1);
 namespace\__storeI32($l0 + 4, 0);
-namespace\__storeI32($l4 + 1292748, $l0);
+namespace\__storeI32($l4 + 1293132, $l0);
 if ((($l1 === 0))) { goto B25; }
 namespace\__storeI32($l1 + 4, $l0);
 goto B24;
 B25:
-$t5 = namespace\__loadI32(0 + 1294448);
+$t5 = namespace\__loadI32(0 + 1294832);
 $l0 = $l3 >> (4 & 31);
-namespace\__storeI32(0 + 1294448, $t5 | ((1 << ($l0 & 31)) & 0xFFFFFFFF));
+namespace\__storeI32(0 + 1294832, $t5 | ((1 << ($l0 & 31)) & 0xFFFFFFFF));
 $l0 = ($l0 << (2 & 31)) & 0xFFFFFFFF;
-if (($addr = $l0 + 1294348) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI32($l0 + 1294348, (\unpack('V', $__bloodpdfEngineM, $addr)[1]) | ((1 << (($l3 & 15) & 31)) & 0xFFFFFFFF));
+if (($addr = $l0 + 1294732) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+namespace\__storeI32($l0 + 1294732, (\unpack('V', $__bloodpdfEngineM, $addr)[1]) | ((1 << (($l3 & 15) & 31)) & 0xFFFFFFFF));
 B24:
 if (($addr = $l2) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 namespace\__storeI32($l2, (\unpack('V', $__bloodpdfEngineM, $addr)[1]) & 4294967293);

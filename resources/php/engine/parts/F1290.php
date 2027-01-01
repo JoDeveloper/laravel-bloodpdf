@@ -19,7 +19,7 @@ $l20 = 0;
 $l7 = ($__bloodpdfEngineG0 - 480) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l7;
 $l8 = ($l3 + 120) & 0xFFFFFFFF;
-F1028::run(($l7 + 456) & 0xFFFFFFFF, $l8);
+F1030::run(($l7 + 456) & 0xFFFFFFFF, $l8);
 $l9 = 1;
 if (((($l6 & 1) === 0))) { goto B20; }
 $l10 = (namespace\__loadI64($l3 + 136));
@@ -41,7 +41,7 @@ $l9 = (F1272::run($l8));
 B20:
 $l12 = (namespace\__loadI32($l7 + 456));
 $l13 = (namespace\__loadI64($l7 + 464));
-$l14 = (($l13 === 0)) ? 1298688 : $l12;
+$l14 = (($l13 === 0)) ? 1299072 : $l12;
 $l15 = $l4 + (0.01);
 $l16 = $l9 & 1;
 $l17 = $l13;
@@ -54,14 +54,14 @@ $l10 = namespace\__add64(((\is_int($v64 = $l17 - $l18) ? $v64 : namespace\__sub6
 if ((($l10 === 0))) { goto B63; }
 $l10 = namespace\__add64(((($l10 >> 1) & 9223372036854775807)), $l18);
 if ((($l16 === 0))) { goto B73; }
-F2381::run($l7, $l14, $l13, $l10);
+F2387::run($l7, $l14, $l13, $l10);
 $l19 = (namespace\__loadI64($l7 + 16));
 $l20 = (namespace\__loadI64($l7 + 8));
 $l8 = (namespace\__loadI32($l7 + 4));
 $l11 = (namespace\__loadI32($l7));
 goto B72;
 B73:
-F2382::run(($l7 + 24) & 0xFFFFFFFF, $l14, $l13, $l10);
+F2388::run(($l7 + 24) & 0xFFFFFFFF, $l14, $l13, $l10);
 $l19 = (namespace\__loadI64($l7 + 40));
 $l20 = (namespace\__loadI64($l7 + 32));
 $l8 = (namespace\__loadI32($l7 + 28));
@@ -91,7 +91,7 @@ namespace\f85($l12);
 goto B59;
 B120:
 if (((($l9 & 1) === 0))) { goto B132; }
-F2381::run(($l7 + 48) & 0xFFFFFFFF, $l14, $l13, $l18);
+F2387::run(($l7 + 48) & 0xFFFFFFFF, $l14, $l13, $l18);
 $l10 = (namespace\__loadI64($l7 + 64));
 $l18 = (namespace\__loadI64($l7 + 56));
 $l8 = (namespace\__loadI32($l7 + 52));
@@ -99,7 +99,7 @@ $l11 = (namespace\__loadI32($l7 + 48));
 if (((((int)(((namespace\__loadI64($l7 + 472)) === 0))) === 0))) { goto B131; }
 goto B130;
 B132:
-F2382::run(($l7 + 72) & 0xFFFFFFFF, $l14, $l13, $l18);
+F2388::run(($l7 + 72) & 0xFFFFFFFF, $l14, $l13, $l18);
 $l10 = (namespace\__loadI64($l7 + 88));
 $l18 = (namespace\__loadI64($l7 + 80));
 $l8 = (namespace\__loadI32($l7 + 76));
@@ -133,10 +133,10 @@ B186:
 $l4 = $l4 + $l15;
 B185:
 $l11 = ($l1 + 1752) & 0xFFFFFFFF;
-$l8 = (F124::run($l11, ($l7 + 96) & 0xFFFFFFFF));
-F125::run(($l7 + 96) & 0xFFFFFFFF);
+$l8 = (F125::run($l11, ($l7 + 96) & 0xFFFFFFFF));
+F126::run(($l7 + 96) & 0xFFFFFFFF);
 $t61 = namespace\__loadI32($l3 + 284);
-F105::run($l11, $l8, $t61);
+F106::run($l11, $l8, $t61);
 namespace\__storeF64($l0 + 16, $l4);
 namespace\__storeI32($l0 + 8, $l8);
 $l3 = 1;

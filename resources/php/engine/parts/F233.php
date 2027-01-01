@@ -1,8 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F233 {
-public static function run($l0, $l1) {
-$l1 = (namespace\f195($l0, $l1));
-return (($l1 < (0.0))) ? (0.0) : ((($l1 > (1.0))) ? (1.0) : $l1);
+public static function run($l0, $l1, $l2) {
+F2292::run($l0, (($l2 === 0)) ? 1299072 : $l1, $l2);
 }
 }

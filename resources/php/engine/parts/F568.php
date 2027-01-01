@@ -1,11 +1,13 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F568 {
-public static function run($l0, $l1) {
-if ((((((1 << (($l1 & 255) & 31)) & 0xFFFFFFFF) & 122) === 0))) { goto B1; }
-if (((namespace\__loadI328U($l0 + 3254)))) { goto B1; }
-F417::run($l0);
-namespace\__storeI328($l0 + 3255, 1);
-B1:
+public static function run($l0, $l1, $l2) {
+$l3 = (F1114::run((namespace\f253(($l1 + 1592) & 0xFFFFFFFF, $l2))));
+$l4 = (F1114::run((namespace\f253(($l1 + 1616) & 0xFFFFFFFF, $l2))));
+$l5 = (F1114::run((namespace\f253(($l1 + 1640) & 0xFFFFFFFF, $l2))));
+namespace\__storeF64($l0 + 24, (F1114::run((namespace\f253(($l1 + 1664) & 0xFFFFFFFF, $l2)))));
+namespace\__storeF64($l0 + 16, $l5);
+namespace\__storeF64($l0 + 8, $l4);
+namespace\__storeF64($l0, $l3);
 }
 }

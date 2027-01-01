@@ -25,7 +25,7 @@ B26:
 F1330::run(($l7 + 64) & 0xFFFFFFFF, $l6);
 $l11 = (int)(((namespace\__loadI648U($l7 + 64)) !== 0));
 B25:
-$l8 = ($l10) ? 1298688 : $l8;
+$l8 = ($l10) ? 1299072 : $l8;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l3 === 0))) { goto B40; }
@@ -42,19 +42,19 @@ if ((($l12 !== 1))) { goto B62; }
 $l1 = (((($l13 >> 32) & 4294967295)) & 0xFFFFFFFF);
 goto B11;
 B62:
-$l12 = (F1345::run($l8, $l9, 1244976, 0, 0, $l0, $l4, $l5, $l6, 100.0));
+$l12 = (F1345::run($l8, $l9, 1245360, 0, 0, $l0, $l4, $l5, $l6, 100.0));
 if (((($l12 & 255) !== 1))) { goto B68; }
 $l1 = (((($l12 >> 32) & 4294967295)) & 0xFFFFFFFF);
 goto B11;
 B68:
 if ((($l0 !== 2))) { goto B76; }
-$l12 = (F1345::run($l8, $l9, 1244976, 0, 0, 3, $l4, $l5, $l6, 100.0));
+$l12 = (F1345::run($l8, $l9, 1245360, 0, 0, 3, $l4, $l5, $l6, 100.0));
 if (((($l12 & 255) !== 1))) { goto B76; }
 $l1 = (((($l12 >> 32) & 4294967295)) & 0xFFFFFFFF);
 goto B11;
 B76:
 if ((($l11 === 0))) { goto B46; }
-F288::run(($l7 + 24) & 0xFFFFFFFF, $l2);
+F289::run(($l7 + 24) & 0xFFFFFFFF, $l2);
 namespace\__storeI32($l7 + 84, 0);
 $l3 = (namespace\__loadI64($l7 + 40));
 namespace\__storeI64($l7 + 96, $l3);
@@ -67,13 +67,13 @@ goto B11;
 B58:
 if ((($l12 === 1))) { goto B39; }
 if ((($l11 === 0))) { goto B46; }
-F288::run($l7, $l2);
+F289::run($l7, $l2);
 namespace\__storeI32($l7 + 108, 0);
 $l12 = (namespace\__loadI64($l7 + 16));
 namespace\__storeI64($l7 + 120, $l12);
 namespace\__storeI64($l7 + 112, (namespace\__loadI64($l7 + 8)));
 namespace\__storeI32($l7 + 104, (namespace\__loadI32($l7)));
-if (((((namespace\f383(1220800, ($l7 + 104) & 0xFFFFFFFF)) & 1) === 0))) { goto B117; }
+if (((((namespace\f386(1220680, ($l7 + 104) & 0xFFFFFFFF)) & 1) === 0))) { goto B117; }
 $l1 = (F1346::run(($l7 + 104) & 0xFFFFFFFF, $l4, $l5));
 if ((($l12 < 1))) { goto B11; }
 namespace\f64(($l7 + 104) & 0xFFFFFFFF);
@@ -87,7 +87,7 @@ $l2 = ($l2 + 24) & 0xFFFFFFFF;
 continue 1;
 }
 B40:
-$l3 = (F1345::run($l8, $l9, 1244976, 0, 0, 0, $l4, $l5, $l6, 100.0));
+$l3 = (F1345::run($l8, $l9, 1245360, 0, 0, 0, $l4, $l5, $l6, 100.0));
 if (((($l3 & 255) !== 1))) { goto B11; }
 $l1 = (((($l3 >> 32) & 4294967295)) & 0xFFFFFFFF);
 goto B11;

@@ -1,30 +1,37 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1673 {
-public static function run($l0) {
-global $__bloodpdfEngineG0;
-$l3 = 0.0;
+public static function run($l0, $l1) {
 $l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-$l2 = \unpack('q', \pack('e', $l0))[1];
-if ((namespace\__ltu64(-9218868437227405312, (namespace\__add64($l2, -9218868437227405312))))) { goto B9; }
-$t1 = (($l2 > -1)) ? $l0 : (NAN);
-$l2 = $l2 & 9223372036854775807;
-$l0 = (namespace\__ltu64(9218868437227405312, $l2)) ? $l0 : ((($l2 === 0)) ? (-INF) : $t1);
-goto B8;
-B9:
-F477::run(($l1 + 8) & 0xFFFFFFFF, $l0);
-$l0 = (namespace\__loadF64($l1 + 8));
-$l3 = (namespace\__loadF64($l1 + 16));
-$l4 = $l3 * (1.4426950407214463);
-$l5 = $l0 + $l4;
-$l6 = (namespace\__loadF64($l1 + 24));
-$l0 = $l5 + ((($l6 * (1.4426950407214463)) + (($l6 + $l3) * (1.6751713164886512E-10))) + ($l4 + ($l0 - $l5)));
-B8:
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
-return $l0;
+$l5 = 0;
+$l6 = 0;
+$l2 = \abs($l1);
+$l3 = \unpack('q', \pack('e', $l2))[1];
+if ((namespace\__ltu64(9218868437227405310, ((\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1)))))) { goto B3; }
+$l4 = \abs($l0);
+$l5 = \unpack('q', \pack('e', $l4))[1];
+if ((namespace\__ltu64(9218868437227405311, $l5))) { goto B3; }
+$l6 = \unpack('q', \pack('e', $l0))[1];
+if ((((\unpack('q', \pack('e', $l1))[1]) < 0))) { goto B13; }
+if ((namespace\__ltu64(4611686018427387903, ((namespace\__add64($l3, -2305843009213693952)) | (namespace\__add64($l5, -2305843009213693952)))))) { goto B17; }
+$l1 = (F2759::run($l1, $l4));
+goto B16;
+B17:
+$l1 = (F2760::run($l3, $l5));
+B16:
+$s0 = \unpack('e', \pack('q', (($l6 & (PHP_INT_MIN)) | (\unpack('q', \pack('e', $l1))[1]))))[1];
+return $s0;
+B13:
+if ((!(($l3 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B31; }
+$l1 = ((F2761::run(namespace\__fdiv($l2, $l4))) + (6.123233995736766E-17)) + (1.5707963267948966);
+goto B30;
+B31:
+$t8 = F2761::run(namespace\__fdiv($l4, $l2));
+$l1 = (3.141592653589793) - ($t8 + (-1.2246467991473532E-16));
+B30:
+$s0 = \unpack('e', \pack('q', (($l6 & (PHP_INT_MIN)) | (\unpack('q', \pack('e', $l1))[1]))))[1];
+return $s0;
+B3:
+return (F2762::run($l0, $l1));
 }
 }

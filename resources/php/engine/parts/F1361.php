@@ -11,7 +11,7 @@ $l7 = 0;
 $l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
 if ((($l2 >= 33))) { goto B10; }
-F880::run(($l3 + 16) & 0xFFFFFFFF, $l0, $l1);
+F877::run(($l3 + 16) & 0xFFFFFFFF, $l0, $l1);
 $l4 = (namespace\__loadI64($l3 + 16));
 if (((($l4 & 255) !== 1))) { goto B15; }
 $l4 = (($l4 >> 32) & 4294967295);
@@ -22,7 +22,7 @@ namespace\__trap();
 B20:
 if (((((namespace\__loadI328U((((((namespace\__loadI32($l0 + 256)) + (namespace\__mul32((($l4 & 0xFFFFFFFF)), 3128))) & 0xFFFFFFFF) + 3036) & 0xFFFFFFFF))) & 6) === 2))) { goto B14; }
 B15:
-F881::run($l3, $l0, $l1);
+F878::run($l3, $l0, $l1);
 $l4 = (namespace\__loadI64($l3));
 if (((($l4 & 255) !== 1))) { goto B37; }
 $l4 = (($l4 >> 32) & 4294967295);

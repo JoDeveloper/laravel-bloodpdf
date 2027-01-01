@@ -1,37 +1,37 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2267 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineG0;
+public static function run($l0, $l1, $l2, $l3, $l4) {
+$l5 = 0;
 $l6 = 0;
 $l7 = 0;
-$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$l5 = $l3;
-F2099::run($l2, $l5);
-$t0 = namespace\__loadI64($l0 + 8);
-$l6 = (\is_int($v64 = $l1 + $t0) ? $v64 : namespace\__add64($l1, $t0));
-if (((($l6 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B9; }
-$l1 = (namespace\__loadI64($l2 + 8));
-if ((!(($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
-$l7 = (namespace\__loadI32($l2));
-if ((((namespace\__loadI64($l2 + 16)) !== 0))) { goto B20; }
-namespace\__store24($l4 + 8, 0, $l1, $l7);
-F534::run(($l4 + 8) & 0xFFFFFFFF, $l1, $l1, 2023233473);
-$l7 = (namespace\__loadI32($l4 + 8));
-$l1 = (namespace\__loadI64($l4 + 16));
-namespace\__store24($l2, (namespace\__loadI64($l4 + 24)), $l1, $l7);
-B20:
-namespace\__storeI64((($l7 + (($l3 << (3 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF), $l6);
-F726::run($l0, $l5);
-namespace\f98($l0, 1094106, 7);
-$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
-return;
-B9:
-namespace\f45(1011616736, 11);
-namespace\__trap();
+$l8 = 0;
+if (((namespace\__loadI328U($l0 + 865)))) { goto B8; }
+$l5 = (namespace\__loadI64($l0 + 832));
+$t3 = namespace\__loadI64($l0 + 696);
+$l6 = (\is_int($v64 = $l5 + $t3) ? $v64 : namespace\__add64($l5, $t3));
+if (((($l6 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B6; }
+$l7 = (\is_int($v64 = $l6 + $l3) ? $v64 : namespace\__add64($l6, $l3));
+if (((($l7 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B5; }
+if ((!((16777216 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B7; }
 B8:
-namespace\f48(1011616736, 7);
+namespace\__storeI328($l0 + 865, 1);
+return;
+B7:
+$l8 = ($l0 + 688) & 0xFFFFFFFF;
+F2268::run($l8, $l5, ($l0 + 712) & 0xFFFFFFFF, $l1);
+$l0 = $l4 & 1;
+namespace\f98($l8, ($l0) ? 1092694 : 1092727, ($l0) ? 32 : 11);
+F719::run($l8, $l3);
+namespace\f98($l8, 1094442, 11);
+F213::run($l8, $l2, $l3);
+namespace\f98($l8, 1094467, 18);
+return;
+B6:
+namespace\f45(405131272, 7);
+namespace\__trap();
+B5:
+namespace\f45(405131272, 6);
 namespace\__trap();
 }
 }

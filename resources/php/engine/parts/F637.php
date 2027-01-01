@@ -1,43 +1,34 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F637 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11) {
-$l12 = 0;
-$l13 = 0;
-$l14 = 0.0;
-$l15 = 0.0;
-$l16 = 0.0;
-$l12 = 0;
-if (((($l3 & 6) === 2))) { goto B7; }
-if ((($l2 === 4294967295))) { goto B7; }
-$t2 = namespace\__loadI64($l0 + 2624);
-if ((!(($l2 ^ \PHP_INT_MIN) < ($t2 ^ \PHP_INT_MIN)))) { goto B7; }
-$l13 = (namespace\__loadI64((((((namespace\__loadI32($l0 + 2616)) + ((($l2 * 696) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 640) & 0xFFFFFFFF)));
-if (((($l13 & 255) !== 1))) { goto B7; }
-$l3 = (((($l13 >> 32) & 4294967295)) & 0xFFFFFFFF);
-$t7 = namespace\f414($l0);
-if (((((int)(($l1 > ($t7 + (0.02))))) === 0))) { goto B21; }
-if (((namespace\__loadI328U($l0 + 3254)) & 1)) { goto B21; }
-$t11 = F403::run($l0);
-if (((((int)(($l1 <= ($t11 + (0.02))))) === 0))) { goto B21; }
-F417::run($l0);
-B21:
-$l14 = (F408::run($l0));
-$l15 = (namespace\__loadF64($l0 + 3144));
-$l16 = (F403::run($l0));
-$l12 = (namespace\__loadI32($l0 + 3208));
-$l2 = (namespace\f74($l6, 40, 1587177639));
-namespace\__storeI32($l2 + 36, $l12);
-namespace\__storeI32($l2 + 32, $l3);
-namespace\__storeF64($l2 + 24, $l16);
-namespace\__storeF64($l2 + 16, $l5);
-namespace\__storeF64($l2 + 8, $l14 + $l15);
-namespace\__storeF64($l2, $l4);
-namespace\__storeI328($l0 + 3254, 0);
-namespace\__storeF64($l0 + 3144, $l1 + $l15);
-F420::run($l0, $l7, $l8, $l9, $l10, $l11, $l12);
-$l12 = 1;
-B7:
-return $l12;
+public static function run($l0, $l1) {
+global $__bloodpdfEngineG0;
+$l4 = 0.0;
+$l5 = 0.0;
+$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+$t0 = namespace\__loadI64($l0 + 2648);
+$l3 = (namespace\__loadI32($l0 + 3224));
+if ((!(($l3 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN)))) { goto B6; }
+$l3 = ((namespace\__loadI32($l0 + 2640)) + ((($l3 * 920) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+$t4 = namespace\__loadF64($l3 + 888);
+$t5 = namespace\__loadF64($l3 + 896);
+$t6 = namespace\__loadI64($l3 + 744);
+F633::run($l2, $l0, $l1, $t4, $t5, $t6);
+$l4 = 0.0;
+$t7 = namespace\__loadF64($l2);
+$t8 = namespace\__loadF64($l3 + 888);
+$l5 = $t7 - $t8;
+if (((((int)(($l5 >= (0.0)))) === 0))) { goto B19; }
+$l4 = $l5;
+if ((($l5 != (0.0)))) { goto B19; }
+$l4 = 0.0;
+B19:
+$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+$s0 = $l4;
+return $s0;
+B6:
+namespace\f48(1824182690, 1);
+namespace\__trap();
 }
 }

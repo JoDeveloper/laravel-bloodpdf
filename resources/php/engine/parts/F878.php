@@ -1,26 +1,17 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F878 {
-public static function run($l0) {
-$l1 = 56;
-$l2 = 32;
-$l3 = 8;
-$t1 = (namespace\__loadI328U($l0));
-if ($t1 === 0) { goto B5; } elseif ($t1 === 1) { goto B4; } elseif ($t1 === 2) { goto B4; } elseif ($t1 === 3) { goto B5; } elseif ($t1 === 4) { goto B5; } elseif ($t1 === 5) { goto B5; } elseif ($t1 === 6) { goto B6; } elseif ($t1 === 7) { goto B4; } elseif ($t1 === 8) { goto B4; } elseif ($t1 === 9) { goto B4; } elseif ($t1 === 10) { goto B4; } elseif ($t1 === 11) { goto B5; } elseif ($t1 === 12) { goto B7; } elseif ($t1 === 13) { goto B8; } elseif ($t1 === 14) { goto B6; } elseif ($t1 === 15) { goto B5; } else { goto B4; }
-B8:
-namespace\f73(($l0 + 8) & 0xFFFFFFFF);
-$l1 = 80;
-$l2 = 56;
-$l3 = 32;
-B7:
-namespace\f73(($l0 + $l3) & 0xFFFFFFFF);
-$l3 = $l2;
-$l2 = $l1;
-B6:
-namespace\f73(($l0 + $l3) & 0xFFFFFFFF);
-$l3 = $l2;
-B5:
-namespace\f73(($l0 + $l3) & 0xFFFFFFFF);
-B4:
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l4 = 0;
+$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+F604::run($l3, ($l1 + 616) & 0xFFFFFFFF, $l2);
+if (($addr = $l3) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l4 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
+namespace\__storeI64($l0 + 8, 0);
+namespace\__storeI64($l0, $l4);
+$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
 }
 }

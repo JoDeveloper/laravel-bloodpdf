@@ -2,66 +2,86 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F853 {
 public static function run($l0, $l1) {
-$l3 = 0;
-$l4 = 0;
 $l2 = (namespace\__loadI328U($l1));
-if (((namespace\__loadI328U($l0)))) { goto B5; }
-$s0 = (int)((($l2 & 255) === 0));
-return $s0;
-B5:
-if (((($l2 & 1) === 0))) { goto B12; }
-$t4 = namespace\__loadF64($l0 + 88);
-$t5 = namespace\__loadF64($l1 + 88);
-if ((($t4 != $t5))) { goto B12; }
-$t7 = namespace\__loadF64($l0 + 96);
-$t8 = namespace\__loadF64($l1 + 96);
-if ((($t7 != $t8))) { goto B12; }
-$t10 = namespace\__loadF64($l0 + 104);
-$t11 = namespace\__loadF64($l1 + 104);
-if ((($t10 != $t11))) { goto B12; }
-$t13 = namespace\__loadF64($l0 + 112);
-$t14 = namespace\__loadF64($l1 + 112);
-if ((($t13 != $t14))) { goto B12; }
-$t16 = namespace\__loadF64($l0 + 120);
-$t17 = namespace\__loadF64($l1 + 120);
-if ((($t16 != $t17))) { goto B12; }
-$t19 = namespace\__loadF64($l0 + 128);
-$t20 = namespace\__loadF64($l1 + 128);
-if ((($t19 != $t20))) { goto B12; }
-$t22 = namespace\__loadF64($l0 + 136);
-$t23 = namespace\__loadF64($l1 + 136);
-if ((($t22 != $t23))) { goto B12; }
-$t25 = namespace\__loadI328U($l0 + 144);
-$t26 = namespace\__loadI328U($l1 + 144);
-if ((($t25 !== $t26))) { goto B12; }
-$t28 = namespace\__loadI328U($l0 + 145);
-$t29 = namespace\__loadI328U($l1 + 145);
-if ((($t28 !== $t29))) { goto B12; }
-$t31 = namespace\__loadI328U($l0 + 146);
-$t32 = namespace\__loadI328U($l1 + 146);
-if ((($t31 !== $t32))) { goto B12; }
-$t34 = namespace\__loadI328U($l0 + 147);
-$t35 = namespace\__loadI328U($l1 + 147);
-if ((($t34 !== $t35))) { goto B12; }
-$t37 = namespace\__loadI328U($l0 + 148);
-$t38 = namespace\__loadI328U($l1 + 148);
-if ((($t37 !== $t38))) { goto B12; }
-$t40 = namespace\__loadI328U($l0 + 149);
-$t41 = namespace\__loadI328U($l1 + 149);
-if ((($t40 !== $t41))) { goto B12; }
-$t43 = namespace\__loadI328U($l0 + 150);
-$t44 = namespace\__loadI328U($l1 + 150);
-if ((($t43 !== $t44))) { goto B12; }
-$t46 = namespace\__loadI328U($l0 + 151);
-$t47 = namespace\__loadI328U($l1 + 151);
-if ((($t46 !== $t47))) { goto B12; }
-$t49 = namespace\__loadI32($l0 + 64);
-$l3 = (namespace\__loadI64($l0 + 72));
-$t51 = namespace\__loadI32($l1 + 64);
-$l4 = (namespace\__loadI64($l1 + 72));
-$s0 = (F866::run((($l3 === 0)) ? 1298688 : $t49, $l3, (($l4 === 0)) ? 1298688 : $t51, $l4));
+$t2 = (namespace\__loadI328U($l0));
+if ($t2 === 0) { goto B14; } elseif ($t2 === 1) { goto B13; } elseif ($t2 === 2) { goto B12; } elseif ($t2 === 3) { goto B11; } elseif ($t2 === 4) { goto B10; } elseif ($t2 === 5) { goto B9; } elseif ($t2 === 6) { goto B8; } elseif ($t2 === 7) { goto B7; } elseif ($t2 === 8) { goto B6; } elseif ($t2 === 9) { goto B5; } else { goto B14; }
+B14:
+if (((($l2 & 255) === 0))) { goto B3; }
+goto B4;
+B13:
+if (((($l2 & 255) !== 1))) { goto B4; }
+$t5 = namespace\__loadF64($l0 + 8);
+$t6 = namespace\__loadF64($l1 + 8);
+$t7 = namespace\__loadF64($l0 + 16);
+$t8 = namespace\__loadF64($l1 + 16);
+$s0 = ((int)(($t5 == $t6))) & ((int)(($t7 == $t8)));
 return $s0;
 B12:
-return 0;
+$t9 = namespace\__loadF64($l0 + 8);
+$t10 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 2))) & ((int)(($t9 == $t10)));
+return $s0;
+B11:
+if (((($l2 & 255) !== 3))) { goto B4; }
+$t12 = namespace\__loadF64($l0 + 8);
+$t13 = namespace\__loadF64($l1 + 8);
+$t14 = namespace\__loadF64($l0 + 16);
+$t15 = namespace\__loadF64($l1 + 16);
+$s0 = ((int)(($t12 == $t13))) & ((int)(($t14 == $t15)));
+return $s0;
+B10:
+$t16 = namespace\__loadF64($l0 + 8);
+$t17 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 4))) & ((int)(($t16 == $t17)));
+return $s0;
+B9:
+$t18 = namespace\__loadF64($l0 + 8);
+$t19 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 5))) & ((int)(($t18 == $t19)));
+return $s0;
+B8:
+if (((($l2 & 255) !== 6))) { goto B4; }
+$t21 = namespace\__loadF64($l0 + 8);
+$t22 = namespace\__loadF64($l1 + 8);
+$t23 = namespace\__loadF64($l0 + 16);
+$t24 = namespace\__loadF64($l1 + 16);
+$t25 = namespace\__loadF64($l0 + 24);
+$t26 = namespace\__loadF64($l1 + 24);
+$t27 = namespace\__loadF64($l0 + 32);
+$t28 = namespace\__loadF64($l1 + 32);
+$t29 = namespace\__loadF64($l0 + 40);
+$t30 = namespace\__loadF64($l1 + 40);
+$t31 = namespace\__loadF64($l0 + 48);
+$t32 = namespace\__loadF64($l1 + 48);
+$s0 = ((((((int)(($t21 == $t22))) & ((int)(($t23 == $t24)))) & ((int)(($t25 == $t26)))) & ((int)(($t27 == $t28)))) & ((int)(($t29 == $t30)))) & ((int)(($t31 == $t32)));
+return $s0;
+B7:
+$t33 = namespace\__loadF64($l0 + 8);
+$t34 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 7))) & ((int)(($t33 == $t34)));
+return $s0;
+B6:
+$t35 = namespace\__loadF64($l0 + 8);
+$t36 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 8))) & ((int)(($t35 == $t36)));
+return $s0;
+B5:
+$t37 = namespace\__loadF64($l0 + 8);
+$t38 = namespace\__loadF64($l1 + 8);
+$s0 = ((int)((($l2 & 255) === 9))) & ((int)(($t37 == $t38)));
+return $s0;
+B4:
+$s0 = 0;
+return $s0;
+B3:
+$t39 = namespace\__loadF64($l0 + 8);
+$t40 = namespace\__loadF64($l1 + 8);
+$t41 = namespace\__loadF64($l0 + 16);
+$t42 = namespace\__loadF64($l1 + 16);
+$t43 = namespace\__loadF64($l0 + 24);
+$t44 = namespace\__loadF64($l1 + 24);
+$t45 = namespace\__loadF64($l0 + 32);
+$t46 = namespace\__loadF64($l1 + 32);
+return ((((int)(($t39 == $t40))) & ((int)(($t41 == $t42)))) & ((int)(($t43 == $t44)))) & ((int)(($t45 == $t46)));
 }
 }

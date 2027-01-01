@@ -15,7 +15,7 @@ B12:
 namespace\f73(($l4 + 16) & 0xFFFFFFFF);
 B11:
 namespace\__storeI328($l4 + 8, 0);
-F1375::run($l0, $l1, $l2, ($l4 + 8) & 0xFFFFFFFF, 1244976);
+F1375::run($l0, $l1, $l2, ($l4 + 8) & 0xFFFFFFFF, 1245360);
 $__bloodpdfEngineG0 = ($l4 + 80) & 0xFFFFFFFF;
 }
 }

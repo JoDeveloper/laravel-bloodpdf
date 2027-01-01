@@ -2,7 +2,18 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2363 {
 public static function run($l0) {
-$l0 = ((namespace\__mul32((((($l0 * 5243) & 0xFFFFFFFF)) >> (19 & 31)), 4288413697)) + (($l0 << (16 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-return ((namespace\__mul32(((((($l0 * 103) & 0xFFFFFFFF)) >> (10 & 31)) & 983055), 4294964737)) + (($l0 << (8 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+namespace\__storeI64($l0 + 76, 1);
+namespace\__storeI64($l0 + 68, 0);
+namespace\__storeI64($l0 + 4, 0);
+namespace\__storeI32($l0, 1097744);
+namespace\__storeI64($l0 + 12, 0);
+namespace\__storeI32($l0 + 20, 0);
+namespace\__storeI64($l0 + 28, 0);
+namespace\__storeI32($l0 + 24, 1097744);
+namespace\__storeI64($l0 + 36, 0);
+namespace\__storeI32($l0 + 44, 0);
+namespace\__storeI64($l0 + 52, 0);
+namespace\__storeI32($l0 + 48, 1097744);
+namespace\__storeI64($l0 + 60, 0);
 }
 }

@@ -2,11 +2,22 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1678 {
 public static function run($l0) {
-if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
-$t2 = namespace\__loadI32((($l0 + 224) & 0xFFFFFFFF));
-$t3 = namespace\__loadI64((($l0 + 232) & 0xFFFFFFFF));
-$t4 = namespace\__loadI64((($l0 + 240) & 0xFFFFFFFF));
-F253::run($t2, $t3, $t4);
-B1:
+$t0 = namespace\__loadI32($l0 + 224);
+$t1 = namespace\__loadI64($l0 + 232);
+$t2 = namespace\__loadI64($l0 + 240);
+F873::run($t0, $t1, $t2);
+$t3 = namespace\__loadI32($l0 + 248);
+$t4 = namespace\__loadI64($l0 + 256);
+$t5 = namespace\__loadI64($l0 + 264);
+F252::run($t3, $t4, $t5);
+namespace\f64(($l0 + 272) & 0xFFFFFFFF);
+$t6 = namespace\__loadI32($l0 + 296);
+$t7 = namespace\__loadI64($l0 + 304);
+$t8 = namespace\__loadI64($l0 + 312);
+F385::run($t6, $t7, $t8);
+$t9 = namespace\__loadI32($l0 + 464);
+$t10 = namespace\__loadI64($l0 + 472);
+$t11 = namespace\__loadI64($l0 + 480);
+namespace\f346($t9, $t10, $t11);
 }
 }

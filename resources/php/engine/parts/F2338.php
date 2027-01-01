@@ -42,12 +42,12 @@ if ((!(($l1 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B6; }
 $l1 = ($l4 + ((($l1 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
 if (((((F2340::run($l1)) & 1) === 0))) { goto B8; }
 if ((((namespace\__loadI328U($l1 + 3079)) === 0))) { goto B8; }
-if (((F152::run($l1)) & 1)) { goto B8; }
-if (((((F2345::run(($l1 + 2696) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
-if (((((F2345::run(($l1 + 2712) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
-if (((((F2345::run(($l1 + 2728) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
+if (((F153::run($l1)) & 1)) { goto B8; }
+if (((((F2344::run(($l1 + 2696) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
+if (((((F2344::run(($l1 + 2712) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
+if (((((F2344::run(($l1 + 2728) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
 $l3 = ($l3 + 104) & 0xFFFFFFFF;
-if (((F2345::run(($l1 + 2744) & 0xFFFFFFFF)) & 1)) { continue 1; }
+if (((F2344::run(($l1 + 2744) & 0xFFFFFFFF)) & 1)) { continue 1; }
 break;
 }
 B8:

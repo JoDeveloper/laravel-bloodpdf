@@ -22,9 +22,9 @@ if ((($l6 !== ($t12 & 255)))) { goto B4; }
 $t14 = namespace\__loadI328U($l3 + 12);
 if ((($l6 !== ($t14 & 255)))) { goto B4; }
 $l0 = ($l0 + 8) & 0xFFFFFFFF;
-if (((((F104::run($l0, ($l1 + 8) & 0xFFFFFFFF)) & 1) === 0))) { goto B4; }
-if (((((F104::run($l0, ($l2 + 8) & 0xFFFFFFFF)) & 1) === 0))) { goto B4; }
-$l4 = (F104::run($l0, ($l3 + 8) & 0xFFFFFFFF));
+if (((((F105::run($l0, ($l1 + 8) & 0xFFFFFFFF)) & 1) === 0))) { goto B4; }
+if (((((F105::run($l0, ($l2 + 8) & 0xFFFFFFFF)) & 1) === 0))) { goto B4; }
+$l4 = (F105::run($l0, ($l3 + 8) & 0xFFFFFFFF));
 B4:
 return $l4;
 }

@@ -39,7 +39,7 @@ B44:
 $l6 = $l5;
 if ((!namespace\__ltu64(((\is_int($v64 = $l8 + 1) ? $v64 : namespace\__add64($l8, 1))), $l5))) { goto B42; }
 namespace\__store24($l2 + 8, 0, $l5, $l3);
-F2343::run(($l2 + 8) & 0xFFFFFFFF, $l5, $l5, 3619796181);
+F1893::run(($l2 + 8) & 0xFFFFFFFF, $l5, $l5, 3619796181);
 $l3 = (namespace\__loadI32($l2 + 8));
 $l6 = (namespace\__loadI64($l2 + 16));
 namespace\__store24($l0, (namespace\__loadI64($l2 + 24)), $l6, $l3);

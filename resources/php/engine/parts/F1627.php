@@ -1,9 +1,15 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1627 {
-public static function run($l0) {
-$l1 = $l0;
-$l1 = (((namespace\__shru64(($l1 & 61440), 12)) | ($l1 & 3840)) | (((($l0 << (12 & 31)) & 0xFFFFFFFF)) & 983040)) | (((($l0 << (24 & 31)) & 0xFFFFFFFF)) & 251658240);
-return namespace\__add64((namespace\__add64((namespace\__mul64(((namespace\__shru64(((\is_int($v64 = $l1 + 101058054) ? $v64 : namespace\__add64($l1, 101058054))), 4)) & 16843009), 7)), $l1)), 808464432);
+public static function run($l0, $l1) {
+global $__bloodpdfEngineG0;
+$l2 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+namespace\__storeI328($l2 + 15, (namespace\__loadI328U(((($l1 & 15) + 1244760) & 0xFFFFFFFF))));
+namespace\__storeI328($l2 + 14, (namespace\__loadI328U((((($l1 >> (4 & 31)) & 15) + 1244760) & 0xFFFFFFFF))));
+namespace\__storeI328($l2 + 13, (namespace\__loadI328U((((($l1 >> (8 & 31)) & 15) + 1244760) & 0xFFFFFFFF))));
+namespace\__storeI328($l2 + 12, (namespace\__loadI328U((((($l1 & 61440) >> (12 & 31)) + 1244760) & 0xFFFFFFFF))));
+F213::run($l0, ($l2 + 12) & 0xFFFFFFFF, 4);
+$__bloodpdfEngineG0 = ($l2 + 16) & 0xFFFFFFFF;
 }
 }

@@ -17,6 +17,16 @@ pub enum DataUriPayload {
 
 priv const IMG_MAX_DIM: u32 = 16384
 priv const IMG_MAX_PIXELS: u64 = 67108864 // 64M pixels safety limit
+// Keep the inflated scanlines and decoded color/mask planes bounded together.
+// The layout keeps decoded images for the whole document, so it applies the
+// separate document budget below when images are retained.
+pub const IMG_MAX_DECODE_BYTES: u64 = 8388608 // 8 MiB per decoded image
+pub const IMG_MAX_DOCUMENT_IMAGE_BYTES: u64 = 16777216 // 16 MiB retained image planes
+priv const IMG_MAX_DATA_URI_BYTES: u64 = 16777216 // Keep inline source and base64 scratch bounded
+
+pub fn decoded_image_bytes(img: DecodedImage) -> u64 {
+    img.data.len() + img.alpha.len() + img.palette.len()
+}
 
 // ============================================================================
 // Base64 & Percent Decoding
@@ -142,6 +152,9 @@ priv fn decode_data_uri_impl(id: u32, uri: str, allow_passthrough: bool) -> Data
     }
     if !std.text.eq_ignore_ascii_case(trimmed[0..5], "data:") {
         fail PdfError { message: "URI does not start with data:" }
+    }
+    if trimmed.len() > IMG_MAX_DATA_URI_BYTES {
+        fail PdfError { message: "data URI exceeds the memory limit" }
     }
     let comma_idx: u64 = 0
     let found_comma = for i in 5..trimmed.len() {
@@ -809,8 +822,6 @@ priv fn png_decode_idat(id: u32, move ch: PngChunks, move idat_vec: Vec<u8>, all
     let channels = png_channels(color_type)?
     let bits_per_pixel = channels * bit_depth.to_u64()
     let expected_raw_max = png_expected_raw_bytes(width, height, bits_per_pixel, interlace)
-    let raw = zlib_decompress_bounded(idat_vec.view_of(), expected_raw_max)?
-    let bpp = if bits_per_pixel >= 8 { bits_per_pixel / 8 } else { 1 }
 
     let is_gray = color_type == 0 || color_type == 4
     let has_trns_alpha = (color_type == 0 && trns.len() >= 2)
@@ -820,6 +831,15 @@ priv fn png_decode_idat(id: u32, move ch: PngChunks, move idat_vec: Vec<u8>, all
 
     let total_pixels = width.to_u64() * height.to_u64()
     let out_channels: u64 = if is_gray { 1 } else { 3 }
+    let decoded_bytes = total_pixels * (out_channels + if has_alpha { 1 } else { 0 })
+    if expected_raw_max > IMG_MAX_DECODE_BYTES
+        || decoded_bytes > IMG_MAX_DECODE_BYTES
+        || expected_raw_max > IMG_MAX_DECODE_BYTES - decoded_bytes
+    {
+        fail PdfError { message: "PNG decoded image exceeds the memory limit" }
+    }
+    let raw = zlib_decompress_bounded(idat_vec.view_of(), expected_raw_max)?
+    let bpp = if bits_per_pixel >= 8 { bits_per_pixel / 8 } else { 1 }
     let color_out = Vec.filled<u8>(total_pixels * out_channels, 0)
     let alpha_out: Vec<u8> = if has_alpha {
         Vec.filled<u8>(total_pixels, 255)
@@ -1168,6 +1188,10 @@ pub fn decode_bmp(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
     if data_off + stride * h64 > bytes.len() {
         fail PdfError { message: "BMP pixel data truncated" }
     }
+    let decoded_bytes = w64 * h64 * 3
+    if decoded_bytes > IMG_MAX_DECODE_BYTES {
+        fail PdfError { message: "BMP decoded image exceeds the memory limit" }
+    }
     let rgb = Vec.filled<u8>(w64 * h64 * 3, 0)
     let alpha: Vec<u8> = if bpp == 32 { Vec.filled<u8>(w64 * h64, 255) } else { [] }
     let has_trans = false
@@ -1277,6 +1301,10 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
         let w64 = width.to_u64()
         let h64 = height.to_u64()
         let total = w64 * h64
+        let decoded_bytes = total * (3u64 + if has_trans { 1u64 } else { 0u64 })
+        if decoded_bytes > IMG_MAX_DECODE_BYTES {
+            fail PdfError { message: "GIF decoded image exceeds the memory limit" }
+        }
         let idx_out = Vec.filled<u8>(total, 0)
 
         // Compact 4096-entry GIF LZW decoder
@@ -2267,6 +2295,8 @@ priv fn img_build_color_filter_mats(filters: [FilterOp]) -> Vec<f64> {
 
 priv fn img_unpack_8bit_png(src: DecodedImage, npix: u64, bpp: u64) -> Option<Vec<u8>> {
     let row_bytes = src.width.to_u64() * bpp
+    // A PDF passthrough image may still need pixels for a CSS filter or a crop.
+    if 2u64 * npix * bpp + src.height.to_u64() + 64u64 > IMG_MAX_DECODE_BYTES { return .None }
     let raw_opt: Option<Vec<u8>> = if src.data_is_flate {
         try { .Some(zlib_decompress_bounded(src.data.view_of(), npix * bpp + src.height.to_u64() + 64u64)?) }
         catch { PdfError { .. } => .None }

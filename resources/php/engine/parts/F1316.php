@@ -26,11 +26,11 @@ $l2 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((!(($l2 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B14; }
-F119::run($l1, $l0, $l2);
+F120::run($l1, $l0, $l2);
 $l2 = (namespace\__loadI64($l1 + 8));
 $l3 = 1;
 $l4 = (namespace\__loadI32($l1));
-if (((F1924::run($l4)) & 1)) { goto B13; }
+if (((F1927::run($l4)) & 1)) { goto B13; }
 $l3 = 1;
 if (((F80::run($l4)) & 1)) { goto B13; }
 if (((($l4 & 4294967168) === 2304))) { goto B13; }

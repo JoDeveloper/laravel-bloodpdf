@@ -87,6 +87,14 @@ final class PublicAssets
             return $this->cached($key, false);
         }
 
+        // Inline images travel to the renderer just like files we embed.
+        // Preserve the original quoting, whitespace and data URI spelling.
+        if (strncasecmp(ltrim($url), 'data:', 5) === 0) {
+            $this->charge(strlen($url));
+
+            return null;
+        }
+
         $uri = self::resolve($base, $url);
         if ($uri === null) {
             return null;

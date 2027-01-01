@@ -232,7 +232,7 @@ B312:
 $l23 = $l26;
 if ((($l26 > 65535))) { goto B273; }
 B311:
-$l15 = 1218988;
+$l15 = 1218868;
 $l14 = -2;
 $l20 = $l23 & 65535;
 while (true) {
@@ -584,9 +584,9 @@ $l14 = $l21;
 continue 1;
 }
 B275:
-namespace\f133(($l13 + 72) & 0xFFFFFFFF, $l25);
+namespace\f134(($l13 + 72) & 0xFFFFFFFF, $l25);
 $t157 = namespace\__loadI3216U((($l24 + 2) & 0xFFFFFFFF));
-namespace\f133(($l13 + 48) & 0xFFFFFFFF, $t157);
+namespace\f134(($l13 + 48) & 0xFFFFFFFF, $t157);
 continue 1;
 B274:
 namespace\f48(1158896503, 408);
@@ -602,7 +602,7 @@ B833:
 $l23 = $l26;
 if ((($l26 > 65535))) { continue 1; }
 B832:
-$l15 = 1218994;
+$l15 = 1218874;
 $l14 = -1;
 $l24 = $l23 & 65535;
 while (true) {
@@ -644,8 +644,8 @@ if ((($l20 !== $l24))) { continue 1; }
 break;
 }
 $t173 = namespace\__loadI32((((namespace\__loadI32($l13 + 72)) + (($l23 << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
-namespace\f133(($l13 + 24) & 0xFFFFFFFF, $t173);
-namespace\f133($l13, $l25);
+namespace\f134(($l13 + 24) & 0xFFFFFFFF, $t173);
+namespace\f134($l13, $l25);
 if ((!(($l14 ^ \PHP_INT_MIN) < ($l32 ^ \PHP_INT_MIN)))) { goto B904; }
 namespace\__storeI64($l13 + 80, $l14);
 B904:

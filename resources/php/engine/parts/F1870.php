@@ -15,7 +15,7 @@ $l5 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
 if ((!(($l5 ^ \PHP_INT_MIN) < ($t0 ^ \PHP_INT_MIN)))) { goto B6; }
 if (($addr = $l1 + 256) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l6 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
-F1549::run($l4, $l0);
+F1547::run($l4, $l0);
 $l1 = 0;
 if (($addr = $l0 + 102) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
 if ((((\ord($__bloodpdfEngineM[$addr])) !== 11))) { goto B19; }
@@ -41,7 +41,7 @@ if ((($l0 === 4294967295))) { goto B57; }
 if ((!(($l0 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B57; }
 $l1 = (namespace\__loadI32((((($l2 + ((($l0 * 696) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 656) & 0xFFFFFFFF)));
 B57:
-$l1 = (F1668::run($l5, $l1)) ^ 1;
+$l1 = (F1666::run($l5, $l1)) ^ 1;
 B19:
 $__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
 $s0 = $l1;

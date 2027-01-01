@@ -26,16 +26,16 @@ B17:
 $t4 = namespace\__loadI64($l1 + 264);
 if ((!(($l8 ^ \PHP_INT_MIN) < ($t4 ^ \PHP_INT_MIN)))) { goto B27; }
 $l8 = ((namespace\__loadI32($l1 + 256)) + ((($l8 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
-F142::run(($l7 + 272) & 0xFFFFFFFF, $l8, $l4);
-F143::run(($l7 + 240) & 0xFFFFFFFF, $l8);
-F507::run(($l7 + 208) & 0xFFFFFFFF, $l8, $l4);
+F143::run(($l7 + 272) & 0xFFFFFFFF, $l8, $l4);
+F144::run(($l7 + 240) & 0xFFFFFFFF, $l8);
+F568::run(($l7 + 208) & 0xFFFFFFFF, $l8, $l4);
 $l9 = (namespace\__loadF64($l7 + 280));
 $l10 = (namespace\__loadF64($l7 + 296));
 $l11 = (namespace\__loadF64($l7 + 248));
 $l12 = (namespace\__loadF64($l7 + 264));
 $l13 = (namespace\__loadF64($l7 + 216));
 $l14 = (namespace\__loadF64($l7 + 232));
-F1633::run(($l7 + 16) & 0xFFFFFFFF, $l1, $l2, $l3, $l8, ($l8 + 1448) & 0xFFFFFFFF, $l4, $l9, $l10, $l11, $l12, $l13, $l14);
+F1631::run(($l7 + 16) & 0xFFFFFFFF, $l1, $l2, $l3, $l8, ($l8 + 1448) & 0xFFFFFFFF, $l4, $l9, $l10, $l11, $l12, $l13, $l14);
 $l15 = $l11 + ($l12 + ($l10 + $l9));
 if ((((namespace\__loadI64($l7 + 16)) !== 1))) { goto B50; }
 $t15 = namespace\__loadI64($l7 + 24);
@@ -43,16 +43,16 @@ $l16 = \unpack('e', \pack('q', $t15))[1];
 goto B25;
 B50:
 if (((((int)(((namespace\__loadF64($l8 + 2928)) > (0.001)))) === 0))) { goto B26; }
-namespace\f508($l7, ($l8 + 1472) & 0xFFFFFFFF, $l5);
+namespace\f569($l7, ($l8 + 1472) & 0xFFFFFFFF, $l5);
 if ((((namespace\__loadI64($l7)) !== 1))) { goto B26; }
 $t20 = namespace\__loadI64($l7 + 8);
-$l16 = (F1721::run($l8, \unpack('e', \pack('q', $t20))[1], $l5, ($l7 + 272) & 0xFFFFFFFF, ($l7 + 240) & 0xFFFFFFFF));
+$l16 = (F1719::run($l8, \unpack('e', \pack('q', $t20))[1], $l5, ($l7 + 272) & 0xFFFFFFFF, ($l7 + 240) & 0xFFFFFFFF));
 goto B25;
 B27:
 namespace\f48(256447900, 6);
 namespace\__trap();
 B26:
-F942::run(($l7 + 168) & 0xFFFFFFFF, $l1, $l2, $l3, 0);
+F940::run(($l7 + 168) & 0xFFFFFFFF, $l1, $l2, $l3, 0);
 $l17 = 0.0;
 $l18 = 0.0;
 if (((((int)(($l14 >= (0.0)))) === 0))) { goto B76; }
@@ -118,10 +118,10 @@ $l16 = $l17;
 if ((($l17 != (0.0)))) { goto B25; }
 $l16 = 0.0;
 B25:
-$t43 = F1533::run($l1, $l2, $l3, $l8, $l16, $l4, $l9, $l10, $l11, $l12, $l13, $l14);
-F317::run(($l7 + 64) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, 1, $l15 + $t43);
+$t43 = F1531::run($l1, $l2, $l3, $l8, $l16, $l4, $l9, $l10, $l11, $l12, $l13, $l14);
+F319::run(($l7 + 64) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, 1, $l15 + $t43);
 $t44 = namespace\__loadI32($l7 + 152);
-F110::run(($l7 + 32) & 0xFFFFFFFF, $t44, ($l1 + 2000) & 0xFFFFFFFF);
+F111::run(($l7 + 32) & 0xFFFFFFFF, $t44, ($l1 + 2000) & 0xFFFFFFFF);
 $l4 = (namespace\__loadF64($l7 + 40));
 $l16 = (namespace\__loadF64($l7 + 56));
 $l13 = (namespace\__loadF64($l7 + 80));

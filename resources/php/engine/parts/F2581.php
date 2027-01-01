@@ -1,36 +1,48 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2581 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineG0;
-$l6 = 0;
-$l4 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$l5 = 0;
-if ((($l3 > 0))) { goto B7; }
-if ((($l3 === -5764607523034234880))) { goto B7; }
-$l5 = $l1;
-$l6 = $l2;
-goto B6;
-B7:
-$l6 = 0;
+public static function run($l0, $l1) {
+$l2 = 0;
 $l3 = 0;
-if ((($l2 === 0))) { goto B6; }
-if ((((23 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B20; }
-F2582::run($l4, $l1, $l2);
-$l3 = (namespace\__loadI64($l4 + 16));
-$l6 = (namespace\__loadI64($l4 + 8));
-$l5 = (namespace\__loadI64($l4));
-goto B6;
-B20:
-F2583::run(($l4 + 24) & 0xFFFFFFFF, $l1, $l2);
-$l3 = (namespace\__loadI64($l4 + 40));
-$l6 = (namespace\__loadI64($l4 + 32));
-$l5 = (namespace\__loadI64($l4 + 24));
-B6:
-namespace\__storeI64($l0 + 16, $l3);
-namespace\__storeI64($l0 + 8, $l6);
-namespace\__storeI64($l0, $l5);
-$__bloodpdfEngineG0 = ($l4 + 48) & 0xFFFFFFFF;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l2 = 0;
+if ((($l1 === 0))) { goto B8; }
+$l2 = 0;
+$l3 = 0;
+if ((((namespace\__loadI32(0 + 1297792)) !== 2))) { goto B7; }
+$l4 = (namespace\__loadI64(0 + 1297800));
+if (((((int)(($l4 === 0))) === 0))) { goto B16; }
+$l2 = 0;
+goto B8;
+B16:
+$l2 = 0;
+$l3 = 0;
+$l5 = ($l4 & 0xFFFFFFFF);
+if ((((namespace\__loadI64((($l5 + 56) & 0xFFFFFFFF))) !== 5210476010630239282))) { goto B7; }
+$l2 = 0;
+$l3 = (namespace\__loadI64((($l5 + 16) & 0xFFFFFFFF)));
+$l6 = (namespace\__loadI64((($l5 + 24) & 0xFFFFFFFF)));
+$l1 = (F2582::run($l1, $l3, $l6));
+if ((($l1 !== 0))) { goto B31; }
+$l1 = (F2582::run(0, $l3, $l6));
+B31:
+$l6 = $l1 & 65535;
+if ((($l6 === 0))) { goto B8; }
+$l3 = 0;
+if (((($l1 & 68719411200) === 0))) { goto B7; }
+$l2 = 0;
+$l3 = 0;
+$t14 = namespace\__loadI64(0 + 1297808);
+if ((!(($l6 ^ \PHP_INT_MIN) < ($t14 ^ \PHP_INT_MIN)))) { goto B7; }
+$l3 = (($l1 >> 16) & 281474976710655);
+$l2 = namespace\__add64(($l6 << (6 & 63)), $l4);
+goto B7;
+B8:
+$l3 = 0;
+B7:
+namespace\__storeI64($l0, $l2);
+namespace\__storeI64($l0 + 8, $l3);
 }
 }

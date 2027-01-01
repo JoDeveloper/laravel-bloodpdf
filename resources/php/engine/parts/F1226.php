@@ -45,16 +45,16 @@ B37:
 $t4 = namespace\__loadI64($l1 + 264);
 if ((!(($l10 ^ \PHP_INT_MIN) < ($t4 ^ \PHP_INT_MIN)))) { goto B51; }
 $l12 = ((namespace\__loadI32($l1 + 256)) + ((($l10 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
-F142::run(($l9 + 2464) & 0xFFFFFFFF, $l12, $l4);
-F143::run(($l9 + 2432) & 0xFFFFFFFF, $l12);
-F507::run(($l9 + 2400) & 0xFFFFFFFF, $l12, $l4);
+F143::run(($l9 + 2464) & 0xFFFFFFFF, $l12, $l4);
+F144::run(($l9 + 2432) & 0xFFFFFFFF, $l12);
+F568::run(($l9 + 2400) & 0xFFFFFFFF, $l12, $l4);
 $l13 = 0;
 $l14 = ($l1 + 1472) & 0xFFFFFFFF;
 F1385::run(($l9 + 888) & 0xFFFFFFFF, $l14, $l3, 0);
 $l15 = (namespace\__loadF64($l12 + 2928));
-namespace\f508(($l9 + 176) & 0xFFFFFFFF, ($l12 + 1448) & 0xFFFFFFFF, $l4);
+namespace\f569(($l9 + 176) & 0xFFFFFFFF, ($l12 + 1448) & 0xFFFFFFFF, $l4);
 $l16 = (namespace\__loadI64($l9 + 184));
-namespace\f508(($l9 + 160) & 0xFFFFFFFF, ($l12 + 1472) & 0xFFFFFFFF, $l5);
+namespace\f569(($l9 + 160) & 0xFFFFFFFF, ($l12 + 1472) & 0xFFFFFFFF, $l5);
 $l17 = (namespace\__loadF64($l9 + 2384));
 $l18 = (int)(($l17 > (0.001)));
 $l19 = (namespace\__loadI64($l9 + 160));
@@ -69,7 +69,7 @@ $t15 = namespace\__loadF64($l9 + 2472);
 $t16 = namespace\__loadF64($l9 + 2488);
 $t17 = namespace\__loadF64($l9 + 2440);
 $t18 = namespace\__loadF64($l9 + 2456);
-$l23 = (F509::run($t14, \unpack('e', \pack('q', $l16))[1], $t15, $t16, $t17, $t18));
+$l23 = (F570::run($t14, \unpack('e', \pack('q', $l16))[1], $t15, $t16, $t17, $t18));
 B79:
 $l17 = ($l18) ? $l17 : (2.0);
 $l18 = (int)(($l15 > (0.001)));
@@ -80,7 +80,7 @@ $t22 = namespace\__loadF64($l9 + 2464);
 $t23 = namespace\__loadF64($l9 + 2480);
 $t24 = namespace\__loadF64($l9 + 2432);
 $t25 = namespace\__loadF64($l9 + 2448);
-$l20 = (F1188::run($t21, $l21, $t22, $t23, $t24, $t25));
+$l20 = (F1187::run($t21, $l21, $t22, $t23, $t24, $t25));
 B94:
 $l17 = ($l18) ? $l15 : $l17;
 $l24 = ($l19 & 0xFFFFFFFF);
@@ -129,13 +129,13 @@ F1386::run(($l9 + 888) & 0xFFFFFFFF);
 B46:
 $l18 = ($l9 + 368) & 0xFFFFFFFF;
 $l26 = ($l9 + 336) & 0xFFFFFFFF;
-F1956::run(($l9 + 144) & 0xFFFFFFFF, $l12, $l7, $l8, $l22, $l23, $l13, $l20, $l24, $l21, $l15, $l25, $l17, $l4, $l5, ($l9 + 2464) & 0xFFFFFFFF, ($l9 + 2432) & 0xFFFFFFFF);
+F1959::run(($l9 + 144) & 0xFFFFFFFF, $l12, $l7, $l8, $l22, $l23, $l13, $l20, $l24, $l21, $l15, $l25, $l17, $l4, $l5, ($l9 + 2464) & 0xFFFFFFFF, ($l9 + 2432) & 0xFFFFFFFF);
 $l15 = (namespace\__loadF64($l9 + 152));
 $l20 = (namespace\__loadF64($l9 + 144));
-$l5 = (F619::run($l20));
+$l5 = (F678::run($l20));
 namespace\__storeI64($l9 + 864, 0);
 namespace\__storeI64($l9 + 856, 0);
-namespace\__storeF64($l9 + 880, (F619::run($l15)));
+namespace\__storeF64($l9 + 880, (F678::run($l15)));
 namespace\__storeF64($l9 + 872, $l5);
 namespace\__fill($__bloodpdfEngineM, ($l9 + 2528) & 0xFFFFFFFF, 0, 128);
 $t57 = namespace\__loadI32($l12 + 3028);
@@ -182,7 +182,7 @@ $t79 = namespace\__loadF64($l9 + 2472);
 $l30 = (namespace\__loadF64($l9 + 2456));
 $t81 = namespace\__loadF64($l9 + 2440);
 $l31 = ((($l20 + $l8) + $t79) + $l30) + $t81;
-F1958::run($l12, $l4, $l31, $l7, ($l9 + 2400) & 0xFFFFFFFF);
+F1961::run($l12, $l4, $l31, $l7, ($l9 + 2400) & 0xFFFFFFFF);
 namespace\__storeI64($l26, (namespace\__loadI64($l9 + 2464)));
 namespace\__storeI64($l26 + 8, (namespace\__loadI64($l9 + 2472)));
 namespace\__storeI64($l26 + 16, (namespace\__loadI64($l9 + 2480)));
@@ -195,9 +195,9 @@ namespace\__storeI64($l9 + 328, (namespace\__loadI64($l9 + 2424)));
 namespace\__storeI64($l9 + 320, (namespace\__loadI64($l9 + 2416)));
 namespace\__storeI64($l9 + 312, (namespace\__loadI64($l9 + 2408)));
 namespace\__storeI64($l9 + 304, (namespace\__loadI64($l9 + 2400)));
-$l7 = (F144::run(($l1 + 2000) & 0xFFFFFFFF, ($l9 + 304) & 0xFFFFFFFF));
+$l7 = (F145::run(($l1 + 2000) & 0xFFFFFFFF, ($l9 + 304) & 0xFFFFFFFF));
 namespace\__zero24($l9 + 656);
-F1978::run(($l9 + 2528) & 0xFFFFFFFF, $l14, $l3);
+F1982::run(($l9 + 2528) & 0xFFFFFFFF, $l14, $l3);
 $l4 = $l21 + ($l15 + $l17);
 if ((((namespace\__loadI328U($l9 + 2528)) === 1))) { goto B283; }
 $l32 = 0.0;
@@ -230,42 +230,42 @@ if ((!(($l11 ^ \PHP_INT_MIN) < ($l19 ^ \PHP_INT_MIN)))) { goto B321; }
 $t107 = namespace\__loadI32($l1 + 1616);
 $l13 = (($l12 * 28) & 0xFFFFFFFF);
 if ((((namespace\__loadI328U((((($t107 + $l13) & 0xFFFFFFFF) + 26) & 0xFFFFFFFF))) !== 1))) { goto B330; }
-F873::run(($l9 + 120) & 0xFFFFFFFF, $l14, $l12);
+F869::run(($l9 + 120) & 0xFFFFFFFF, $l14, $l12);
 $l19 = (namespace\__loadI64($l9 + 136));
 namespace\__storeI64($l9 + 296, $l19);
 namespace\__storeI64($l9 + 288, (namespace\__loadI64($l9 + 128)));
 namespace\__storeI64($l9 + 280, (namespace\__loadI64($l9 + 120)));
-$l18 = (F299::run(($l9 + 280) & 0xFFFFFFFF, 1248432));
+$l18 = (F300::run(($l9 + 280) & 0xFFFFFFFF, 1248816));
 if ((($l19 < 1))) { goto B346; }
 namespace\f64(($l9 + 280) & 0xFFFFFFFF);
 B346:
 if (((($l18 & 1) === 0))) { goto B330; }
-F2219::run(($l9 + 104) & 0xFFFFFFFF, $l14, $l12, 1243920);
+F2221::run(($l9 + 104) & 0xFFFFFFFF, $l14, $l12, 1244304);
 $l15 = (namespace\__loadF64($l9 + 112));
 $l16 = (namespace\__loadI64($l9 + 104));
-F2219::run(($l9 + 88) & 0xFFFFFFFF, $l14, $l12, 1243992);
+F2221::run(($l9 + 88) & 0xFFFFFFFF, $l14, $l12, 1244376);
 $l5 = (namespace\__loadF64($l9 + 96));
 $l27 = (namespace\__loadI64($l9 + 88));
-F2219::run(($l9 + 72) & 0xFFFFFFFF, $l14, $l12, 1246992);
+F2221::run(($l9 + 72) & 0xFFFFFFFF, $l14, $l12, 1247376);
 $l4 = (namespace\__loadF64($l9 + 80));
 $l19 = (namespace\__loadI64($l9 + 72));
-F2219::run(($l9 + 56) & 0xFFFFFFFF, $l14, $l12, 1240312);
+F2221::run(($l9 + 56) & 0xFFFFFFFF, $l14, $l12, 1240696);
 $l17 = $l21 * ((($l19 === 0)) ? (0.0) : $l4);
 if (((((int)(($l17 > (0.0)))) === 0))) { goto B330; }
 $t123 = namespace\__loadF64($l9 + 64);
 $t124 = namespace\__loadI64($l9 + 56);
 $l20 = $l23 * ((($t124 === 0)) ? (0.0) : $t123);
 if (((((int)(($l20 > (0.0)))) === 0))) { goto B330; }
-$l26 = (namespace\__loadI32($l1 + 3608));
+$l26 = (namespace\__loadI32($l1 + 3616));
 if ((($l26 > 255))) { goto B330; }
-$l18 = (namespace\__loadI32($l1 + 3612));
+$l18 = (namespace\__loadI32($l1 + 3620));
 $l12 = ($l18 + 10) & 0xFFFFFFFF;
 if ((($l12 < $l18))) { goto B320; }
 if ((($l12 > 560))) { goto B330; }
 $l4 = $l21 * (((($l16 === 0)) ? (0.0) : $l15) - $l32);
 $l15 = $l23 * (((($l27 === 0)) ? (0.0) : $l5) - $l33);
-namespace\__storeI32($l1 + 3612, $l12);
-namespace\__storeI32($l1 + 3608, ($l26 + 1) & 0xFFFFFFFF);
+namespace\__storeI32($l1 + 3620, $l12);
+namespace\__storeI32($l1 + 3616, ($l26 + 1) & 0xFFFFFFFF);
 $l12 = 4294967295;
 $l19 = (namespace\__loadI64($l1 + 1624));
 if ((!(($l11 ^ \PHP_INT_MIN) < ($l19 ^ \PHP_INT_MIN)))) { goto B393; }
@@ -283,7 +283,7 @@ $t137 = namespace\__loadI32($l1 + 1616);
 $l18 = (($l12 * 28) & 0xFFFFFFFF);
 if ((((namespace\__loadI328U((((($t137 + $l18) & 0xFFFFFFFF) + 26) & 0xFFFFFFFF))) !== 1))) { goto B413; }
 namespace\__zero24($l9 + 632);
-F753::run($l1, $l2, $l12, $l17, $l20, $l6, 0, 0.0, ($l9 + 632) & 0xFFFFFFFF);
+F748::run($l1, $l2, $l12, $l17, $l20, $l6, 0, 0.0, ($l9 + 632) & 0xFFFFFFFF);
 $l27 = (namespace\__loadI64($l9 + 648));
 $l35 = (namespace\__loadI64($l9 + 640));
 $l19 = $l35;
@@ -295,20 +295,20 @@ if ((($l19 === 0))) { goto B431; }
 namespace\__copy($__bloodpdfEngineM, ($l9 + 528) & 0xFFFFFFFF, $l12, 104);
 $t144 = namespace\__loadF64($l9 + 528);
 $t145 = namespace\__loadF64($l9 + 536);
-F112::run($l1, ($l9 + 528) & 0xFFFFFFFF, $l5 - $t144, ($l4 + $l15) - $t145);
+F113::run($l1, ($l9 + 528) & 0xFFFFFFFF, $l5 - $t144, ($l4 + $l15) - $t145);
 $l19 = (\is_int($v64 = $l19 + -1) ? $v64 : namespace\__add64($l19, -1));
 $l12 = ($l12 + 104) & 0xFFFFFFFF;
 $t146 = namespace\__loadF64($l9 + 552);
 $l4 = $l4 + $t146;
-namespace\f113(($l9 + 656) & 0xFFFFFFFF, ($l9 + 528) & 0xFFFFFFFF);
+namespace\f114(($l9 + 656) & 0xFFFFFFFF, ($l9 + 528) & 0xFFFFFFFF);
 continue 1;
 }
 B431:
-$l19 = (namespace\__loadI64(0 + 1298456));
+$l19 = (namespace\__loadI64(0 + 1298840));
 $l36 = $l19 & 4294967295;
-namespace\__storeI64(0 + 1298456, ((($l36 === 4294967295)) ? 4294967295 : ((\is_int($v64 = $l36 + 1) ? $v64 : namespace\__add64($l36, 1)))) | ($l19 & -4294967296));
-namespace\f153($l26, ($l26) ? ((($l27 === 0)) ? $l35 : 0) : $l35, $l27);
-namespace\__storeI6432(0 + 1298456, $l19);
+namespace\__storeI64(0 + 1298840, ((($l36 === 4294967295)) ? 4294967295 : ((\is_int($v64 = $l36 + 1) ? $v64 : namespace\__add64($l36, 1)))) | ($l19 & -4294967296));
+namespace\f154($l26, ($l26) ? ((($l27 === 0)) ? $l35 : 0) : $l35, $l27);
+namespace\__storeI6432(0 + 1298840, $l19);
 $l19 = (namespace\__loadI64($l1 + 1624));
 B413:
 $l12 = 4294967295;
@@ -317,14 +317,14 @@ $l12 = (namespace\__loadI32((((((namespace\__loadI32($l1 + 1616)) + $l18) & 0xFF
 continue 1;
 }
 B405:
-$l12 = (namespace\__loadI32($l1 + 3612));
+$l12 = (namespace\__loadI32($l1 + 3620));
 $l18 = ($l12 + 4294967286) & 0xFFFFFFFF;
 if ((($l18 > $l12))) { goto B318; }
-namespace\__storeI32($l1 + 3612, $l18);
-$l12 = (namespace\__loadI32($l1 + 3608));
+namespace\__storeI32($l1 + 3620, $l18);
+$l12 = (namespace\__loadI32($l1 + 3616));
 $l18 = ($l12 + 4294967295) & 0xFFFFFFFF;
 if ((($l18 > $l12))) { goto B317; }
-namespace\__storeI32($l1 + 3608, $l18);
+namespace\__storeI32($l1 + 3616, $l18);
 B330:
 $l12 = 4294967295;
 $l19 = (namespace\__loadI64($l1 + 1624));
@@ -337,15 +337,15 @@ namespace\__storeI64($l9 + 256, 0);
 namespace\__storeI64($l9 + 248, 0);
 namespace\__storeF64($l9 + 272, $l25);
 namespace\__storeF64($l9 + 264, $l31);
-F145::run(($l9 + 424) & 0xFFFFFFFF, 13, ($l9 + 248) & 0xFFFFFFFF, $l10, $l7, 0, 0, ($l9 + 656) & 0xFFFFFFFF);
+F146::run(($l9 + 424) & 0xFFFFFFFF, 13, ($l9 + 248) & 0xFFFFFFFF, $l10, $l7, 0, 0, ($l9 + 656) & 0xFFFFFFFF);
 if ((($l28 === 0))) { goto B496; }
-$l19 = (F147::run(($l9 + 424) & 0xFFFFFFFF, ($l1 + 3080) & 0xFFFFFFFF));
+$l19 = (F148::run(($l9 + 424) & 0xFFFFFFFF, ($l1 + 3080) & 0xFFFFFFFF));
 $l11 = (namespace\__loadI64($l1 + 3088));
 if ((!(($l19 ^ \PHP_INT_MIN) < ($l11 ^ \PHP_INT_MIN)))) { goto B316; }
 $l12 = (namespace\__loadI32($l1 + 3080));
 if ((((namespace\__loadI64($l1 + 3096)) !== 0))) { goto B507; }
 namespace\__store24($l9 + 2528, 0, $l11, $l12);
-namespace\f148(($l9 + 2528) & 0xFFFFFFFF, $l11, $l11, 3711649987);
+namespace\f149(($l9 + 2528) & 0xFFFFFFFF, $l11, $l11, 3711649987);
 $l12 = (namespace\__loadI32($l9 + 2528));
 $l11 = (namespace\__loadI64($l9 + 2536));
 namespace\__store24($l1 + 3080, (namespace\__loadI64($l9 + 2544)), $l11, $l12);
@@ -357,33 +357,33 @@ $l18 = ($l12 + 248) & 0xFFFFFFFF;
 $t171 = namespace\__loadI64($l18);
 $l26 = ($l12 + 256) & 0xFFFFFFFF;
 $t172 = namespace\__loadI64($l26);
-F349::run($t170, $t171, $t172);
+F351::run($t170, $t171, $t172);
 namespace\__storeI64($l26, $l29);
 namespace\__storeI64($l18, $l28);
 namespace\__storeI32((($l12 + 244) & 0xFFFFFFFF), $l24);
 namespace\__storeI32($l13, $l22);
 goto B495;
 B496:
-F349::run($l22, 0, $l29);
+F351::run($l22, 0, $l29);
 B495:
-F872::run($l1, ($l9 + 424) & 0xFFFFFFFF, $l3, $l6);
+F868::run($l1, ($l9 + 424) & 0xFFFFFFFF, $l3, $l6);
 if ((((namespace\__loadI32($l9 + 504)) === 0))) { goto B543; }
 $l12 = 0;
 namespace\__fill($__bloodpdfEngineM, ($l9 + 2528) & 0xFFFFFFFF, 0, 128);
 namespace\__storeI328($l9 + 2527, 0);
-F667::run(($l9 + 32) & 0xFFFFFFFF, $l14, $l3, ($l9 + 2528) & 0xFFFFFFFF, ($l9 + 2527) & 0xFFFFFFFF);
+F2222::run(($l9 + 32) & 0xFFFFFFFF, $l14, $l3, ($l9 + 2528) & 0xFFFFFFFF, ($l9 + 2527) & 0xFFFFFFFF);
 $l19 = (namespace\__loadI64($l9 + 48));
 namespace\__storeI64($l9 + 2512, $l19);
 namespace\__storeI64($l9 + 2504, (namespace\__loadI64($l9 + 40)));
 namespace\__storeI64($l9 + 2496, (namespace\__loadI64($l9 + 32)));
-F316::run(($l9 + 2528) & 0xFFFFFFFF);
-F674::run(($l9 + 192) & 0xFFFFFFFF, $l14, $l3, 1, ($l9 + 2496) & 0xFFFFFFFF);
+F318::run(($l9 + 2528) & 0xFFFFFFFF);
+F2223::run(($l9 + 192) & 0xFFFFFFFF, $l14, $l3, 1, ($l9 + 2496) & 0xFFFFFFFF);
 if ((($l19 < 1))) { goto B560; }
 namespace\f64(($l9 + 2496) & 0xFFFFFFFF);
 B560:
 if (((namespace\__loadI328U($l9 + 192)))) { goto B566; }
 $l19 = 0;
-$l1 = 1097352;
+$l1 = 1097744;
 $l11 = 0;
 goto B565;
 B566:

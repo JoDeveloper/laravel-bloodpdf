@@ -1,5 +1,14 @@
 namespace bloodpdf
 
+// A PDF is returned as an in-memory byte vector by the library API. Keep a
+// compact HTML document from expanding that vector without bound. The native
+// worker applies the same budget while streaming its pipe response.
+pub const MAX_PDF_OUTPUT_BYTES: u64 = 16_777_216u64
+
+priv fn pdf_output_exceeded(length: u64) -> bool {
+    length > MAX_PDF_OUTPUT_BYTES
+}
+
 // ============================================================================
 // bloodpdf v1.0.0 — Top-Level Render Orchestrator & Public Engine API
 // Pure Blood (caps: [], zero unsafe, 100% deterministic output).
@@ -106,6 +115,7 @@ priv fn register_doc_fonts(
 priv fn prepare_margin_images(mut sheet: Stylesheet, mut images: Vec<DecodedImage>, mut cache: ImageCache, mut warnings: Vec<str>) {
     let ids = Map.new<str, u32>()
     let next = highest_image_id(images.view_of()) + 1u32
+    let used = sum_layout_image_bytes(images.view_of())
     for pi in 0..sheet.page_rules.len() {
         for bi in 0..sheet.page_rules[pi].margin_boxes.len() {
             let layers = std.mem.take(mut sheet.page_rules[pi].margin_boxes[bi].backgrounds)
@@ -114,6 +124,10 @@ priv fn prepare_margin_images(mut sheet: Stylesheet, mut images: Vec<DecodedImag
                 if url.is_empty() { continue }
                 if ids.lookup(url) is .Some(id) {
                     layers[i].image_id = .Some(id)
+                    continue
+                }
+                if used >= IMG_MAX_DOCUMENT_IMAGE_BYTES {
+                    warnings.push("margin image decode failed: document image budget exceeded")
                     continue
                 }
                 let payload = try { cache.resolve_src(next, url)? } catch {
@@ -125,6 +139,12 @@ priv fn prepare_margin_images(mut sheet: Stylesheet, mut images: Vec<DecodedImag
                 if move payload is .Some(data) {
                     warn_unsupported_image(data, "margin image", mut warnings)
                     if move data is DataUriPayload.Image { image } {
+                        let size = decoded_image_bytes(image)
+                        if size > IMG_MAX_DOCUMENT_IMAGE_BYTES - used {
+                            warnings.push("margin image decode failed: document image budget exceeded")
+                            continue
+                        }
+                        used += size
                         layers[i].image_id = .Some(next)
                         ids.insert(move url, next)
                         images.push(move image)
@@ -360,6 +380,7 @@ priv fn render_dom_impl(
         )
         let p1_templates = PageTemplates.prepare(
             options, meta.title, measure_first_page(sheet, options), mut p1_fonts, mut ext_images, mut p1_warnings,
+            sum_layout_image_bytes(p1_layout.images.view_of()),
         )
         let p1_paged = paginate_document_compressed(
             move p1_layout.root,
@@ -403,6 +424,7 @@ priv fn render_dom_impl(
     prepare_margin_images(mut sheet, mut layout_out.images, mut ext_images, mut warnings)
     let templates = PageTemplates.prepare(
         options, meta.title, measure_first_page(sheet, options), mut fonts, mut ext_images, mut warnings,
+        sum_layout_image_bytes(layout_out.images.view_of()),
     )
 
     let compress = options.compress
@@ -447,6 +469,7 @@ priv fn render_dom_impl(
             prepare_margin_images(mut sheet, mut layout_out.images, mut ext_images, mut warnings)
             templates = PageTemplates.prepare(
                 options, meta.title, measure_first_page(sheet, options), mut fonts, mut ext_images, mut warnings,
+                sum_layout_image_bytes(layout_out.images.view_of()),
             )
             paged = paginate_document_compressed(
                 move layout_out.root,
@@ -467,6 +490,10 @@ priv fn render_dom_impl(
                 move layout_out.running_pages,
             )
         }
+    }
+    if paged.output_limit_hit {
+        warnings.push("pdf output exceeds the 16 MiB limit")
+        return RenderResult { pdf_bytes: [], page_count: 0u32, warnings: move warnings }
     }
     let extra_imgs = std.mem.take(mut paged.extra_images)
     for eimg in move extra_imgs {
@@ -596,13 +623,21 @@ pub fn StreamingRenderer.require_full_layout(mut r: StreamingRenderer) -> () {
     r.parser.disable_streaming()
 }
 
-pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> RenderResult {
-    while r.finish_step_with_fonts(mut fonts) {}
-    let result = RenderResult {
-        page_count: r.page_count()
-        pdf_bytes: r.take_output_chunk()
-        warnings: std.mem.take(mut r.warnings)
+priv fn sr_take_document(mut r: StreamingRenderer) -> RenderResult {
+    // The last finish step may produce the entire fallback document.
+    let page_count = r.page_count()
+    let warnings = std.mem.take(mut r.warnings)
+    if pdf_output_exceeded(r.output_len()) {
+        r.clear_output()
+        warnings.push("pdf output exceeds the 16 MiB limit")
+        return RenderResult { page_count, pdf_bytes: [], warnings: move warnings }
     }
+    RenderResult { page_count, pdf_bytes: r.take_output_chunk(), warnings: move warnings }
+}
+
+pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> RenderResult {
+    while !pdf_output_exceeded(r.output_len()) && r.finish_step_with_fonts(mut fonts) {}
+    let result = sr_take_document(mut r)
     fonts.reset_render_state()
     if std.mem.take(mut r.batch_options) is .Some(options) {
         let cached = std.mem.take(mut r.cached_styles)
@@ -733,8 +768,10 @@ priv fn sr_process_batch(
         prepare_margin_images(mut sheet, mut layout_out.images, mut ext_images, mut r.warnings)
         r.templates = PageTemplates.prepare(
             r.options, r.meta.title, measure_first_page(sheet, r.options), mut fonts, mut ext_images, mut r.warnings,
+            sum_layout_image_bytes(layout_out.images.view_of()),
         )
         if move layout_out.lazy_ctx is .Some(lazy) {
+            lazy.reserved_image_bytes = r.templates.image_bytes()
             if is_table_rows {
                 r.prev_row_bot = lazy_table_prepare_streaming_batch0(mut lazy, 0u64, layout_out.style_pool)
             }
@@ -1129,19 +1166,8 @@ priv fn render_html_impl(
     r.push_html_owned_with_registries(move html, mut fonts, mut ext_images)
     // The whole PDF accumulates in the writer's own buffer and is moved out once at the end
     // (taking chunks into a second growing buffer would hold the output twice).
-    while r.finish_step_with_registries(mut fonts, mut ext_images) {}
-    let pdf_bytes = if !r.active {
-        std.mem.take(mut r.fallback_bytes)
-    } else {
-        r.take_output_chunk()
-    }
-    let page_count = r.page_count()
-    let warnings = std.mem.take(mut r.warnings)
-    RenderResult {
-        pdf_bytes: move pdf_bytes
-        page_count
-        warnings: move warnings
-    }
+    while !pdf_output_exceeded(r.output_len()) && r.finish_step_with_registries(mut fonts, mut ext_images) {}
+    sr_take_document(mut r)
 }
 
 // Page-margin boxes inherit from the page context, which inherits from the root element

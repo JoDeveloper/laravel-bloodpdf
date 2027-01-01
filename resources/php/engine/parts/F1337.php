@@ -41,7 +41,7 @@ B23:
 F1317::run(($l7 + 48) & 0xFFFFFFFF, $l1, $l2, ((int)(($l4 == (0.0)))) & ((int)((($l5 & 255) !== 1))), $l0);
 $l0 = (namespace\__loadI32($l7 + 48));
 $l9 = (namespace\__loadI64($l7 + 56));
-F1341::run(($l7 + 24) & 0xFFFFFFFF, $l1, (($l9 === 0)) ? 1298688 : $l0, $l9);
+F1341::run(($l7 + 24) & 0xFFFFFFFF, $l1, (($l9 === 0)) ? 1299072 : $l0, $l9);
 if ((((namespace\__loadI64($l7 + 64)) === 0))) { goto B71; }
 namespace\f85($l0);
 B71:
@@ -53,7 +53,7 @@ $t39 = F1340::run($t36, $t37, $l3, $t38);
 $l4 = ($l4 * ((float)$t35)) + $t39;
 goto B8;
 B9:
-$l4 = (F1184::run($l0, $l1, $l2, $l3, $l4, $l5, $l6));
+$l4 = (F1183::run($l0, $l1, $l2, $l3, $l4, $l5, $l6));
 B8:
 $__bloodpdfEngineG0 = ($l7 + 80) & 0xFFFFFFFF;
 $s0 = $l4;

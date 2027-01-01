@@ -8,7 +8,7 @@ $l6 = 0;
 $l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
 namespace\__storeI328($l4 + 31, 0);
-F925::run($l4, $l1, $l2, $l3, ($l4 + 31) & 0xFFFFFFFF);
+F921::run($l4, $l1, $l2, $l3, ($l4 + 31) & 0xFFFFFFFF);
 $l3 = (namespace\__loadI32($l4 + 4));
 $l5 = (namespace\__loadI64($l4 + 8));
 $l6 = (namespace\__loadI64($l4 + 16));

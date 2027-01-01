@@ -15,11 +15,11 @@ $l4 = ($l1) ? ((float)$l1) : (1000.0);
 if ((($l2 <= (0.0)))) { goto B16; }
 $l2 = (namespace\__fdiv((\floor((($l2 * (133.33333333333334)) + (5.0E-5)))), (100.0))) * (0.75);
 B16:
-$t5 = namespace\__loadI3216S($l3 + 24);
-$l2 = (F1344::run($l2 * (1.3333333333333333), -((float)($t5 >= 0x80000000 ? $t5 - 0x100000000 : $t5)), $l4)) * (-0.75);
+$t5 = namespace\__loadI3216S($l3 + 22);
+$l2 = (F1344::run($l2 * (1.3333333333333333), (float)($t5 >= 0x80000000 ? $t5 - 0x100000000 : $t5), $l4)) * (0.75);
 goto B6;
 B7:
-$t7 = namespace\__loadI3216S($l3 + 24);
+$t7 = namespace\__loadI3216S($l3 + 22);
 $l2 = $l2 * (namespace\__fdiv(((float)($t7 >= 0x80000000 ? $t7 - 0x100000000 : $t7)), (1000.0)));
 B6:
 $__bloodpdfEngineG0 = ($l3 + 48) & 0xFFFFFFFF;

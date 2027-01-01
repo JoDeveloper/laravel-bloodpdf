@@ -1,12 +1,16 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F844 {
-public static function run($l0, $l1) {
-$l2 = \abs($l1);
-if ((namespace\__ltu64(9218868437227405312, (\unpack('q', \pack('e', $l2))[1])))) { goto B0; }
-if ((($l2 == (INF)))) { goto B0; }
-$l0 = (namespace\__sat_s64(((namespace\f372($l1, -1000000000.0, 1000000000.0)) * (1024.0)))) ^ $l0;
+public static function run($l0, $l1, $l2, $l3) {
+if (((($l0 & 255) !== 1))) { goto B0; }
+$l0 = 0;
+if (((($l2 & 255) !== 1))) { goto B4; }
+if (((($l1 & 16777215) !== ($l3 & 16777215)))) { goto B4; }
+$l0 = (int)((($l1 ^ $l3) < 16777216));
+B4:
+$s0 = $l0;
+return $s0;
 B0:
-return (\is_int($v64 = $l0 * 1099511628211) ? $v64 : namespace\__mul64($l0, 1099511628211));
+return $l2 ^ 1;
 }
 }

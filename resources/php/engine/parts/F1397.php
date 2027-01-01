@@ -8,7 +8,7 @@ $l2 = ($__bloodpdfEngineG0 - 624) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
 namespace\__storeI328($l2, 24);
 namespace\__copy($__bloodpdfEngineM, ($l2 + 8) & 0xFFFFFFFF, $l1, 616);
-F922::run($l0, $l2);
+F918::run($l0, $l2);
 $__bloodpdfEngineG0 = ($l2 + 624) & 0xFFFFFFFF;
 }
 }

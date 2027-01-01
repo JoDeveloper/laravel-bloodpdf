@@ -1,7 +1,12 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2564 {
-public static function run($l0, $l1) {
-return (namespace\__loadI6432U((((($l0 & 0xFFFFFFFF)) + (($l1 & 0xFFFFFFFF))) & 0xFFFFFFFF)));
+public static function run($l0) {
+$l1 = (namespace\__loadI64(0 + 1297496));
+if ((($l1 !== -1))) { goto B1; }
+F24::run(15, $l0);
+namespace\__trap();
+B1:
+namespace\__storeI64(0 + 1297496, (\is_int($v64 = $l1 + 1) ? $v64 : namespace\__add64($l1, 1)));
 }
 }

@@ -1,100 +1,45 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1506 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0.0;
-$l4 = 0.0;
-$t1 = (namespace\__loadI328U($l1 + 48));
-if ($t1 === 0) { goto B8; } elseif ($t1 === 1) { goto B11; } elseif ($t1 === 2) { goto B10; } elseif ($t1 === 3) { goto B9; } elseif ($t1 === 4) { goto B5; } elseif ($t1 === 5) { goto B4; } elseif ($t1 === 6) { goto B7; } elseif ($t1 === 7) { goto B6; } elseif ($t1 === 8) { goto B12; } else { goto B8; }
-B12:
-$l2 = 3;
-if ((((namespace\__loadI328U($l1 + 55)) === 3))) { goto B18; }
-$l2 = ((namespace\__loadI328U($l1 + 56)) + 1) & 0xFFFFFFFF;
-B18:
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI328($l0 + 48, 1);
-namespace\__storeI328($l0 + 24, $l2);
-namespace\__storeF64($l0 + 40, (namespace\__loadF64($l1 + 40)));
-namespace\__storeF64($l0 + 32, (namespace\__loadF64($l1)));
-return;
-B11:
-$l3 = (namespace\__loadF64($l1));
-namespace\__storeI328($l0 + 48, 0);
-namespace\__storeI64($l0 + 40, 0);
-$l3 = (F619::run($l3));
-namespace\__storeF64($l0 + 32, $l3);
-namespace\__storeI328($l0 + 24, 1);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeF64($l0 + 8, $l3);
-namespace\__storeI328($l0, 1);
-return;
-B10:
-namespace\__storeI328($l0 + 48, 0);
-namespace\__storeI64($l0 + 40, 0);
-namespace\__storeI328($l0 + 24, 2);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI328($l0, 2);
-$l3 = (namespace\__loadF64($l1));
-namespace\__storeF64($l0 + 32, $l3);
-namespace\__storeF64($l0 + 8, $l3);
-return;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+$l6 = 0;
+$l7 = 0;
+$l8 = 0.0;
+$l6 = 0;
+$l7 = 0;
+$t0 = (($l1 & 255) + 4294967295) & 0xFFFFFFFF;
+if ($t0 === 0) { goto B8; } elseif ($t0 === 1) { goto B9; } elseif ($t0 === 2) { goto B7; } else { goto B6; }
 B9:
-namespace\__storeI328($l0 + 48, 0);
-namespace\__storeI328($l0 + 24, 3);
-namespace\__storeI328($l0, 3);
-$l3 = (namespace\__loadF64($l1 + 40));
-namespace\__storeF64($l0 + 40, $l3);
-$l4 = (namespace\__loadF64($l1));
-namespace\__storeF64($l0 + 32, $l4);
-namespace\__storeF64($l0 + 16, $l3);
-namespace\__storeF64($l0 + 8, $l4);
-return;
+$l7 = 0;
+if (((($l4 & 255) === 0))) { goto B6; }
+$l3 = 0.0;
+$l2 = (namespace\__fdiv($l2, (100.0))) * $l5;
+if (((((int)(($l2 >= (0.0)))) === 0))) { goto B17; }
+$l3 = $l2;
+if ((($l2 != (0.0)))) { goto B17; }
+$l3 = 0.0;
+B17:
+$l7 = \unpack('q', \pack('e', $l3))[1];
+$l6 = 1;
+goto B6;
 B8:
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI328($l0 + 24, 0);
-namespace\__storeI64($l0 + 32, 0);
-namespace\__storeI64($l0 + 40, 0);
-namespace\__storeI328($l0 + 48, 0);
-return;
+$l7 = \unpack('q', \pack('e', $l2))[1];
+$l6 = 1;
+goto B6;
 B7:
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI328($l0, 5);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI64($l0 + 32, 0);
-namespace\__storeI328($l0 + 24, 5);
-namespace\__storeI64($l0 + 40, 0);
-namespace\__storeI328($l0 + 48, 0);
-return;
+$l7 = 0;
+if (((($l4 & 255) === 0))) { goto B6; }
+$l8 = 0.0;
+$l2 = $l2 + ((namespace\__fdiv($l3, (100.0))) * $l5);
+if (((((int)(($l2 >= (0.0)))) === 0))) { goto B38; }
+$l8 = $l2;
+if ((($l2 != (0.0)))) { goto B38; }
+$l8 = 0.0;
+B38:
+$l7 = \unpack('q', \pack('e', $l8))[1];
+$l6 = 1;
 B6:
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI328($l0, 6);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI64($l0 + 32, 0);
-namespace\__storeI328($l0 + 24, 6);
-namespace\__storeI64($l0 + 40, 0);
-namespace\__storeI328($l0 + 48, 0);
-return;
-B5:
-namespace\__storeI64($l0 + 8, 0);
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI328($l0 + 48, 0);
-namespace\__storeI64($l0 + 40, 0);
-namespace\__storeI328($l0 + 24, 4);
-namespace\__storeF64($l0 + 32, (namespace\__loadF64($l1)));
-return;
-B4:
-namespace\__storeI328($l0 + 48, 0);
-namespace\__storeF64($l0 + 40, (namespace\__loadF64($l1 + 32)));
-namespace\__storeF64($l0 + 32, (namespace\__loadF64($l1 + 16)));
-namespace\__storeI328($l0 + 24, (namespace\__loadI328U($l1 + 55)));
-namespace\__storeF64($l0 + 16, (namespace\__loadF64($l1 + 24)));
-namespace\__storeF64($l0 + 8, (namespace\__loadF64($l1 + 8)));
-namespace\__storeI328($l0, (namespace\__loadI328U($l1 + 54)));
+namespace\__storeI64($l0 + 8, $l7);
+namespace\__storeI64($l0, $l6);
 }
 }

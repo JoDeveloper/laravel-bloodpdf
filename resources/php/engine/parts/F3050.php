@@ -9,25 +9,25 @@ B7:
 $t2 = ($l1 + 4294967290) & 0xFFFFFFFF;
 if ($t2 === 0) { goto B14; } elseif ($t2 === 1) { goto B13; } else { goto B1; }
 B14:
-F3232::run(($l0 + 16) & 0xFFFFFFFF);
+F3231::run(($l0 + 16) & 0xFFFFFFFF);
 return;
 B13:
-F3232::run(($l0 + 16) & 0xFFFFFFFF);
+F3231::run(($l0 + 16) & 0xFFFFFFFF);
 return;
 B6:
 namespace\f73(($l0 + 8) & 0xFFFFFFFF);
 return;
 B5:
-F3232::run(($l0 + 8) & 0xFFFFFFFF);
+F3231::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 B4:
-F3232::run(($l0 + 8) & 0xFFFFFFFF);
+F3231::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 B3:
-F3232::run(($l0 + 8) & 0xFFFFFFFF);
+F3231::run(($l0 + 8) & 0xFFFFFFFF);
 return;
 B2:
-F3064::run(($l0 + 8) & 0xFFFFFFFF);
+F3061::run(($l0 + 8) & 0xFFFFFFFF);
 B1:
 }
 }

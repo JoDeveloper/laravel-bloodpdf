@@ -1,12 +1,11 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F102 {
-public static function run($l0) {
-$t0 = namespace\__loadI32($l0);
-$t1 = namespace\__loadI64($l0 + 8);
-$t2 = namespace\__loadI64($l0 + 16);
-F2935::run($t0, $t1, $t2);
-namespace\f64(($l0 + 24) & 0xFFFFFFFF);
-namespace\f64(($l0 + 48) & 0xFFFFFFFF);
+public static function run($l0, $l1) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+namespace\__storeI328($l0 + 484, (int)((((((namespace\__loadI328U($l1 + 72)) + 4294967295) & 0xFFFFFFFF) & 255) < 6)));
+$l0 = ($l0 + 488) & 0xFFFFFFFF;
+F103::run($l0);
+namespace\__copy($__bloodpdfEngineM, $l0, $l1, 80);
 }
 }

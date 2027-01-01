@@ -2,14 +2,8 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F811 {
 public static function run($l0, $l1) {
-$l2 = 0.0;
-$l2 = 0.0;
-if (((($l1 & 255) < 2))) { goto B2; }
-if (((((int)(($l0 >= (0.0)))) === 0))) { goto B2; }
-$l2 = $l0;
-if ((($l0 != (0.0)))) { goto B2; }
-$l2 = 0.0;
-B2:
-return $l2;
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$t0 = namespace\f74($l0, 80, 2263002861);
+namespace\__copy($__bloodpdfEngineM, $t0, $l1, 80);
 }
 }

@@ -5,7 +5,7 @@ public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineG0;
 $l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l3;
-F2630::run($l3, $l0, $l1, $l2);
+F2636::run($l3, $l0, $l1, $l2);
 $l2 = (namespace\__loadI64($l3));
 $__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
 return (($l2 === 1)) ? 11 : 13;

@@ -130,6 +130,7 @@ pub struct LazyTableContext {
     pub collect_anchor_texts: bool = false
     pub anchor_texts: Map<str, str> = Map.new()
     pub min_img_id: u32 = 0u32
+    pub reserved_image_bytes: u64 = 0u64
     pub marker_styles: Map<u32, u32> = Map.new()
     pub first_line_styles: Map<u32, u32> = Map.new()
     pub first_letter_styles: Map<u32, u32> = Map.new()
@@ -312,6 +313,7 @@ priv struct LayoutState {
     initial_cb: Rect
     named_page_dims: Vec<(str, f64, f64)>
     images: Vec<DecodedImage>
+    image_bytes: u64 = 0u64
     image_cache: Map<str, u32>
     ext_images: ImageCache
     fixed_boxes: Vec<LayoutBox>
@@ -601,7 +603,21 @@ priv fn vpush_open_rec(mut dst: Vec<OpenInlineRec>, move v: OpenInlineRec) -> ()
 priv fn vpush_chrome_frame(mut dst: Vec<ActiveChromeFrame>, move v: ActiveChromeFrame) -> () { dst.push(move v) }
 priv fn vpush_table_cell(mut dst: Vec<TableCellInfo>, move v: TableCellInfo) -> () { dst.push(move v) }
 priv fn vpush_table_row(mut dst: Vec<TableRowInfo>, move v: TableRowInfo) -> () { dst.push(move v) }
-priv fn vpush_image(mut dst: Vec<DecodedImage>, move v: DecodedImage) -> () { dst.push(move v) }
+priv fn push_layout_image(mut state: LayoutState, move image: DecodedImage) -> bool {
+    let bytes = decoded_image_bytes(image)
+    if bytes > IMG_MAX_DOCUMENT_IMAGE_BYTES || state.image_bytes > IMG_MAX_DOCUMENT_IMAGE_BYTES - bytes {
+        return false
+    }
+    state.image_bytes += bytes
+    state.images.push(move image)
+    true
+}
+
+priv fn sum_layout_image_bytes(images: [DecodedImage]) -> u64 {
+    let total = 0u64
+    for image in images { total += decoded_image_bytes(image) }
+    total
+}
 priv fn vpush_bidi_seg(mut dst: Vec<BidiAtomSeg>, v: BidiAtomSeg) -> () { dst.push(v) }
 priv fn vpush_open_rec_vec(mut dst: Vec<Vec<OpenInlineRec>>, move v: Vec<OpenInlineRec>) -> () { dst.push(move v) }
 priv fn vpush_u8(mut dst: Vec<u8>, v: u8) -> () { dst.push(v) }
@@ -1799,6 +1815,11 @@ pub fn merge_layout_warnings(mut out: Vec<str>, move warnings: Vec<str>) {
 }
 
 priv fn resolve_layout_image(mut state: LayoutState, src: str, background: bool) -> Option<DataUriPayload> {
+    if state.image_bytes >= IMG_MAX_DOCUMENT_IMAGE_BYTES {
+        let kind = if background { "bg-image" } else { "img" }
+        vpush_str(mut state.warnings, "$kind decode failed: document image budget exceeded")
+        return .None
+    }
     let max_id: u32 = state.images.len().to_u32()
     for im in state.images {
         if im.id > max_id { max_id = im.id }
@@ -1853,9 +1874,13 @@ priv fn decode_background_tile(
         let .Some(payload) = move decoded else { return .None }
         match move payload {
             DataUriPayload.Image { image } => {
-                id = .Some(image.id)
-                state.image_cache.insert(url.clone(), image.id)
-                vpush_image(mut state.images, move image)
+                let assigned_id = image.id
+                if !push_layout_image(mut state, move image) {
+                    vpush_str(mut state.warnings, "bg-image decode failed: document image budget exceeded")
+                    return .None
+                }
+                id = .Some(assigned_id)
+                state.image_cache.insert(url.clone(), assigned_id)
             }
             DataUriPayload.Svg { source } => {
                 let (dom, root) = svg_parse_mini_dom(source)
@@ -4038,8 +4063,11 @@ priv fn resolve_image_source(mut state: LayoutState, src: str) -> Option<LayoutI
         match move payload {
             DataUriPayload.Image { image } => {
                 let assigned_id = image.id
+                if !push_layout_image(mut state, move image) {
+                    vpush_str(mut state.warnings, "img decode failed: document image budget exceeded")
+                    return .None
+                }
                 state.image_cache.insert(src.clone(), assigned_id)
-                vpush_image(mut state.images, move image)
                 assigned_id
             }
             DataUriPayload.Svg { source } => return .Some(LayoutImageSource.Svg { source })
@@ -4299,9 +4327,12 @@ priv fn layout_img_element(
                         }
                         let new_id = max_id + 1u32
                         if apply_css_color_filters_to_decoded_image(src_img, s.filters.view_of(), new_id) is .Some(filtered) {
-                            vpush_image(mut state.images, move filtered)
-                            final_id = new_id
-                            img_color_filtered = true
+                            if push_layout_image(mut state, move filtered) {
+                                final_id = new_id
+                                img_color_filtered = true
+                            } else {
+                                vpush_str(mut state.warnings, "image memory budget exceeded")
+                            }
                         }
                     }
                 }
@@ -13996,8 +14027,11 @@ priv fn decode_list_marker_image_at(
             let iw = image.width.to_f64() * 0.75
             let ih = image.height.to_f64() * 0.75
             if state.image_cache.lookup(url) is .Some(cached) { img_id = cached } else {
+                if !push_layout_image(mut state, move image) {
+                    vpush_str(mut state.warnings, "img decode failed: document image budget exceeded")
+                    return .None
+                }
                 state.image_cache.insert(url.clone(), img_id)
-                vpush_image(mut state.images, move image)
             }
             let mx = if use_origin { 0.0 } else if is_rtl { cr_w + 5.25 } else { -(iw + 5.25) }
             let my = if use_origin { 0.0 } else { bl_rel_y - ih }
@@ -26404,6 +26438,7 @@ priv fn lazy_ctx_into_layout_state(
         counter_styles: std.mem.take(mut lazy.counter_styles)
         rem_pt: dom.root_font_size * 0.75
     }
+    let image_bytes = lazy.reserved_image_bytes + sum_layout_image_bytes(images.view_of())
     LayoutState {
         min_img_id: lazy.min_img_id
         dom: move dom
@@ -26416,6 +26451,7 @@ priv fn lazy_ctx_into_layout_state(
         initial_cb: lazy.initial_cb
         named_page_dims: []
         images: std.mem.take(mut images)
+        image_bytes
         image_cache: move sp.image_cache
         ext_images: move sp.ext_images
         fixed_boxes: []
@@ -28781,6 +28817,7 @@ priv fn layout_document_impl(
             next.lazy_tables_enabled = enable_lazy_tables
             next.streaming_col_hints = move state.streaming_col_hints
             next.images = move state.images
+            next.image_bytes = state.image_bytes
             next.image_cache = move state.image_cache
             next.warnings = move state.warnings
             next.target_pages = move state.target_pages
@@ -28997,6 +29034,7 @@ pub fn relayout_running_element(
     state.runs = std.mem.replace(mut run_pool, TextRunPool.new())
     state.extras = std.mem.take(mut extras)
     state.images = std.mem.take(mut ctx.images)
+    state.image_bytes = sum_layout_image_bytes(state.images.view_of())
     state.image_cache = std.mem.replace(mut ctx.image_cache, Map.new<str, u32>())
     state.initial_cb = ctx.initial_cb
     state.target_pages = ctx.target_pages.clone()
@@ -29057,7 +29095,7 @@ pub fn relayout_box_at_width(
     state.named_page_dims = std.mem.take(mut ctx.named_page_dims)
     state.record_relayout_nodes = true
     for i in 0..images.len() {
-        vpush_image(mut state.images, images[i].clone())
+        if !push_layout_image(mut state, images[i].clone()) { break }
     }
     let box = layout_element(mut state, mut fonts, node_id, avail_w, avail_h, "", .None)
     let box_e = state.edges.edges[box.edges_id.to_u64()]

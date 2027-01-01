@@ -31,10 +31,10 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l8 === 0))) { goto B23; }
 if ((!(($l10 ^ \PHP_INT_MIN) < ($l9 ^ \PHP_INT_MIN)))) { goto B38; }
-F1158::run(($l4 + 32) & 0xFFFFFFFF, $l2, $l10);
+F1157::run(($l4 + 32) & 0xFFFFFFFF, $l2, $l10);
 if (($addr = $l4 + 62) < 0 || $addr + 2 > $__bloodpdfEngineN) namespace\__oob($addr);
 $t8 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
-F141::run(($l4 + 12) & 0xFFFFFFFF, $l2, $t8);
+F142::run(($l4 + 12) & 0xFFFFFFFF, $l2, $t8);
 if (($addr = $l4 + 24) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
 if (((((\ord($__bloodpdfEngineM[$addr])) & 16) === 0))) { goto B38; }
 $l11 = 1;

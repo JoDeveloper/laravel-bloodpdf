@@ -32,6 +32,8 @@ final class RouteAssets
 
     public function embed(string $html): string
     {
+        InlineImages::check($html);
+
         return HtmlTags::rewrite($html, $this->tag(...));
     }
 
@@ -77,16 +79,14 @@ final class RouteAssets
         if ($name === 'img' || $name === 'image') {
             $key = $name === 'img' ? 'src' : (isset($attrs['href']) ? 'href' : 'xlink:href');
             $source = $attrs[$key] ?? '';
-            if (strncasecmp(ltrim($source), 'data:', 5) !== 0) {
-                $changes[$key] = $this->assets->data($this->base, $source, imageOnly: true);
-                if ($changes[$key] === null && isset($attrs['srcset'])) {
-                    // Fall back to the first available candidate. Commas in data URLs belong to that URL.
-                    preg_match_all('~(?:^|,)\s*(data:\S++|[^\s,]++)[^,]*~i', $attrs['srcset'], $candidates);
-                    foreach ($candidates[1] as $url) {
-                        $changes[$key] = $this->assets->data($this->base, $url, imageOnly: true);
-                        if ($changes[$key] !== null) {
-                            break;
-                        }
+            $changes[$key] = $this->assets->data($this->base, $source, imageOnly: true);
+            if ($changes[$key] === null && isset($attrs['srcset']) && strncasecmp(ltrim($source), 'data:', 5) !== 0) {
+                // Fall back to the first available candidate. Commas in data URLs belong to that URL.
+                preg_match_all('~(?:^|,)\s*(data:\S++|[^\s,]++)[^,]*~i', $attrs['srcset'], $candidates);
+                foreach ($candidates[1] as $url) {
+                    $changes[$key] = $this->assets->data($this->base, $url, imageOnly: true);
+                    if ($changes[$key] !== null) {
+                        break;
                     }
                 }
             }

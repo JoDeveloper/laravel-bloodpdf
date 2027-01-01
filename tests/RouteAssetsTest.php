@@ -8,6 +8,8 @@ use Illuminate\Foundation\Vite;
 use Illuminate\Foundation\ViteException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Vite as ViteFacade;
+use JoDeveloper\LaravelPdf\Assets\InlineImages;
+use JoDeveloper\LaravelPdf\Assets\PublicAssets;
 use JoDeveloper\LaravelPdf\Assets\RouteAssets;
 use JoDeveloper\LaravelPdf\Assets\Woff2;
 use JoDeveloper\LaravelPdf\BundledBinaries;
@@ -309,6 +311,33 @@ final class RouteAssetsTest extends TestCase
         $this->expectException(RenderException::class);
         $this->expectExceptionMessage('exceed 16 MiB');
         $this->embed('<img src="/big.png">');
+    }
+
+    public function test_inline_and_local_images_spend_the_same_route_budget(): void
+    {
+        $this->files->dumpFile(public_path('pixel.png'), 'a');
+        $assets = new RouteAssets('https://localhost/');
+        $files = (new \ReflectionProperty($assets, 'assets'))->getValue($assets);
+        $remaining = new \ReflectionProperty($files, 'remaining');
+        $inline = 'DaTa:image/png;base64,YQ==';
+        $remaining->setValue($files, 4 * strlen($inline));
+        $html = '<img src="'.$inline.'"><svg><image xlink:href="'.$inline.'"/></svg>'
+            .'<style>p{background:url("'.$inline.'")}</style>';
+        self::assertSame($html, $assets->embed($html));
+        self::assertStringContainsString('data:image/png;base64,YQ==', $assets->embed('<img src="/pixel.png">'));
+        self::assertSame(0, $remaining->getValue($files));
+        $this->expectException(RenderException::class);
+        $assets->embed('<img src="'.$inline.'">');
+    }
+
+    public function test_template_and_body_data_urls_share_a_budget_before_rendering(): void
+    {
+        // Reuse the same string to exercise the aggregate limit with one allocation.
+        $image = '<img src="data&#58;image/png;base64,'.str_repeat('A', intdiv(PublicAssets::MAX_BYTES, 3)).'">';
+        InlineImages::check($image, $image);
+        $this->expectException(RenderException::class);
+        $this->expectExceptionMessage('exceed 16 MiB');
+        InlineImages::check($image, $image, $image);
     }
 
     public function test_oversized_import_chains_stop_before_unbounded_growth(): void

@@ -20,7 +20,7 @@ F7::run($l0, $l1);
 $l2 = ($l1 + $l2) & 0xFFFFFFFF;
 B17:
 $l1 = ($l2 + $l0) & 0xFFFFFFFF;
-$t6 = namespace\__loadI32(0 + 1292740);
+$t6 = namespace\__loadI32(0 + 1293124);
 if ((($l1 >= $t6))) { goto B26; }
 if (($addr = $l1) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l3 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
@@ -33,7 +33,7 @@ F8::run($l0, $l2);
 B5:
 return;
 B4:
-F12::run(1097356);
+F12::run(1097748);
 namespace\__trap();
 }
 }

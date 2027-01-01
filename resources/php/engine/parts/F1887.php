@@ -11,17 +11,17 @@ if ((($l1 != (0.0)))) { goto B9; }
 $l3 = 1.0;
 goto B4;
 B9:
-$l1 = (F2752::run($l1, 0.0));
-$l3 = (F2751::run($l3, 0.0));
+$l1 = (F2758::run($l1, 0.0));
+$l3 = (F2757::run($l3, 0.0));
 goto B4;
 B5:
 if (((((int)(($l3 < (67108864.0)))) === 0))) { goto B23; }
-F2759::run(($l2 + 72) & 0xFFFFFFFF, $l1);
+F2765::run(($l2 + 72) & 0xFFFFFFFF, $l1);
 if ((((namespace\__loadI328U($l2 + 88)) !== 1))) { goto B22; }
 $t7 = namespace\__loadI64($l2 + 80);
 $t8 = namespace\__loadF64($l2 + 96);
 $t9 = namespace\__loadF64($l2 + 104);
-F2774::run($l2, $t7, $t8, $t9);
+F2780::run($l2, $t7, $t8, $t9);
 $l3 = (namespace\__loadF64($l2 + 8));
 $l1 = (namespace\__loadF64($l2));
 goto B4;
@@ -32,16 +32,16 @@ $l3 = NAN;
 goto B4;
 B22:
 $t13 = namespace\__loadF64($l2 + 72);
-F2775::run(($l2 + 16) & 0xFFFFFFFF, $l1, $t13);
+F2781::run(($l2 + 16) & 0xFFFFFFFF, $l1, $t13);
 $l3 = (namespace\__loadF64($l2 + 24));
 $l1 = (namespace\__loadF64($l2 + 16));
 goto B4;
 B21:
-F2760::run(($l2 + 48) & 0xFFFFFFFF, $l3);
+F2766::run(($l2 + 48) & 0xFFFFFFFF, $l3);
 $t16 = namespace\__loadI64($l2 + 48);
 $t17 = namespace\__loadF64($l2 + 56);
 $t18 = namespace\__loadF64($l2 + 64);
-F2774::run(($l2 + 32) & 0xFFFFFFFF, $t16, $t17, $t18);
+F2780::run(($l2 + 32) & 0xFFFFFFFF, $t16, $t17, $t18);
 $l3 = (namespace\__loadF64($l2 + 32));
 $l1 = (($l1 < (0.0))) ? (-$l3) : $l3;
 $l3 = (namespace\__loadF64($l2 + 40));

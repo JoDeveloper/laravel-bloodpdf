@@ -151,6 +151,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let renderer = bloodpdf.StreamingRenderer.new(move render_opts)
         if full_layout.len() > 0 { renderer.require_full_layout() }
         let input = std.bytes.Bytes.with_capacity(65536u64)
+        let emitted: u64 = 0u64
         while true {
             input.clear()
             if std.sys.Stdio.read_in_max(mut input, 65536u64)? == 0u64 {
@@ -158,24 +159,36 @@ pub fn main() -> u8 fails { std.sys.IoError } {
             }
             renderer.push_html_chunk(input.view_of())
             if renderer.output_len() >= 65536u64 {
-                let chunk = renderer.take_output_chunk()
-                std.sys.Stdio.write_out(chunk.view_of())?
+                if !write_pdf_chunk(mut renderer, mut emitted)? { return 2 }
             }
         }
-
-        while renderer.finish_step() {
-            if renderer.output_len() > 0u64 {
-                let chunk = renderer.take_output_chunk()
-                std.sys.Stdio.write_out(chunk.view_of())?
-            }
+        while true {
+            let more = renderer.finish_step()
+            if !write_pdf_chunk(mut renderer, mut emitted)? { return 2 }
+            if !more { break }
         }
-        if renderer.output_len() > 0u64 {
-            let chunk = renderer.take_output_chunk()
-            std.sys.Stdio.write_out(chunk.view_of())?
+        if emitted == 0u64 {
+            std.sys.Stdio.eprintln("bloodpdf: renderer returned an empty PDF")
+            return 2
         }
         report_image_warnings(renderer.warnings(), 0u64)?
         0
     }
+}
+
+// Reject a failed writer or an oversized cumulative response before taking
+// the next chunk. This also covers the final, non-streamed layout pass.
+priv fn write_pdf_chunk(mut renderer: bloodpdf.StreamingRenderer, mut emitted: u64) -> bool needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let size = renderer.output_len()
+    if size == 0u64 { return true }
+    if size > bloodpdf.MAX_PDF_OUTPUT_BYTES - emitted {
+        std.sys.Stdio.eprintln("bloodpdf: PDF output exceeds the 16 MiB limit")
+        return false
+    }
+    let chunk = renderer.take_output_chunk()
+    std.sys.Stdio.write_out(chunk.view_of())?
+    emitted += chunk.len()
+    true
 }
 
 // Emit at most one fixed code per category per PDF. Never forward image data or URLs.
@@ -257,8 +270,12 @@ priv fn render_batch(options: bloodpdf.RenderOptions, mut fonts: bloodpdf.FontRe
         report_image_warnings(result.warnings.view_of(), index)?
         index += 1u64
         let pdf = move result.pdf_bytes
-        if pdf.len() > 4294967295u64 {
-            std.sys.Stdio.eprintln("batch PDF exceeds the frame size limit")
+        if pdf.is_empty() {
+            std.sys.Stdio.eprintln("bloodpdf: renderer returned an empty PDF")
+            return 2
+        }
+        if pdf.len() > bloodpdf.MAX_PDF_OUTPUT_BYTES {
+            std.sys.Stdio.eprintln("bloodpdf: PDF output exceeds the 16 MiB limit")
             return 2
         }
         header.clear()

@@ -1,39 +1,34 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F826 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-if ((($l2 >= 256))) { goto B7; }
-$l3 = ($l2 + 1) & 0xFFFFFFFF;
-$l4 = (namespace\__loadI64($l0 + 40));
-$l2 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l4 === 0))) { goto B7; }
-$t3 = namespace\__loadI64($l1 + 264);
-$l5 = ((namespace\__loadI32($l0 + 32)) + $l2) & 0xFFFFFFFF;
-$l6 = (namespace\__loadI32((($l5 + 84) & 0xFFFFFFFF)));
-if ((!(($l6 ^ \PHP_INT_MIN) < ($t3 ^ \PHP_INT_MIN)))) { goto B18; }
-if (((((namespace\__loadI328U((((((namespace\__loadI32($l1 + 256)) + ((($l6 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 3036) & 0xFFFFFFFF))) & 6) === 2))) { goto B26; }
-$l6 = 1;
-if ((((namespace\__loadI328U((($l5 + 102) & 0xFFFFFFFF))) === 6))) { goto B6; }
-if (((F826::run($l5, $l1, $l3)) & 1)) { goto B6; }
-B26:
-$l4 = (\is_int($v64 = $l4 + -1) ? $v64 : namespace\__add64($l4, -1));
-$l2 = ($l2 + 104) & 0xFFFFFFFF;
-continue 1;
-B18:
-break;
-}
-namespace\f48(1839466551, 12);
-namespace\__trap();
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, $l17) {
+$l18 = 0.0;
+if (((($l6 & 1) === 0))) { goto B2; }
+F815::run($l0, $l2, $l3, $l4, $l5, 0, 1);
+B2:
+if (((($l7 & 1) === 0))) { goto B7; }
+$t2 = F471::run($l0);
+$t3 = namespace\__loadF64($l0 + 3152);
+$l5 = $t2 + $t3;
+if (((($l12 & 255) === 0))) { goto B13; }
+$l18 = (namespace\__loadF64($l0 + 3144));
+if ((($l18 < $l5))) { goto B16; }
+if ((($l5 != $l5))) { goto B16; }
+if ((($l18 != $l5))) { goto B13; }
+$l5 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l5))[1]) | (\unpack('q', \pack('e', $l18))[1]))))[1];
+goto B13;
+B16:
+$l5 = $l18;
+B13:
+F672::run($l0, $l1, $l4, $l8, $l9, $l5, $l10, $l11, 0);
 B7:
-$l6 = 0;
-B6:
-return $l6;
+if (((((F484::run($l12)) & 1) === 0))) { goto B33; }
+F627::run($l0, $l12);
+goto B32;
+B33:
+F485::run($l0);
+B32:
+$t11 = namespace\__loadI6432U($l0 + 3224);
+F488::run($l0, $l13, $l14, $l15, $l16, $l17, $t11);
 }
 }

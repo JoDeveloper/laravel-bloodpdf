@@ -56,11 +56,11 @@ namespace\__fill($__bloodpdfEngineM, ($l10 + 264) & 0xFFFFFFFF, 0, 48);
 namespace\__storeI32($l10 + 340, 4294967295);
 namespace\__storeI64($l10 + 332, -1);
 namespace\__storeI328($l10 + 345, 0);
-namespace\__storeI32($l10 + 168, 1097352);
+namespace\__storeI32($l10 + 168, 1097744);
 namespace\__storeI64($l10 + 172, 0);
 namespace\__storeI64($l10 + 180, 0);
 namespace\__storeI32($l10 + 188, 0);
-F1176::run($l0, $l10);
+F1175::run($l0, $l10);
 $__bloodpdfEngineG0 = ($l10 + 352) & 0xFFFFFFFF;
 }
 }

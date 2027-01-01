@@ -1,51 +1,20 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2789 {
-public static function run($l0) {
-$l1 = (namespace\__loadI328U($l0));
-$t1 = ($l1 + 4294967275) & 0xFFFFFFFF;
-if ($t1 === 0) { goto B6; } elseif ($t1 === 1) { goto B5; } elseif ($t1 === 2) { goto B4; } elseif ($t1 === 3) { goto B3; } elseif ($t1 === 4) { goto B2; } else { goto B7; }
-B7:
-$t2 = ($l1 + 4294967290) & 0xFFFFFFFF;
-if ($t2 === 0) { goto B14; } elseif ($t2 === 1) { goto B13; } else { goto B1; }
-B14:
-$t3 = namespace\__loadI32($l0 + 16);
-$t4 = namespace\__loadI64($l0 + 24);
-$t5 = namespace\__loadI64($l0 + 32);
-F2098::run($t3, $t4, $t5);
-return;
-B13:
-$t6 = namespace\__loadI32($l0 + 16);
-$t7 = namespace\__loadI64($l0 + 24);
-$t8 = namespace\__loadI64($l0 + 32);
-F2098::run($t6, $t7, $t8);
-return;
-B6:
-namespace\f64(($l0 + 8) & 0xFFFFFFFF);
-return;
-B5:
-$t9 = namespace\__loadI32($l0 + 8);
-$t10 = namespace\__loadI64($l0 + 16);
-$t11 = namespace\__loadI64($l0 + 24);
-F2098::run($t9, $t10, $t11);
-return;
-B4:
-$t12 = namespace\__loadI32($l0 + 8);
-$t13 = namespace\__loadI64($l0 + 16);
-$t14 = namespace\__loadI64($l0 + 24);
-F2098::run($t12, $t13, $t14);
-return;
-B3:
-$t15 = namespace\__loadI32($l0 + 8);
-$t16 = namespace\__loadI64($l0 + 16);
-$t17 = namespace\__loadI64($l0 + 24);
-F2098::run($t15, $t16, $t17);
-return;
-B2:
-$t18 = namespace\__loadI32($l0 + 8);
-$t19 = namespace\__loadI64($l0 + 16);
-$t20 = namespace\__loadI64($l0 + 24);
-F2093::run($t18, $t19, $t20);
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l7 = ($l6 & 0xFFFFFFFF);
+if ((($l7 === 0))) { goto B1; }
+namespace\__copy($__bloodpdfEngineM, (((\is_int($v64 = $l3 + $l2) ? $v64 : namespace\__add64($l3, $l2))) & 0xFFFFFFFF), ($l5 & 0xFFFFFFFF), $l7);
 B1:
+$l6 = (\is_int($v64 = $l6 + $l3) ? $v64 : namespace\__add64($l6, $l3));
+namespace\__storeI64((((($l1 & 0xFFFFFFFF)) + 8) & 0xFFFFFFFF), $l6);
+if ((namespace\__ltu64(($l4 | $l6), 2147483648))) { goto B9; }
+namespace\__trap();
+B9:
+namespace\__storeI64($l0 + 16, $l4);
+namespace\__storeI64($l0 + 8, $l6);
+namespace\__storeI6432($l0, $l2);
+namespace\__storeI6432($l0 + 4, (($l2 >> 32) & 4294967295));
 }
 }

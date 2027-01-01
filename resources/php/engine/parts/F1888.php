@@ -9,7 +9,7 @@ $l8 = 0.0;
 $l4 = 0.0;
 $l5 = sqrt(((($l0 * $l0) + ($l1 * $l1)) * (($l2 * $l2) + ($l3 * $l3))));
 if ((($l5 <= (1.0E-12)))) { goto B5; }
-$l5 = (namespace\f372(namespace\__fdiv((($l0 * $l2) + ($l1 * $l3)), $l5), -1.0, 1.0));
+$l5 = (namespace\f374(namespace\__fdiv((($l0 * $l2) + ($l1 * $l3)), $l5), -1.0, 1.0));
 $l4 = \abs($l5);
 $l6 = \unpack('q', \pack('e', $l4))[1];
 if ((namespace\__ltu64($l6, 4607182418800017408))) { goto B10; }

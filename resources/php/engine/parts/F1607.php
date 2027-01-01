@@ -2,52 +2,35 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1607 {
 public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0;
-$l3 = (($l1 === 0)) ? 1298688 : $l0;
-$l4 = (($l1 >> 4) & 1152921504606846975);
-$l5 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l5 === $l4))) { goto B8; }
-$l6 = 0;
-$l7 = 16;
-$l8 = $l3;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l7 === 0))) { goto B16; }
-$l7 = (\is_int($v64 = $l7 + -1) ? $v64 : namespace\__add64($l7, -1));
-$t2 = F835::run($l8, $l2);
-$l6 = $l6 | ($t2 & 1);
-$l8 = ($l8 + 24) & 0xFFFFFFFF;
-continue 1;
-}
-B16:
-$l3 = ($l3 + 384) & 0xFFFFFFFF;
-$l5 = (\is_int($v64 = $l5 + 1) ? $v64 : namespace\__add64($l5, 1));
-if (((($l6 & 255) === 0))) { continue 1; }
-break;
-}
-$l6 = 1;
-goto B7;
-B8:
-$l7 = namespace\__add64(($l1 & -281474976710641), 1);
-$l8 = ((((namespace\__mul32((($l4 & 0xFFFFFFFF)), 384)) + $l0) & 0xFFFFFFFF) + 4294967272) & 0xFFFFFFFF;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l7 = (\is_int($v64 = $l7 + -1) ? $v64 : namespace\__add64($l7, -1));
-if (((((int)(($l7 === 0))) === 0))) { goto B41; }
-$s0 = 0;
+if (($l1)) { goto B0; }
+$s0 = (int)(($l0 === $l2));
 return $s0;
-B41:
-$l6 = 1;
-$l8 = ($l8 + 24) & 0xFFFFFFFF;
-if (((((F835::run($l8, $l2)) & 1) === 0))) { continue 1; }
-break;
-}
+B0:
+$t1 = (int)((($l0 >= 0x80000000 ? $l0 - 0x100000000 : $l0) < ($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2)));
+$l2 = ($l0 - $l2) & 0xFFFFFFFF;
+if ((($t1 !== ((int)((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) < namespace\__s32(0))))))) { goto B10; }
+if (((($l1 >= 0x80000000 ? $l1 - 0x100000000 : $l1) < namespace\__s32(1)))) { goto B15; }
+if (((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) > namespace\__s32(4294967295)))) { goto B9; }
+goto B6;
+B15:
+if (((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) >= namespace\__s32(1)))) { goto B6; }
+if ((($l2 === 2147483648))) { goto B8; }
+if ((($l1 === 2147483648))) { goto B7; }
+$s0 = (int)(((namespace\__remu(((0 - $l2) & 0xFFFFFFFF), ((0 - $l1) & 0xFFFFFFFF))) === 0));
+return $s0;
+B10:
+namespace\f45(1244961753, 14);
+namespace\__trap();
+B9:
+$s0 = (int)(((namespace\__remu($l2, $l1)) === 0));
+return $s0;
+B8:
+namespace\f45(1244961753, 36);
+namespace\__trap();
 B7:
-return $l6;
+namespace\f45(1244961753, 38);
+namespace\__trap();
+B6:
+return 0;
 }
 }

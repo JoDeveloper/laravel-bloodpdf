@@ -11,7 +11,7 @@ $l6 = 0;
 $l7 = 0;
 $l2 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-if ((((namespace\__loadI32($l0 + 3596)) === $l1))) { goto B10; }
+if ((((namespace\__loadI32($l0 + 3604)) === $l1))) { goto B10; }
 $l3 = (namespace\__loadI64($l0 + 3288));
 $l4 = ($l2 + 8) & 0xFFFFFFFF;
 $l5 = (namespace\__loadI32($l0 + 3272));
@@ -50,7 +50,7 @@ namespace\f64(($l2 + 40) & 0xFFFFFFFF);
 continue 1;
 }
 B21:
-namespace\__storeI32($l0 + 3596, $l1);
+namespace\__storeI32($l0 + 3604, $l1);
 B10:
 $__bloodpdfEngineG0 = ($l2 + 128) & 0xFFFFFFFF;
 }

@@ -20,7 +20,7 @@ namespace\__storeF64($l7 + 64, $l5);
 namespace\__storeF64($l7 + 56, $l5);
 namespace\__storeF64($l7 + 48, $l5);
 namespace\__storeF64($l7 + 40, $l5);
-F922::run($l0, $l7);
+F918::run($l0, $l7);
 $__bloodpdfEngineG0 = ($l7 + 624) & 0xFFFFFFFF;
 }
 }

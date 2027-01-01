@@ -12,7 +12,7 @@ $l3 = $l3 & 1;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l2 === 0))) { goto B7; }
-F484::run(($l4 + 8) & 0xFFFFFFFF, $l0);
+F549::run(($l4 + 8) & 0xFFFFFFFF, $l0);
 if (((namespace\__loadI328U($l4 + 8)))) { goto B13; }
 namespace\__copy($__bloodpdfEngineM, ($l4 + 152) & 0xFFFFFFFF, $l5, 136);
 if ((($l3 === 0))) { goto B18; }
@@ -20,7 +20,7 @@ $t4 = namespace\f74($l1, 136, 1724786551);
 namespace\__copy($__bloodpdfEngineM, $t4, ($l4 + 152) & 0xFFFFFFFF, 136);
 goto B13;
 B18:
-F171::run(($l4 + 152) & 0xFFFFFFFF);
+F172::run(($l4 + 152) & 0xFFFFFFFF);
 B13:
 $l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
 continue 1;

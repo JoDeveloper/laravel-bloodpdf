@@ -11,30 +11,30 @@ if ((((13 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B6; }
 $t2 = ($l3 & 0xFFFFFFFF);
 if ($t2 === 0) { goto B15; } elseif ($t2 === 1) { goto B6; } elseif ($t2 === 2) { goto B6; } elseif ($t2 === 3) { goto B14; } elseif ($t2 === 4) { goto B13; } elseif ($t2 === 5) { goto B12; } elseif ($t2 === 6) { goto B6; } elseif ($t2 === 7) { goto B11; } elseif ($t2 === 8) { goto B16; } elseif ($t2 === 9) { goto B6; } elseif ($t2 === 10) { goto B6; } elseif ($t2 === 11) { goto B6; } elseif ($t2 === 12) { goto B6; } elseif ($t2 === 13) { goto B10; } else { goto B15; }
 B16:
-if (((F1258::run($l0, $l1, $l2, 1220504)) & 1)) { goto B20; }
-if (((((F1258::run($l0, $l1, $l2, 1220552)) & 1) === 0))) { goto B6; }
+if (((F1258::run($l0, $l1, $l2, 1220384)) & 1)) { goto B20; }
+if (((((F1258::run($l0, $l1, $l2, 1220432)) & 1) === 0))) { goto B6; }
 B20:
 $s0 = 3;
 return $s0;
 B15:
-$s0 = ((F1258::run($l0, $l1, $l2, 1220288)) & 1) ? 2 : 0;
+$s0 = ((F1258::run($l0, $l1, $l2, 1220168)) & 1) ? 2 : 0;
 return $s0;
 B14:
-$s0 = ((F1258::run($l0, $l1, $l2, 1220480)) & 1) ? 2 : 0;
+$s0 = ((F1258::run($l0, $l1, $l2, 1220360)) & 1) ? 2 : 0;
 return $s0;
 B13:
 $l4 = 1;
-if (((F1258::run($l0, $l1, $l2, 1220312)) & 1)) { goto B6; }
-$s0 = ((F1258::run($l0, $l1, $l2, 1220696)) & 1) ? 3 : 0;
+if (((F1258::run($l0, $l1, $l2, 1220192)) & 1)) { goto B6; }
+$s0 = ((F1258::run($l0, $l1, $l2, 1220576)) & 1) ? 3 : 0;
 return $s0;
 B12:
-$s0 = ((F1258::run($l0, $l1, $l2, 1220360)) & 1) ? 3 : 0;
+$s0 = ((F1258::run($l0, $l1, $l2, 1220240)) & 1) ? 3 : 0;
 return $s0;
 B11:
-$s0 = (F1258::run($l0, $l1, $l2, 1220624)) & 1;
+$s0 = (F1258::run($l0, $l1, $l2, 1220504)) & 1;
 return $s0;
 B10:
-$l4 = ((F1258::run($l0, $l1, $l2, 1220384)) & 1) ? 3 : 0;
+$l4 = ((F1258::run($l0, $l1, $l2, 1220264)) & 1) ? 3 : 0;
 B6:
 $s0 = $l4;
 return $s0;

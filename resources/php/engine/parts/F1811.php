@@ -1,25 +1,14 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1811 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l2 = 0;
-$l3 = (namespace\__loadF64($l0));
-$l4 = (namespace\__loadF64($l1));
-$t2 = namespace\__loadF64($l1 + 16);
-if (((((int)(($l3 < ($l4 + $t2)))) === 0))) { goto B5; }
-$l5 = (namespace\__loadF64($l0 + 8));
-$l6 = (namespace\__loadF64($l1 + 8));
-$t6 = namespace\__loadF64($l1 + 24);
-if (((((int)(($l5 < ($l6 + $t6)))) === 0))) { goto B5; }
-$t8 = namespace\__loadF64($l0 + 16);
-if (((((int)((($l3 + $t8) > $l4))) === 0))) { goto B5; }
-$t10 = namespace\__loadF64($l0 + 24);
-if (((((int)((($l5 + $t10) > $l6))) === 0))) { goto B5; }
-$l2 = 1;
-B5:
-return $l2;
+public static function run($l0, $l1, $l2, $l3) {
+$t0 = namespace\__loadI32($l1);
+$l4 = (namespace\__loadI64($l1 + 16));
+$l5 = (int)(($l4 < -6917529027641081856));
+$t2 = namespace\__loadI64($l1 + 8);
+namespace\f98($l0, ($l5) ? $l1 : $t0, ($l5) ? (((($l4 >> 56) & 255)) & 31) : $t2);
+F719::run($l0, $l2);
+namespace\f99($l0, 32);
+F1812::run($l0, $l3);
 }
 }

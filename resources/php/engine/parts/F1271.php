@@ -14,10 +14,10 @@ $l3 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((!(($l3 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B12; }
-F158::run($l2, $l1, $l3);
+F159::run($l2, $l1, $l3);
 $l5 = (namespace\__loadI64($l2 + 8));
 $t4 = namespace\__loadI32($l2);
-namespace\f133($l0, $t4);
+namespace\f134($l0, $t4);
 $l5 = (\is_int($v64 = $l3 + $l5) ? $v64 : namespace\__add64($l3, $l5));
 if (((($l5 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B11; }
 $l3 = $l5;

@@ -2,7 +2,10 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2310 {
 public static function run($l0) {
-$l0 = \floor((namespace\f372(($l0 * (255.0)) + (0.5), 0.0, 255.0)));
-return (($l0 != $l0)) ? 0 : (namespace\__sat_u32((namespace\__fmin((namespace\__fmax($l0, (0.0))), (255.0)))));
+namespace\f64(($l0 + 104) & 0xFFFFFFFF);
+$t0 = namespace\__loadI32((($l0 + 32) & 0xFFFFFFFF));
+$t1 = namespace\__loadI64((($l0 + 40) & 0xFFFFFFFF));
+$t2 = namespace\__loadI64((($l0 + 48) & 0xFFFFFFFF));
+namespace\f538($t0, $t1, $t2);
 }
 }

@@ -14,7 +14,7 @@ namespace\__zero24($l0);
 goto B6;
 B10:
 $t4 = namespace\__loadI32($l0);
-namespace\f2349(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 12, 4, 1);
+namespace\f2348(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 16, 8, 1);
 $l2 = (namespace\__loadI64($l1 + 8));
 $l3 = (namespace\__loadI64($l1 + 16));
 namespace\__storeI64($l0 + 16, (namespace\__loadI64($l1 + 24)));

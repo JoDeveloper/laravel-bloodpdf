@@ -2,30 +2,44 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2394 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l5 = 0;
-$l2 = ($__bloodpdfEngineG0 - 48) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$l3 = 0;
-if ((($l1 !== 1))) { goto B7; }
-F670::run($l2, $l0);
-$l1 = (namespace\__loadI64($l2 + 16));
-namespace\__storeI64($l2 + 40, $l1);
-$l4 = (namespace\__loadI64($l2 + 8));
-namespace\__storeI64($l2 + 32, $l4);
-namespace\__storeI32($l2 + 28, (namespace\__loadI32($l2 + 4)));
-$l0 = (namespace\__loadI32($l2));
-namespace\__storeI32($l2 + 24, $l0);
-$l3 = 0;
-$l5 = (int)(($l1 < -6917529027641081856));
-if ((((($l5) ? (((($l1 >> 56) & 255)) & 31) : $l4) !== 9))) { goto B23; }
-$l3 = (int)(((namespace\f21(($l5) ? (($l2 + 24) & 0xFFFFFFFF) : $l0, 1059156, 9)) === 0));
-B23:
-if ((($l1 < 1))) { goto B7; }
-namespace\f64(($l2 + 24) & 0xFFFFFFFF);
-B7:
-$__bloodpdfEngineG0 = ($l2 + 48) & 0xFFFFFFFF;
-return $l3;
+$l2 = (namespace\__loadI328U($l0 + 72));
+$l3 = (namespace\__loadI328U($l1 + 72));
+if ((($l2 === $l3))) { goto B1; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B1:
+$l2 = (namespace\__loadI32($l0 + 48));
+$l3 = (namespace\__loadI32($l1 + 48));
+if ((($l2 === $l3))) { goto B11; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B11:
+$l2 = (namespace\__loadI32($l0 + 52));
+$l3 = (namespace\__loadI32($l1 + 52));
+if ((($l2 === $l3))) { goto B21; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B21:
+$l2 = (namespace\__loadI32($l0 + 56));
+$l3 = (namespace\__loadI32($l1 + 56));
+if ((($l2 === $l3))) { goto B31; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B31:
+$l2 = (namespace\__loadI32($l0 + 60));
+$l3 = (namespace\__loadI32($l1 + 60));
+if ((($l2 === $l3))) { goto B41; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B41:
+$l2 = (namespace\__loadI32($l0 + 64));
+$l3 = (namespace\__loadI32($l1 + 64));
+if ((($l2 === $l3))) { goto B51; }
+$s0 = (int)(($l2 > $l3));
+return $s0;
+B51:
+$t18 = namespace\__loadI32($l0 + 68);
+$t19 = namespace\__loadI32($l1 + 68);
+return (int)(($t18 > $t19));
 }
 }

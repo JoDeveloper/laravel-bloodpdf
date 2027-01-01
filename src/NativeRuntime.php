@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\LaravelPdf;
 
 use JoDeveloper\LaravelPdf\Generated\Engine;
+use JoDeveloper\LaravelPdf\Renderers\RenderLimits;
 use Throwable;
 
 /** @internal Select the runtime before rendering. Never retry a failed render on a different engine. */
@@ -76,7 +77,7 @@ final class NativeRuntime
 
             $size = $engine->call('pdf', ...$engine->input($html));
 
-            return $engine->output($size, 64 * 1024 * 1024);
+            return $engine->output($size, RenderLimits::MAX_PDF_BYTES);
         });
     }
 

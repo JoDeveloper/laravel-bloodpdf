@@ -34,6 +34,27 @@ header = header.replace("return substr($" + prefix + "M, $p, $n);",
                         "if ($p < 0 || $n < 0 || $p + $n > strlen($" + prefix + "M) - 8) __oob($p); return substr($" + prefix + "M, $p, $n);")
 header = header.replace("$" + prefix + "M = substr_replace(",
                         "if ($p < 0 || $p + strlen($s) > strlen($" + prefix + "M) - 8) __oob($p); $" + prefix + "M = substr_replace(")
+if engine:
+    # Writing even a short paper-size string with substr_replace duplicates
+    # linear memory. A warm Laravel process may have little space left.
+    write = "$__bloodpdfEngineM = substr_replace($__bloodpdfEngineM, $s, $p, strlen($s));"
+    if header.count(write) != 1:
+        raise ValueError("Unexpected host memory writer")
+    header = header.replace(write, r"""
+    $length = strlen($s);
+    if ($length <= 65536) {
+        __stb($__bloodpdfEngineM, $p, $s);
+        return;
+    }
+    if (__canCopy(strlen($__bloodpdfEngineM) + 65536)) {
+        $__bloodpdfEngineM = substr_replace($__bloodpdfEngineM, $s, $p, $length);
+        return;
+    }
+    for ($i = 0; $i < $length; $i += 65536) {
+        __deadline();
+        __stb($__bloodpdfEngineM, $p + $i, substr($s, $i, 65536));
+    }
+""")
 # Qualifying built-ins allows PHP to use opcodes such as STRLEN and avoids
 # repeated namespace resolution in hot loops.
 def qualify(s):

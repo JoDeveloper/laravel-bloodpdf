@@ -30,7 +30,7 @@ namespace\__storeI64($l1 + 16, $l4);
 namespace\__storeI32($l1 + 8, $l5);
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l0 = (F719::run(($l1 + 8) & 0xFFFFFFFF));
+$l0 = (F713::run(($l1 + 8) & 0xFFFFFFFF));
 if ((((($l0 + 4294959062) & 0xFFFFFFFF) < 5))) { goto B32; }
 if ((((($l0 + 4294959002) & 0xFFFFFFFF) < 4))) { goto B32; }
 if ((((($l0 + 4294959090) & 0xFFFFFFFF) < 2))) { goto B32; }

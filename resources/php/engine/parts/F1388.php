@@ -36,14 +36,14 @@ namespace\__storeI32($l4 + 80, $l9);
 $l7 = ($l10) ? (((($l7 >> 56) & 255)) & 31) : $l8;
 namespace\__storeI64($l4 + 88, $l7);
 $l8 = $l7;
-$l10 = (namespace\f66(($l4 + 80) & 0xFFFFFFFF, 1248240)) & 1;
+$l10 = (namespace\f66(($l4 + 80) & 0xFFFFFFFF, 1248624)) & 1;
 if ((($l10 === 0))) { goto B49; }
 namespace\__storeI64($l4 + 72, -5764607523034234880);
 namespace\__storeI64($l4 + 64, $l7);
 namespace\__storeI32($l4 + 60, 0);
 namespace\__storeI32($l4 + 56, $l9);
 $l8 = $l7;
-if (((((namespace\f887(($l4 + 56) & 0xFFFFFFFF, 1247808)) & 1) === 0))) { goto B49; }
+if (((((namespace\f885(($l4 + 56) & 0xFFFFFFFF, 1248192)) & 1) === 0))) { goto B49; }
 $l8 = (\is_int($v64 = $l7 + -3) ? $v64 : namespace\__add64($l7, -3));
 if (((($l7 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B22; }
 B49:
@@ -62,7 +62,7 @@ namespace\f98(($l4 + 152) & 0xFFFFFFFF, ($l9 + (($l11 & 0xFFFFFFFF))) & 0xFFFFFF
 if ((((namespace\__loadI64($l4 + 144)) < 1))) { goto B86; }
 namespace\f64(($l4 + 128) & 0xFFFFFFFF);
 B86:
-namespace\f98(($l4 + 152) & 0xFFFFFFFF, 1097342, 1);
+namespace\f98(($l4 + 152) & 0xFFFFFFFF, 1097734, 1);
 $l5 = (\is_int($v64 = $l5 + -1) ? $v64 : namespace\__add64($l5, -1));
 $l6 = ($l6 + 24) & 0xFFFFFFFF;
 continue 1;
@@ -73,22 +73,22 @@ if (((F1393::run(($l1 + 192) & 0xFFFFFFFF)) & 1)) { goto B98; }
 if ((((namespace\__loadI64($l4 + 168)) === 0))) { goto B105; }
 namespace\f85((namespace\__loadI6432U($l4 + 152)));
 B105:
-F311::run($l0);
+F312::run($l0);
 goto B18;
 B98:
-F264::run(($l4 + 8) & 0xFFFFFFFF, ($l4 + 152) & 0xFFFFFFFF);
+F265::run(($l4 + 8) & 0xFFFFFFFF, ($l4 + 152) & 0xFFFFFFFF);
 namespace\__storeI32($l4 + 108, 0);
 namespace\__storeI64($l4 + 344, 0);
 $l7 = (namespace\__loadI64($l4 + 24));
 namespace\__storeI64($l4 + 120, $l7);
 namespace\__storeI64($l4 + 112, (namespace\__loadI64($l4 + 16)));
 namespace\__storeI32($l4 + 104, (namespace\__loadI32($l4 + 8)));
-F353::run(($l4 + 176) & 0xFFFFFFFF, ($l4 + 104) & 0xFFFFFFFF, 0, 595.28, 841.89);
+F355::run(($l4 + 176) & 0xFFFFFFFF, ($l4 + 104) & 0xFFFFFFFF, 0, 595.28, 841.89);
 if ((($l7 < 1))) { goto B126; }
 namespace\f64(($l4 + 104) & 0xFFFFFFFF);
 B126:
-F735::run($l0, $l1, ($l4 + 176) & 0xFFFFFFFF, $l2, $l3);
-F359::run(($l4 + 176) & 0xFFFFFFFF);
+F729::run($l0, $l1, ($l4 + 176) & 0xFFFFFFFF, $l2, $l3);
+F361::run(($l4 + 176) & 0xFFFFFFFF);
 goto B18;
 B22:
 namespace\f45(1112295791, 25);

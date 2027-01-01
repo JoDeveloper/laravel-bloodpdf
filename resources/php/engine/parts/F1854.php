@@ -42,7 +42,7 @@ F1414::run($l0, ($l6 + 32) & 0xFFFFFFFF);
 goto B4;
 B14:
 $t16 = namespace\__loadI32($l5);
-F1553::run($l0, $l1, $l2, $t16);
+F1551::run($l0, $l1, $l2, $t16);
 B4:
 $__bloodpdfEngineG0 = ($l6 + 672) & 0xFFFFFFFF;
 }

@@ -10,7 +10,7 @@ $l7 = 0;
 $l8 = 0.0;
 $l5 = 0;
 if ((($l1 > 7))) { goto B8; }
-$l6 = ((namespace\__mul32(((($l1 < 4)) ? ($l1 & 1) : (($l1 + 4294967294) & 0xFFFFFFFF)), 224)) + 1225968) & 0xFFFFFFFF;
+$l6 = ((namespace\__mul32(((($l1 < 4)) ? ($l1 & 1) : (($l1 + 4294967294) & 0xFFFFFFFF)), 224)) + 1225800) & 0xFFFFFFFF;
 if (($addr = $l2 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
 $l7 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
 if (($addr = $l2 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
@@ -31,7 +31,7 @@ $l2 = (namespace\__loadI328U((((($l6 + $l2) & 0xFFFFFFFF) + 4294967264) & 0xFFFF
 if ((($l2 >= 70))) { goto B23; }
 $l7 = (\is_int($v64 = $l7 + -1) ? $v64 : namespace\__add64($l7, -1));
 $l1 = ($l1 + 1) & 0xFFFFFFFF;
-$t9 = namespace\__loadI3216U((((($l2 << (1 & 31)) & 0xFFFFFFFF) + 1227312) & 0xFFFFFFFF));
+$t9 = namespace\__loadI3216U((((($l2 << (1 & 31)) & 0xFFFFFFFF) + 1227144) & 0xFFFFFFFF));
 $l8 = $l8 + ($l4 + ($l3 * (namespace\__fdiv(((float)$t9), (1000.0)))));
 continue 1;
 }

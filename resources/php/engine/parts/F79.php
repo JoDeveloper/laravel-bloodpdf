@@ -120,7 +120,7 @@ B167:
 if ((namespace\__ltu64($l7, ((\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2)))))) { goto B10; }
 $t48 = namespace\__loadI32($l0 + 40);
 $l7 = (namespace\__loadI64($l0 + 48));
-$l1 = (namespace\f256((($l7 === 0)) ? 1298688 : $t48, $l7, $l2));
+$l1 = (namespace\f257((($l7 === 0)) ? 1299072 : $t48, $l7, $l2));
 if (((($l1 & 65535) === 0))) { goto B10; }
 $l1 = ($l1 + $l4) & 0xFFFFFFFF;
 $t52 = namespace\__loadI3216U($l0 + 772);

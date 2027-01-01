@@ -16,7 +16,7 @@ while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l1 === $l3))) { goto B13; }
 $l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
-F2302::run($l4);
+F2310::run($l4);
 $l4 = ($l4 + 136) & 0xFFFFFFFF;
 continue 1;
 }
@@ -26,7 +26,7 @@ namespace\__zero24($l0);
 goto B6;
 B29:
 namespace\__store24($l2 + 8, 0, $l1, $l4);
-F1582::run(($l2 + 8) & 0xFFFFFFFF, $l1, $l1, 3650428773);
+F1580::run(($l2 + 8) & 0xFFFFFFFF, $l1, $l1, 3650428773);
 $l4 = (namespace\__loadI32($l2 + 8));
 $l3 = (namespace\__loadI64($l2 + 16));
 namespace\__store24($l0, (namespace\__loadI64($l2 + 24)), $l3, $l4);

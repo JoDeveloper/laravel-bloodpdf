@@ -19,19 +19,19 @@ B21:
 $t6 = ($l3 + 4294967236) & 0xFFFFFFFF;
 if ($t6 === 0) { goto B19; } elseif ($t6 === 1) { goto B15; } elseif ($t6 === 2) { goto B18; } else { goto B15; }
 B20:
-namespace\f98($l0, 1076084, 5);
+namespace\f98($l0, 1076476, 5);
 goto B14;
 B19:
-namespace\f98($l0, 1071962, 4);
+namespace\f98($l0, 1072354, 4);
 goto B14;
 B18:
-namespace\f98($l0, 1072201, 4);
+namespace\f98($l0, 1072593, 4);
 goto B14;
 B17:
-namespace\f98($l0, 1071650, 6);
+namespace\f98($l0, 1072042, 6);
 goto B14;
 B16:
-namespace\f98($l0, 1072806, 6);
+namespace\f98($l0, 1073198, 6);
 goto B14;
 B15:
 if ((($l3 > 31))) { goto B45; }

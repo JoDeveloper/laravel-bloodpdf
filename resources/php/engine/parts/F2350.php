@@ -36,11 +36,11 @@ if ((($l12 !== $l3))) { continue 1; }
 break;
 }
 if ((($l9 !== 4294967295))) { goto B43; }
-$l9 = (F151::run($l0, $l3, 0, 1));
+$l9 = (F152::run($l0, $l3, 0, 1));
 B43:
 if ((((namespace\__loadI64($l1 + 16)) !== 0))) { goto B49; }
 namespace\__store24($l5 + 8, 0, $l6, $l8);
-F1182::run(($l5 + 8) & 0xFFFFFFFF, $l6, $l6, 1351362265);
+F1181::run(($l5 + 8) & 0xFFFFFFFF, $l6, $l6, 1351362265);
 $l8 = (namespace\__loadI32($l5 + 8));
 $l6 = (namespace\__loadI64($l5 + 16));
 namespace\__store24($l1, (namespace\__loadI64($l5 + 24)), $l6, $l8);

@@ -24,6 +24,7 @@ pub struct PaginationOutput {
 }
 
 pub struct CompressedPaginationOutput {
+    pub output_limit_hit: bool = false
     pub pages: Vec<CompressedPage>
     pub outlines: Vec<OutlineEntry>
     pub anchor_pages: Map<str, u32> = Map.new()
@@ -547,6 +548,7 @@ priv struct Paginator {
     stream_fixed_needs_writer: bool
     stream_defer_depth: u32
     stream_flushed_up_to: u64
+    buffered_page_bytes: u64 = 0u64
     stream_enc: PageStreamEncoder
     stream_cmds: Vec<DrawCommand>
     stream_pages: Vec<Option<CompressedPage>>
@@ -572,6 +574,7 @@ priv struct Paginator {
     running_elements: Vec<RunningElementEntry> = []
     // Whether a header or footer template may hold links, which every page then keeps room for
     template_links: bool
+    reserved_image_bytes: u64 = 0u64
     cropped_images: Vec<DecodedImage> = []
     cropped_keys: Vec<(u32, u32, u32, u32, u32, u32)> = []
     next_cropped_img_id: u32 = 0u32
@@ -1232,6 +1235,7 @@ priv fn rewrite_clipped_png_images(mut p: Paginator, base_images: [DecodedImage]
     if !has_img {
         return
     }
+    let base_bytes = sum_layout_image_bytes(base_images)
     let transform_depth: u32 = 0u32
     let save_depths: Vec<u32> = []
     for ci in 0..p.stream_cmds.len() {
@@ -1315,14 +1319,22 @@ priv fn rewrite_clipped_png_images(mut p: Paginator, base_images: [DecodedImage]
                     }
                 }
                 if sub_id == 0u32 {
+                    // Crops are an optimization. Keep the original clipped
+                    // image when retaining another copy would exceed the budget.
+                    let used = base_bytes + p.reserved_image_bytes
+                    if used >= IMG_MAX_DOCUMENT_IMAGE_BYTES { continue }
                     let min_next = highest_image_id(base_images) + 1u32
                     if p.next_cropped_img_id < min_next {
                         p.next_cropped_img_id = min_next
                     }
                     let cand_id = p.next_cropped_img_id
                     if crop_decoded_image_subrect(src, cand_id, x0, y0, cw, ch) is .Some(cropped) {
+                        let bytes = decoded_image_bytes(cropped)
+                        if bytes > IMG_MAX_DOCUMENT_IMAGE_BYTES - used { continue }
+                        p.reserved_image_bytes += bytes
                         p.next_cropped_img_id = cand_id + 1u32
                         if !p.lazy_ctx.is_empty() {
+                            p.lazy_ctx[0].reserved_image_bytes = p.reserved_image_bytes
                             if p.lazy_ctx[0].min_img_id < p.next_cropped_img_id {
                                 p.lazy_ctx[0].min_img_id = p.next_cropped_img_id
                             }
@@ -1730,6 +1742,15 @@ priv fn flush_ready_pages(
     while p.stream_flushed_up_to < limit {
         let pg_u = p.stream_flushed_up_to
         let direct_sw = !p.sw.is_empty()
+        // Stop repeating fixed content once the pending pages alone cannot
+        // fit. A failed render must not be serialized as a partial document.
+        if pdf_output_exceeded(p.buffered_page_bytes)
+            || (direct_sw && pdf_output_exceeded(p.sw[0].output_len()))
+        {
+            p.pages[pg_u].boxes = []
+            p.stream_flushed_up_to += 1u64
+            continue
+        }
         if !direct_sw && p.stream_pages.len() <= pg_u {
             let need = pg_u + 1u64
             p.stream_pages.reserve(need - p.stream_pages.len())
@@ -1791,6 +1812,14 @@ priv fn flush_ready_pages(
             end_page_content(mut p.stream_cmds, p.pages[pg_u])
             rewrite_clipped_png_images(mut p, images)
             let fb_cmds = std.mem.take(mut p.stream_cmds)
+            // Pages that require writer objects retain text and glyph arrays
+            // until serialization, instead of a compressed stream.
+            for cmd in fb_cmds {
+                if cmd is DrawCommand.DrawText { run } {
+                    p.buffered_page_bytes += run.text.len() + 2u64 * run.gids.len()
+                        + 8u64 * run.kerns.len() + 4u64 * run.y_offsets.len()
+                }
+            }
             p.stream_pages[pg_u] = .Some(CompressedPage {
                 width: pw
                 height: ph
@@ -1955,6 +1984,7 @@ priv fn flush_ready_pages(
                 } else {
                     p.stream_enc.finish_page(pw, ph, move empty_links, p.stream_compress)
                 }
+                p.buffered_page_bytes += cp.stream_bytes.len()
                 p.stream_pages[pg_u] = .Some(move cp)
             }
         }
@@ -14548,6 +14578,7 @@ pub fn paginate_document(
 }
 
 priv struct BuiltPagination {
+    buffered_page_bytes: u64 = 0u64
     pages: Vec<PageBuilder>
     page_links: Vec<Vec<LinkAnnotation>>
     outlines: Vec<OutlineEntry>
@@ -14600,6 +14631,7 @@ priv fn paginate_into_builders_impl(
     move relayout_ctx: Option<RelayoutContext> = .None,
     move footnotes: Vec<FootnoteBoxEntry> = [],
     move running_elements: Vec<RunningElementEntry> = [],
+    template_bytes: u64 = 0u64,
 ) -> BuiltPagination {
     let root_dir = if root_box.style_id.to_u64() < style_pool.styles.len() {
         style_pool.styles[root_box.style_id.to_u64()].direction
@@ -14607,6 +14639,7 @@ priv fn paginate_into_builders_impl(
         Direction.Ltr
     }
     let p = Paginator.new(sheet, options, move style_pool, move edge_pool, move run_pool, move extras, root_dir, root_box.extra_id)
+    p.reserved_image_bytes = template_bytes
     p.relayout_ctx = move relayout_ctx
     p.running_elements = move running_elements
     if !footnotes.is_empty() {
@@ -14806,6 +14839,7 @@ priv fn paginate_into_builders_impl(
     }
 
     BuiltPagination {
+        buffered_page_bytes: p.buffered_page_bytes
         pages: move p.pages
         page_links: move page_links
         outlines: move p.outlines
@@ -15171,7 +15205,11 @@ pub fn paginate_document_compressed(
         move relayout_ctx,
         move footnotes,
         move running_elements,
+        templates.image_bytes(),
     )
+    if pdf_output_exceeded(built.buffered_page_bytes) {
+        return CompressedPaginationOutput { pages: [], outlines: [], output_limit_hit: true }
+    }
     // All body LayoutBoxes have already been painted, Flate-compressed, and freed!
     // Drop layout pools immediately unless running elements need them for margin-box painting.
     let has_running = !built.running_elements.is_empty()
@@ -15187,6 +15225,7 @@ pub fn paginate_document_compressed(
     let crop_max = highest_image_id(built.cropped_images.view_of())
     let image_base = if crop_max > base_max { crop_max } else { base_max }
     let out_pages: Vec<CompressedPage> = Vec.with_capacity<CompressedPage>(built.pages.len())
+    let encoded_bytes = 0u64
     let running_strings: Vec<(str, str)> = []
     let running_elems_state: Vec<(str, u32)> = []
     let pg_u: u64 = 0
@@ -15273,6 +15312,10 @@ pub fn paginate_document_compressed(
             built.stream_enc.append_overlay_and_close(mut cp, mut built.stream_cmds, fonts)
         }
         advance_running_state(mut running_strings, mut running_elems_state, pb.string_last.view_of(), pb.running_last.view_of())
+        encoded_bytes += cp.stream_bytes.len()
+        if pdf_output_exceeded(encoded_bytes) {
+            return CompressedPaginationOutput { pages: [], outlines: [], output_limit_hit: true }
+        }
         out_pages.push(move cp)
         pg_u = pg_u + 1u64
     }
@@ -15675,6 +15718,7 @@ priv fn init_streaming_paginator_root(
     let p = Paginator.new(sheet, options, move style_pool, move edge_pool, move run_pool, move extras, root_dir, root_box.extra_id)
     p.stream_active = true
     p.stream_compress = options.compress
+    p.reserved_image_bytes = lazy_ctx.reserved_image_bytes
     p.lazy_ctx.push(move lazy_ctx)
     if !footnotes.is_empty() {
         p.footnotes.reserve(footnotes.len())
