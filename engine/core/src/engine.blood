@@ -528,7 +528,9 @@ pub struct StreamingRenderer {
     priv register_option_fonts: bool
     priv parser: StreamingHtmlParser
     priv css: Option<CssStyleSession>
-    priv sess: Option<StreamingPaginatorSession>
+    // Keep the active paginator in one stable slot. Moving a large Option
+    // in and out on every streamed batch copies all of its inline state.
+    priv sess: Vec<StreamingPaginatorSession>
     priv images: Vec<DecodedImage>
     priv tags: TagTree
     priv meta: DocumentMeta
@@ -556,7 +558,7 @@ priv fn streaming_renderer_new_impl(move options: RenderOptions, register_option
         register_option_fonts
         parser: StreamingHtmlParser.new()
         css: .None
-        sess: .None
+        sess: []
         images: []
         tags: TagTree { nodes: [], lang: "" }
         meta: DocumentMeta.default()
@@ -796,7 +798,7 @@ priv fn sr_process_batch(
                     sess.prune_svg_decls(eff_mark.nodes_len)
                 }
                 r.css = .Some(move css)
-                r.sess = .Some(move sess)
+                r.sess.push(move sess)
                 r.images = move imgs
                 r.last_mark = eff_mark
                 r.tbody_id = container_id
@@ -818,25 +820,25 @@ priv fn sr_process_batch(
     let dom = r.parser.take_dom_for_batch()
     if std.mem.take(mut r.css) is .Some(css) {
         dom.root_font_size = css.rem_pt / 0.75
-        if std.mem.take(mut r.sess) is .Some(sess) {
+        if !r.sess.is_empty() {
             sr_count_siblings(mut css, r.parser, container_id, is_table_rows)
-            sess.style_batch(mut css, dom, container_id, batch_node_start, base_elem_index)
+            r.sess[0].style_batch(mut css, dom, container_id, batch_node_start, base_elem_index)
             css.more_rows_parent = DOM_NONE
-            sess.tag_batch(mut r.tags, mut dom, batch_node_start, css)
-            sess.sync_extra_pseudos(mut css)
+            r.sess[0].tag_batch(mut r.tags, mut dom, batch_node_start, css)
+            r.sess[0].sync_extra_pseudos(mut css)
             let ns = std.mem.take(mut css.node_style)
             let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
             let af = std.mem.replace(mut css.after_styles, Map.new<u32, u32>())
             if r.block_mode {
-                sess.reload_block_batch(move dom, move ns, move bs, move af)
-                sess.collect_anchor_texts(batch_node_start)
-                swap_streamed_images(mut sess, mut ext_images)
-                sess.stream_block_batch(container_id, batch_node_start, r.content_w, r.content_h, mut fonts, mut r.images)
-                swap_streamed_images(mut sess, mut ext_images)
+                r.sess[0].reload_block_batch(move dom, move ns, move bs, move af)
+                r.sess[0].collect_anchor_texts(batch_node_start)
+                swap_streamed_images(mut r.sess[0], mut ext_images)
+                r.sess[0].stream_block_batch(container_id, batch_node_start, r.content_w, r.content_h, mut fonts, mut r.images)
+                swap_streamed_images(mut r.sess[0], mut ext_images)
             } else {
                 let prev_b = std.mem.take(mut r.prev_row_bot)
                 let empty_next: Vec<BorderSide> = []
-                r.prev_row_bot = sess.load_batch(
+                r.prev_row_bot = r.sess[0].load_batch(
                     move dom,
                     move ns,
                     move bs,
@@ -846,21 +848,20 @@ priv fn sr_process_batch(
                     move empty_next,
                     false,
                 )
-                sess.collect_anchor_texts(batch_node_start)
-                swap_streamed_images(mut sess, mut ext_images)
-                sess.stream_loaded_rows(mut fonts, mut r.images)
-                swap_streamed_images(mut sess, mut ext_images)
+                r.sess[0].collect_anchor_texts(batch_node_start)
+                swap_streamed_images(mut r.sess[0], mut ext_images)
+                r.sess[0].stream_loaded_rows(mut fonts, mut r.images)
+                swap_streamed_images(mut r.sess[0], mut ext_images)
             }
-            sess.drain_layout_warnings(mut r.warnings)
-            if sess.take_lazy_dom_and_styles() is .Some((dom_back, ns_back, bs_back, af_back)) {
+            r.sess[0].drain_layout_warnings(mut r.warnings)
+            if r.sess[0].take_lazy_dom_and_styles() is .Some((dom_back, ns_back, bs_back, af_back)) {
                 r.parser.return_dom_and_rewind(move dom_back, mark)
                 css.node_style = move ns_back
                 css.before_styles = move bs_back
                 css.after_styles = move af_back
                 css.rewind(mark.nodes_len)
-                sess.prune_svg_decls(mark.nodes_len)
+                r.sess[0].prune_svg_decls(mark.nodes_len)
             }
-            r.sess = .Some(move sess)
         }
         r.css = .Some(move css)
     }
@@ -960,12 +961,12 @@ pub fn StreamingRenderer.finish_step_with_registries(
         let min_nid = r.last_mark.nodes_len.to_u32()
         if std.mem.take(mut r.css) is .Some(css) {
             dom.root_font_size = css.rem_pt / 0.75
-            if std.mem.take(mut r.sess) is .Some(sess) {
+            if !r.sess.is_empty() {
                 if r.block_mode {
                     let blk_off = r.parser.streamed_block_offset()
-                    sess.style_trailing(mut css, dom, min_nid, r.tbody_id, blk_off)
-                    sess.tag_batch(mut r.tags, mut dom, min_nid, css)
-                    sess.sync_extra_pseudos(mut css)
+                    r.sess[0].style_trailing(mut css, dom, min_nid, r.tbody_id, blk_off)
+                    r.sess[0].tag_batch(mut r.tags, mut dom, min_nid, css)
+                    r.sess[0].sync_extra_pseudos(mut css)
                     let ns = std.mem.take(mut css.node_style)
                     let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
                     let af = std.mem.replace(mut css.after_styles, Map.new<u32, u32>())
@@ -973,19 +974,19 @@ pub fn StreamingRenderer.finish_step_with_registries(
                         let (_, index) = css_finish_document(move css)
                         r.cached_styles = .Some(BatchStyles { doc: move doc, index: move index })
                     }
-                    sess.reload_block_batch(move dom, move ns, move bs, move af)
-                    sess.collect_anchor_texts(min_nid)
-                    swap_streamed_images(mut sess, mut ext_images)
-                    sess.stream_block_batch(r.tbody_id, min_nid, r.content_w, r.content_h, mut fonts, mut r.images)
-                    swap_streamed_images(mut sess, mut ext_images)
-                    report_streamed_image_warnings(sess, mut r.warnings)
-                    sess.drain_layout_warnings(mut r.warnings)
-                    sess.close_blocks(mut fonts, mut r.images)
+                    r.sess[0].reload_block_batch(move dom, move ns, move bs, move af)
+                    r.sess[0].collect_anchor_texts(min_nid)
+                    swap_streamed_images(mut r.sess[0], mut ext_images)
+                    r.sess[0].stream_block_batch(r.tbody_id, min_nid, r.content_w, r.content_h, mut fonts, mut r.images)
+                    swap_streamed_images(mut r.sess[0], mut ext_images)
+                    report_streamed_image_warnings(r.sess[0], mut r.warnings)
+                    r.sess[0].drain_layout_warnings(mut r.warnings)
+                    r.sess[0].close_blocks(mut fonts, mut r.images)
                 } else {
                     let row_off = r.parser.streamed_row_offset()
-                    sess.style_trailing(mut css, dom, min_nid, r.tbody_id, row_off)
-                    sess.tag_batch(mut r.tags, mut dom, min_nid, css)
-                    sess.sync_extra_pseudos(mut css)
+                    r.sess[0].style_trailing(mut css, dom, min_nid, r.tbody_id, row_off)
+                    r.sess[0].tag_batch(mut r.tags, mut dom, min_nid, css)
+                    r.sess[0].sync_extra_pseudos(mut css)
                     let ns = std.mem.take(mut css.node_style)
                     let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
                     let af = std.mem.replace(mut css.after_styles, Map.new<u32, u32>())
@@ -995,7 +996,7 @@ pub fn StreamingRenderer.finish_step_with_registries(
                     }
                     let prev_b = std.mem.take(mut r.prev_row_bot)
                     let empty_next: Vec<BorderSide> = []
-                    let _ = sess.load_batch(
+                    let _ = r.sess[0].load_batch(
                         move dom,
                         move ns,
                         move bs,
@@ -1005,9 +1006,9 @@ pub fn StreamingRenderer.finish_step_with_registries(
                         move empty_next,
                         true,
                     )
-                    sess.collect_anchor_texts(min_nid)
-                    swap_streamed_images(mut sess, mut ext_images)
-                    let (extra_footers, trailing_levels, _) = sess.layout_eof_tail_wrapped(
+                    r.sess[0].collect_anchor_texts(min_nid)
+                    swap_streamed_images(mut r.sess[0], mut ext_images)
+                    let (extra_footers, trailing_levels, _) = r.sess[0].layout_eof_tail_wrapped(
                         r.tbody_id,
                         min_nid,
                         r.content_w,
@@ -1015,14 +1016,13 @@ pub fn StreamingRenderer.finish_step_with_registries(
                         mut r.images,
                         mut fonts,
                     )
-                    sess.protect_eof_tail()
-                    sess.stream_loaded_rows(mut fonts, mut r.images)
-                    swap_streamed_images(mut sess, mut ext_images)
-                    report_streamed_image_warnings(sess, mut r.warnings)
-                    sess.drain_layout_warnings(mut r.warnings)
-                    sess.close_table_and_body_wrapped(move extra_footers, move trailing_levels, mut fonts, mut r.images)
+                    r.sess[0].protect_eof_tail()
+                    r.sess[0].stream_loaded_rows(mut fonts, mut r.images)
+                    swap_streamed_images(mut r.sess[0], mut ext_images)
+                    report_streamed_image_warnings(r.sess[0], mut r.warnings)
+                    r.sess[0].drain_layout_warnings(mut r.warnings)
+                    r.sess[0].close_table_and_body_wrapped(move extra_footers, move trailing_levels, mut fonts, mut r.images)
                 }
-                r.sess = .Some(move sess)
             }
         }
         r.prev_row_bot = []
@@ -1032,10 +1032,9 @@ pub fn StreamingRenderer.finish_step_with_registries(
 
     if r.finish_stage == 1u8 {
         let more_ov = false
-        if std.mem.take(mut r.sess) is .Some(sess) {
-            let image_base = sess.max_image_id(r.images.view_of())
-            more_ov = sess.step_overlays(mut fonts, r.meta.title, 64u64, mut r.templates, image_base, r.images.view_of())
-            r.sess = .Some(move sess)
+        if !r.sess.is_empty() {
+            let image_base = r.sess[0].max_image_id(r.images.view_of())
+            more_ov = r.sess[0].step_overlays(mut fonts, r.meta.title, 64u64, mut r.templates, image_base, r.images.view_of())
         }
         if !more_ov {
             r.templates.embed_images(mut r.images)
@@ -1054,10 +1053,9 @@ pub fn StreamingRenderer.finish_step_with_registries(
     if r.register_option_fonts {
         fonts = FontRegistry.new()
     }
-    if std.mem.take(mut r.sess) is .Some(sess) {
+    if !r.sess.is_empty() {
         let tags = std.mem.replace(mut r.tags, TagTree { nodes: [], lang: "" })
-        sess.finish_trailer(move tags, move std_cfg, r.meta, font_resources.view_of(), mut r.images, ext_images.named.view_of())
-        r.sess = .Some(move sess)
+        r.sess[0].finish_trailer(move tags, move std_cfg, r.meta, font_resources.view_of(), mut r.images, ext_images.named.view_of())
     }
     r.images = []
     r.finish_stage = 3u8
@@ -1078,10 +1076,8 @@ pub fn StreamingRenderer.finish_step(mut r: StreamingRenderer) -> bool {
 
 pub fn StreamingRenderer.take_output_chunk(mut r: StreamingRenderer) -> Vec<u8> {
     if r.active {
-        if std.mem.take(mut r.sess) is .Some(sess) {
-            let out = sess.take_output_chunk()
-            r.sess = .Some(move sess)
-            out
+        if !r.sess.is_empty() {
+            r.sess[0].take_output_chunk()
         } else {
             []
         }
@@ -1092,7 +1088,7 @@ pub fn StreamingRenderer.take_output_chunk(mut r: StreamingRenderer) -> Vec<u8> 
 
 pub fn StreamingRenderer.output_len(r: StreamingRenderer) -> u64 {
     if r.active {
-        if r.sess is .Some(sess) { sess.output_len() } else { 0u64 }
+        if !r.sess.is_empty() { r.sess[0].output_len() } else { 0u64 }
     } else {
         r.fallback_bytes.len()
     }
@@ -1100,9 +1096,8 @@ pub fn StreamingRenderer.output_len(r: StreamingRenderer) -> u64 {
 
 pub fn StreamingRenderer.clear_output(mut r: StreamingRenderer) -> () {
     if r.active {
-        if std.mem.take(mut r.sess) is .Some(sess) {
-            sess.clear_output()
-            r.sess = .Some(move sess)
+        if !r.sess.is_empty() {
+            r.sess[0].clear_output()
         }
     } else {
         r.fallback_bytes = []
@@ -1111,7 +1106,7 @@ pub fn StreamingRenderer.clear_output(mut r: StreamingRenderer) -> () {
 
 pub fn StreamingRenderer.page_count(r: StreamingRenderer) -> u32 {
     if r.active {
-        if r.sess is .Some(sess) { sess.page_count() } else { 0u32 }
+        if !r.sess.is_empty() { r.sess[0].page_count() } else { 0u32 }
     } else {
         r.fallback_page_count
     }

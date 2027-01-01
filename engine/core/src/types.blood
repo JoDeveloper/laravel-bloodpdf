@@ -1,20 +1,14 @@
 namespace bloodpdf
 
-// One copy of each for the whole engine: the compiler otherwise writes the comparison out at
-// every call, which adds 38 KB to the release build.
-@inline(never)
 pub fn f64_max(a: f64, b: f64) -> f64 { std.f64.max(a, b) }
 
-@inline(never)
 pub fn f64_min(a: f64, b: f64) -> f64 { std.f64.min(a, b) }
 
 @inline(never)
 pub fn f64_clamp(v: f64, lo: f64, hi: f64) -> f64 { std.f64.clamp(v, lo, hi) }
 
-@inline(never)
 pub fn b_str(mut b: std.bytes.Bytes, s: view str) -> () { b.push_str(s) }
 
-@inline(never)
 pub fn b_byte(mut b: std.bytes.Bytes, v: u8) -> () { b.push_byte(v) }
 
 // ============================================================================
@@ -3120,7 +3114,6 @@ pub fn blink_layout_unit_pt(pt: f64) -> f64 {
 
 // Blink LayoutUnit(float) truncating conversion (layout_unit.h:166 SaturatedSet):
 // truncates positive CSS px * 64 toward zero (exact match for @page mm margins & CSS padding).
-@inline(never)
 pub fn blink_layout_unit_trunc_pt(pt: f64) -> f64 {
     if pt <= 0.0 {
         return 0.0
@@ -3824,6 +3817,12 @@ pub fn TextRunPool.push_compact(mut pool: TextRunPool, r: CompactTextRun) -> u32
 }
 
 priv fn span_table_lookup(spans: [(u32, u32, u16)], run_idx: u32) -> Option<(u32, u16)> {
+    // Standard 14 runs normally all have text in run order. Mixed font
+    // documents can have gaps and still need a binary search.
+    let at = run_idx.to_u64()
+    if at < spans.len() && spans[at].0 == run_idx {
+        return .Some((spans[at].1, spans[at].2))
+    }
     let lo: u64 = 0
     let hi: u64 = spans.len()
     while lo < hi {
@@ -4061,9 +4060,8 @@ pub fn TextRunPool.record_text_span(mut pool: TextRunPool, run_idx: u32, text: s
         return
     }
     let start = pool.text_bytes.len().to_u32()
-    for ti in 0..tlen {
-        pool.text_bytes.push(text.byte(ti))
-    }
+    let bytes: [u8] = text
+    pool.text_bytes.push_bytes(bytes[0..tlen])
     pool.text_spans.push((run_idx, start, tlen.to_u16()))
 }
 

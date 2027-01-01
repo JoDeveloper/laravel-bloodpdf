@@ -1071,6 +1071,33 @@ test "test_reg180_foster_parent_guard_after_rewind" {
     assert dom_text_content(dom, kids[1]) == "END"
 }
 
+test "plain td siblings keep their parent and text across stream boundaries" {
+    let p = StreamingHtmlParser.new()
+    let first = std.bytes.Bytes.new()
+    first.push_str("<body><table><tbody><tr><td>  A </td><td class=\"num\">12")
+    p.feed_bytes(first.view_of())
+    let _ = p.step(false)
+    let last = std.bytes.Bytes.new()
+    last.push_str(".30</td><td></td><td>X&amp;Y</td><td><b>Z</b></td></tr></tbody></table></body>")
+    p.feed_bytes(last.view_of())
+    let _ = p.step(true)
+    let dom = p.finish_dom()
+    let table = dom.first_child(dom_find_body(dom))
+    let row = dom.first_child(dom.first_child(table))
+    let cells = dom.node_children(row)
+    assert cells.len() == 5u64
+    for id in cells {
+        assert dom.nodes[id.to_u64()].parent == row
+        assert dom.node_tag(id) == "td"
+    }
+    assert dom.node_text(dom.first_child(cells[0])) == "  A "
+    assert dom.node_get_attr(cells[1], "class") == .Some("num")
+    assert dom_text_content(dom, cells[1]) == "12.30"
+    assert dom.first_child(cells[2]) == DOM_NONE
+    assert dom_text_content(dom, cells[3]) == "X&Y"
+    assert dom.node_tag(dom.first_child(cells[4])) == "b"
+}
+
 test "test_reg180_foster_text_does_not_merge_into_table_ws" {
     // Non-whitespace text arriving after a whitespace text node inside <table>/<tbody> must not
     // merge into the whitespace node; it must be foster-parented before <table>.

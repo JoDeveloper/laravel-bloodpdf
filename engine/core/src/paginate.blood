@@ -550,7 +550,9 @@ priv struct Paginator {
     stream_enc: PageStreamEncoder
     stream_cmds: Vec<DrawCommand>
     stream_pages: Vec<Option<CompressedPage>>
-    lazy_ctx: Option<LazyTableContext>
+    // Like the writer, the streaming layout state is optional and large.
+    // Keep its single instance in place as rows and pages are consumed.
+    lazy_ctx: Vec<LazyTableContext>
     relayout_ctx: Option<RelayoutContext> = .None
     laid_page_w: f64 = 0.0
     // Empty for retained pages, one writer for direct streaming. An indexed
@@ -938,7 +940,7 @@ priv fn Paginator.new(
         stream_enc: move encoder
         stream_cmds: []
         stream_pages: []
-        lazy_ctx: .None
+        lazy_ctx: []
         relayout_ctx: .None
         laid_page_w: first_cw
         sw: []
@@ -1156,6 +1158,19 @@ priv fn is_plain_table_style(st: ComputedStyle) -> bool {
         && st.outline.width <= 0.0
 }
 
+// The preceding row passed is_plain_table_row_fast. Reuse the style checks
+// only when the new row and all of its leaf cells use those same styles.
+priv fn matches_plain_row(row: LayoutBox, previous: LayoutBox) -> bool {
+    if row.kind != BoxKind.TableRow || row.extra_id != BOX_EXTRA_NONE || row.run_len != 0u16
+        || row.style_id != previous.style_id || row.children.len() != previous.children.len() { return false }
+    for i in 0..row.children.len() {
+        let cell = row.children[i]
+        if cell.kind != BoxKind.TableCell || !cell.children.is_empty() || cell.extra_id != BOX_EXTRA_NONE
+            || cell.style_id != previous.children[i].style_id { return false }
+    }
+    true
+}
+
 priv fn is_plain_table_row_fast(b: LayoutBox, style_pool: StylePool) -> bool {
     if b.kind != BoxKind.TableRow || b.extra_id != BOX_EXTRA_NONE || b.run_len != 0u16 {
         return false
@@ -1307,11 +1322,10 @@ priv fn rewrite_clipped_png_images(mut p: Paginator, base_images: [DecodedImage]
                     let cand_id = p.next_cropped_img_id
                     if crop_decoded_image_subrect(src, cand_id, x0, y0, cw, ch) is .Some(cropped) {
                         p.next_cropped_img_id = cand_id + 1u32
-                        if std.mem.take(mut p.lazy_ctx) is .Some(lazy) {
-                            if lazy.min_img_id < p.next_cropped_img_id {
-                                lazy.min_img_id = p.next_cropped_img_id
+                        if !p.lazy_ctx.is_empty() {
+                            if p.lazy_ctx[0].min_img_id < p.next_cropped_img_id {
+                                p.lazy_ctx[0].min_img_id = p.next_cropped_img_id
                             }
-                            p.lazy_ctx = .Some(move lazy)
                         }
                         p.cropped_keys.push((image_id, x0, y0, cw, ch, cand_id))
                         p.cropped_images.push(move cropped)
@@ -1810,7 +1824,8 @@ priv fn flush_ready_pages(
                         let run_end = bi + 1u64
                         let prev_bot = boxes[bi].rect.y + boxes[bi].rect.h
                         while run_end < n_top
-                            && is_plain_table_row_fast(boxes[run_end], p.style_pool)
+                            && (matches_plain_row(boxes[run_end], boxes[run_end - 1u64])
+                                || is_plain_table_row_fast(boxes[run_end], p.style_pool))
                             && boxes[run_end].rect.y >= prev_bot - 0.01
                         {
                             prev_bot = boxes[run_end].rect.y + boxes[run_end].rect.h
@@ -3814,9 +3829,9 @@ priv fn Paginator.layout_lazy_row(
     mut fonts: FontRegistry,
     mut owned_images: Vec<DecodedImage>,
 ) -> Option<LayoutBox> {
-    if std.mem.take(mut p.lazy_ctx) is .Some(lazy) {
+    if !p.lazy_ctx.is_empty() {
         let row = layout_lazy_table_row(
-            mut lazy,
+            mut p.lazy_ctx[0],
             sec_idx,
             ri,
             mut p.style_pool,
@@ -3826,7 +3841,6 @@ priv fn Paginator.layout_lazy_row(
             mut owned_images,
             mut fonts,
         )
-        p.lazy_ctx = .Some(move lazy)
         .Some(move row)
     } else {
         .None
@@ -3845,12 +3859,11 @@ priv fn Paginator.layout_lazy_rows(
     mut fonts: FontRegistry,
     mut images: Vec<DecodedImage>,
 ) -> Vec<LayoutBox> {
-    if std.mem.take(mut p.lazy_ctx) is .Some(lazy) {
+    if !p.lazy_ctx.is_empty() {
         let rows = layout_lazy_table_rows_for_page(
-            mut lazy, sec_idx, ri, avail_h, spacing_v, reserve_tfoot_h, can_break_first,
+            mut p.lazy_ctx[0], sec_idx, ri, avail_h, spacing_v, reserve_tfoot_h, can_break_first,
             mut p.style_pool, mut p.edge_pool, mut p.run_pool, mut p.extras, mut images, mut fonts,
         )
-        p.lazy_ctx = .Some(move lazy)
         rows
     } else {
         []
@@ -11395,7 +11408,7 @@ priv fn subtree_has_layer_boxes(
         if z != Z_INDEX_AUTO || is_positioned_box(st) || st.float != FloatKind.None || is_paint_barrier_style(st, z) {
             return true
         }
-        if !b.children.is_empty() && !is_paint_barrier_style(st, z) {
+        if !b.children.is_empty() {
             if subtree_has_layer_boxes(b.children.view_of(), style_pool, extras, depth + 1u32) {
                 return true
             }
@@ -15662,7 +15675,7 @@ priv fn init_streaming_paginator_root(
     let p = Paginator.new(sheet, options, move style_pool, move edge_pool, move run_pool, move extras, root_dir, root_box.extra_id)
     p.stream_active = true
     p.stream_compress = options.compress
-    p.lazy_ctx = .Some(move lazy_ctx)
+    p.lazy_ctx.push(move lazy_ctx)
     if !footnotes.is_empty() {
         p.footnotes.reserve(footnotes.len())
         for fne in move footnotes {
@@ -15851,7 +15864,7 @@ priv fn sess_finalize_pages_and_free_pools(
     sess.p.stream_defer_depth = 0u32
     flush_ready_pages(mut sess.p, sess.fixed_boxes.view_of(), mut fonts, images.view_of(), sess.p.pages.len())
     sess_emit_deferred_tocs(mut sess, mut fonts, mut images)
-    sess.p.lazy_ctx = .None
+    sess.p.lazy_ctx = []
     if sess.p.running_elements.is_empty() && sess.running_pages.is_none() {
         sess.p.style_pool = StylePool.new()
         sess.p.edge_pool = EdgePool.new()
@@ -16033,7 +16046,7 @@ pub fn StreamingPaginatorSession.begin_with_registries(
     if !found_sec {
         return .None
     }
-    let row_dx = if p.lazy_ctx is .Some(lazy) { sec_x - lazy_table_row_x(lazy, sec_idx) } else { 0.0 }
+    let row_dx = if !p.lazy_ctx.is_empty() { sec_x - lazy_table_row_x(p.lazy_ctx[0], sec_idx) } else { 0.0 }
     if is_forced_break(tbody_brk_before) {
         p.ensure_page_for_side(tbody_brk_before)
     }
@@ -16072,9 +16085,9 @@ pub fn StreamingPaginatorSession.begin_with_registries(
     let table_extras_mark = p.extras.len()
 
     swap_registered_images(mut p, mut ext_images)
-    let r0_grp_len = if p.lazy_ctx is .Some(lazy) { lazy_table_row_group_len(lazy, sec_idx, 0u64) } else { 1u64 }
-    let tbl_min_h = if p.lazy_ctx is .Some(lazy) { lazy_table_min_height(lazy, sec_idx, p.pages_alike) } else { 0.0 }
-    let tbl_brk_avoid = if p.lazy_ctx is .Some(lazy) { lazy_table_break_inside_avoid(lazy, sec_idx) } else { false }
+    let r0_grp_len = if !p.lazy_ctx.is_empty() { lazy_table_row_group_len(p.lazy_ctx[0], sec_idx, 0u64) } else { 1u64 }
+    let tbl_min_h = if !p.lazy_ctx.is_empty() { lazy_table_min_height(p.lazy_ctx[0], sec_idx, p.pages_alike) } else { 0.0 }
+    let tbl_brk_avoid = if !p.lazy_ctx.is_empty() { lazy_table_break_inside_avoid(p.lazy_ctx[0], sec_idx) } else { false }
     if tbl_brk_avoid && !p.page_is_empty {
         p.advance_page()
         flush_ready_pages(mut p, fixed_boxes.view_of(), mut fonts, images.view_of(), p.cur_page.to_u64())
@@ -16108,15 +16121,14 @@ pub fn StreamingPaginatorSession.begin_with_registries(
     if !p.page_is_empty && start_h > p.remaining_h() + FIT_SLACK && start_h <= p.page_content_h() + FIT_SLACK {
         p.advance_page()
         flush_ready_pages(mut p, fixed_boxes.view_of(), mut fonts, images.view_of(), p.cur_page.to_u64())
-        let has_rows = if p.lazy_ctx is .Some(lazy) { lazy_table_has_rows_from(lazy, sec_idx, 0u64) } else { false }
+        let has_rows = if !p.lazy_ctx.is_empty() { lazy_table_has_rows_from(p.lazy_ctx[0], sec_idx, 0u64) } else { false }
         if has_rows && p.stream_active && p.stream_defer_depth == 0u32 && p.stream_flushed_up_to == p.cur_page.to_u64() {
             first_rows = []
-            if std.mem.take(mut p.lazy_ctx) is .Some(lazy) {
-                lazy.late_fixed.truncate(0u64)
-                lazy.late_icb_abs.truncate(0u64)
-                lazy.late_footnotes.truncate(0u64)
-                lazy.late_running_elements.truncate(0u64)
-                p.lazy_ctx = .Some(move lazy)
+            if !p.lazy_ctx.is_empty() {
+                p.lazy_ctx[0].late_fixed.truncate(0u64)
+                p.lazy_ctx[0].late_icb_abs.truncate(0u64)
+                p.lazy_ctx[0].late_footnotes.truncate(0u64)
+                p.lazy_ctx[0].late_running_elements.truncate(0u64)
             }
             p.run_pool.rewind(table_run_mark)
             p.extras.truncate(table_extras_mark)
@@ -16174,7 +16186,7 @@ pub fn StreamingPaginatorSession.begin_with_registries(
         }
     }
 
-    let tbody_bg = if p.lazy_ctx is .Some(lazy) { lazy_table_tbody_bg(lazy, sec_idx) } else { Color.transparent() }
+    let tbody_bg = if !p.lazy_ctx.is_empty() { lazy_table_tbody_bg(p.lazy_ctx[0], sec_idx) } else { Color.transparent() }
     let sess = StreamingPaginatorSession {
         p: move p
         fixed_boxes: move fixed_boxes
@@ -16374,13 +16386,12 @@ pub fn StreamingPaginatorSession.sync_extra_pseudos(
     mut sess: StreamingPaginatorSession,
     mut css: CssStyleSession,
 ) -> () {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        lazy.marker_styles = std.mem.replace(mut css.marker_styles, Map.new<u32, u32>())
-        lazy.first_line_styles = std.mem.replace(mut css.first_line_styles, Map.new<u32, u32>())
-        lazy.first_letter_styles = std.mem.replace(mut css.first_letter_styles, Map.new<u32, u32>())
-        lazy.footnote_call_styles = std.mem.replace(mut css.footnote_call_styles, Map.new<u32, u32>())
-        lazy.footnote_marker_styles = std.mem.replace(mut css.footnote_marker_styles, Map.new<u32, u32>())
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.lazy_ctx.is_empty() {
+        sess.p.lazy_ctx[0].marker_styles = std.mem.replace(mut css.marker_styles, Map.new<u32, u32>())
+        sess.p.lazy_ctx[0].first_line_styles = std.mem.replace(mut css.first_line_styles, Map.new<u32, u32>())
+        sess.p.lazy_ctx[0].first_letter_styles = std.mem.replace(mut css.first_letter_styles, Map.new<u32, u32>())
+        sess.p.lazy_ctx[0].footnote_call_styles = std.mem.replace(mut css.footnote_call_styles, Map.new<u32, u32>())
+        sess.p.lazy_ctx[0].footnote_marker_styles = std.mem.replace(mut css.footnote_marker_styles, Map.new<u32, u32>())
     }
 }
 
@@ -16405,16 +16416,14 @@ pub fn StreamingPaginatorSession.reload_block_batch(
     move before_styles: Map<u32, u32>,
     move after_styles: Map<u32, u32>,
 ) -> () {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        lazy_table_reload_block_batch(mut lazy, move dom, move node_style, move before_styles, move after_styles)
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.lazy_ctx.is_empty() {
+        lazy_table_reload_block_batch(mut sess.p.lazy_ctx[0], move dom, move node_style, move before_styles, move after_styles)
     }
 }
 
 pub fn StreamingPaginatorSession.collect_anchor_texts(mut sess: StreamingPaginatorSession, min_node_id: u32) -> () {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        lazy_table_collect_anchor_texts(mut lazy, min_node_id)
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.lazy_ctx.is_empty() {
+        lazy_table_collect_anchor_texts(mut sess.p.lazy_ctx[0], min_node_id)
     }
 }
 
@@ -16427,9 +16436,9 @@ pub fn StreamingPaginatorSession.stream_block_batch(
     mut fonts: FontRegistry,
     mut images: Vec<DecodedImage>,
 ) -> () {
-    let blocks: Vec<LayoutBox> = if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
+    let blocks: Vec<LayoutBox> = if !sess.p.lazy_ctx.is_empty() {
         let bv = lazy_layout_block_batch(
-            mut lazy,
+            mut sess.p.lazy_ctx[0],
             body_id,
             min_node_id,
             if sess.body_cw > 0.0 { sess.body_cw } else { content_w },
@@ -16441,7 +16450,6 @@ pub fn StreamingPaginatorSession.stream_block_batch(
             mut images,
             mut fonts,
         )
-        sess.p.lazy_ctx = .Some(move lazy)
         move bv
     } else {
         []
@@ -16485,9 +16493,9 @@ priv fn sess_emit_deferred_tocs(
     }
     let tocs = std.mem.take(mut sess.deferred_tocs)
     for toc in move tocs {
-        let box_opt: Option<LayoutBox> = if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
+        let box_opt: Option<LayoutBox> = if !sess.p.lazy_ctx.is_empty() {
             let b = lazy_layout_deferred_toc_box(
-                mut lazy,
+                mut sess.p.lazy_ctx[0],
                 toc.node_id,
                 toc.avail_w,
                 toc.avail_h,
@@ -16499,7 +16507,6 @@ priv fn sess_emit_deferred_tocs(
                 mut images,
                 mut fonts,
             )
-            sess.p.lazy_ctx = .Some(move lazy)
             move b
         } else {
             .None
@@ -16549,32 +16556,31 @@ priv fn sess_flush_late_positioned(
     let late_abs: Vec<LayoutBox> = []
     let had_late = false
     let keep_pools = false
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        if !lazy.late_fixed.is_empty() {
-            late_fixed = std.mem.take(mut lazy.late_fixed)
+    if !sess.p.lazy_ctx.is_empty() {
+        if !sess.p.lazy_ctx[0].late_fixed.is_empty() {
+            late_fixed = std.mem.take(mut sess.p.lazy_ctx[0].late_fixed)
             had_late = true
         }
-        if !lazy.late_icb_abs.is_empty() {
-            late_abs = std.mem.take(mut lazy.late_icb_abs)
+        if !sess.p.lazy_ctx[0].late_icb_abs.is_empty() {
+            late_abs = std.mem.take(mut sess.p.lazy_ctx[0].late_icb_abs)
             had_late = true
         }
-        if !lazy.late_footnotes.is_empty() {
-            let fns = std.mem.take(mut lazy.late_footnotes)
+        if !sess.p.lazy_ctx[0].late_footnotes.is_empty() {
+            let fns = std.mem.take(mut sess.p.lazy_ctx[0].late_footnotes)
             for fne in move fns {
                 sess.p.footnotes.push(.Some(move fne))
             }
             had_late = true
             keep_pools = true
         }
-        if !lazy.late_running_elements.is_empty() {
-            let res = std.mem.take(mut lazy.late_running_elements)
+        if !sess.p.lazy_ctx[0].late_running_elements.is_empty() {
+            let res = std.mem.take(mut sess.p.lazy_ctx[0].late_running_elements)
             for ree in move res {
                 sess.p.running_elements.push(move ree)
             }
             had_late = true
             keep_pools = true
         }
-        sess.p.lazy_ctx = .Some(move lazy)
     }
     if keep_pools {
         sess.table_run_mark = sess.p.run_pool.mark()
@@ -16627,8 +16633,8 @@ priv fn sess_advance_table_page(
     )
     let did_rewind = false
     // The rows after the break have to be laid out again, which needs their cells.
-    let has_rows = if again_from is .Some(from) && sess.p.lazy_ctx is .Some(lazy) {
-        lazy_table_has_rows_from(lazy, sess.sec_idx, from)
+    let has_rows = if again_from is .Some(from) && !sess.p.lazy_ctx.is_empty() {
+        lazy_table_has_rows_from(sess.p.lazy_ctx[0], sess.sec_idx, from)
     } else { false }
     if has_rows
         && sess.p.stream_active
@@ -16646,9 +16652,8 @@ priv fn sess_advance_table_page(
         mut sess.is_first_table_page, mut sess.rows_on_page,
     )
     let new_cw = sess.p.pages[sess.p.cur_page.to_u64()].content_w
-    if !sess.p.pages_alike && std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        lazy_table_rescale_width(mut lazy, sess.sec_idx, new_cw)
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.pages_alike && !sess.p.lazy_ctx.is_empty() {
+        lazy_table_rescale_width(mut sess.p.lazy_ctx[0], sess.sec_idx, new_cw)
     }
     did_rewind
 }
@@ -16660,7 +16665,7 @@ priv fn StreamingPaginatorSession.stream_loaded_rows_from(
     mut fonts: FontRegistry,
     mut images: Vec<DecodedImage>,
 ) -> () {
-    let n_rows = if sess.p.lazy_ctx is .Some(lazy) { lazy_table_row_count(lazy, sess.sec_idx) } else { 0u64 }
+    let n_rows = if !sess.p.lazy_ctx.is_empty() { lazy_table_row_count(sess.p.lazy_ctx[0], sess.sec_idx) } else { 0u64 }
     let ri: u64 = 0u64
     while ri < n_rows {
         let batch_rows: Vec<LayoutBox> = if !first_rows.is_empty() {
@@ -16680,8 +16685,8 @@ priv fn StreamingPaginatorSession.stream_loaded_rows_from(
         let bi: u64 = 0u64
         while bi < batch_n {
             let cur_ri = ri + bi
-            let grp_len = if sess.p.lazy_ctx is .Some(lazy) {
-                lazy_table_row_group_len(lazy, sess.sec_idx, cur_ri)
+            let grp_len = if !sess.p.lazy_ctx.is_empty() {
+                lazy_table_row_group_len(sess.p.lazy_ctx[0], sess.sec_idx, cur_ri)
             } else {
                 1u64
             }
@@ -16832,18 +16837,16 @@ pub fn StreamingPaginatorSession.stream_loaded_rows(
 
 // Drain the batch before the DOM is rewound or the final lazy context is released.
 pub fn StreamingPaginatorSession.drain_layout_warnings(mut sess: StreamingPaginatorSession, mut out: Vec<str>) {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        merge_layout_warnings(mut out, std.mem.take(mut lazy.warnings))
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.lazy_ctx.is_empty() {
+        merge_layout_warnings(mut out, std.mem.take(mut sess.p.lazy_ctx[0].warnings))
     }
 }
 
 pub fn StreamingPaginatorSession.take_lazy_dom_and_styles(
     mut sess: StreamingPaginatorSession,
 ) -> Option<(DomTree, Vec<u32>, Map<u32, u32>, Map<u32, u32>)> {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
-        let res = lazy_table_take_dom_and_styles(mut lazy)
-        sess.p.lazy_ctx = .Some(move lazy)
+    if !sess.p.lazy_ctx.is_empty() {
+        let res = lazy_table_take_dom_and_styles(mut sess.p.lazy_ctx[0])
         .Some(move res)
     } else {
         .None
@@ -16892,9 +16895,9 @@ pub fn StreamingPaginatorSession.load_batch(
     move next_sec_top_override: Vec<BorderSide>,
     is_final_batch: bool,
 ) -> Vec<BorderSide> {
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
+    if !sess.p.lazy_ctx.is_empty() {
         let next_prev = lazy_table_load_streaming_batch(
-            mut lazy,
+            mut sess.p.lazy_ctx[0],
             sess.sec_idx,
             move dom,
             move node_style,
@@ -16906,7 +16909,6 @@ pub fn StreamingPaginatorSession.load_batch(
             move next_sec_top_override,
             is_final_batch,
         )
-        sess.p.lazy_ctx = .Some(move lazy)
         next_prev
     } else {
         []
@@ -16932,9 +16934,9 @@ pub fn StreamingPaginatorSession.layout_eof_tail_wrapped(
     if ws.is_empty() {
         ws.push(if sess.body_cw > 0.0 { sess.body_cw } else { content_w })
     }
-    if std.mem.take(mut sess.p.lazy_ctx) is .Some(lazy) {
+    if !sess.p.lazy_ctx.is_empty() {
         let res = lazy_table_layout_eof_tail_wrapped(
-            mut lazy,
+            mut sess.p.lazy_ctx[0],
             sess.sec_idx,
             tbody_id,
             min_node_id,
@@ -16947,7 +16949,6 @@ pub fn StreamingPaginatorSession.layout_eof_tail_wrapped(
             mut images,
             mut fonts,
         )
-        sess.p.lazy_ctx = .Some(move lazy)
         res
     } else {
         ([], [], [])
@@ -16983,12 +16984,11 @@ pub fn StreamingPaginatorSession.protect_eof_tail(mut sess: StreamingPaginatorSe
 
 // Lend registered images to the row layout for one batch without copying their bytes.
 priv fn swap_registered_images(mut p: Paginator, mut ext_images: ImageCache) {
-    if std.mem.take(mut p.lazy_ctx) is .Some(lazy) {
-        if std.mem.take(mut lazy.scratch) is .Some(sp) {
+    if !p.lazy_ctx.is_empty() {
+        if std.mem.take(mut p.lazy_ctx[0].scratch) is .Some(sp) {
             ext_images.named = std.mem.replace(mut sp.ext_images.named, std.mem.take(mut ext_images.named))
-            lazy.scratch = .Some(move sp)
+            p.lazy_ctx[0].scratch = .Some(move sp)
         }
-        p.lazy_ctx = .Some(move lazy)
     }
 }
 
@@ -16997,7 +16997,7 @@ priv fn swap_streamed_images(mut sess: StreamingPaginatorSession, mut ext_images
 }
 
 priv fn report_streamed_image_warnings(sess: StreamingPaginatorSession, mut warnings: Vec<str>) {
-    if sess.p.lazy_ctx is .Some(lazy) { report_unresolved_images(lazy.unresolved, mut warnings) }
+    if !sess.p.lazy_ctx.is_empty() { report_unresolved_images(sess.p.lazy_ctx[0].unresolved, mut warnings) }
 }
 
 pub fn StreamingPaginatorSession.close_table_and_body_wrapped(

@@ -25309,6 +25309,28 @@ priv fn resolve_collapse_side(cell_side: BorderSide, nbr_side: BorderSide, stric
     }
 }
 
+priv fn plain_cell_text(state: LayoutState, node_id: u32) -> Option<u32> {
+    let fc = state.dom.first_child(node_id)
+    if fc == DOM_NONE || state.dom.next_sibling(fc) != DOM_NONE || state.dom.nodes[fc.to_u64()].kind != NodeKind.Text {
+        return .None
+    }
+    if (!state.styled.before_styles.is_empty() && state.styled.before_style_id(node_id).is_some())
+        || state.active_footnote_marker_node == node_id
+        || (!state.styled.after_styles.is_empty() && state.styled.after_style_id(node_id).is_some())
+    {
+        return .None
+    }
+    let nidx = node_id.to_u64()
+    if nidx < state.dom.nodes.len()
+        && state.dom.nodes[nidx].data_len > 0u32
+        && state.dom.node_get_attr(node_id, "id").is_some()
+    {
+        return .None
+    }
+
+    .Some(fc)
+}
+
 priv fn try_layout_plain_table_cell(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -25327,16 +25349,7 @@ priv fn try_layout_plain_table_cell(
     if !inherited_href.is_empty() {
         return .None
     }
-    let fc = state.dom.first_child(node_id)
-    if fc == DOM_NONE || state.dom.next_sibling(fc) != DOM_NONE || state.dom.nodes[fc.to_u64()].kind != NodeKind.Text {
-        return .None
-    }
-    if (!state.styled.before_styles.is_empty() && state.styled.before_style_id(node_id).is_some())
-        || state.active_footnote_marker_node == node_id
-        || (!state.styled.after_styles.is_empty() && state.styled.after_style_id(node_id).is_some())
-    {
-        return .None
-    }
+    let .Some(fc) = plain_cell_text(state, node_id) else { return .None }
     let s = state.styled.pool.styles[cell_sid.to_u64()]
     if s.display == Display.Flex
         || s.display == Display.InlineFlex
@@ -25363,20 +25376,21 @@ priv fn try_layout_plain_table_cell(
     {
         return .None
     }
-    let nidx = node_id.to_u64()
-    if nidx < state.dom.nodes.len()
-        && state.dom.nodes[nidx].data_len > 0u32
-        && state.dom.node_get_attr(node_id, "id").is_some()
-    {
-        return .None
-    }
-
     let pad = resolve_padding(s, cell_layout_w)
-    let h_chrome = pad.left + pad.right + half_wl + half_wr
-    let v_chrome = pad.top + pad.bottom + half_wt + half_wb
+    let bdr = EdgeValues { top: half_wt, right: half_wr, bottom: half_wb, left: half_wl }
+    layout_plain_cell_text(mut state, mut fonts, fc, cell_sid, cell_x, span_w, pad, bdr, DOM_NONE)
+}
+
+priv fn layout_plain_cell_text(
+    mut state: LayoutState, mut fonts: FontRegistry, fc: u32, cell_sid: u32,
+    cell_x: f64, span_w: f64, pad: EdgeValues, bdr: EdgeValues, edge_id: u32,
+) -> Option<LayoutBox> {
+    let s = state.styled.pool.styles[cell_sid.to_u64()]
+    let h_chrome = pad.left + pad.right + bdr.left + bdr.right
+    let v_chrome = pad.top + pad.bottom + bdr.top + bdr.bottom
     let cw = f64_max(0.0, span_w - h_chrome)
-    let content_x = cell_x + half_wl + pad.left
-    let content_y = half_wt + pad.top
+    let content_x = cell_x + bdr.left + pad.left
+    let content_y = bdr.top + pad.top
 
     let raw = state.dom.node_text(fc)
     let clean_ascii = s.text_transform == TextTransform.None && is_clean_printable_ascii(raw)
@@ -25390,9 +25404,8 @@ priv fn try_layout_plain_table_cell(
         }
         collapse_whitespace_tab(transformed, s.white_space, s.tab_size).trim()
     }
-    let bdr = EdgeValues { top: half_wt, right: half_wr, bottom: half_wb, left: half_wl }
     if collapsed.is_empty() {
-        let eid = intern_edges_fast(mut state, BoxEdges { margin: EdgeValues.zero(), padding: pad, border: bdr })
+        let eid = if edge_id != DOM_NONE { edge_id } else { intern_edges_fast(mut state, BoxEdges { margin: EdgeValues.zero(), padding: pad, border: bdr }) }
         return .Some(make_layout_box(BoxKind.TableCell, Rect { x: cell_x, y: 0.0, w: span_w, h: v_chrome }, cell_sid, eid, 0u32, 0u16, []))
     }
     let fm = get_sid_font_metrics(mut state, fonts, cell_sid)
@@ -25420,7 +25433,7 @@ priv fn try_layout_plain_table_cell(
         }
     }
     state.runs.tag_run(r_idx, state.dom.nodes[fc.to_u64()].pdf_tag_id)
-    let eid = intern_edges_fast(mut state, BoxEdges { margin: EdgeValues.zero(), padding: pad, border: bdr })
+    let eid = if edge_id != DOM_NONE { edge_id } else { intern_edges_fast(mut state, BoxEdges { margin: EdgeValues.zero(), padding: pad, border: bdr }) }
     .Some(make_layout_box(BoxKind.TableCell, Rect { x: cell_x, y: 0.0, w: span_w, h: fm.line_h + v_chrome }, cell_sid, eid, r_idx, 1u16, []))
 }
 
@@ -25661,6 +25674,31 @@ priv fn layout_anon_table_cell(
     )
 }
 
+// In an interior run of equally styled cells, the collapsed edges depend
+// only on the neighboring styles and the section's column widths. Keep the
+// geometry local to one page of one section. Every cell still lays out its
+// own content and falls back normally for markup, wrapping and metadata.
+priv struct PlainColumn {
+    sid: u32
+    paint_sid: u32
+    edge_id: u32
+}
+
+priv fn uniform_cell_styles(state: LayoutState, rows: [TableRowInfo], ri: u64, cols: u64) -> bool {
+    if ri == 0u64 || ri + 1u64 >= rows.len() { return false }
+    for r in (ri - 1u64)..(ri + 2u64) {
+        if rows[r].is_collapsed || rows[r].cells.len() != cols { return false }
+        for ci in 0..cols {
+            let cell = rows[r].cells[ci]
+            if cell.is_anon || cell.col.to_u64() != ci || cell.colspan != 1u16 || cell.rowspan != 1u16 { return false }
+            if r != ri && state.styled.node_style_id(cell.node_id) != state.styled.node_style_id(rows[ri].cells[ci].node_id) {
+                return false
+            }
+        }
+    }
+    true
+}
+
 priv fn layout_table_row_cells(
     mut state: LayoutState,
     mut fonts: FontRegistry,
@@ -25691,6 +25729,7 @@ priv fn layout_table_row_cells(
     collapsed_grid_opt: Option<CollapsedBorderGrid>,
     global_row: u64,
     record_col_spans: bool,
+    mut columns: Vec<PlainColumn>,
 ) -> (Vec<LayoutBox>, f64) {
     let _ = col_bgs
     let n_rows = rows.len()
@@ -25700,8 +25739,35 @@ priv fn layout_table_row_cells(
     let cells_out: Vec<LayoutBox> = Vec.with_capacity<LayoutBox>(nc)
     let cur_rh = 0.0
     let text_parent_sid = if tr.node_id != DOM_NONE { state.styled.node_style_id(tr.node_id) } else { table_sid }
+    let regular = !has_rowspan && is_collapse && !is_rtl && !record_col_spans
+        && collapsed_grid_opt.is_none() && nc == num_cols && nc > 0u64 && col_x.len() >= nc
+        && (for collapsed in col_collapsed { if collapsed { break false } } else { true })
+        && uniform_cell_styles(state, rows, ri, nc)
+    if regular && !columns.is_empty() {
+        for ci in 0..nc {
+            if columns[ci].sid != state.styled.node_style_id(tr.cells[ci].node_id) {
+                columns.truncate(0)
+                break
+            }
+        }
+    }
+    let reuse = regular && !columns.is_empty()
+    let save = regular && !reuse
     for ci in 0..nc {
         let cell = tr.cells[ci]
+        if reuse {
+            if plain_cell_text(state, cell.node_id) is .Some(fc) {
+                let plan = columns[ci]
+                let edges = state.edges.edges[plan.edge_id.to_u64()]
+                if layout_plain_cell_text(mut state, mut fonts, fc, plan.sid, col_x[ci], col_w[ci],
+                    edges.padding, edges.border, plan.edge_id) is .Some(cb) {
+                    cb.style_id = plan.paint_sid
+                    cur_rh = f64_max(cur_rh, cb.rect.h)
+                    push_box(mut cells_out, move cb)
+                    continue
+                }
+            }
+        }
         let c0 = cell.col.to_u64()
         let cspan = cell.colspan.to_u64()
         let rspan = std.num.min(cell.rowspan.to_u64(), n_rows - ri)
@@ -25907,7 +25973,7 @@ priv fn layout_table_row_cells(
                 avail_h, is_rtl, inherited_href,
             )
         } else {
-            let cb_fast = try_layout_plain_table_cell(
+            let cb_fast: Option<LayoutBox> = if reuse { .None } else { try_layout_plain_table_cell(
                 mut state,
                 mut fonts,
                 cell.node_id,
@@ -25921,10 +25987,14 @@ priv fn layout_table_row_cells(
                 half_wl,
                 avail_h,
                 inherited_href,
-            )
+            ) }
             if move cb_fast is .Some(fb) {
                 move fb
             } else {
+                if save {
+                    save = false
+                    columns.truncate(0)
+                }
                 let cell_disp = state.styled.pool.styles[cell_sid.to_u64()].display
                 let b_slow = if cell_disp == Display.Flex || cell_disp == Display.InlineFlex {
                     layout_flex_box(
@@ -26040,6 +26110,11 @@ priv fn layout_table_row_cells(
                 Color.transparent(),
                 is_collapse,
             )
+        }
+        if save {
+            columns.push(PlainColumn {
+                sid: cell_sid, paint_sid: cb.style_id, edge_id: cb.edges_id
+            })
         }
         // TBL-17: empty-cells: hide suppresses border & background of empty cells in separate mode
         if !is_collapse && !cell.is_anon && cell_empty_cells == EmptyCells.Hide
@@ -26228,6 +26303,7 @@ priv fn layout_table_single_row_placed(
     collapsed_grid_opt: Option<CollapsedBorderGrid>,
     global_row: u64,
     record_col_spans: bool,
+    mut columns: Vec<PlainColumn>,
 ) -> LayoutBox {
     let num_cols = col_w.len()
     let tr = rows[ri]
@@ -26250,10 +26326,14 @@ priv fn layout_table_single_row_placed(
         spacing_h, is_collapse, is_rtl, false,
         has_prev_sec, has_next_sec, prev_sec_bot, next_sec_top,
         tbl_bt, tbl_bb, tbl_bl, tbl_br, avail_h, inherited_href, mut cell_style_cache,
-        collapsed_grid_opt, global_row, record_col_spans,
+        collapsed_grid_opt, global_row, record_col_spans, mut columns,
     )
     for ci in 0..cells_out.len() {
         if (cells_out[ci].flags & BOX_FLAG_EMPTY_CELL_HIDDEN) != 0u8 { continue }
+        if !is_rtl && ci < num_cols && ci < col_x.len() && tr.cells[ci].col.to_u64() == ci
+            && cells_out[ci].children.is_empty() && cells_out[ci].extra_id == BOX_EXTRA_NONE
+            && cells_out[ci].rect.h == cur_rh && cells_out[ci].rect.y == row_y && cells_out[ci].rect.x == col_x[ci]
+        { continue }
         place_aligned_table_cell(mut state, mut fonts, mut cells_out[ci], tr.cells[ci], num_cols, col_x, is_rtl, cur_rh, row_y)
     }
     let row_box = make_layout_box(
@@ -26613,6 +26693,7 @@ priv fn layout_one_lazy_row_in_state(
     sec_idx: u64,
     ri: u64,
     mut fonts: FontRegistry,
+    mut columns: Vec<PlainColumn>,
 ) -> LayoutBox {
     ensure_lazy_batch_collapsed_grid(state, mut lazy, sec_idx)
     let warning_mark = state.warnings.len()
@@ -26652,7 +26733,7 @@ priv fn layout_one_lazy_row_in_state(
         mut lazy.cell_style_cache,
         grid_opt,
         ri,
-        lazy.sections[sec_idx].has_col_bg_or_bdr,
+        lazy.sections[sec_idx].has_col_bg_or_bdr, mut columns,
     )
     lazy.sections[sec_idx].batch_collapsed_grid = move grid_opt
     attach_lazy_row_col_bgs(mut state, mut row, lazy.sections[sec_idx].col_bg_layers.view_of())
@@ -26726,7 +26807,7 @@ priv fn layout_lazy_rowspan_group_in_state(
             spacing_h, is_collapse, is_rtl, true,
             has_prev, has_next, prev_bot, next_top,
             tbl_bt, tbl_bb, tbl_bl, tbl_br, avail_h, href, mut lazy.cell_style_cache,
-            grid_opt, ri, rec_spans,
+            grid_opt, ri, rec_spans, mut [],
         )
         row_h[li] = cur_rh
         if tr.node_id != DOM_NONE {
@@ -26892,6 +26973,7 @@ pub fn layout_lazy_table_rows_for_page(
     let state = lazy_ctx_into_layout_state(
         mut lazy, mut style_pool, mut edge_pool, mut run_pool, mut extras, mut images, 1u32,
     )
+    let columns: Vec<PlainColumn> = []
     let out: Vec<LayoutBox> = Vec.with_capacity<LayoutBox>(48u64)
     let acc_h = 0.0
     let ri = start_ri
@@ -26941,7 +27023,7 @@ pub fn layout_lazy_table_rows_for_page(
                 break
             }
         } else {
-            let row_box = layout_one_lazy_row_in_state(mut state, mut lazy, sec_idx, ri, mut fonts)
+            let row_box = layout_one_lazy_row_in_state(mut state, mut lazy, sec_idx, ri, mut fonts, mut columns)
             let is_col_r = lazy.sections[sec_idx].rows[ri].is_collapsed
             let rh = if is_col_r { 0.0 } else { row_box.rect.h }
             let fits = (acc_h + rh + (if reserve_tfoot_h > 0.0 { spacing_v } else { 0.0 }) + reserve_tfoot_h) <= avail_h_budget + FIT_SLACK
@@ -26989,7 +27071,7 @@ pub fn layout_lazy_table_row(
     let state = lazy_ctx_into_layout_state(
         mut lazy, mut style_pool, mut edge_pool, mut run_pool, mut extras, mut images, 1u32,
     )
-    let row_box = layout_one_lazy_row_in_state(mut state, mut lazy, sec_idx, ri, mut fonts)
+    let row_box = layout_one_lazy_row_in_state(mut state, mut lazy, sec_idx, ri, mut fonts, mut [])
     if ri >= 2u64 && !lazy.sections[sec_idx].has_rich_collapse {
         lazy.sections[sec_idx].rows[ri - 2u64].cells = []
         lazy.sections[sec_idx].dropped_rows = ri - 1u64
@@ -27844,7 +27926,7 @@ priv fn layout_table_section(
                 mut cell_style_cache,
                 collapsed_grid_opt,
                 sec_global_row + ri,
-                record_col_spans,
+                record_col_spans, mut [],
             )
             let cur_rh = row_box.rect.h
             push_box(mut row_boxes, move row_box)
@@ -27898,7 +27980,7 @@ priv fn layout_table_section(
             spacing_h, is_collapse, is_rtl, true,
             has_prev_sec, has_next_sec, prev_sec_bot, next_sec_top,
             tbl_bt, tbl_bb, tbl_bl, tbl_br, avail_h, inherited_href, mut cell_style_cache,
-            collapsed_grid_opt, sec_global_row + ri, record_col_spans,
+            collapsed_grid_opt, sec_global_row + ri, record_col_spans, mut [],
         )
         row_h[ri] = if tr.is_collapsed && !state.in_block_fragmentation { 0.0 } else { cur_rh }
         if tr.node_id != DOM_NONE {

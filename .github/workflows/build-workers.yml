@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends musl-dev musl-tools lld
+          sudo apt-get install -y --no-install-recommends musl-dev musl-tools lld llvm-18 libclang-rt-18-dev
       - name: Compile the local engine with Blood 0.0.29
         shell: bash
         env:
@@ -113,7 +113,7 @@ jobs:
           cd engine
           options=()
           if [[ -n "$COMPILER_TARGET" ]]; then options=(--target "$COMPILER_TARGET"); fi
-          "$blood" build bloodpdf.worker.main --release --opt 2 --lto full "${options[@]}" -o "../bloodpdf-$TARGET"
+          bash build-worker.sh "$blood" "../bloodpdf-$TARGET" "${options[@]}"
           if [[ "$TARGET" == linux-x64 ]]; then "$blood" test; fi
       - name: Test the worker and native chart renderer
         shell: bash

@@ -708,8 +708,9 @@ priv fn HtmlBuilder.push_text_bytes_range(mut b: HtmlBuilder, input: str, start:
     }
     b.reserve_text(end - start)
     let in_svg_now = b.svg_depth > 0 && b.svg_fo_depth == 0
-    let may_foster = !in_svg_now && b.template_depth == 0 && b.find_foster_table().is_some()
+    let foster_target: Option<u32> = if !in_svg_now && b.template_depth == 0 { b.find_foster_table() } else { .None }
     let parent_id = b.current_parent()
+    let may_foster = foster_target.is_some()
     let prev_last = b.last_child[parent_id.to_u64()]
     if !may_foster && prev_last != DOM_NONE && b.nodes[prev_last.to_u64()].kind == NodeKind.Text {
         let li = prev_last.to_u64()
@@ -748,14 +749,9 @@ priv fn HtmlBuilder.push_text_bytes_range(mut b: HtmlBuilder, input: str, start:
         return
     }
     // D6: HTML5 §13.2.6.4.9 foster-parent non-whitespace text directly inside table/tbody/tr.
-    if !in_svg_now {
-        let has_non_ws = for ti in t_start..(t_start + t_len) {
-            if !html_is_space(b.text_buf.byte(ti)) { break true }
-        } else {
-            false
-        }
-        if has_non_ws {
-            if b.find_foster_table() is .Some(tbl_id) {
+    if foster_target is .Some(tbl_id) {
+        for ti in t_start..(t_start + t_len) {
+            if !html_is_space(b.text_buf.byte(ti)) {
                 let _ = b.insert_node_before(tbl_id, NodeKind.Text, 0u16, false, t_start.to_u32(), t_len.to_u32())
                 return
             }
@@ -1667,6 +1663,39 @@ priv fn html_is_non_block_meta_tag(raw_tag: view str) -> bool {
         || std.text.eq_ignore_ascii_case(raw_tag, "html")
 }
 
+// A complete text-only cell needs no open-stack push or second tokenization.
+// Keep the regular parser for entities, nested markup, templates, depth limits
+// and incomplete input. The caller has already verified the row and attributes.
+priv fn HtmlBuilder.open_td(mut b: HtmlBuilder, input: str, start: u64, attr_len: u32) -> u64 {
+    let attr_start = b.attrs.len().to_u32() - attr_len
+    let id = b.append_node(NodeKind.Element, b.id_td, false, attr_start, attr_len)
+    if b.template_depth == 0 && b.open_stack.len() < MAX_DOM_DEPTH {
+        let end = start
+        while end < input.len() && input.byte(end) != '<' && input.byte(end) != '&' { end += 1u64 }
+        if end + 5u64 <= input.len() && input.matches_at(end, "</td>") {
+            if end > start {
+                let len = end - start
+                let offset = b.text_buf.len().to_u32()
+                b.reserve_text(len)
+                b.text_buf.push_str_range(input, start, len)
+                let child = b.nodes.len().to_u32()
+                b.nodes[id.to_u64()].first_child = child
+                b.last_child[id.to_u64()] = child
+                b.nodes.push(DomNode {
+                    parent: id, first_child: DOM_NONE, next_sibling: DOM_NONE
+                    data_start: offset, data_len: len.to_u32(), tag_id: 0u16
+                    kind: NodeKind.Text, is_svg: false
+                })
+                b.last_child.push(DOM_NONE)
+                b.prev_sibling.push(DOM_NONE)
+            }
+            return end + 5u64
+        }
+    }
+    let _ = b.push_open(id, b.id_td, false)
+    start
+}
+
 priv fn StreamingHtmlParser.step_on_str(mut p: StreamingHtmlParser, input: str, is_eof: bool) -> HtmlFeedStep {
     let n = input.len()
     let safe_gt_pos: u64 = 0u64
@@ -1937,10 +1966,7 @@ priv fn StreamingHtmlParser.step_on_str(mut p: StreamingHtmlParser, input: str, 
                                 }
                                 p.stream_cur_col += 1u32
                             }
-                            let a_st = p.builder.attrs.len().to_u32()
-                            let nid = p.builder.append_node(NodeKind.Element, p.builder.id_td, false, a_st, 0u32)
-                            let _ = p.builder.push_open(nid, p.builder.id_td, false)
-                            pos += 4
+                            pos = p.builder.open_td(input, pos + 4u64, 0u32)
                             continue
                         }
                         if pos + 12 < n && input.matches_at(pos + 4, "class=\"") {
@@ -1967,11 +1993,8 @@ priv fn StreamingHtmlParser.step_on_str(mut p: StreamingHtmlParser, input: str, 
                                     let av: view str = input[pos + 11..q]
                                     b_str(mut p.builder.text_buf, av)
                                 }
-                                let a_st = p.builder.attrs.len().to_u32()
                                 p.builder.attrs.push(DomAttr { name_id: p.builder.id_class.to_u32(), val_start: vs, val_len: vl })
-                                let nid = p.builder.append_node(NodeKind.Element, p.builder.id_td, false, a_st, 1u32)
-                                let _ = p.builder.push_open(nid, p.builder.id_td, false)
-                                pos = q + 2
+                                pos = p.builder.open_td(input, q + 2u64, 1u32)
                                 continue
                             }
                         }
@@ -2324,6 +2347,9 @@ pub fn StreamingHtmlParser.blocks_after_batch(p: StreamingHtmlParser) -> u32 {
 }
 
 priv fn record_column_text(mut out: Vec<(str, str)>, cur_col: u64, text: str) {
+    // A word cannot be longer than its cell. Input shorter than the
+    // longest word cannot change either recorded maximum.
+    if cur_col < out.len() && text.len() <= out[cur_col].0.len() { return }
     let txt = text.trim()
     if !txt.is_empty() {
         if out.len() <= cur_col {
@@ -2364,6 +2390,35 @@ pub fn StreamingHtmlParser.scan_remaining_tbody_col_tokens(p: StreamingHtmlParse
     let flush_cell = false
     while i < n {
         let b = bytes[i]
+        // Skip indentation between tags and handle complete, attribute-free
+        // table delimiters without running the general tag scanner.
+        if !in_cell && table_depth == 0u32 {
+            if b != '<' {
+                i += 1u64
+                while i < n && bytes[i] != '<' { i += 1u64 }
+                continue
+            }
+            if i + 4u64 <= n && bytes[i + 1] == 't' && bytes[i + 3] == '>' {
+                if bytes[i + 2] == 'r' {
+                    cur_col = 0u64
+                    in_tr = true
+                    i += 4u64
+                    continue
+                }
+                if bytes[i + 2] == 'd' || bytes[i + 2] == 'h' {
+                    in_cell = true
+                    in_tr = true
+                    cur_colspan = 1u64
+                    i += 4u64
+                    continue
+                }
+            }
+            if i + 5u64 <= n && s.matches_at(i, "</tr>") {
+                in_tr = false
+                i += 5u64
+                continue
+            }
+        }
         if b == '<' {
             if i + 3 < n && bytes[i + 1] == '!' && bytes[i + 2] == '-' && bytes[i + 3] == '-' {
                 let j = i + 4

@@ -13580,28 +13580,21 @@ priv struct CssFastElemEntry {
     style_id: u32
 }
 
+// Only the low six bits of the FNV hash select a slot. The tag fields
+// previously shifted by 8 and 24 do not affect those bits. The entry
+// comparison still verifies both tags and every other part of the key.
 @overflow(wrap)
-priv fn css_fast_elem_hash(
-    parent_sid: u32,
-    gp_id: u32,
-    cp_scope: u32,
-    tag_id: u16,
-    p_tag_id: u16,
-    flags_bits: u8,
-    cls_v: str,
-) -> u64 {
-    let h: u64 = 0xCBF29CE484222325u64
-    h = (h ^ parent_sid.to_u64()) * 0x100000001B3u64
-    h = (h ^ gp_id.to_u64()) * 0x100000001B3u64
-    h = (h ^ cp_scope.to_u64()) * 0x100000001B3u64
-    h = (h ^ ((tag_id.to_u64() << 24) | (p_tag_id.to_u64() << 8) | flags_bits.to_u64())) * 0x100000001B3u64
-    let clen = cls_v.len()
-    h = (h ^ clen) * 0x100000001B3u64
-    if clen > 0 {
-        h = (h ^ cls_v.byte(0).to_u64()) * 0x100000001B3u64
-        h = (h ^ cls_v.byte(clen - 1).to_u64()) * 0x100000001B3u64
+priv fn css_fast_elem_slot(parent_sid: u32, gp_id: u32, cp_scope: u32, flags_bits: u8, cls: str) -> u64 {
+    let h = (0x25u32 ^ parent_sid) * 51u32
+    h = (h ^ gp_id) * 51u32
+    h = (h ^ cp_scope) * 51u32
+    h = (h ^ flags_bits.to_u32()) * 51u32
+    h = (h ^ cls.len().to_u32()) * 51u32
+    if !cls.is_empty() {
+        h = (h ^ cls.byte(0).to_u32()) * 51u32
+        h = (h ^ cls.byte(cls.len() - 1).to_u32()) * 51u32
     }
-    h
+    (h & 63u32).to_u64()
 }
 
 @overflow(wrap)
@@ -13635,6 +13628,91 @@ priv struct CssWalkItem {
     cp_scope: u32
 }
 
+@derive(Copy)
+priv struct CssFastKey {
+    eligible: bool = false
+    slot: u64 = 0u64
+    gp: u32 = DOM_NONE
+    ptag: u16 = 0u16
+    fbits: u8 = 0u8
+    cls_s: u64 = 0u64
+    cls_e: u64 = 0u64
+}
+
+// Probe before constructing the arguments and scratch space for the full
+// cascade. A miss supplies the same key to the resolver for insertion.
+priv fn css_fast_style(
+    tree: DomTree, dom: CssDomIndex, index: CssRuleIndex, node_id: u32, parent_id: u32,
+    cp_scope: u32, parent_sid: u32, no_containers: bool,
+    fast_elem_slots: [u32], fast_elem_entries: [CssFastElemEntry], mut key: CssFastKey,
+) -> u32 {
+    let idx = node_id.to_u64()
+    let node = tree.nodes[idx]
+    let is_html_elem = (!node.is_svg && node.tag_id == dom.html_tag_id) || node_id == tree.svg_root
+    let is_fast_form_control = if node.tag_id.to_u64() < tree.tag_pool.len() {
+        let tag_name = tree.tag_pool[node.tag_id.to_u64()]
+        tag_name == "input" || tag_name == "button"
+    } else { false }
+    if index.fast_elem_cache_ok && !is_fast_form_control && no_containers && !node.is_svg && !is_html_elem
+        && node.tag_id != dom.bdi_tag_id
+        && (!dom.has_table_pres_attr || (node.tag_id != dom.td_tag_id && node.tag_id != dom.th_tag_id))
+        && parent_id != DOM_NONE && parent_id != node_id
+    {
+        let pnode = tree.nodes[parent_id.to_u64()]
+        if !pnode.is_svg && pnode.data_len == 0 {
+            let attr_ok = if node.data_len == 0 {
+                true
+            } else if node.data_len == 1 && dom.class_name_id != DOM_NONE && node.data_start.to_u64() < tree.attrs.len() {
+                let a = tree.attrs[node.data_start.to_u64()]
+                if a.name_id == dom.class_name_id {
+                    let vs = a.val_start.to_u64()
+                    let ve = vs + a.val_len.to_u64()
+                    if ve <= tree.text_buf.len() {
+                        key.cls_s = vs
+                        key.cls_e = ve
+                    }
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+            if attr_ok {
+                key.eligible = true
+                key.gp = pnode.parent
+                key.ptag = pnode.tag_id
+                if index.need_elem_idx {
+                    let ei = if idx < dom.elem_index.len() { dom.elem_index[idx] } else { 0u32 }
+                    let pi = if parent_id.to_u64() < dom.elem_index.len() { dom.elem_index[parent_id.to_u64()] } else { 0u32 }
+                    key.fbits = ((ei & 1u32).to_u8()) | (((pi & 1u32).to_u8()) << 1)
+                    if index.has_first_child {
+                        if ei == 1u32 { key.fbits = key.fbits | 4u8 }
+                        if pi == 1u32 { key.fbits = key.fbits | 8u8 }
+                    }
+                }
+                let cls_v: view str = tree.text_buf[key.cls_s..key.cls_e]
+                key.slot = css_fast_elem_slot(parent_sid, key.gp, cp_scope, key.fbits, cls_v)
+                let fei = fast_elem_slots[key.slot]
+                if fei != DOM_NONE {
+                    let fe = fast_elem_entries[fei.to_u64()]
+                    if fe.parent_sid == parent_sid
+                        && fe.grandparent_id == key.gp
+                        && fe.cp_scope == cp_scope
+                        && fe.tag_id == node.tag_id
+                        && fe.parent_tag_id == key.ptag
+                        && fe.flags_bits == key.fbits
+                        && fe.cls_str == cls_v
+                    {
+                        return fe.style_id
+                    }
+                }
+            }
+        }
+    }
+    DOM_NONE
+}
+
 priv fn css_compute_single_element(
     tree: DomTree,
     dom: CssDomIndex,
@@ -13643,6 +13721,8 @@ priv fn css_compute_single_element(
     parent_id: u32,
     cp_scope: u32,
     containers: [ActiveContainer],
+    probe: CssFastKey,
+    probed: bool,
     mut rem_pt: f64,
     mut rlh_pt: f64,
     vw_pt: f64,
@@ -13699,75 +13779,13 @@ priv fn css_compute_single_element(
         }
     }
 
-    // Pre-selector style-sharing cache: O(1) hit for repeated table cells/rows (~99% of elements!)
-    let fast_eligible = false
-    let fast_slot: u64 = 0u64
-    let fast_gp: u32 = DOM_NONE
-    let fast_ptag: u16 = 0u16
-    let fast_fbits: u8 = 0u8
-    let fast_cls_s: u64 = 0u64
-    let fast_cls_e: u64 = 0u64
-    let is_fast_form_control = if node.tag_id.to_u64() < tree.tag_pool.len() {
-        let tag_name = tree.tag_pool[node.tag_id.to_u64()]
-        tag_name == "input" || tag_name == "button"
-    } else { false }
-    if index.fast_elem_cache_ok && !is_fast_form_control && containers.is_empty() && !node.is_svg && !is_html_elem
-        && node.tag_id != dom.bdi_tag_id
-        && (!dom.has_table_pres_attr || (node.tag_id != dom.td_tag_id && node.tag_id != dom.th_tag_id))
-        && parent_id != DOM_NONE && parent_id != node_id
-    {
-        let pnode = tree.nodes[parent_id.to_u64()]
-        if !pnode.is_svg && pnode.data_len == 0 {
-            let attr_ok = if node.data_len == 0 {
-                true
-            } else if node.data_len == 1 && dom.class_name_id != DOM_NONE && node.data_start.to_u64() < tree.attrs.len() {
-                let a = tree.attrs[node.data_start.to_u64()]
-                if a.name_id == dom.class_name_id {
-                    let vs = a.val_start.to_u64()
-                    let ve = vs + a.val_len.to_u64()
-                    if ve <= tree.text_buf.len() {
-                        fast_cls_s = vs
-                        fast_cls_e = ve
-                    }
-                    true
-                } else {
-                    false
-                }
-            } else {
-                false
-            }
-            if attr_ok {
-                fast_eligible = true
-                fast_gp = pnode.parent
-                fast_ptag = pnode.tag_id
-                if index.need_elem_idx {
-                    let ei = if idx < dom.elem_index.len() { dom.elem_index[idx] } else { 0u32 }
-                    let pi = if parent_id.to_u64() < dom.elem_index.len() { dom.elem_index[parent_id.to_u64()] } else { 0u32 }
-                    fast_fbits = ((ei & 1u32).to_u8()) | (((pi & 1u32).to_u8()) << 1)
-                    if index.has_first_child {
-                        if ei == 1u32 { fast_fbits = fast_fbits | 4u8 }
-                        if pi == 1u32 { fast_fbits = fast_fbits | 8u8 }
-                    }
-                }
-                let cls_v: view str = tree.text_buf[fast_cls_s..fast_cls_e]
-                let fh = css_fast_elem_hash(parent_sid, fast_gp, cp_scope, node.tag_id, fast_ptag, fast_fbits, cls_v)
-                fast_slot = fh & 63u64
-                let fei = fast_elem_slots[fast_slot]
-                if fei != DOM_NONE {
-                    let fe = fast_elem_entries[fei.to_u64()]
-                    if fe.parent_sid == parent_sid
-                        && fe.grandparent_id == fast_gp
-                        && fe.cp_scope == cp_scope
-                        && fe.tag_id == node.tag_id
-                        && fe.parent_tag_id == fast_ptag
-                        && fe.flags_bits == fast_fbits
-                        && fe.cls_str == cls_v
-                    {
-                        node_style[idx] = fe.style_id
-                        return false
-                    }
-                }
-            }
+    let key = probe
+    if !probed {
+        let hit = css_fast_style(tree, dom, index, node_id, parent_id, cp_scope, parent_sid,
+            containers.is_empty(), fast_elem_slots.view_of(), fast_elem_entries.view_of(), mut key)
+        if hit != DOM_NONE {
+            node_style[idx] = hit
+            return false
         }
     }
 
@@ -13852,20 +13870,20 @@ priv fn css_compute_single_element(
                 && sig_entries[eidx].inline_style == inline_v
             {
                 node_style[idx] = sig_entries[eidx].style_id
-                if fast_eligible {
-                    let cls_v: view str = tree.text_buf[fast_cls_s..fast_cls_e]
+                if key.eligible {
+                    let cls_v: view str = tree.text_buf[key.cls_s..key.cls_e]
                     let entry = CssFastElemEntry {
-                        parent_sid, grandparent_id: fast_gp, cp_scope, tag_id: node.tag_id,
-                        parent_tag_id: fast_ptag, flags_bits: fast_fbits,
+                        parent_sid, grandparent_id: key.gp, cp_scope, tag_id: node.tag_id,
+                        parent_tag_id: key.ptag, flags_bits: key.fbits,
                         cls_str: cls_v.to_owned(), style_id: sig_entries[eidx].style_id
                     }
-                    let cur_slot = fast_elem_slots[fast_slot]
+                    let cur_slot = fast_elem_slots[key.slot]
                     if cur_slot != DOM_NONE {
                         fast_elem_entries[cur_slot.to_u64()] = move entry
                     } else {
                         let ne = fast_elem_entries.len().to_u32()
                         fast_elem_entries.push(move entry)
-                        fast_elem_slots[fast_slot] = ne
+                        fast_elem_slots[key.slot] = ne
                     }
                 }
                 return false
@@ -14048,20 +14066,20 @@ priv fn css_compute_single_element(
             next: prev_head
         })
         sig_cache.insert(sig_h, eidx)
-        if fast_eligible {
-            let cls_v: view str = tree.text_buf[fast_cls_s..fast_cls_e]
+        if key.eligible {
+            let cls_v: view str = tree.text_buf[key.cls_s..key.cls_e]
             let entry = CssFastElemEntry {
-                parent_sid, grandparent_id: fast_gp, cp_scope, tag_id: node.tag_id,
-                parent_tag_id: fast_ptag, flags_bits: fast_fbits,
+                parent_sid, grandparent_id: key.gp, cp_scope, tag_id: node.tag_id,
+                parent_tag_id: key.ptag, flags_bits: key.fbits,
                 cls_str: cls_v.to_owned(), style_id: sid
             }
-            let cur_slot = fast_elem_slots[fast_slot]
+            let cur_slot = fast_elem_slots[key.slot]
             if cur_slot != DOM_NONE {
                 fast_elem_entries[cur_slot.to_u64()] = move entry
             } else {
                 let ne = fast_elem_entries.len().to_u32()
                 fast_elem_entries.push(move entry)
-                fast_elem_slots[fast_slot] = ne
+                fast_elem_slots[key.slot] = ne
             }
         }
     }
@@ -14321,51 +14339,59 @@ priv fn css_session_walk_subtree(
             continue
         }
 
-        let empty_cqs_run: Vec<ActiveContainer> = []
-        let defined_cp = css_compute_single_element(
-            tree,
-            dom,
-            s.index,
-            item.node_id,
-            item.parent_id,
-            item.cp_scope,
-            empty_cqs_run.view_of(),
-            mut s.rem_pt,
-            mut s.rlh_pt,
-            s.viewport_w,
-            s.viewport_h,
-            mut pool,
-            mut s.node_style,
-            mut s.before_styles,
-            mut s.after_styles,
-            mut s.marker_styles,
-            mut s.first_line_styles,
-            mut s.first_letter_styles,
-            mut s.footnote_call_styles,
-            mut s.footnote_marker_styles,
-            mut s.node_props,
-            mut s.sig_cache,
-            mut s.sig_entries,
-            mut s.fast_elem_slots,
-            mut s.fast_elem_entries,
-            mut s.main_ids,
-            mut s.before_ids,
-            mut s.after_ids,
-            mut s.marker_ids,
-            mut s.first_line_ids,
-            mut s.first_letter_ids,
-            mut s.footnote_call_ids,
-            mut s.footnote_marker_ids,
-            mut s.matched_main,
-            mut s.matched_before,
-            mut s.matched_after,
-            mut s.matched_marker,
-            mut s.matched_first_line,
-            mut s.matched_first_letter,
-            mut s.matched_footnote_call,
-            mut s.matched_footnote_marker,
-            s.ch_faces,
-        )
+        let key = CssFastKey {}
+        let hit = css_fast_style(tree, dom, s.index, item.node_id, item.parent_id, item.cp_scope,
+            s.node_style[item.parent_id.to_u64()], true, s.fast_elem_slots.view_of(), s.fast_elem_entries.view_of(), mut key)
+        let defined_cp = if hit != DOM_NONE {
+            s.node_style[idx] = hit
+            false
+        } else {
+            let empty_cqs_run: Vec<ActiveContainer> = []
+            css_compute_single_element(
+                tree,
+                dom,
+                s.index,
+                item.node_id,
+                item.parent_id,
+                item.cp_scope,
+                empty_cqs_run.view_of(), key, true,
+                mut s.rem_pt,
+                mut s.rlh_pt,
+                s.viewport_w,
+                s.viewport_h,
+                mut pool,
+                mut s.node_style,
+                mut s.before_styles,
+                mut s.after_styles,
+                mut s.marker_styles,
+                mut s.first_line_styles,
+                mut s.first_letter_styles,
+                mut s.footnote_call_styles,
+                mut s.footnote_marker_styles,
+                mut s.node_props,
+                mut s.sig_cache,
+                mut s.sig_entries,
+                mut s.fast_elem_slots,
+                mut s.fast_elem_entries,
+                mut s.main_ids,
+                mut s.before_ids,
+                mut s.after_ids,
+                mut s.marker_ids,
+                mut s.first_line_ids,
+                mut s.first_letter_ids,
+                mut s.footnote_call_ids,
+                mut s.footnote_marker_ids,
+                mut s.matched_main,
+                mut s.matched_before,
+                mut s.matched_after,
+                mut s.matched_marker,
+                mut s.matched_first_line,
+                mut s.matched_first_letter,
+                mut s.matched_footnote_call,
+                mut s.matched_footnote_marker,
+                s.ch_faces,
+            )
+        }
         let next_cp_scope = if defined_cp { item.node_id } else { item.cp_scope }
 
         if item.depth < CSS_MAX_DEPTH {
@@ -14687,7 +14713,7 @@ pub fn restyle_subtree_for_containers(
             // Extract any custom properties declared on ancestor
             let pid = if an.parent != DOM_NONE { an.parent } else { aid }
             let _ = css_compute_single_element(
-                tree, dom, index, aid, pid, DOM_NONE, empty_c.view_of(),
+                tree, dom, index, aid, pid, DOM_NONE, empty_c.view_of(), CssFastKey {}, false,
                 mut rem_pt, mut rlh_pt, vw_pt, vh_pt,
                 mut dummy_pool, mut dummy_ns, mut dummy_bs, mut dummy_as, mut dummy_ms, mut dummy_fls, mut dummy_flts, mut dummy_fcs, mut dummy_fms,
                 mut node_props, mut sig_cache, mut sig_entries, mut fast_elem_slots, mut fast_elem_entries,
@@ -14725,7 +14751,7 @@ pub fn restyle_subtree_for_containers(
             continue
         }
         let _ = css_compute_single_element(
-            tree, dom, index, item.node_id, item.parent_id, item.cp_scope, containers,
+            tree, dom, index, item.node_id, item.parent_id, item.cp_scope, containers, CssFastKey {}, false,
             mut rem_pt, mut rlh_pt, vw_pt, vh_pt,
             mut pool, mut styled.node_style, mut styled.before_styles, mut styled.after_styles, mut styled.marker_styles, mut styled.first_line_styles, mut styled.first_letter_styles, mut styled.footnote_call_styles, mut styled.footnote_marker_styles,
             mut node_props, mut sig_cache, mut sig_entries, mut fast_elem_slots, mut fast_elem_entries,

@@ -32,11 +32,13 @@ Install the [Blood 0.0.29 compiler](https://github.com/anomalyco/blood/releases/
 
 ```sh
 blood test
-BLOOD_CPU=generic blood build bloodpdf.worker.main --release --opt 2 --lto full --target x86_64-unknown-linux-musl -o ../resources/bin/bloodpdf-linux-x64
+BLOOD_CPU=generic bash build-worker.sh blood ../resources/bin/bloodpdf-linux-x64 --target x86_64-unknown-linux-musl
 php smoke.php ../resources/bin/bloodpdf-linux-x64
 ```
 
-On Linux ARM64, use `--target aarch64-unknown-linux-musl` and the `linux-arm64` suffix. For macOS, export `MACOSX_DEPLOYMENT_TARGET=14.4` and use `--target macos-arm64` or `--target macos-x64` with the matching filename. On Windows, use `$env:BLOOD_CPU = 'generic'` in PowerShell before running the build without the Linux target and with the `windows-x64.exe` suffix. Run the PHP suite from the project root after replacing the worker.
+The build uses profile-guided optimization. Install the Clang profiling runtime and matching `llvm-profdata`. The script runs the smoke suite and a [stock report](profile.php) through a temporary instrumented worker, then builds the final executable using the resulting profile. Linux collects counts on the host and links the distribution build with musl.
+
+On Linux ARM64, use `--target aarch64-unknown-linux-musl` and the `linux-arm64` suffix. For macOS, export `MACOSX_DEPLOYMENT_TARGET=14.4` and use `--target macos-arm64` or `--target macos-x64` with the matching filename. On Windows, run the script in Git Bash without the Linux target and with the `windows-x64.exe` suffix. Run the PHP suite from the project root after replacing the worker.
 
 The [engine workflow](https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/.github/workflows/engine.yml) builds and smoke-tests all five workers, including both macOS targets on Apple Silicon. A push with engine changes to a `build/engine-*` branch also commits the tested binaries and checksums back to that branch for review. [Upstream updates](../docs/upstream.md) reuse the same builds and run the package tests before opening a pull request.
 

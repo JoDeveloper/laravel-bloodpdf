@@ -6795,6 +6795,7 @@ pub fn FontRegistry.shape_run_into(
     let gid_start = pool.gid_count.to_u32()
     let kern_start_raw = pool.kern_count.to_u32()
     let has_any_kern = false
+    let plain_ascii = false
     let actual_text = false
     let has_y_off = false
     let pos_marks = false
@@ -7227,6 +7228,7 @@ pub fn FontRegistry.shape_run_into(
         reg.std14_used[sid.to_u64()] = true
         let ascii: Option<f64> = if word_spacing == 0.0 { std14_ascii_width(sid, text, font_size, letter_spacing) } else { .None }
         if ascii is .Some(w) {
+            plain_ascii = true
             width = w
         } else {
             let s14 = std14_by_id(sid)
@@ -7271,7 +7273,8 @@ pub fn FontRegistry.shape_run_into(
         run_style_idx
     })
     if pool.retain_all_text || font_id < 14 || actual_text {
-        pool.record_text_span(run_idx, text_strip_format_ignorables(text))
+        if plain_ascii { pool.record_text_span(run_idx, text) }
+        else { pool.record_text_span(run_idx, text_strip_format_ignorables(text)) }
     }
     if has_y_off {
         pool.record_mark_y_offsets(run_idx, mark_y_tmp.view_of())

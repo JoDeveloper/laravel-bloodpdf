@@ -2040,10 +2040,9 @@ priv fn push_num_10k(mut b: std.bytes.Bytes, m: i64) -> () {
     if neg { b_byte(mut b, 45u8) }
     b.push_u64(int_part)
     b_byte(mut b, 46u8)
-    b_byte(mut b, (48u32 + frac / 1000u32).to_u8())
-    b_byte(mut b, (48u32 + (frac / 100u32) % 10u32).to_u8())
-    b_byte(mut b, (48u32 + (frac / 10u32) % 10u32).to_u8())
-    b_byte(mut b, (48u32 + frac % 10u32).to_u8())
+    // Here all four decimal places are significant, including leading zeros.
+    b.push_u32_le(0x30303030u32 | (frac / 1000u32) | (((frac / 100u32) % 10u32) << 8u32)
+        | (((frac / 10u32) % 10u32) << 16u32) | ((frac % 10u32) << 24u32))
 }
 
 priv fn push_text_pos_tracked(mut st: PdfStreamState, mut s: std.bytes.Bytes, x: f64, pdf_y: f64) -> () {
@@ -2057,10 +2056,14 @@ priv fn push_text_pos_tracked(mut st: PdfStreamState, mut s: std.bytes.Bytes, x:
         b_str(mut s, " Tm\n")
         st.has_pos = true
     } else {
-        push_num_10k(mut s, xm - st.tx_m)
-        b_byte(mut s, 32u8)
+        if xm == st.tx_m {
+            b_str(mut s, "0 ")
+        } else {
+            push_num_10k(mut s, xm - st.tx_m)
+            b_byte(mut s, 32u8)
+        }
         push_num_10k(mut s, ym - st.ty_m)
-        b_str(mut s, " Td\n")
+        s.push_u32_le(0x0A645420u32) // " Td\n"
     }
     st.tx_m = xm
     st.ty_m = ym
@@ -5467,20 +5470,28 @@ priv fn emit_pool_run_fast_impl(
     let fid = rs.font_id.to_u32()
     let gl = r.gid_len.to_u64()
     let is_std14 = fid < 14u32
-    // Standard14 runs do not carry subset GIDs in the compact pool. Keep the
-    // exact WinAnsi text operator used by `emit_text_run`, but only take this
-    // path for printable ASCII. Anything needing Unicode mapping
-    // remains on the materializing fallback.
-    let std14_text: str = if is_std14 && gl == 0u64 { pool.run_text_at(run_idx) } else { "" }
-    let std14_ascii = is_std14 && gl == 0u64 && !std14_text.is_empty() && (for i in 0..std14_text.len() {
-        let c = std14_text.byte(i)
-        if c < 32u8 || c >= 127u8 { break false }
-    } else { true })
+    // Standard 14 uses text instead of subset GIDs. Validate the stored
+    // span once, then copy literal bytes straight into the page stream.
+    let start = 0u64
+    let end = 0u64
+    let escape = false
+    if is_std14 {
+        if gl != 0u64 { return false }
+        let .Some((offset, len)) = span_table_lookup(pool.text_spans.view_of(), run_idx.to_u32()) else { return false }
+        start = offset.to_u64()
+        end = start + len.to_u64()
+        if start == end || end > pool.text_bytes.len() { return false }
+        for i in start..end {
+            let c = pool.text_bytes[i]
+            if c < 32u8 || c >= 127u8 { return false }
+            if c == 40u8 || c == 41u8 || c == 92u8 { escape = true }
+        }
+    }
     let has_pos_marks = (rs.flags & COMPACT_RUN_FLAG_POS_MARKS) != 0u16
     let has_legacy_y = !has_pos_marks && (rs.flags & COMPACT_RUN_FLAG_HAS_Y_OFF) != 0u16
     if rs.color.a < 255u8
         || (!is_std14 && (gl == 0u64 || fid >= tt_end_id))
-        || (is_std14 && (!std14_ascii || has_pos_marks))
+        || (is_std14 && has_pos_marks)
         || (rs.flags & COMPACT_RUN_FLAG_ACTUAL_TEXT) != 0u16
         || (rs.flags & COMPACT_RUN_FLAG_SYNTH_BOLD) != 0u16
         || rs.oblique_tan != 0.0f32
@@ -5506,7 +5517,7 @@ priv fn emit_pool_run_fast_impl(
     let gs = r.gid_start.to_u64()
     let has_k = false
     let ks: u64 = 0u64
-    if !std14_ascii && r.kern_start != TEXT_KERN_NONE {
+    if !is_std14 && r.kern_start != TEXT_KERN_NONE {
         ks = r.kern_start.to_u64()
         for ki in 0..(gl - 1u64) {
             if std.f64.abs(pool.kern_at(ks + ki).to_f64()) > 0.001 {
@@ -5515,11 +5526,16 @@ priv fn emit_pool_run_fast_impl(
             }
         }
     }
-    if std14_ascii {
-        // Keep this byte-for-byte identical to the materialized Standard14
-        // path, including escaping parentheses and backslashes.
-        push_winansi_literal(mut raw_buf, std14_text)
-        b_str(mut raw_buf, " Tj\n")
+    if is_std14 {
+        if escape {
+            push_winansi_literal(mut raw_buf, pool.run_text_at(run_idx))
+            b_str(mut raw_buf, " Tj\n")
+        } else {
+            b_byte(mut raw_buf, 40u8)
+            raw_buf.push_bytes(pool.text_bytes.view_of()[start..end])
+            raw_buf.push_byte(41u8)
+            raw_buf.push_u32_le(0x0A6A5420u32) // " Tj\n"
+        }
     } else if has_k {
         b_str(mut raw_buf, "[<")
         let done: u64 = 0u64
