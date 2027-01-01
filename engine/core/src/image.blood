@@ -1184,13 +1184,13 @@ pub fn decode_bmp(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
     let w64 = width.to_u64()
     let h64 = height.to_u64()
     let ch = (bpp / 8).to_u64()
+    // A 32-bit BMP needs an alpha plane even when all pixels turn out opaque.
+    if w64 * h64 * ch > IMG_MAX_DECODE_BYTES {
+        fail PdfError { message: "BMP decoded image exceeds the memory limit" }
+    }
     let stride = ((w64 * ch + 3) / 4) * 4
     if data_off + stride * h64 > bytes.len() {
         fail PdfError { message: "BMP pixel data truncated" }
-    }
-    let decoded_bytes = w64 * h64 * 3
-    if decoded_bytes > IMG_MAX_DECODE_BYTES {
-        fail PdfError { message: "BMP decoded image exceeds the memory limit" }
     }
     let rgb = Vec.filled<u8>(w64 * h64 * 3, 0)
     let alpha: Vec<u8> = if bpp == 32 { Vec.filled<u8>(w64 * h64, 255) } else { [] }
@@ -1288,6 +1288,14 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
         let min_cs = bytes[pos].to_u32(); pos += 1
         if min_cs < 2 || min_cs > 8 { fail PdfError { message: "invalid GIF LZW code size" } }
 
+        // Palette indices remain live while writing the RGB and alpha planes.
+        let w64 = width.to_u64()
+        let h64 = height.to_u64()
+        let total = w64 * h64
+        let decoded_bytes = total * (if has_trans { 5u64 } else { 4u64 })
+        if decoded_bytes > IMG_MAX_DECODE_BYTES {
+            fail PdfError { message: "GIF decoded image exceeds the memory limit" }
+        }
         // Gather LZW sub-blocks
         let lzw = std.bytes.Bytes.new()
         while pos < bytes.len() {
@@ -1298,13 +1306,6 @@ pub fn decode_gif(id: u32, bytes: [u8]) -> DecodedImage fails { PdfError } {
             pos += sz
         }
         let lzw_b = lzw.into_vec()
-        let w64 = width.to_u64()
-        let h64 = height.to_u64()
-        let total = w64 * h64
-        let decoded_bytes = total * (3u64 + if has_trans { 1u64 } else { 0u64 })
-        if decoded_bytes > IMG_MAX_DECODE_BYTES {
-            fail PdfError { message: "GIF decoded image exceeds the memory limit" }
-        }
         let idx_out = Vec.filled<u8>(total, 0)
 
         // Compact 4096-entry GIF LZW decoder

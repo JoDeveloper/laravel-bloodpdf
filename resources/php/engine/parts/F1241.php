@@ -74,16 +74,16 @@ namespace\__store24($l0 + 8, 0, 22, 1052817);
 goto B36;
 B90:
 $l14 = (($l8 & 65528) >> (3 & 31));
-$l15 = (namespace\__add64(((\is_int($v64 = $l14 * $l12) ? $v64 : namespace\__mul64($l14, $l12))), 3)) & 35184372088828;
-$l16 = $l4;
-if ((!namespace\__ltu64($l3, (namespace\__add64(((\is_int($v64 = $l15 * $l11) ? $v64 : namespace\__mul64($l15, $l11))), $l16))))) { goto B108; }
-namespace\__store24($l0 + 8, 0, 24, 1059917);
-goto B36;
-B108:
-if (((($l13 ^ \PHP_INT_MIN) < (2796203 ^ \PHP_INT_MIN)))) { goto B120; }
+if ((namespace\__ltu64(((\is_int($v64 = $l13 * $l14) ? $v64 : namespace\__mul64($l13, $l14))), 8388609))) { goto B108; }
 namespace\__store24($l0 + 8, 0, 42, 1051443);
 goto B36;
-B120:
+B108:
+$l15 = (namespace\__add64(((\is_int($v64 = $l14 * $l12) ? $v64 : namespace\__mul64($l14, $l12))), 3)) & 35184372088828;
+$l16 = $l4;
+if ((!namespace\__ltu64($l3, (namespace\__add64(((\is_int($v64 = $l15 * $l11) ? $v64 : namespace\__mul64($l15, $l11))), $l16))))) { goto B118; }
+namespace\__store24($l0 + 8, 0, 24, 1059917);
+goto B36;
+B118:
 if ((($l13 !== 0))) { goto B130; }
 $l17 = (int)((($l8 & 65535) === 32));
 $l18 = 0;
@@ -185,13 +185,13 @@ namespace\__store24($l0 + 8, $l20, $l20, $l19);
 namespace\__storeI32($l0 + 92, 0);
 goto B35;
 B174:
-namespace\f48(2111009160, 235);
+namespace\f48(2111009160, 233);
 namespace\__trap();
 B173:
-namespace\f48(2111009160, 269);
+namespace\f48(2111009160, 267);
 namespace\__trap();
 B172:
-namespace\f48(2111009160, 275);
+namespace\f48(2111009160, 273);
 namespace\__trap();
 B171:
 $l26 = ($l26 + $l6) & 0xFFFFFFFF;

@@ -1162,6 +1162,23 @@ test "large grayscale alpha PNG is rejected before inflate or pixel allocation" 
     assert failed
 }
 
+test "image budget includes BMP alpha and GIF palette indices before reading pixels" {
+    // 2048 x 1025 pixels fit in three bytes per pixel but not four.
+    let bmp = Vec.filled<u8>(54, 0)
+    bmp[0] = 66; bmp[1] = 77; bmp[10] = 54; bmp[14] = 40
+    bmp[19] = 8; bmp[22] = 1; bmp[23] = 4; bmp[26] = 1; bmp[28] = 32
+    let bmp_failed = try { let _ = decode_bmp(1u32, bmp.view_of())?; false } catch { PdfError { message } => message.contains("memory limit") }
+    assert bmp_failed
+
+    let gif: Vec<u8> = [
+        71, 73, 70, 56, 57, 97, 0, 8, 1, 4, 128, 0, 0,
+        0, 0, 0, 255, 255, 255,
+        44, 0, 0, 0, 0, 0, 8, 1, 4, 0, 2, 0,
+    ]
+    let gif_failed = try { let _ = decode_gif(1u32, gif.view_of())?; false } catch { PdfError { message } => message.contains("memory limit") }
+    assert gif_failed
+}
+
 test "decoded image byte accounting includes color alpha and palette planes" {
     let image = DecodedImage {
         id: 1u32
