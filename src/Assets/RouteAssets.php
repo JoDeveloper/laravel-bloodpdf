@@ -39,7 +39,7 @@ final class RouteAssets
 
     private function tag(string $name, string $tag, string $css): string
     {
-        if (! in_array($name, ['base', 'link', 'img', 'image', 'style'], true) && stripos($tag, 'style') === false) {
+        if (! in_array($name, ['base', 'link', 'img', 'image', 'source', 'style'], true) && stripos($tag, 'style') === false) {
             return $tag;
         }
 
@@ -76,17 +76,22 @@ final class RouteAssets
         if (isset($attrs['style'])) {
             $changes['style'] = $this->styles->embed($this->base, $attrs['style']);
         }
+        $fallback = false;
         if ($name === 'img' || $name === 'image') {
             $key = $name === 'img' ? 'src' : (isset($attrs['href']) ? 'href' : 'xlink:href');
             $source = $attrs[$key] ?? '';
             $changes[$key] = $this->assets->data($this->base, $source, imageOnly: true);
-            if ($changes[$key] === null && isset($attrs['srcset']) && strncasecmp(ltrim($source), 'data:', 5) !== 0) {
-                // Fall back to the first available candidate. Commas in data URLs belong to that URL.
-                preg_match_all('~(?:^|,)\s*(data:\S++|[^\s,]++)[^,]*~i', $attrs['srcset'], $candidates);
-                foreach ($candidates[1] as $url) {
-                    $changes[$key] = $this->assets->data($this->base, $url, imageOnly: true);
-                    if ($changes[$key] !== null) {
-                        break;
+            $fallback = $changes[$key] === null && strncasecmp(ltrim($source), 'data:', 5) !== 0;
+        }
+        if (isset($attrs['srcset']) && in_array($name, ['img', 'image', 'source'], true)) {
+            $set = $attrs['srcset'];
+            foreach (InlineImages::candidates($set, 0, strlen($set)) as [$start, $length, $inline]) {
+                // Charge every inline candidate, but only fetch files until we have a usable fallback.
+                if ($inline || $fallback) {
+                    $data = $this->assets->data($this->base, substr($set, $start, $length), imageOnly: true);
+                    if ($fallback && $data !== null) {
+                        $changes[$key] = $data;
+                        $fallback = false;
                     }
                 }
             }

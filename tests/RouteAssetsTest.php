@@ -330,6 +330,30 @@ final class RouteAssetsTest extends TestCase
         $assets->embed('<img src="'.$inline.'">');
     }
 
+    public function test_inline_srcset_candidates_count_even_after_a_source_has_been_selected(): void
+    {
+        $assets = new RouteAssets('https://localhost/');
+        $files = (new \ReflectionProperty($assets, 'assets'))->getValue($assets);
+        $remaining = new \ReflectionProperty($files, 'remaining');
+        $inline = 'data:image/png;base64,YQ==';
+        $remaining->setValue($files, 4 * strlen($inline));
+        $html = '<picture><source srcset="a.png 1x, '.$inline.' 2x">'
+            .'<img src="'.$inline.'" srcset="'.$inline.', '.$inline.' 2x"></picture>';
+        self::assertSame($html, $assets->embed($html));
+        self::assertSame(0, $remaining->getValue($files));
+        $this->expectException(RenderException::class);
+        $assets->embed('<source srcset="a.png 1x, '.$inline.' 2x">');
+    }
+
+    public function test_srcset_preflight_counts_data_after_other_candidates(): void
+    {
+        $source = '<source srcset="a.png 1x, data:image/png;base64,'.str_repeat('A', intdiv(PublicAssets::MAX_BYTES, 3)).' 2x">';
+        InlineImages::check($source, $source);
+        $this->expectException(RenderException::class);
+        $this->expectExceptionMessage('exceed 16 MiB');
+        InlineImages::check($source, $source, $source);
+    }
+
     public function test_template_and_body_data_urls_share_a_budget_before_rendering(): void
     {
         // Reuse the same string to exercise the aggregate limit with one allocation.

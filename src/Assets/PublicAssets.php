@@ -13,7 +13,7 @@ use Psr\Http\Message\UriInterface;
 /** @internal Prefer public files. Only the isolated HTTPS transport can fetch a URL. */
 final class PublicAssets
 {
-    public const MAX_BYTES = 16 * 1024 * 1024;
+    public const MAX_BYTES = InlineImages::MAX_BYTES;
 
     private const TYPES = [
         'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
