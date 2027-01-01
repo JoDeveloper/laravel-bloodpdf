@@ -1,57 +1,47 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2689 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l3 = __add64($l1, -8);
-$l0 = ($l0 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF;
-$l4 = (int)(__ltu64($l1, 8));
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 do {
 do {
-do {
-do {
-$t0 = $l4;
+$t0 = ($l2 === $l1);
 if ($t0) { break 1; }
-$t1 = !__ltu64($l3, $l2);
-if ($t1) { break 2; }
-} while (false);
-$l5 = (__ltu64($l2, $l1)) ? $l1 : $l2;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t2 = !__ltu64($l2, $l1);
-if ($t2) { break 3; }
+$l3 = (\is_int($v64 = $l3 - $l2) ? $v64 : __sub64($l3, $l2));
+$t1 = (($l3 ^ \PHP_INT_MIN) < (256 ^ \PHP_INT_MIN));
+if ($t1) { break 1; }
+$l1 = (\is_int($v64 = $l2 - $l1) ? $v64 : __sub64($l2, $l1));
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t2;
 do {
-$t3 = __loadI328U($l0);
-$t4 = (((($t3 + 4294967248) & 0xFFFFFFFF) & 255) <= 9);
+do {
+$t3 = !(($l3 ^ \PHP_INT_MIN) < (4503599627370496 ^ \PHP_INT_MIN));
+if ($t3) { break 1; }
+$l2 = __divu64(((\is_int($v64 = $l2 * $l3) ? $v64 : __mul64($l2, $l3))), $l1);
+break 2;
+} while (false);
+do {
+$t4 = (((int)(($l2 === 0))) === 0);
 if ($t4) { break 1; }
-$s0 = $l2;
-return $s0;
+F46::run(1455049326, 32);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l2 = __add64($l2, 1);
-continue 1;
-}
+$l2 = __add64((__divu64($l1, $l2)), 1);
+$t5 = ($l2 === 0);
+if ($t5) { break 3; }
+$l2 = __divu64($l3, $l2);
 } while (false);
-$t5 = __loadI64($l0);
-$l5 = $t5;
-$l5 = ((__add64($l5, 5063812098665367110)) | (__add64($l5, -3472328296227680304))) & -9187201950435737472;
-$t6 = ($l5 === 0);
-if ($t6) { break 2; }
-$l5 = __add64((__shru64((__ctz64($l5)), 3)), $l2);
+$l3 = __shru64((((($l3 ^ \PHP_INT_MIN) < (1048607 ^ \PHP_INT_MIN))) ? $l3 : 1048607), 5);
+$l2 = __add64((__add64($l2, ((($l2 >> 4) & 1152921504606846975)))), 8);
+$l2 = ((($l3 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN))) ? $l3 : $l2;
+$t6 = (($l2 ^ \PHP_INT_MIN) < (5 ^ \PHP_INT_MIN));
+if ($t6) { break 1; }
+F2186::run($l0, $l2);
 } while (false);
-$s0 = $l5;
-return $s0;
+return;
 } while (false);
-$l0 = ($l0 + 8) & 0xFFFFFFFF;
-$l2 = __add64($l2, 8);
-continue 1;
-}
-return $s0;
+F46::run(1455049326, 29);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

@@ -1,12 +1,13 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2014 {
-public static function run($l0) {
-F2175::run(($l0 + 520) & 0xFFFFFFFF);
-F1894::run(($l0 + 320) & 0xFFFFFFFF);
-F1471::run(($l0 + 544) & 0xFFFFFFFF);
-F1895::run($l0);
-F1894::run(($l0 + 400) & 0xFFFFFFFF);
-F1895::run(($l0 + 160) & 0xFFFFFFFF);
+public static function run($l0, $l1, $l2, $l3, $l4) {
+F2015::run($l0, $l1);
+F99::run($l0, 32);
+F2015::run($l0, $l2);
+F99::run($l0, 32);
+F2015::run($l0, $l3);
+F99::run($l0, 32);
+F2015::run($l0, $l4);
 }
 }

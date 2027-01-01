@@ -1,50 +1,39 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2032 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
+public static function run($l0, $l1, $l2, $l3, $l4) {
+global $__bloodpdfEngineTicks;
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
 $l5 = 0;
 do {
-$t0 = (((int)(($l1 === 0))) === 0);
+$t0 = ($l4 === 0);
 if ($t0) { break 1; }
-F99::run($l0, 48);
-return;
-} while (false);
+if (($addr = $l1) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l6 = $t2;
+$l7 = (int)(($l6 < -6917529027641081856));
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F98::run($l0, ($l7) ? $l1 : $t1, ($l7) ? (((($l6 >> 56) & 255)) & 31) : $t3);
 do {
-$l2 = __divs64($l1, 10);
-$l3 = __sub64(0, $l1);
-$t1 = ((__mul64($l2, -10)) !== $l3);
-if ($t1) { break 1; }
-F1592::run($l0, $l2);
-return;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t4 = ($l4 === $l5);
+if ($t4) { break 2; }
+if (($addr = $l3) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+F1812::run($l0, $l2, $l5, $t5);
+$l3 = ($l3 + 4) & 0xFFFFFFFF;
+$l5 = (\is_int($v64 = $l5 + 1) ? $v64 : __add64($l5, 1));
+continue 1;
+}
 } while (false);
-do {
-do {
-do {
-$t2 = ($l1 > -1);
-if ($t2) { break 1; }
-$t3 = ($l1 !== (PHP_INT_MIN));
-if ($t3) { break 2; }
-F45::run(1836400111, 35);
-throw new \RuntimeException('wasm trap: unreachable');
+F98::run($l0, 1068101, 3);
 } while (false);
-$l2 = __divu64($l1, 10000);
-$l1 = __add64((__mul64($l2, 4294957296)), $l1);
-break 2;
-} while (false);
-F99::run($l0, 45);
-$l2 = __divu64($l3, 10000);
-$l1 = __sub64((__mul64($l2, 4294957296)), $l1);
-} while (false);
-F666::run($l0, $l2);
-F99::run($l0, 46);
-$l4 = ($l1 & 0xFFFFFFFF);
-F99::run($l0, ((__divu($l4, 1000)) + 48) & 0xFFFFFFFF);
-F99::run($l0, (__remu((__divu($l4, 100)), 10)) | 48);
-$l5 = __divu($l4, 10);
-F99::run($l0, (__remu($l5, 10)) | 48);
-F99::run($l0, (((__mul32($l5, 246)) + $l4) & 0xFFFFFFFF) | 48);
 }
 }

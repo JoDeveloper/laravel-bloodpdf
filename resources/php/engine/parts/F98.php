@@ -11,7 +11,7 @@ __storeI64($l3 + 24, -5764607523034234880);
 __storeI64($l3 + 16, $l2);
 __storeI32($l3 + 12, 0);
 __storeI32($l3 + 8, $l1);
-F189::run($l0, ($l3 + 8) & 0xFFFFFFFF);
+F187::run($l0, ($l3 + 8) & 0xFFFFFFFF);
 $__bloodpdfEngineG0 = ($l3 + 32) & 0xFFFFFFFF;
 }
 }

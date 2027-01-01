@@ -3,54 +3,21 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F3163 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-F3090::run(($l0 + 80) & 0xFFFFFFFF);
-F1471::run(($l0 + 104) & 0xFFFFFFFF);
-F1471::run(($l0 + 128) & 0xFFFFFFFF);
-F1471::run(($l0 + 152) & 0xFFFFFFFF);
-F2482::run(($l0 + 176) & 0xFFFFFFFF);
-do {
-$t0 = __loadI64($l0 + 216);
-$t1 = ($t0 === 0);
-if ($t1) { break 1; }
-do {
-$t2 = __loadI64($l0 + 208);
-$l2 = $t2;
-$t3 = ($l2 !== 0);
-if ($t3) { break 1; }
-$l3 = ($l0 + 200) & 0xFFFFFFFF;
-__storeI64($l3 + 16, 0);
-__storeI64($l3 + 8, 0);
-__storeI64($l3, 0);
-break 2;
-} while (false);
-$t4 = __loadI32($l0 + 200);
-F2373::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 4, 1, 1);
-$t5 = __loadI64($l1 + 8);
-$l2 = $t5;
-$t6 = __loadI64($l1 + 16);
-$l4 = $t6;
-$t7 = __loadI64($l1 + 24);
-__storeI64($l0 + 216, $t7);
-__storeI64($l0 + 208, $l4);
-__storeI32($l0 + 204, 0);
-__storeI6432($l0 + 200, $l2);
-} while (false);
-F503::run(($l0 + 224) & 0xFFFFFFFF);
-F2834::run(($l0 + 248) & 0xFFFFFFFF);
-F3178::run(($l0 + 272) & 0xFFFFFFFF);
-F3178::run(($l0 + 296) & 0xFFFFFFFF);
-F3179::run($l0);
-F718::run(($l0 + 320) & 0xFFFFFFFF);
-F3044::run(($l0 + 344) & 0xFFFFFFFF);
-F3044::run(($l0 + 368) & 0xFFFFFFFF);
-F73::run(($l0 + 392) & 0xFFFFFFFF);
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
+F64::run($l0);
+if (($addr = $l0 + 24) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 32) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 40) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F251::run($t0, $t1, $t2);
+F64::run(($l0 + 48) & 0xFFFFFFFF);
+if (($addr = $l0 + 72) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 80) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 88) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F323::run($t3, $t4, $t5);
 }
 }

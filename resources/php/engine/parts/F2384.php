@@ -7,8 +7,8 @@ global $__bloodpdfEngineG0;
 $l1 = 0;
 $l1 = ($__bloodpdfEngineG0 - 624) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l1;
-__storeI328($l1, 3);
-F867::run($l0, $l1);
+__storeI328($l1, 2);
+F922::run($l0, $l1);
 $__bloodpdfEngineG0 = ($l1 + 624) & 0xFFFFFFFF;
 }
 }

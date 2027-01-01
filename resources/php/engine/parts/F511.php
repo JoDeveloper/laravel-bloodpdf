@@ -1,50 +1,59 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F511 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0, $l1, $l2, $l3, $l4) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0.0;
-$l3 = 0;
-$l4 = 0;
+$l3 = $l2 - $l3;
 do {
 do {
 do {
+$t0 = (($l0 & 1) === 0);
+if ($t0) { break 1; }
 do {
-$t0 = __loadI328U($l1 + 16);
-$t1 = $t0;
-if ($t1 === 0) { break 4; } elseif ($t1 === 1) { break 1; } elseif ($t1 === 2) { break 2; } elseif ($t1 === 3) { break 3; } elseif ($t1 === 4) { break 4; } elseif ($t1 === 5) { break 4; } elseif ($t1 === 6) { break 4; } elseif ($t1 === 7) { break 4; } elseif ($t1 === 8) { break 4; } elseif ($t1 === 9) { break 4; } elseif ($t1 === 10) { break 4; } else { break 4; }
+$t1 = (($l1 & 1) === 0);
+if ($t1) { break 1; }
+$l2 = 0.0;
+do {
+$t2 = (((int)(($l3 >= (0.0)))) === 0);
+if ($t2) { break 1; }
+$l2 = $l3;
+$t3 = ($l3 != (0.0));
+if ($t3) { break 1; }
+$l2 = 0.0;
 } while (false);
-$t2 = __loadI64($l1);
-$l4 = $t2;
-$l3 = 1;
+$l2 = $l2 * (0.5);
+__storeF64($l4 + 24, $l2);
+$l0 = 8;
 break 3;
 } while (false);
-$l4 = 0;
-$t3 = ($l2 < (0.0));
-if ($t3) { break 2; }
-$t4 = __loadF64($l1 + 8);
-$l4 = \unpack('q', \pack('e', ($l2 * (__fdiv($t4, (100.0))))))[1];
-$l3 = 1;
+$l2 = 0.0;
+$l0 = 24;
+if (($addr = $l4 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l3 = $l3 - $t4;
+$t5 = (((int)(($l3 >= (0.0)))) === 0);
+if ($t5) { break 2; }
+$l2 = 0.0;
+$t6 = ($l3 == (0.0));
+if ($t6) { break 2; }
+$l2 = $l3;
 break 2;
 } while (false);
-$t5 = __loadF64($l1 + 8);
-$l5 = $t5;
-do {
-$t6 = (((int)(($l2 < (0.0)))) === 0);
-if ($t6) { break 1; }
-$t7 = __loadI64($l1);
-$l1 = (int)(($l5 == (0.0)));
-$l4 = ($l1) ? $t7 : 0;
-$l3 = $l1;
-break 2;
+$t7 = (($l1 & 1) === 0);
+if ($t7) { break 2; }
+$l2 = 0.0;
+$l0 = 8;
+if (($addr = $l4 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l3 = $l3 - $t8;
+$t9 = (((int)(($l3 >= (0.0)))) === 0);
+if ($t9) { break 1; }
+$l2 = 0.0;
+$t10 = ($l3 == (0.0));
+if ($t10) { break 1; }
+$l2 = $l3;
 } while (false);
-$t8 = __loadF64($l1);
-$l4 = \unpack('q', \pack('e', ($t8 + ($l2 * (__fdiv($l5, (100.0)))))))[1];
-$l3 = 1;
+__storeF64((($l4 + $l0) & 0xFFFFFFFF), $l2);
 } while (false);
-__storeI64($l0 + 8, $l4);
-__storeI64($l0, $l3);
 }
 }

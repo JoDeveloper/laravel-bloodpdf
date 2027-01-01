@@ -1,9 +1,14 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F236 {
-public static function run($l0, $l1) {
-$t0 = F197::run($l0, $l1);
-$l1 = $t0;
-return (($l1 < (0.0))) ? (0.0) : ((($l1 > (1.0))) ? (1.0) : $l1);
+public static function run($l0, $l1, $l2) {
+do {
+$t0 = (((int)(($l1 <= $l2))) === 0);
+if ($t0) { break 1; }
+$s0 = (($l0 < $l1)) ? $l1 : ((($l0 > $l2)) ? $l2 : $l0);
+return $s0;
+} while (false);
+F49::run(1498915659);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

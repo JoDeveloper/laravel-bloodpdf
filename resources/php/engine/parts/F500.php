@@ -1,17 +1,46 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F500 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l1 = 0;
+$l2 = 0;
+$l3 = 0;
+$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l1;
 do {
-$t0 = __loadI64($l1 + 264);
-$t1 = !__ltu64($l2, $t0);
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$t1 = ($t0 === 0);
 if ($t1) { break 1; }
-$t2 = __loadI32($l1 + 256);
-__copy($__bloodpdfEngineM, $l0, ($t2 + (__mul32($l2, 3128))) & 0xFFFFFFFF, 3128);
-F135::run($l0);
-return;
+do {
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t2;
+$t3 = ($l2 !== 0);
+if ($t3) { break 1; }
+__storeI64($l0 + 16, 0);
+__storeI64($l0 + 8, 0);
+__storeI64($l0, 0);
+break 2;
 } while (false);
-F784::run($l0);
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+F2349::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 4, 4, 1);
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t5;
+if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l3 = $t6;
+if (($addr = $l1 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l0 + 16, $t7);
+__storeI64($l0 + 8, $l3);
+__storeI32($l0 + 4, 0);
+__storeI6432($l0, $l2);
+} while (false);
+$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
 }
 }

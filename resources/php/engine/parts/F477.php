@@ -1,35 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F477 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-$t0 = __loadI6432U($l0);
-F2373::run(($l4 + 8) & 0xFFFFFFFF, $t0, $l1, $l2, 104, 8, $l3);
-$t1 = __loadI32($l4 + 8);
-$l3 = $t1;
-$t2 = __loadI64($l4 + 16);
-$l2 = $t2;
-$t3 = __loadI64($l4 + 24);
-__storeI64($l0 + 16, $t3);
+$l2 = 0;
+$l3 = 0;
+$l4 = 0.0;
+$l5 = 0.0;
+$l6 = 0.0;
+$l2 = \unpack('q', \pack('e', $l1))[1];
+$l3 = (int)((($l2 ^ \PHP_INT_MIN) < (4503599627370496 ^ \PHP_INT_MIN)));
+$l2 = ($l3) ? (\unpack('q', \pack('e', ($l1 * (18014398509481984.0))))[1]) : $l2;
+__storeF64($l0, (float)(__add64((__shru64(((\is_int($v64 = $l2 + 2638147582215218) ? $v64 : __add64($l2, 2638147582215218))), 52)), (($l3) ? -1077 : -1023))));
+$l4 = \unpack('e', \pack('q', (__sub64($l2, ((__add64($l2, -4604544271217802190)) & -4503599627370496)))))[1];
+$l1 = $l4 + (-1.0);
+$l5 = $l1 * ($l1 * (0.5));
+$l2 = (\unpack('q', \pack('e', ($l1 - $l5)))[1]) & -4294967296;
 __storeI64($l0 + 8, $l2);
-__storeI32($l0 + 4, 0);
-__storeI32($l0, $l3);
-do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t4 = ($l2 === 0);
-if ($t4) { break 2; }
-F54::run($l3, 5);
-$l2 = __add64($l2, -1);
-$l3 = ($l3 + 104) & 0xFFFFFFFF;
-continue 1;
-}
-} while (false);
-$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+$t0 = ($l1 - (\unpack('e', \pack('q', $l2))[1])) - $l5;
+$l1 = __fdiv($l1, ($l4 + (1.0)));
+$t1 = $l1;
+$l1 = $l1 * $l1;
+$l4 = $l1 * $l1;
+$l6 = $l4 * $l4;
+__storeF64($l0 + 16, $t0 + ($t1 * ($l5 + (($l1 + $l1) * (((($l1 * (0.2)) + (0.3333333333333333)) + ($l4 * (($l1 * (0.1111111111111111)) + (0.14285714285714285)))) + ($l6 * (($l6 * (($l1 * (0.047619047619047616)) + (0.05263157894736842))) + ((($l1 * (0.07692307692307693)) + (0.09090909090909091)) + ($l4 * (($l1 * (0.058823529411764705)) + (0.06666666666666667)))))))))));
 }
 }

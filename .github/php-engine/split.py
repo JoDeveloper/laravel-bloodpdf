@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import sys
 
-from optimize import arithmetic, memory_operations, optimize_body
+from optimize import arithmetic, inline_operations, memory_operations, optimize_body
 
 source, dest = map(Path, sys.argv[1:])
 text = source.read_text()
@@ -49,6 +49,8 @@ for part in re.split(r"(?=^function f\d+\()", body, flags=re.M):
         implementation = f"global ${prefix}Ticks;\n" + implementation.replace(
             "while (true) {", f"while (true) {{\nif ((++${prefix}Ticks & 8191) === 0) __deadline();")
     implementation = optimize_body(args, qualify(implementation).rstrip())
+    if prefix == "__bloodpdfEngine":
+        implementation = inline_operations(implementation)
     path = parts / f"F{index}.php"
     used.add(path)
     path.write_text(f"<?php\nnamespace {namespace};\nfinal class F{index} {{\n"

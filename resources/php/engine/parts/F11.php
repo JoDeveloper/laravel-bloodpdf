@@ -11,18 +11,20 @@ $t0 = ($l0 < 16);
 if ($t0) { break 1; }
 $t1 = $l0 & 15;
 if ($t1) { break 1; }
-$t2 = __loadI32(0 + 1292676);
+$t2 = __loadI32(0 + 1292740);
 $l1 = $t2;
 $t3 = ($l1 <= $l0);
 if ($t3) { break 1; }
 $l0 = ($l0 + 4294967288) & 0xFFFFFFFF;
-$t4 = __loadI32(0 + 1292672);
+$t4 = __loadI32(0 + 1292736);
 $t5 = ($l0 < $t4);
 if ($t5) { break 1; }
-$t6 = __loadI32($l0 + 4);
+if (($addr = $l0 + 4) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $t7 = ($t6 !== 1110589772);
 if ($t7) { break 1; }
-$t8 = __loadI32($l0);
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t8 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l2 = $t8;
 $t9 = (($l2 & 13) !== 1);
 if ($t9) { break 1; }

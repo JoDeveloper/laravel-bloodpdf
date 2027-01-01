@@ -13,12 +13,14 @@ __storeI328($l0, 0);
 return;
 } while (false);
 do {
-$t1 = __loadI32($l1 + 20);
+if (($addr = $l1 + 20) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l5 = $t1;
 $t2 = ($l5 >= $l4);
 if ($t2) { break 1; }
 F90::run($l1, $l2, $l3, $l4);
-$t3 = __loadI32($l1 + 20);
+if (($addr = $l1 + 20) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l5 = $t3;
 $t4 = ($l5 >= $l4);
 if ($t4) { break 1; }
@@ -33,7 +35,8 @@ do {
 do {
 $t5 = ($l4 >= 32);
 if ($t5) { break 1; }
-$t6 = __loadI32($l1 + 16);
+if (($addr = $l1 + 16) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l2 = $t6;
 __storeI32($l1 + 16, $l2 >> ($l4 & 31));
 $l6 = ($l5 - $l4) & 0xFFFFFFFF;

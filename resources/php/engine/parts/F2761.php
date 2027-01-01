@@ -1,46 +1,47 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2761 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
+$l2 = 0;
 $l3 = 0;
-$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
 do {
 do {
-$t0 = __ltu64(4363988038922010623, $l2);
+$t0 = !(($l1 ^ \PHP_INT_MIN) < (320 ^ \PHP_INT_MIN));
 if ($t0) { break 1; }
-$l0 = 1.0;
-break 2;
-} while (false);
+$l2 = (($l1 >> 5) & 576460752303423487);
+$l3 = (\is_int($v64 = 8 - $l2) ? $v64 : __sub64(8, $l2));
+$t1 = !(($l3 ^ \PHP_INT_MIN) < (10 ^ \PHP_INT_MIN));
+if ($t1) { break 2; }
+$l4 = ($l2 & 0xFFFFFFFF);
+$t2 = __loadI6432U((($l0 + ((((9 - $l4) & 0xFFFFFFFF) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
+$l5 = $t2;
+$l6 = 0;
+$t3 = __loadI6432U((($l0 + (((($l3 & 0xFFFFFFFF)) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
+$l3 = $t3;
 do {
-$t1 = __ltu64($l2, 9218868437227405313);
-if ($t1) { break 1; }
-$l0 = \unpack('e', \pack('q', ($l1 | 2251799813685248)))[1];
-break 2;
-} while (false);
-do {
-do {
-$t2 = ($l1 < 0);
-if ($t2) { break 1; }
-$t3 = !__ltu64(4649454530587146735, $l2);
-if ($t3) { break 2; }
-$l0 = INF;
-break 3;
-} while (false);
-$t4 = !__ltu64(4649765476928139345, $l2);
+$l2 = $l1 & 31;
+$t4 = ($l2 !== 0);
 if ($t4) { break 1; }
-$l0 = 0.0;
-break 2;
+$s0 = ($l3 << (32 & 63)) | $l5;
+return $s0;
 } while (false);
-F2762::run($l3, $l0);
-$t5 = __loadI64($l3 + 8);
-$t6 = __loadF64($l3);
-$t7 = F2763::run(__shru64((__add64($t5, -4816599801472675840)), 6), $t6);
-$l0 = $t7;
+do {
+$t5 = ((255 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN));
+if ($t5) { break 1; }
+$t6 = __loadI6432U((($l0 + ((($l4 ^ 7) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
+$l6 = $t6;
 } while (false);
-$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
-return $l0;
+$s0 = (($l3 << (((\is_int($v64 = 32 - $l2) ? $v64 : __sub64(32, $l2))) & 63)) | (__shru64($l5, $l2))) | ($l6 << (((\is_int($v64 = 64 - $l2) ? $v64 : __sub64(64, $l2))) & 63));
+return $s0;
+} while (false);
+F48::run(2013635073, 10);
+throw new \RuntimeException('wasm trap: unreachable');
+} while (false);
+F48::run(2013635073, 17);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

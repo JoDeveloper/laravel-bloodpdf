@@ -208,8 +208,11 @@ final class NativeRenderer
      */
     private function selectLayout(array &$arguments, string $html, int $index): void
     {
+        // Independent literal patterns let PCRE skip long stretches of table
+        // markup. Confirm potential hits (and any PCRE errors) with the same
+        // ASCII comparison used for layout selection on earlier versions.
         foreach (['footnote', 'running(', 'target-counter', 'target-text'] as $keyword) {
-            if (stripos($html, $keyword) !== false) {
+            if (preg_match('~'.preg_quote($keyword, '~').'~i', $html) !== 0 && stripos($html, $keyword) !== false) {
                 $arguments[] = '--full-layout';
                 $arguments[] = (string) $index;
 

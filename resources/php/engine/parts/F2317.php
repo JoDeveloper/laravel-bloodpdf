@@ -1,8 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2317 {
-public static function run($l0) {
-$l0 = ((__mul32(((__mul32($l0, 5243)) >> (19 & 31)), 4288413697)) + (($l0 << (16 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-return ((__mul32((((__mul32($l0, 103)) >> (10 & 31)) & 983055), 4294964737)) + (($l0 << (8 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2) {
+F3224::run($l0, $l1, $l2);
 }
 }

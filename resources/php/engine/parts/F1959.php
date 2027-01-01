@@ -1,35 +1,14 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1959 {
-public static function run($l0, $l1) {
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0.0;
-$l3 = 0.0;
-$l4 = 0.0;
-$t0 = __loadF64($l1);
-$l2 = $t0;
 do {
-do {
-$t1 = __loadI328U($l1 + 32);
-$t2 = ($t1 !== 1);
-if ($t2) { break 1; }
-$t3 = __loadF64($l1 + 16);
-$l3 = $t3;
-$t4 = __loadF64($l1 + 8);
-$l4 = $t4;
-break 2;
+if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$t1 = ($t0 !== 1);
+if ($t1) { break 1; }
+F3198::run(($l0 + 8) & 0xFFFFFFFF);
 } while (false);
-$t5 = F1625::run($l2);
-$l2 = $t5;
-$t6 = __loadF64($l1 + 8);
-$t7 = F1625::run($t6);
-$l4 = $t7;
-$t8 = __loadF64($l1 + 16);
-$t9 = F1625::run($t8);
-$l3 = $t9;
-} while (false);
-__storeF64($l0 + 16, $l3);
-__storeF64($l0 + 8, $l4);
-__storeF64($l0, $l2);
 }
 }

@@ -11,13 +11,15 @@ $l2 = ($__bloodpdfEngineG0 - 704) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
 do {
 do {
-$t0 = __loadI32($l0 + 92);
+if (($addr = $l0 + 92) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l3 = $t0;
 $t1 = ($l3 !== 4294967295);
 if ($t1) { break 1; }
-$t2 = __loadI64($l1 + 8);
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $l4 = $t2;
-F484::run(($l2 + 8) & 0xFFFFFFFF);
+F481::run(($l2 + 8) & 0xFFFFFFFF);
 $t3 = F74::run($l1, 696, 2699387437);
 __copy($__bloodpdfEngineM, $t3, ($l2 + 8) & 0xFFFFFFFF, 696);
 __storeI6432($l0 + 92, $l4);

@@ -1,40 +1,55 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1471 {
-public static function run($l0) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0;
 $l3 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
+$l4 = 0;
+$l5 = 0;
+if (($addr = $l2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$l3 = $t0;
 do {
-$t0 = __loadI64($l0 + 16);
-$t1 = ($t0 === 0);
-if ($t1) { break 1; }
 do {
-$t2 = __loadI64($l0 + 8);
-$l2 = $t2;
-$t3 = ($l2 !== 0);
-if ($t3) { break 1; }
-__storeI64($l0 + 16, 0);
-__storeI64($l0 + 8, 0);
-__storeI64($l0, 0);
+do {
+do {
+if (($addr = $l0 + 52) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \ord($__bloodpdfEngineM[$addr]);
+$t2 = ($t1 !== 1);
+if ($t2) { break 1; }
+if (($addr = $l0 + 56) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \ord($__bloodpdfEngineM[$addr]);
+$t4 = (($t3 & 255) === ($l3 & 255));
+if ($t4) { break 2; }
+} while (false);
+if (($addr = $l2 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \ord($__bloodpdfEngineM[$addr]);
+$l4 = $t5;
 break 2;
 } while (false);
-$t4 = __loadI32($l0);
-F2373::run(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 8, 8, 1);
-$t5 = __loadI64($l1 + 8);
-$l2 = $t5;
-$t6 = __loadI64($l1 + 16);
-$l3 = $t6;
-$t7 = __loadI64($l1 + 24);
-__storeI64($l0 + 16, $t7);
-__storeI64($l0 + 8, $l3);
-__storeI32($l0 + 4, 0);
-__storeI6432($l0, $l2);
+if (($addr = $l0 + 57) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \ord($__bloodpdfEngineM[$addr]);
+$l5 = $t6;
+if (($addr = $l2 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \ord($__bloodpdfEngineM[$addr]);
+$l4 = $t7;
+$t8 = ($l5 !== $l4);
+if ($t8) { break 1; }
+$l4 = $l5;
+if (($addr = $l0 + 58) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t9 = \ord($__bloodpdfEngineM[$addr]);
+if (($addr = $l2 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t10 = \ord($__bloodpdfEngineM[$addr]);
+$t11 = ($t9 === $t10);
+if ($t11) { break 2; }
 } while (false);
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
+F1442::run($l1, $l2);
+__storeI328($l0 + 57, $l4);
+__storeI328($l0 + 56, $l3);
+__storeI328($l0 + 52, 1);
+if (($addr = $l2 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t12 = \ord($__bloodpdfEngineM[$addr]);
+__storeI328($l0 + 58, $t12);
+} while (false);
 }
 }

@@ -1,89 +1,57 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1191 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l2 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
+$l9 = 0;
+$l10 = 0;
+$l9 = ($__bloodpdfEngineG0 - 352) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l9;
+if (($addr = $l8 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l10 = $t0;
+__storeI64($l9 + 160, $l10);
+if (($addr = $l8 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l9 + 152, $t1);
+if (($addr = $l8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l9 + 144, $t2);
 do {
-$t0 = __loadI32($l0 + 3596);
-$t1 = ($t0 === $l1);
-if ($t1) { break 1; }
-$t2 = __loadI64($l0 + 3288);
-$l3 = $t2;
-$l4 = ($l2 + 8) & 0xFFFFFFFF;
-$t3 = __loadI32($l0 + 3272);
-$l5 = $t3;
-$t4 = __loadI64($l0 + 3280);
-$l6 = $t4;
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t5 = ($l6 === 0);
-if ($t5) { break 2; }
-$t6 = __loadI32((((($l5 + (((($l6 & 0xFFFFFFFF)) << (5 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF) + 4294967292) & 0xFFFFFFFF));
-$t7 = ($t6 <= $l1);
-if ($t7) { break 2; }
-$l6 = __add64($l6, -1);
-$l7 = ($l5 + (((($l6 & 0xFFFFFFFF)) << (5 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-$t8 = __loadI64($l7 + 24);
-__storeI64($l2 + 96, $t8);
-$t9 = __loadI64($l7 + 16);
-__storeI64($l2 + 88, $t9);
-$t10 = __loadI64($l7 + 8);
-__storeI64($l2 + 80, $t10);
-$t11 = __loadI64($l7);
-__storeI64($l2 + 72, $t11);
-do {
-$t12 = ($l3 !== 0);
-if ($t12) { break 1; }
-__storeI64($l2 + 120, 0);
-__storeI64($l2 + 112, $l6);
-__storeI32($l2 + 108, 0);
-__storeI32($l2 + 104, $l5);
-F1368::run(($l2 + 104) & 0xFFFFFFFF, $l6, $l6, 1627311993);
-$t13 = __loadI64($l2 + 112);
-$l6 = $t13;
-$t14 = __loadI32($l2 + 104);
-$l5 = $t14;
-$t15 = __loadI64($l2 + 120);
-$l3 = $t15;
-__storeI64($l0 + 3288, $l3);
-__storeI32($l0 + 3276, 0);
-__storeI32($l0 + 3272, $l5);
-F73::run(($l2 + 72) & 0xFFFFFFFF);
+$t3 = ($l10 > 0);
+if ($t3) { break 1; }
+$t4 = ($l10 !== -5764607523034234880);
+if ($t4) { break 2; }
 } while (false);
-__storeI64($l0 + 3280, $l6);
-$t16 = __loadI64($l2 + 72);
-__storeI64($l4, $t16);
-$t17 = __loadI64($l2 + 80);
-__storeI64($l4 + 8, $t17);
-$t18 = __loadI64($l2 + 88);
-__storeI64($l4 + 16, $t18);
-$t19 = __loadI64($l2 + 96);
-__storeI64($l4 + 24, $t19);
-$t20 = __loadI64($l4);
-__storeI64($l2 + 40, $t20);
-$t21 = __loadI64($l4 + 8);
-__storeI64($l2 + 48, $t21);
-$t22 = __loadI64($l4 + 16);
-__storeI64($l2 + 56, $t22);
-$t23 = __loadI64($l4 + 24);
-__storeI64($l2 + 64, $t23);
-F64::run(($l2 + 40) & 0xFFFFFFFF);
-continue 1;
-}
+F73::run(($l9 + 144) & 0xFFFFFFFF);
 } while (false);
-__storeI32($l0 + 3596, $l1);
-} while (false);
-$__bloodpdfEngineG0 = ($l2 + 128) & 0xFFFFFFFF;
+__copy($__bloodpdfEngineM, $l9, $l1, 72);
+__copy($__bloodpdfEngineM, ($l9 + 72) & 0xFFFFFFFF, $l2, 72);
+__storeI32($l9 + 324, $l3);
+__storeI32($l9 + 320, 4294967295);
+__storeI64($l9 + 312, -1);
+__storeI328($l9 + 344, 0);
+__storeI64($l9 + 256, 4618441417868443648);
+__storeI64($l9 + 248, 4613937818241073152);
+__storeI64($l9 + 240, 4621256167635550208);
+__storeI64($l9 + 232, 4622945017495814144);
+__storeI64($l9 + 224, 0);
+__storeF64($l9 + 216, $l7);
+__storeF64($l9 + 208, $l6);
+__storeF64($l9 + 200, $l5);
+__storeF64($l9 + 192, $l4);
+__storeI32($l9 + 328, 0);
+__fill($__bloodpdfEngineM, ($l9 + 264) & 0xFFFFFFFF, 0, 48);
+__storeI32($l9 + 340, 4294967295);
+__storeI64($l9 + 332, -1);
+__storeI328($l9 + 345, 0);
+__storeI32($l9 + 168, 1097352);
+__storeI64($l9 + 172, 0);
+__storeI64($l9 + 180, 0);
+__storeI32($l9 + 188, 0);
+F1176::run($l0, $l9);
+$__bloodpdfEngineG0 = ($l9 + 352) & 0xFFFFFFFF;
 }
 }

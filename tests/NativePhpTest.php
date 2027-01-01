@@ -79,6 +79,34 @@ final class NativePhpTest extends TestCase
         self::assertSame($render(), $pdf);
     }
 
+    public function test_repeated_table_cells_preserve_text_and_border_changes_across_pages(): void
+    {
+        $html = '<style>table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #aaa;padding:3pt}'
+            .'.amount{text-align:right}.subtotal td{border-top:3px solid blue;padding:5pt}'
+            .'tr:first-child td{font-weight:bold}</style><table><tbody>';
+        for ($i = 0; $i < 165; ++$i) {
+            $text = match ($i) {
+                35 => str_repeat('Wrapped description ', 10),
+                64 => 'A &amp; B (component) \\ 2',
+                81 => '',
+                126 => '<strong>Café</strong>',
+                129 => 'Renée',
+                default => 'Item '.$i,
+            };
+            $html .= ($i % 42 === 40 ? '<tr class="subtotal">' : '<tr>')
+                .'<td>'.$text.'</td><td class="amount">'.$i.'.25</td></tr>';
+        }
+        $html .= '</tbody></table>';
+
+        $render = static fn (string $source) => Pdf::html($source)->format('A4')->margin(12)->output();
+        $pdf = $render($html);
+        self::assertGreaterThan(1, preg_match_all('~/Type\s*/Page\b~', $pdf));
+        config(['bloodpdf.runtime' => 'auto']);
+        self::assertSame($render($html), $pdf);
+        // Extra attributes force ordinary attribute parsing and CSS resolution.
+        self::assertSame($render(str_replace('<td', '<td data-cell=""', $html)), $pdf);
+    }
+
     public function test_paged_media_keyword_can_span_two_html_scan_chunks(): void
     {
         $prefix = '<!doctype html><p>Claim<!--';

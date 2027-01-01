@@ -3,13 +3,16 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F907 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$t0 = F74::run($l0, 24, 2263002861);
-$l0 = $t0;
-$t1 = __loadI64($l1 + 16);
-__storeI64($l0 + 16, $t1);
-$t2 = __loadI64($l1 + 8);
-__storeI64($l0 + 8, $t2);
-$t3 = __loadI64($l1);
-__storeI64($l0, $t3);
+if (($addr = $l1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+F908::run($l0, $t0);
+F99::run($l0, 32);
+if (($addr = $l1 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \ord($__bloodpdfEngineM[$addr]);
+F908::run($l0, $t1);
+F99::run($l0, 32);
+if (($addr = $l1 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \ord($__bloodpdfEngineM[$addr]);
+F908::run($l0, $t2);
 }
 }

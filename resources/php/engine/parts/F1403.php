@@ -1,110 +1,81 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1403 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l3 = 0;
 $l4 = 0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l8 = 0.0;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+$l8 = 0;
 $l9 = 0.0;
-$l10 = 0.0;
-$l11 = 0;
-$l12 = 0.0;
-$l13 = 0.0;
-$l14 = 0.0;
-$l15 = 0.0;
-$l16 = 0.0;
-$l17 = 0.0;
-$l18 = 0.0;
-$l19 = 0;
-$t0 = __loadI3216S($l1 + 52);
-$l4 = $t0;
-$t1 = __loadI3216S($l1 + 50);
-$l5 = (float)__s32($t1);
-$t2 = __loadI3216S($l1 + 48);
-$l6 = __fdiv(((float)__s32($t2)), (10000.0));
-$t3 = __loadF64($l1);
-$l7 = $t3;
-$t4 = __loadF32($l1 + 36);
-$l8 = $t4;
+$l3 = 0;
+do {
+if (($addr = $l1 + 772) < 0 || $addr + 2 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
+$t1 = (($l2 & 65535) >= $t0);
+if ($t1) { break 1; }
+if (($addr = $l1 + 768) < 0 || $addr + 2 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
+$l4 = $t2;
+$t3 = ($l4 === 0);
+if ($t3) { break 1; }
+$l5 = $l2 & 65535;
+$t4 = __loadI6432U($l1 + 712);
+$l6 = $t4;
+if (($addr = $l1 + 40) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t5;
+if (($addr = $l1 + 48) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l7 = $t6;
 do {
 do {
-$t5 = __loadF32($l1 + 32);
-$l9 = $t5;
-$t6 = (((int)(($l9 < (0.0)))) === 0);
-if ($t6) { break 1; }
-$l10 = $l7 + ($l3 * $l6);
+if (($addr = $l1 + 770) < 0 || $addr + 2 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
+$t8 = $t7;
+if ($t8) { break 1; }
+$l6 = __add64(($l5 << (1 & 63)), $l6);
+$t9 = __ltu64($l7, ((\is_int($v64 = $l6 + 4) ? $v64 : __add64($l6, 4))));
+if ($t9) { break 3; }
+$t10 = F256::run($l2, $l7, $l6);
+$l5 = ($t10 & 65535) << (1 & 63);
+$t11 = F256::run($l2, $l7, (\is_int($v64 = $l6 + 2) ? $v64 : __add64($l6, 2)));
+$l6 = ($t11 & 65535) << (1 & 63);
 break 2;
 } while (false);
-$t7 = __loadI3216S($l1 + 56);
-$l10 = ($l3 * (__fdiv(((float)__s32($t7)), (10000.0)))) + $l9;
+$l6 = __add64(($l5 << (2 & 63)), $l6);
+$t12 = __ltu64($l7, ((\is_int($v64 = $l6 + 8) ? $v64 : __add64($l6, 8))));
+if ($t12) { break 2; }
+$t13 = F255::run($l2, $l7, $l6);
+$l5 = $t13;
+$t14 = F255::run($l2, $l7, (\is_int($v64 = $l6 + 4) ? $v64 : __add64($l6, 4)));
+$l6 = $t14;
 } while (false);
-$t8 = __loadI3216S($l1 + 54);
-$l11 = $t8;
-$l12 = (float)__s32($l4);
-$t9 = __loadF32($l1 + 40);
-$l9 = $t9;
-$l13 = __fdiv($l5, (10000.0));
-$t10 = __loadF64($l1 + 8);
-$l14 = $t10;
-do {
-do {
-$t11 = (((int)(($l8 < (0.0)))) === 0);
-if ($t11) { break 1; }
-$l5 = $l14 + ($l3 * $l13);
-break 2;
-} while (false);
-$t12 = __loadI3216S($l1 + 58);
-$l5 = ($l3 * (__fdiv(((float)__s32($t12)), (10000.0)))) + $l8;
-} while (false);
-$l15 = (float)__s32($l11);
-$t13 = __loadF32($l1 + 44);
-$l8 = $t13;
-$l16 = __fdiv($l12, (10000.0));
-$t14 = __loadF64($l1 + 16);
-$l17 = $t14;
-do {
-do {
-$t15 = (((int)(($l9 < (0.0)))) === 0);
+$t15 = !(($l5 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN));
 if ($t15) { break 1; }
-$l12 = $l17 + ($l3 * $l16);
-break 2;
-} while (false);
-$t16 = __loadI3216S($l1 + 60);
-$l12 = ($l3 * (__fdiv(((float)__s32($t16)), (10000.0)))) + $l9;
-} while (false);
-$l15 = __fdiv($l15, (10000.0));
-$t17 = __loadF64($l1 + 24);
-$l18 = $t17;
-do {
-do {
-$t18 = (((int)(($l8 < (0.0)))) === 0);
+$t16 = __ltu64(((\is_int($v64 = $l6 - $l5) ? $v64 : __sub64($l6, $l5))), 10);
+if ($t16) { break 1; }
+$t17 = __loadI6432U($l1 + 720);
+$l5 = (\is_int($v64 = $l5 + $t17) ? $v64 : __add64($l5, $t17));
+$t18 = __ltu64($l7, ((\is_int($v64 = $l5 + 10) ? $v64 : __add64($l5, 10))));
 if ($t18) { break 1; }
-$l3 = $l18 + ($l3 * $l15);
-break 2;
+$t19 = F261::run($l2, $l7, (\is_int($v64 = $l5 + 2) ? $v64 : __add64($l5, 2)));
+$l1 = $t19;
+$t20 = F261::run($l2, $l7, (\is_int($v64 = $l5 + 4) ? $v64 : __add64($l5, 4)));
+$l3 = $t20;
+$t21 = F261::run($l2, $l7, (\is_int($v64 = $l5 + 6) ? $v64 : __add64($l5, 6)));
+$l8 = $t21;
+$t22 = F261::run($l2, $l7, (\is_int($v64 = $l5 + 8) ? $v64 : __add64($l5, 8)));
+$l2 = $t22;
+$l9 = __fdiv((1000.0), ((float)$l4));
+__storeF64($l0 + 8, $l9 * ((float)__s32((__s16_32($l1 & 65535)))));
+__storeF64($l0 + 16, $l9 * ((float)__s32((__s16_32($l3 & 65535)))));
+__storeF64($l0 + 24, $l9 * ((float)__s32((__s16_32($l8 & 65535)))));
+__storeF64($l0 + 32, $l9 * ((float)__s32((__s16_32($l2 & 65535)))));
+$l3 = 1;
 } while (false);
-$t19 = __loadI3216S($l1 + 62);
-$l3 = ($l3 * (__fdiv(((float)__s32($t19)), (10000.0)))) + $l8;
-} while (false);
-__storeI64($l0 + 48, 0);
-__storeI64($l0 + 56, 0);
-$l15 = $l18 + ($l2 * $l15);
-$l1 = ((int)(($l15 > (0.0)))) & ((int)(($l3 > (0.0))));
-__storeF32($l0 + 44, ($l1) ? (__f32($l3)) : (0.0));
-$l3 = $l17 + ($l2 * $l16);
-$l4 = ((int)(($l3 > (0.0)))) & ((int)(($l12 > (0.0))));
-__storeF32($l0 + 40, ($l4) ? (__f32($l12)) : (0.0));
-$l12 = $l14 + ($l2 * $l13);
-$l11 = ((int)(($l12 > (0.0)))) & ((int)(($l5 > (0.0))));
-__storeF32($l0 + 36, ($l11) ? (__f32($l5)) : (0.0));
-$l2 = $l7 + ($l2 * $l6);
-$l19 = ((int)(($l2 > (0.0)))) & ((int)(($l10 > (0.0))));
-__storeF32($l0 + 32, ($l19) ? (__f32($l10)) : (0.0));
-__storeF64($l0 + 24, ($l1) ? $l15 : (0.0));
-__storeF64($l0 + 16, ($l4) ? $l3 : (0.0));
-__storeF64($l0 + 8, ($l11) ? $l12 : (0.0));
-__storeF64($l0, ($l19) ? $l2 : (0.0));
+__storeI328($l0, $l3);
 }
 }

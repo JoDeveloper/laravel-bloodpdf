@@ -1,41 +1,43 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F255 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0.0;
-$l2 = 0.0;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
 do {
 do {
 do {
 do {
-do {
-$t0 = __loadI328U($l0 + 16);
-$t1 = $t0;
-if ($t1 === 0) { break 4; } elseif ($t1 === 1) { break 1; } elseif ($t1 === 2) { break 2; } elseif ($t1 === 3) { break 3; } elseif ($t1 === 4) { break 4; } elseif ($t1 === 5) { break 4; } elseif ($t1 === 6) { break 4; } elseif ($t1 === 7) { break 4; } elseif ($t1 === 8) { break 4; } elseif ($t1 === 9) { break 4; } elseif ($t1 === 10) { break 4; } else { break 4; }
-} while (false);
-$t2 = __loadF64($l0);
-$s0 = $t2;
+$t0 = !(($l2 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN));
+if ($t0) { break 1; }
+$l3 = (\is_int($v64 = $l2 + 1) ? $v64 : __add64($l2, 1));
+$t1 = !(($l3 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN));
+if ($t1) { break 2; }
+$l4 = (\is_int($v64 = $l2 + 2) ? $v64 : __add64($l2, 2));
+$t2 = !(($l4 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN));
+if ($t2) { break 3; }
+$l5 = (\is_int($v64 = $l2 + 3) ? $v64 : __add64($l2, 3));
+$t3 = !(($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN));
+if ($t3) { break 4; }
+$t4 = __loadI328U((($l0 + (($l3 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$t5 = __loadI328U((($l0 + (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$t6 = __loadI328U((($l0 + (($l4 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$t7 = __loadI328U((($l0 + (($l5 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$s0 = (((($t4 << (16 & 31)) & 0xFFFFFFFF) | (($t5 << (24 & 31)) & 0xFFFFFFFF)) | (($t6 << (8 & 31)) & 0xFFFFFFFF)) | $t7;
 return $s0;
 } while (false);
-$l2 = 0.0;
-$t3 = ($l1 < (0.0));
-if ($t3) { break 2; }
-$t4 = __loadF64($l0 + 8);
-$s0 = $l1 * (__fdiv($t4, (100.0)));
-return $s0;
+F48::run(1148762918, 5);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$t5 = __loadF64($l0 + 8);
-$l2 = $t5;
-$t6 = (((int)(($l1 < (0.0)))) === 0);
-if ($t6) { break 2; }
-$t7 = __loadF64($l0);
-$l2 = (($l2 == (0.0))) ? $t7 : (0.0);
+F48::run(1148762918, 11);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$s0 = $l2;
-return $s0;
+F48::run(1148762918, 19);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$t8 = __loadF64($l0);
-return $t8 + ($l1 * (__fdiv($l2, (100.0))));
+F48::run(1148762918, 26);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

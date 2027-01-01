@@ -1,7 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2519 {
-public static function run($l0) {
-F2843::run($l0);
+public static function run($l0, $l1) {
+F1628::run($l0, ((($l1 << (56 & 63)) | (($l1 & 65280) << (40 & 63))) | ((($l1 & 16711680) << (24 & 63)) | (($l1 & 4278190080) << (8 & 63)))) | (((((($l1 >> 8) & 72057594037927935)) & 4278190080) | (((($l1 >> 24) & 1099511627775)) & 16711680)) | ((((($l1 >> 40) & 16777215)) & 65280) | ((($l1 >> 56) & 255)))));
 }
 }

@@ -1,30 +1,111 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2303 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
-$l2 = 0;
-$l3 = 0;
-$l1 = __add64($l1, 1);
-$l2 = 0;
-$l3 = 0;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+public static function run($l0, $l1, $l2, $l3) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l4 = 0.0;
+$l5 = 0.0;
+$l6 = 0.0;
+$l7 = 0.0;
+$l8 = 0.0;
+$l9 = 0.0;
+$l10 = 0.0;
+$l11 = 0.0;
+$l12 = 0.0;
+$l13 = 0.0;
+$l14 = 0;
+if (($addr = $l1 + 2) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$l4 = __fdiv(((float)$t0), (255.0));
+if (($addr = $l1 + 1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \ord($__bloodpdfEngineM[$addr]);
+$l5 = __fdiv(((float)$t1), (255.0));
+if (($addr = $l1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \ord($__bloodpdfEngineM[$addr]);
+$l6 = __fdiv(((float)$t2), (255.0));
 do {
-$l1 = __add64($l1, -1);
-$t0 = (((int)(($l1 === 0))) === 0);
-if ($t0) { break 1; }
-$s0 = $l2;
-return $s0;
+do {
+do {
+do {
+do {
+do {
+do {
+do {
+$t3 = (($l2 & 255) + 4294967295) & 0xFFFFFFFF;
+if ($t3 === 0) { break 1; } elseif ($t3 === 1) { break 2; } elseif ($t3 === 2) { break 3; } elseif ($t3 === 3) { break 4; } elseif ($t3 === 4) { break 5; } elseif ($t3 === 5) { break 6; } elseif ($t3 === 6) { break 7; } else { break 8; }
 } while (false);
-$t1 = F2305::run($l0, $l3);
-$l3 = $t1;
-$l0 = ($l0 + 624) & 0xFFFFFFFF;
-$l2 = __add64($l2, (((int)(($l3 === 0)))));
-$t2 = __ltu64($l2, 4096);
-if ($t2) { continue 1; }
-break;
-}
-return 4096;
+$t4 = F372::run($l3, 0.0, 1.0);
+$l3 = (1.0) - $t4;
+$l7 = $l5 * ((0.7152) - ($l3 * (0.7152)));
+$l8 = $l4 * ((0.0722) - ($l3 * (0.0722)));
+$l9 = $l6 * ((0.2126) - ($l3 * (0.2126)));
+$l5 = $l8 + ($l9 + ($l5 * (($l3 * (0.2848)) + (0.7152))));
+$l6 = $l8 + ($l7 + ($l6 * (($l3 * (0.7874)) + (0.2126))));
+$l4 = ($l4 * (($l3 * (0.9278)) + (0.0722))) + ($l9 + $l7);
+break 7;
+} while (false);
+$l4 = $l4 * $l3;
+$l5 = $l5 * $l3;
+$l6 = $l6 * $l3;
+break 6;
+} while (false);
+$l4 = (($l4 + (-0.5)) * $l3) + (0.5);
+$l5 = (($l5 + (-0.5)) * $l3) + (0.5);
+$l6 = (($l6 + (-0.5)) * $l3) + (0.5);
+break 5;
+} while (false);
+$t5 = F372::run($l3, 0.0, 1.0);
+$l3 = (1.0) - $t5;
+$l7 = $l5 * ((0.534) - ($l3 * (0.534)));
+$l8 = $l6 * ((0.272) - ($l3 * (0.272)));
+$l9 = $l6 * ((0.349) - ($l3 * (0.349)));
+$l6 = ($l4 * ((0.189) - ($l3 * (0.189)))) + (($l6 * (($l3 * (0.607)) + (0.393))) + ($l5 * ((0.769) - ($l3 * (0.769)))));
+$l5 = ($l4 * ((0.168) - ($l3 * (0.168)))) + ($l9 + ($l5 * (($l3 * (0.314)) + (0.686))));
+$l4 = ($l4 * (($l3 * (0.869)) + (0.131))) + ($l8 + $l7);
+break 4;
+} while (false);
+$t6 = F372::run($l3, 0.0, 1.0);
+$l3 = $t6;
+$l7 = (1.0) - ($l3 + $l3);
+$l4 = $l3 + ($l4 * $l7);
+$l5 = $l3 + ($l5 * $l7);
+$l6 = $l3 + ($l6 * $l7);
+break 3;
+} while (false);
+$l7 = $l5 * ((0.7152) - ($l3 * (0.7152)));
+$l8 = $l4 * ((0.0722) - ($l3 * (0.0722)));
+$l9 = $l6 * ((0.2126) - ($l3 * (0.2126)));
+$l5 = $l8 + ($l9 + ($l5 * (($l3 * (0.2848)) + (0.7152))));
+$l6 = $l8 + ($l7 + ($l6 * (($l3 * (0.7874)) + (0.2126))));
+$l4 = ($l4 * (($l3 * (0.9278)) + (0.0722))) + ($l9 + $l7);
+break 2;
+} while (false);
+$l3 = $l3 * (0.017453292519943295);
+$t7 = F1411::run($l3);
+$l7 = $t7;
+$l8 = (0.715) - ($l7 * (0.715));
+$t8 = F1410::run($l3);
+$l3 = $t8;
+$l9 = $l3 * (0.715);
+$l10 = $l5 * ($l8 + $l9);
+$l11 = (0.213) - ($l7 * (0.213));
+$l12 = $l6 * ($l11 - ($l3 * (0.787)));
+$l11 = $l6 * ($l11 + ($l3 * (0.143)));
+$l13 = (0.072) - ($l7 * (0.072));
+$l6 = ($l4 * ($l13 + ($l3 * (0.928)))) + (($l6 * ((($l7 * (0.787)) + (0.213)) - ($l3 * (0.213)))) + ($l5 * ($l8 - $l9)));
+$l5 = ($l4 * ($l13 + ($l3 * (-0.283)))) + ($l11 + ($l5 * ((($l7 * (0.285)) + (0.715)) + ($l3 * (0.14)))));
+$l4 = ($l4 * ((($l7 * (0.928)) + (0.072)) + ($l3 * (0.072)))) + ($l12 + $l10);
+} while (false);
+$t9 = F2310::run($l6);
+$l2 = $t9;
+$t10 = F2310::run($l5);
+$l14 = $t10;
+$t11 = F2310::run($l4);
+__storeI328($l0 + 2, $t11);
+__storeI328($l0 + 1, $l14);
+__storeI328($l0, $l2);
+if (($addr = $l1 + 3) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t12 = \ord($__bloodpdfEngineM[$addr]);
+__storeI328($l0 + 3, $t12);
 }
 }

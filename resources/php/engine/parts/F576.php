@@ -2,34 +2,22 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F576 {
 public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
 $l3 = 0;
 $l4 = 0;
-$l5 = 0;
-$t0 = __loadI64($l0 + 40);
-$l3 = $t0;
-$l4 = 0;
-$l5 = 4294967192;
+$l3 = ($__bloodpdfEngineG0 - 112) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+if (($addr = $l1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$l4 = $t0;
+__storeI328($l1, 0);
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-$t1 = ($l3 !== $l4);
+$t1 = ($l4 === 0);
 if ($t1) { break 1; }
-$l4 = $l3;
-break 3;
+__copy($__bloodpdfEngineM, ($l3 + 8) & 0xFFFFFFFF, ($l1 + 8) & 0xFFFFFFFF, 104);
+F614::run($l0, ($l3 + 8) & 0xFFFFFFFF, $l2);
 } while (false);
-$l4 = __add64($l4, 1);
-$t2 = __loadI32($l0 + 32);
-$l5 = ($l5 + 104) & 0xFFFFFFFF;
-$t3 = F720::run(($t2 + $l5) & 0xFFFFFFFF, $l1, $l2, 0);
-$t4 = (($t3 & 1) === 0);
-if ($t4) { continue 1; }
-break;
-}
-$l4 = __add64($l4, -1);
-} while (false);
-return (int)(__ltu64($l4, $l3));
+$__bloodpdfEngineG0 = ($l3 + 112) & 0xFFFFFFFF;
 }
 }

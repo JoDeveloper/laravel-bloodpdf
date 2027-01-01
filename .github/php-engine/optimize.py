@@ -1,5 +1,39 @@
 """Use PHP built-ins where the translated Wasm operation has identical semantics."""
 from hashlib import sha256
+import re
+
+
+def inline_operations(body):
+    """Inline common wasm2php operations on locals and small integer literals."""
+    # Restrict operands to side-effect-free integer values. Keep the original
+    # wrapping arithmetic whenever PHP promotes an overflowing result to float.
+    arg = r"(\$[lt]\d+|-?\d{1,18})"
+    body = re.sub(rf"__ltu64\({arg}, {arg}\)", r"((\1 ^ \\PHP_INT_MIN) < (\2 ^ \\PHP_INT_MIN))", body)
+    body = re.sub(rf"__shru64\({arg}, ([1-9]|[1-5][0-9]|6[0-3])\)",
+                  lambda m: f"(({m[1]} >> {m[2]}) & {0xffffffffffffffff >> int(m[2])})", body)
+    for name, op in [('add', '+'), ('sub', '-'), ('mul', '*')]:
+        body = re.sub(rf"__{name}64\({arg}, {arg}\)",
+                      lambda m: rf"(\is_int($v64 = {m[1]} {op} {m[2]}) ? $v64 : {m[0]})", body)
+    # A wasm32 local times a positive signed 32-bit constant fits in 63 bits.
+    body = re.sub(r"__mul32\((\$[lt]\d+), (\d+)\)",
+                  lambda m: f"(({m[1]} * {m[2]}) & 0xFFFFFFFF)" if int(m[2]) < 0x80000000 else m[0], body)
+    body = re.sub(r"__s32\((\$[lt]\d+)\)", r"(\1 >= 0x80000000 ? \1 - 0x100000000 : \1)", body)
+
+    # Keep all bounds checks and materialize each address exactly once. Only
+    # rewrite standalone loads in functions that already import linear memory.
+    if "global $__bloodpdfEngineM, $__bloodpdfEngineN;" not in body:
+        return body
+    formats = {"I32": (4, "V"), "I64": (8, "P"), "I3216U": (2, "v"), "F64": (8, "e"), "I328U": (1, "")}
+
+    def load(match):
+        target, op, address = match.groups()
+        size, fmt = formats[op]
+        read = rf"\unpack('{fmt}', $__bloodpdfEngineM, $addr)[1]" if fmt else r"\ord($__bloodpdfEngineM[$addr])"
+        return (f"if (($addr = {address}) < 0 || $addr + {size} > $__bloodpdfEngineN) __oob($addr);\n"
+                f"{target} = {read};")
+
+    return re.sub(r"^(\$[lt]\d+) = __load(I32|I64|I328U|F64|I3216U)\((\$[lt]\d+(?: \+ \d+)?)\);$",
+                  load, body, flags=re.M)
 
 
 def arithmetic(header):
@@ -69,7 +103,7 @@ PACKED_STR_IDX = 'ef99f103692ef93b6b051ff7a71f87df50ad8e034b3c98b37053195f8471f8
 ASCII_CONTAINS_CI = '924841a7fb5dd5b77959f16afe004b072871fa1cffde2c0b886b76f8c61c6bba'
 # Blood 0.0.29 regenerated the same bodies with new helper IDs. Keep these
 # exact fingerprints separate so an unrelated function can never opt in.
-INITIALIZE_HANDLES_V18 = 'bd8f7ae5d577bfec1e4582fce5722a6a8899ac0d41278607543b1865fb3ded0e'
+INITIALIZE_HANDLES_V18 = 'b89810b510ede1ca468eefd8516ddc456025462ce828e34de03bdc0fd26cfa63'
 PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1fc3b570'
 BUFFER_PUSH_SLOT = '4295461691f922b07d655b283f14039e8c3d4bbc343f535a820dd1eff4e701f1'
 BUFFER_PUSH_SLOT_ALIGNED = 'a74879a7d680c0144a71bfbfb9169cb943c96833f0d7124e767c1b86eba9b5fe'

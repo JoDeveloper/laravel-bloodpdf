@@ -1,29 +1,46 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1166 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l6 = 0;
-$l6 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l6;
-__storeI64($l6 + 112, 16384);
-__storeI32($l6 + 120, 1024);
-F1691::run(($l6 + 56) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, 0, ($l6 + 112) & 0xFFFFFFFF);
-$l2 = ($l6 + 56) & 0xFFFFFFFF;
+$l2 = 0;
+$l3 = 0;
+$l4 = 0;
+$l2 = 1;
 do {
-$t0 = __loadI328U($l6 + 104);
-$t1 = ($t0 === 1);
+$t0 = F1225::run($l0, $l1);
+$t1 = $t0 & 1;
 if ($t1) { break 1; }
-$t2 = __loadI32($l6 + 56);
-$t3 = __loadI64($l6 + 64);
-$t4 = __loadI64($l6 + 72);
-F1169::run($t2, $t3, $t4);
-F1692::run($l6, $l3, $l4, 1223312, 1223384, $l5, 0);
-__storeI328($l6 + 48, 0);
-$l2 = $l6;
+do {
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l3 = $t2;
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l4 = __add64(((($l3 < -6917529027641081856)) ? (((($l3 >> 56) & 255)) & 31) : $t3), -3);
+$t4 = ((1 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN));
+if ($t4) { break 1; }
+do {
+do {
+$t5 = ($l4 & 0xFFFFFFFF);
+if ($t5 === 0) { break 1; } elseif ($t5 === 1) { break 2; } else { break 1; }
 } while (false);
-__copy($__bloodpdfEngineM, $l0, $l2, 56);
-$__bloodpdfEngineG0 = ($l6 + 128) & 0xFFFFFFFF;
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$t7 = F21::run((($l3 < -6917529027641081856)) ? $l0 : $t6, 1056982, 3);
+$t8 = $t7;
+if ($t8) { break 2; }
+break 3;
+} while (false);
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t9 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$t10 = __loadI32(((($l3 < -6917529027641081856)) ? $l0 : $t9));
+$t11 = ($t10 === 1752457581);
+if ($t11) { break 2; }
+} while (false);
+$t12 = F1228::run($l0);
+$l2 = $t12;
+} while (false);
+return $l2;
 }
 }

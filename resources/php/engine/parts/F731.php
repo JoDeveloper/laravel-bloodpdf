@@ -4,76 +4,88 @@ final class F731 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
 $l2 = 0;
 $l3 = 0;
-$l4 = 0.0;
-$l5 = 0.0;
+$l4 = 0;
+$l5 = 0;
 $l6 = 0;
-$l7 = 0.0;
+$l7 = 0;
 $l8 = 0;
 $l9 = 0;
 $l10 = 0;
-$l11 = 0.0;
-do {
-$t0 = __loadI64($l1 + 264);
-$t1 = __loadI32($l0 + 84);
-$l2 = $t1;
-$t2 = !__ltu64($l2, $t0);
-if ($t2) { break 1; }
-do {
-$t3 = __loadI32($l1 + 256);
-$t4 = __loadI328U((((($t3 + (__mul32($l2, 3128))) & 0xFFFFFFFF) + 3071) & 0xFFFFFFFF));
-$t5 = $t4;
-if ($t5) { break 1; }
-$s0 = 0;
-return $s0;
-} while (false);
-$t6 = __loadI64($l0 + 40);
-$l3 = $t6;
-$l4 = INF;
-$l5 = 0.0;
-$l6 = 0;
-$l7 = INF;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$l2 = ((__mul32((($l6 & 0xFFFFFFFF)), 104)) + 84) & 0xFFFFFFFF;
+$l11 = 0;
+$l2 = ($__bloodpdfEngineG0 - 64) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l3 = $t0;
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l4 = (int)(($l3 < -6917529027641081856));
+$l5 = ($l4) ? (((($l3 >> 56) & 255)) & 31) : $t1;
+$l6 = ($l5 & 0xFFFFFFFF);
+if (($addr = $l1) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l7 = ($l4) ? $l1 : $t2;
+$l4 = ($l2 + 16) & 0xFFFFFFFF;
+if (($addr = $l0 + 152) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l3 = $t3;
+$l1 = 0;
 do {
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t7 = ($l3 === $l6);
-if ($t7) { break 2; }
-$l6 = __add64($l6, 1);
-$t8 = __loadI32($l0 + 32);
-$l8 = $t8;
-$l9 = ($l8 + $l2) & 0xFFFFFFFF;
-$l10 = ($l2 + 104) & 0xFFFFFFFF;
-$l2 = $l10;
-$t9 = __loadI32($l9);
-$t10 = F732::run($t9, $l1);
-$t11 = $t10 & 1;
-if ($t11) { continue 1; }
-break;
-}
 do {
-$l2 = ((($l8 + $l10) & 0xFFFFFFFF) + 4294967108) & 0xFFFFFFFF;
-$t12 = __loadF64($l2 + 8);
-$l11 = $t12;
-$t13 = (((int)(($l11 < $l4))) === 0);
-if ($t13) { break 1; }
-$t14 = __loadF64($l2 + 24);
-$l7 = $l11 + $t14;
-$l4 = $l11;
+$t4 = (((int)(($l3 === 0))) === 0);
+if ($t4) { break 1; }
+$l1 = 4294967295;
+break 3;
 } while (false);
-$t15 = F152::run($l5, $l11);
-$l5 = $t15;
-continue 2;
+F666::run(($l2 + 8) & 0xFFFFFFFF, $l0, $l1, 1234920);
+do {
+if (($addr = $l2 + 8) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \ord($__bloodpdfEngineM[$addr]);
+$t6 = ($t5 === 0);
+if ($t6) { break 1; }
+if (($addr = $l4 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l8 = $t7;
+__storeI64($l2 + 56, $l8);
+if (($addr = $l4 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t8 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l9 = $t8;
+__storeI64($l2 + 48, $l9);
+if (($addr = $l4) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t9 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l2 + 40, $t9);
+$l10 = (int)(($l8 < -6917529027641081856));
+$l9 = ($l10) ? (((($l8 >> 56) & 255)) & 31) : $l9;
+$l11 = (int)(($l9 === $l5));
+do {
+$t10 = ($l9 !== $l5);
+if ($t10) { break 1; }
+$t11 = ($l5 === 0);
+if ($t11) { break 1; }
+if (($addr = $l2 + 40) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t12 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$t13 = F21::run(($l10) ? (($l2 + 40) & 0xFFFFFFFF) : $t12, $l7, $l6);
+$l11 = (int)(($t13 === 0));
 } while (false);
-break;
+do {
+$t14 = ($l8 < 1);
+if ($t14) { break 1; }
+F64::run($l4);
+} while (false);
+$t15 = $l11;
+if ($t15) { break 3; }
+} while (false);
+$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : __add64($l3, -1));
+$l1 = ($l1 + 1) & 0xFFFFFFFF;
+continue 1;
 }
-$s0 = (int)(($l5 >= ($l7 + (-1.0))));
-return $s0;
 } while (false);
-F48::run(698144308, 3);
-throw new \RuntimeException('wasm trap: unreachable');
+$__bloodpdfEngineG0 = ($l2 + 64) & 0xFFFFFFFF;
+return $l1;
 }
 }

@@ -1,30 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F653 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l3 = ($__bloodpdfEngineG0 - 112) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+F2577::run(($l3 + 4) & 0xFFFFFFFF, $l1, $l2);
+$l4 = (((($l0 >> 32) & 4294967295)) & 0xFFFFFFFF);
+$l5 = ($l0 & 0xFFFFFFFF);
+$l6 = ($l3 + 4) & 0xFFFFFFFF;
+$l0 = 27;
 do {
-$l1 = $l1 & 255;
-$t0 = ($l1 < 14);
-if ($t0) { break 1; }
-F48::run(1759065916, 18);
-throw new \RuntimeException('wasm trap: unreachable');
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t0 = ($l0 === 0);
+if ($t0) { break 2; }
+if (($addr = $l6) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l4 = $t1 ^ (((__rotl32($l4, 24)) + $l5) & 0xFFFFFFFF);
+$l5 = $l4 ^ (__rotl32($l5, 3));
+$l0 = (\is_int($v64 = $l0 + -1) ? $v64 : __add64($l0, -1));
+$l6 = ($l6 + 4) & 0xFFFFFFFF;
+continue 1;
+}
 } while (false);
-__storeI3216($l0 + 18, 0);
-__storeI3216($l0 + 12, 1000);
-__storeI32($l0 + 34, 3342236);
-$l1 = __mul32($l1, 22);
-$t1 = __loadI32((($l1 + 1217564) & 0xFFFFFFFF));
-__storeI32($l0 + 20, $t1);
-$t2 = __loadI32((($l1 + 1217560) & 0xFFFFFFFF));
-__storeI32($l0 + 14, $t2);
-$t3 = __loadI64((($l1 + 1217570) & 0xFFFFFFFF));
-__storeI64($l0 + 24, $t3);
-$t4 = __loadI3216U((($l1 + 1217580) & 0xFFFFFFFF));
-__storeI3216($l0 + 32, $t4);
-$t5 = __loadI3216S((($l1 + 1217578) & 0xFFFFFFFF));
-__storeI32($l0 + 8, $t5);
-$t6 = __loadI3216S((($l1 + 1217568) & 0xFFFFFFFF));
-__storeF64($l0, ((float)__s32($t6)) * (0.5));
+$__bloodpdfEngineG0 = ($l3 + 112) & 0xFFFFFFFF;
+return ($l4 << (32 & 63)) | $l5;
 }
 }

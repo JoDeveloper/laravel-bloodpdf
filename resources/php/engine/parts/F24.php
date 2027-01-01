@@ -3,7 +3,7 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F24 {
 public static function run($l0, $l1) {
 $l2 = 0;
-$l2 = (__ltu64($l1, 2)) ? 1097348 : (($l1 & 0xFFFFFFFF));
+$l2 = ((($l1 ^ \PHP_INT_MIN) < (2 ^ \PHP_INT_MIN))) ? 1097356 : (($l1 & 0xFFFFFFFF));
 do {
 do {
 do {

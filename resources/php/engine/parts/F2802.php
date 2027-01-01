@@ -4,7 +4,8 @@ final class F2802 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 do {
-$t0 = __loadI64($l0 + 16);
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $t1 = ($t0 === 0);
 if ($t1) { break 1; }
 $t2 = __loadI6432U($l0);

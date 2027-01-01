@@ -17,7 +17,7 @@ do {
 do {
 do {
 $t2 = __loadI3216U((($l5 + 4294967294) & 0xFFFFFFFF));
-$t3 = F1875::run($l0, $l1, $l2, $l3, $l4, $t2);
+$t3 = F1908::run($l0, $l1, $l2, $l3, $l4, $t2);
 $l7 = $t3;
 $t4 = (($l7 & 65535) !== 3);
 if ($t4) { break 1; }
@@ -30,7 +30,7 @@ $l7 = 0;
 } while (false);
 __storeI328($l5, $l7);
 } while (false);
-$l6 = __add64($l6, -1);
+$l6 = (\is_int($v64 = $l6 + -1) ? $v64 : __add64($l6, -1));
 $l5 = ($l5 + 28) & 0xFFFFFFFF;
 continue 1;
 }

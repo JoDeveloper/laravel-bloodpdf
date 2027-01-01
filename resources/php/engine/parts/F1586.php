@@ -1,36 +1,40 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1586 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l2 = 0;
+if (($addr = $l0 + 192) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 200) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 208) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F495::run($t0, $t1, $t2);
+F1941::run(($l0 + 216) & 0xFFFFFFFF);
+if (($addr = $l0 + 240) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 248) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 256) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F349::run($t3, $t4, $t5);
+F64::run(($l0 + 264) & 0xFFFFFFFF);
+F64::run(($l0 + 288) & 0xFFFFFFFF);
+F64::run(($l0 + 360) & 0xFFFFFFFF);
+F64::run(($l0 + 384) & 0xFFFFFFFF);
+F64::run(($l0 + 408) & 0xFFFFFFFF);
+F64::run(($l0 + 432) & 0xFFFFFFFF);
+F2813::run(($l0 + 456) & 0xFFFFFFFF);
 do {
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-do {
-$l3 = $l2;
-$t0 = ($l1 !== $l3);
-if ($t0) { break 1; }
-$l3 = $l1;
-break 3;
+if (($addr = $l0 + 496) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$t7 = ($t6 === 0);
+if ($t7) { break 1; }
+$t8 = __loadI6432U($l0 + 480);
+F85::run($t8);
 } while (false);
-$t1 = __loadI328S($l0);
-$l4 = $t1;
-$t2 = (__s32($l4) < __s32(0));
-if ($t2) { break 2; }
-$t3 = ($l4 === 63);
-if ($t3) { break 2; }
-$l0 = ($l0 + 1) & 0xFFFFFFFF;
-$l2 = __add64($l3, 1);
-$t4 = (($l4 & 255) !== 45);
-if ($t4) { continue 1; }
-break;
-}
-} while (false);
-return (int)(!__ltu64($l3, $l1));
+F766::run($l0);
+F2819::run(($l0 + 504) & 0xFFFFFFFF);
+F1941::run(($l0 + 528) & 0xFFFFFFFF);
 }
 }

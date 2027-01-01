@@ -1,12 +1,18 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2750 {
-public static function run($l0, $l1) {
-$l2 = 0.0;
-$l3 = 0.0;
-$l2 = $l0 * $l0;
-$l3 = $l2 * $l2;
-$l3 = ($l0 * $l2) * ((($l2 * (0.008333333333322118)) + (-0.1666666666666663)) + ($l3 * ((($l2 * (2.7557313621385676E-6)) + (-0.0001984126982958954)) + ($l3 * (($l2 * (1.5896230157221844E-10)) + (-2.5050747762850355E-8))))));
-return $l0 + ((($l1 == (0.0))) ? $l3 : ($l3 + ($l1 + ($l1 * ($l2 * (-0.5))))));
+public static function run($l0, $l1, $l2) {
+do {
+do {
+$t0 = (($l0 & 0xFFFFFFFF)) & 1;
+if ($t0) { break 1; }
+$t1 = F2751::run($l1, $l2);
+$l2 = $t1;
+break 2;
+} while (false);
+$t2 = F2752::run($l1, $l2);
+$l2 = $t2;
+} while (false);
+return (((((\is_int($v64 = $l0 + 1) ? $v64 : __add64($l0, 1))) & 2) === 0)) ? $l2 : (-$l2);
 }
 }

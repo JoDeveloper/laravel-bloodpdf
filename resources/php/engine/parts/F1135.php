@@ -1,54 +1,51 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1135 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
+$l6 = 0.0;
+$l7 = 0.0;
 $l8 = 0.0;
-$l9 = 0.0;
-$t0 = __loadI32($l1 + 3028);
-__storeI32($l0 + 52, $t0);
-$t1 = __loadI64($l1 + 2552);
-__storeI64($l0, $t1);
-$t2 = __loadI64($l1 + 2560);
-__storeI64($l0 + 8, $t2);
-$t3 = __loadI64($l1 + 2568);
-__storeI64($l0 + 16, $t3);
-$t4 = __loadI328U($l1 + 3062);
-$l2 = $t4;
-$t5 = __loadI328U($l1 + 3066);
-$l3 = $t5;
-$t6 = __loadI328U($l1 + 3041);
-$l4 = $t6;
-$t7 = __loadI328U($l1 + 3055);
-$l5 = $t7;
-$t8 = __loadI328U($l1 + 3058);
-$l6 = $t8;
-$t9 = __loadI3216U($l1 + 3102);
-$l7 = $t9;
-$t10 = __loadF64($l1 + 2832);
-$l8 = $t10;
-$t11 = __loadF64($l1 + 2824);
-$l9 = $t11;
-$t12 = __loadF64($l1 + 2808);
-__storeF64($l0 + 24, $t12);
-__storeF64($l0 + 32, $l9);
-__storeF64($l0 + 40, $l8);
-__storeI3216($l0 + 57, $l7);
-__storeI32($l0 + 48, 0);
-__storeI328($l0 + 60, $l6);
-__storeI328($l0 + 59, $l5);
-__storeI328($l0 + 56, $l4);
-__storeI328($l0 + 62, 0);
-__storeI328($l0 + 64, $l2 | (($l3 << (1 & 31)) & 0xFFFFFFFF));
-$t13 = __loadI328U($l1 + 3054);
-__storeI328($l0 + 63, $t13);
-$t14 = __loadI328U($l1 + 3065);
-__storeI328($l0 + 61, $t14);
+do {
+if (($addr = $l4) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l6 = $t0;
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t2 = F635::run($l0, $l1, $t1);
+if (($addr = $l3) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l7 = $t3;
+$l8 = $t2 + $l7;
+$t4 = ($l6 > $l8);
+if ($t4) { break 1; }
+$t5 = ($l8 != $l8);
+if ($t5) { break 1; }
+do {
+$t6 = ($l6 == $l8);
+if ($t6) { break 1; }
+$l6 = $l8;
+break 2;
+} while (false);
+$l6 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l8))[1]) & (\unpack('q', \pack('e', $l6))[1]))))[1];
+} while (false);
+__storeF64($l4, $l6);
+if (($addr = $l5) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \ord($__bloodpdfEngineM[$addr]);
+if (($addr = $l0 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l8 = $t8;
+$l4 = (int)(($l8 > (0.0)));
+__storeI328($l5, $t7 | $l4);
+do {
+do {
+$t9 = $l4;
+if ($t9) { break 1; }
+$t10 = __loadI64((($l0 + 40) & 0xFFFFFFFF));
+$t11 = ($t10 === 0);
+if ($t11) { break 2; }
+} while (false);
+__storeF64($l3, $l2 + ($l7 + $l8));
+} while (false);
 }
 }

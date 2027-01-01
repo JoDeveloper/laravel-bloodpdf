@@ -3,11 +3,11 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F47 {
 public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-__storeI32(0 + 1294388, 3);
-__storeI32(0 + 1294392, $l1);
-__storeI32(0 + 1294396, $l0);
-__storeI32(0 + 1294400, 0);
-__storeI32(0 + 1294404, 2);
+__storeI32(0 + 1294452, 3);
+__storeI32(0 + 1294456, $l1);
+__storeI32(0 + 1294460, $l0);
+__storeI32(0 + 1294464, 0);
+__storeI32(0 + 1294468, 2);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

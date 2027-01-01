@@ -9,61 +9,56 @@ $l3 = 0;
 $l4 = 0;
 $l5 = 0;
 $l6 = 0;
+$l7 = 0;
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t0;
+$l3 = (int)(((4095 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)));
+if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l4 = $t1;
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l5 = (($l4 < -6917529027641081856)) ? (((($l4 >> 56) & 255)) & 31) : $t2;
+$l6 = $l3 & ((int)(($l5 !== 0)));
 do {
+$t3 = $l3;
+if ($t3) { break 1; }
+$t4 = ($l5 === 0);
+if ($t4) { break 1; }
+if (($addr = $l1) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l3 = (($l4 < -6917529027641081856)) ? $l1 : $t5;
+$l4 = $l5;
 do {
-$t0 = ((($l1 + 4294967264) & 0xFFFFFFFF) < 95);
-if ($t0) { break 1; }
-$t1 = ((($l1 + 4294967136) & 0xFFFFFFFF) < 96);
-if ($t1) { break 1; }
-$l2 = 42;
-$t2 = ($l1 === 10004);
-if ($t2) { break 2; }
-$l2 = 63;
-$t3 = ($l1 > 65535);
-if ($t3) { break 2; }
-$l3 = 4294967295;
-$l4 = 1220912;
-$l5 = 35;
-$l6 = $l1 & 65535;
+$l7 = (\is_int($v64 = 4096 - $l2) ? $v64 : __sub64(4096, $l2));
+$t6 = !(($l7 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN));
+if ($t6) { break 1; }
+$l4 = (\is_int($v64 = $l2 + -4096) ? $v64 : __add64($l2, -4096));
+$l1 = ((($l3 - (($l2 & 0xFFFFFFFF))) & 0xFFFFFFFF) + 4096) & 0xFFFFFFFF;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t4 = ($l5 === 0);
-if ($t4) { break 3; }
-$l5 = __add64($l5, -1);
-$l3 = ($l3 + 1) & 0xFFFFFFFF;
-$t5 = __loadI3216U($l4);
-$l1 = $t5;
-$l4 = ($l4 + 2) & 0xFFFFFFFF;
-$t6 = ($l1 !== $l6);
-if ($t6) { continue 1; }
+do {
+$t7 = (((int)(($l4 === 0))) === 0);
+if ($t7) { break 1; }
+$s0 = 1;
+return $s0;
+} while (false);
+do {
+$t8 = __loadI328S($l1);
+$t9 = (($t8 >= 0x80000000 ? $t8 - 0x100000000 : $t8) > __s32(4294967231));
+if ($t9) { break 1; }
+$l1 = ($l1 + 4294967295) & 0xFFFFFFFF;
+$l4 = (\is_int($v64 = $l4 + 1) ? $v64 : __add64($l4, 1));
+continue 2;
+} while (false);
 break;
 }
-$t7 = __loadI328U((($l3 + 1220982) & 0xFFFFFFFF));
-$l1 = $t7;
+$l4 = (\is_int($v64 = 0 - $l4) ? $v64 : __sub64(0, $l4));
 } while (false);
-do {
-do {
-do {
-$l4 = $l1 & 255;
-$t8 = ((($l4 + 4294967256) & 0xFFFFFFFF) < 2);
-if ($t8) { break 1; }
-$t9 = ($l4 === 92);
-if ($t9) { break 1; }
-$t10 = (((($l1 + 4294967169) & 0xFFFFFFFF) & 255) < 161);
-if ($t10) { break 2; }
-break 3;
+$l6 = (int)((($l7 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)));
+F98::run($l0, $l3, $l4);
 } while (false);
-F99::run($l0, 92);
-break 2;
-} while (false);
-F99::run($l0, 92);
-F99::run($l0, (($l1 & 192) >> (6 & 31)) | 48);
-F99::run($l0, (($l1 >> (3 & 31)) & 7) | 48);
-$l2 = ($l1 & 7) | 48;
-break 2;
-} while (false);
-$l2 = $l1;
-} while (false);
-F99::run($l0, $l2);
+return $l6;
 }
 }

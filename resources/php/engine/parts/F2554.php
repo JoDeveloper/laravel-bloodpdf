@@ -1,17 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2554 {
-public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l1 = 0;
-do {
-$t0 = __loadI64(0 + 1297056);
-$l1 = $t0;
-$t1 = ($l1 !== -1);
-if ($t1) { break 1; }
-F24::run(11, $l0);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-__storeI64(0 + 1297056, __add64($l1, 1));
+public static function run($l0, $l1) {
+F1030::run($l0, (((($l1 + 4293853184) & 0xFFFFFFFF) < 4293853185)) ? 65533 : (((($l1 & 2095104) === 55296)) ? 65533 : $l1));
 }
 }

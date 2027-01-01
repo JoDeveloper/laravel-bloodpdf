@@ -8,7 +8,7 @@ $l2 = 0;
 $l3 = 0;
 do {
 do {
-$t0 = __ltu64(4294967280, $l0);
+$t0 = ((4294967280 ^ \PHP_INT_MIN) < ($l0 ^ \PHP_INT_MIN));
 if ($t0) { break 1; }
 $l1 = 1;
 $l2 = (((($l0 & 0xFFFFFFFF)) + 4294967295) & 0xFFFFFFFF) >> (16 & 31);

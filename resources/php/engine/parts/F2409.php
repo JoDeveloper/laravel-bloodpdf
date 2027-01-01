@@ -9,136 +9,67 @@ $l4 = 0;
 $l5 = 0;
 $l6 = 0;
 $l7 = 0;
-$l8 = 0;
-$l9 = 0;
-$l10 = 0;
-$l11 = 0;
-$l12 = 0;
-$t0 = F270::run(16, 4, 3695911597);
-$l3 = $t0;
-$l4 = ($l3 & 0xFFFFFFFF);
-$l5 = $l2;
-$l6 = $l1;
-do {
-do {
-do {
-do {
-do {
+$l3 = 0;
+$l4 = 1;
+$l5 = 0;
 do {
 do {
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t1 = ($l5 === 0);
-if ($t1) { break 2; }
-do {
-$t2 = __loadI328U($l6);
-$l7 = $t2;
-$t3 = ($l7 === 0);
-if ($t3) { break 1; }
-$t4 = ($l7 >= 16);
-if ($t4) { break 4; }
-$l7 = ($l4 + (($l7 << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-$t5 = __loadI32($l7);
-$l8 = ($t5 + 1) & 0xFFFFFFFF;
-$t6 = ($l8 === 0);
-if ($t6) { break 5; }
-__storeI32($l7, $l8);
-} while (false);
-$l5 = __add64($l5, -1);
-$l6 = ($l6 + 1) & 0xFFFFFFFF;
-continue 1;
-}
-} while (false);
-$t7 = F270::run(16, 4, 3695911597);
-$l9 = $t7;
-$l10 = ($l9 & 0xFFFFFFFF);
-$l7 = ($l10 + 4) & 0xFFFFFFFF;
-$l6 = 0;
-$l5 = 15;
-do {
+$l6 = ($l0 + (((($l3 & 0xFFFFFFFF)) << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
 do {
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
 do {
-do {
-$t8 = ($l5 === 0);
-if ($t8) { break 1; }
-$t9 = __loadI32($l4);
-$l8 = ($l6 + $t9) & 0xFFFFFFFF;
-$t10 = ($l8 >= $l6);
-if ($t10) { break 2; }
-F45::run(1847955798, 38);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-F85::run($l3 & 4294967295);
-$t11 = (((int)(($l2 === 0))) === 0);
-if ($t11) { break 3; }
-$l11 = 0;
-break 4;
-} while (false);
-$l6 = ($l8 << (1 & 31)) & 0xFFFFFFFF;
-__storeI32($l7, $l6);
-$l5 = __add64($l5, -1);
-$l4 = ($l4 + 4) & 0xFFFFFFFF;
-$l7 = ($l7 + 4) & 0xFFFFFFFF;
-continue 1;
-}
-} while (false);
-$t12 = F270::run($l2, 2, 3695911597);
-$l11 = ($t12 & 0xFFFFFFFF);
-} while (false);
-$l5 = $l2;
-$l6 = $l11;
+$t0 = ($l2 !== $l3);
+if ($t0) { break 1; }
+$l3 = 0;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
-$t13 = ($l5 === 0);
-if ($t13) { break 4; }
+$t1 = ((1 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN));
+if ($t1) { break 4; }
+$t2 = !(($l3 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN));
+if ($t2) { break 4; }
+$t3 = ($l1 === $l3);
+if ($t3) { break 7; }
 do {
-$t14 = __loadI328U($l1);
-$l4 = $t14;
-$t15 = ($l4 === 0);
-if ($t15) { break 1; }
-$t16 = ($l4 >= 16);
-if ($t16) { break 6; }
-$l8 = ($l10 + (($l4 << (2 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
-$t17 = __loadI32($l8);
-$l7 = $t17;
-$l12 = ($l7 + 1) & 0xFFFFFFFF;
-$t18 = ($l12 === 0);
-if ($t18) { break 7; }
-__storeI32($l8, $l12);
-$t19 = ($l7 >= 65536);
-if ($t19) { break 8; }
-$t20 = __loadI328U(((($l7 & 255) + 1238035) & 0xFFFFFFFF));
-$t21 = __loadI328U(((($l7 >> (8 & 31)) + 1238035) & 0xFFFFFFFF));
-__storeI3216($l6, ((($t20 << (8 & 31)) & 0xFFFFFFFF) | $t21) >> (((16 - $l4) & 0xFFFFFFFF) & 31));
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$t5 = $t4;
+if ($t5) { break 1; }
+__storeI32($l0, 1);
+$l5 = (\is_int($v64 = $l5 + 1) ? $v64 : __add64($l5, 1));
 } while (false);
-$l5 = __add64($l5, -1);
-$l1 = ($l1 + 1) & 0xFFFFFFFF;
-$l6 = ($l6 + 2) & 0xFFFFFFFF;
+$l0 = ($l0 + 4) & 0xFFFFFFFF;
+$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : __add64($l3, 1));
 continue 1;
 }
 } while (false);
-F48::run(1847955798, 19);
-throw new \RuntimeException('wasm trap: unreachable');
+$t6 = ($l1 === $l3);
+if ($t6) { break 4; }
+$l3 = (\is_int($v64 = $l3 + 1) ? $v64 : __add64($l3, 1));
+if (($addr = $l6) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t7 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l7 = $t7;
+$l6 = ($l6 + 4) & 0xFFFFFFFF;
+$t8 = ($l7 === 0);
+if ($t8) { continue 1; }
+break;
+}
+$l6 = $l4 & 1;
+$l5 = 1;
+$l4 = 0;
+$t9 = $l6;
+if ($t9) { continue 2; }
 } while (false);
-F45::run(1847955798, 18);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-F85::run($l9 & 4294967295);
-__storeI64($l0 + 16, $l2);
-__storeI64($l0 + 8, $l2);
-__storeI32($l0 + 4, 0);
-__storeI32($l0, $l11);
+break;
+}
 return;
 } while (false);
-F48::run(1847955798, 71);
+F48::run(686485517, 8);
 throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-F45::run(1847955798, 81);
-throw new \RuntimeException('wasm trap: unreachable');
-} while (false);
-F48::run(1847955798, 94);
+F48::run(686485517, 40);
 throw new \RuntimeException('wasm trap: unreachable');
 }
 }

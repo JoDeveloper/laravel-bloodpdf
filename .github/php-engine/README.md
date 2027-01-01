@@ -17,7 +17,7 @@ The build reuses the [embedded engine](../../engine/) and worker source. It lowe
 
 `memory.py` shares checked memory operations. `split.py` generates classes that load on demand, limits each module to 64 MiB of linear memory and adds deadline checks in loops. PHP also needs memory for application data, code and output. The calling code releases per-document state after success or failure. OPcache can reuse the compiled classes.
 
-`optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
+`optimize.py` uses PHP integer arithmetic when the result fits in 64 bits and keeps the original wrapping arithmetic on overflow. After checking function fingerprints, the translator inlines simple integer operations and common loads in the PDF engine. It evaluates each address once and checks the full read against the current memory size. The WOFF2 decoder keeps its shared helpers. When a bulk copy or fill would exceed PHP's memory limit, the renderer writes in place in chunks of up to 64 KiB.
 
 For handle initialization, name lookups and buffer appends, the translator checks a fingerprint of the generated arguments and function body. Appends that fit the current buffer read its header once. Growth, wide values and invalid addresses use the original checked code. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original implementation. Review the new translation and test it against the original before updating a fingerprint.
 

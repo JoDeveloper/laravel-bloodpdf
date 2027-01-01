@@ -1,69 +1,32 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2698 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0;
-$l5 = 1;
-do {
-do {
-$t0 = (((($l4 + 11) & 0xFFFFFFFF) & 255) >= 205);
-if ($t0) { break 1; }
-$l2 = $l3;
-break 2;
-} while (false);
-$l6 = __add64($l3, 1);
-do {
-$t1 = (($l4 & 255) > 223);
-if ($t1) { break 1; }
-$t2 = !__ltu64($l6, $l2);
-if ($t2) { break 2; }
-$t3 = __loadI328S((($l1 + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF));
-$l5 = (int)((__s32($t3) > __s32(4294967231)));
-$l2 = ($l5) ? $l6 : 2;
-break 2;
-} while (false);
-$t4 = !__ltu64($l6, $l2);
-if ($t4) { break 1; }
-do {
-$t5 = __loadI328U((($l1 + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF));
-$l7 = $t5;
-$l8 = $l4 & 255;
-$t6 = ($l7 < (((($l8 === 224)) ? 4294967200 : ((($l8 === 240)) ? 4294967184 : 4294967168)) & 176));
-if ($t6) { break 1; }
-$t7 = ($l7 > (((($l8 === 237)) ? 4294967199 : ((($l8 === 244)) ? 4294967183 : 4294967231)) & 255));
-if ($t7) { break 1; }
-$l6 = __add64($l3, 2);
-$t8 = !__ltu64($l6, $l2);
-if ($t8) { break 2; }
-do {
-$t9 = __loadI328S((($l1 + (($l6 & 0xFFFFFFFF))) & 0xFFFFFFFF));
-$t10 = (__s32($t9) <= __s32(4294967231));
-if ($t10) { break 1; }
-$l2 = $l6;
-break 3;
-} while (false);
-do {
-$t11 = (($l4 & 255) >= 240);
-if ($t11) { break 1; }
-$l2 = 3;
-$l5 = 0;
-break 3;
-} while (false);
-$l3 = __add64($l3, 3);
-$t12 = !__ltu64($l3, $l2);
-if ($t12) { break 2; }
-$t13 = __loadI328S((($l1 + (($l3 & 0xFFFFFFFF))) & 0xFFFFFFFF));
-$l5 = (int)((__s32($t13) > __s32(4294967231)));
-$l2 = ($l5) ? $l3 : 4;
-break 2;
-} while (false);
-$l2 = $l6;
-} while (false);
-__storeI64($l0 + 8, $l2);
-__storeI64($l0, $l5);
+global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+$l2 = (\is_int($v64 = $l2 + -8) ? $v64 : __add64($l2, -8));
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$l2 = (\is_int($v64 = $l2 + 8) ? $v64 : __add64($l2, 8));
+$l4 = $l1;
+$l1 = __rotl64((__mul64($l4, -4078282918271054303)), 56);
+$t0 = (($l1 ^ \PHP_INT_MIN) < (184467440738 ^ \PHP_INT_MIN));
+if ($t0) { continue 1; }
+break;
+}
+F2697::run($l3, $l4, $l2);
+if (($addr = $l3) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t1;
+if (($addr = $l3 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l0 + 8, $t2);
+__storeI64($l0, $l2);
+$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
 }
 }

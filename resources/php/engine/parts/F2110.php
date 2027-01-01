@@ -1,19 +1,10 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2110 {
-public static function run($l0, $l1, $l2) {
-do {
-$t0 = ($l2 === 0);
-if ($t0) { break 1; }
-F2313::run($l0, 1061162, 3, 1031835801);
-return;
-} while (false);
-do {
-$t1 = (($l1 & 1) === 0);
-if ($t1) { break 1; }
-F2313::run($l0, 1056998, 4, 1031835801);
-return;
-} while (false);
-F2313::run($l0, 1056999, 3, 1031835801);
+public static function run($l0) {
+F3180::run(($l0 + 256) & 0xFFFFFFFF);
+F3138::run($l0);
+F501::run(($l0 + 128) & 0xFFFFFFFF);
+F500::run(($l0 + 280) & 0xFFFFFFFF);
 }
 }

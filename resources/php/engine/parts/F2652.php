@@ -1,122 +1,64 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2652 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
+$l3 = 0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
 $l8 = 0;
+$l9 = 0;
+$l10 = 0;
+$l11 = 0;
+$l12 = 0;
+if (($addr = $l1) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$l3 = $t0;
+$t1 = __loadI648U((($l3 + 1266104) & 0xFFFFFFFF));
+$l4 = $t1;
+$l5 = 0;
+$l6 = 256;
+$l7 = 1;
+$l8 = $l2;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$l9 = ($l1 + (($l7 & 0xFFFFFFFF))) & 0xFFFFFFFF;
+$l10 = $l3 & 255;
+$l11 = $l7;
 do {
-$t0 = __ltu64($l2, $l5);
-if ($t0) { break 1; }
-$t1 = __ltu64($l4, $l5);
-if ($t1) { break 1; }
-$t2 = __ltu64((__sub64($l2, $l5)), 32);
-if ($t2) { break 1; }
-$t3 = __ltu64((__sub64($l4, $l5)), 32);
-if ($t3) { break 1; }
-$l8 = ($l5 & 0xFFFFFFFF);
-$l1 = ($l1 + $l8) & 0xFFFFFFFF;
-$t4 = __loadI328U($l1 + 31);
-$l6 = $l6 & 255;
-$l3 = ($l3 + $l8) & 0xFFFFFFFF;
-$t5 = __loadI328U($l3 + 31);
-$l7 = $l7 & 255;
-__storeI328($l0 + 31, ((int)(($t4 === $l6))) & ((int)(($t5 === $l7))));
-$t6 = __loadI328U($l1 + 30);
-$t7 = __loadI328U($l3 + 30);
-__storeI328($l0 + 30, ((int)(($t6 === $l6))) & ((int)(($t7 === $l7))));
-$t8 = __loadI328U($l1 + 29);
-$t9 = __loadI328U($l3 + 29);
-__storeI328($l0 + 29, ((int)(($t8 === $l6))) & ((int)(($t9 === $l7))));
-$t10 = __loadI328U($l1 + 28);
-$t11 = __loadI328U($l3 + 28);
-__storeI328($l0 + 28, ((int)(($t10 === $l6))) & ((int)(($t11 === $l7))));
-$t12 = __loadI328U($l1 + 27);
-$t13 = __loadI328U($l3 + 27);
-__storeI328($l0 + 27, ((int)(($t12 === $l6))) & ((int)(($t13 === $l7))));
-$t14 = __loadI328U($l1 + 26);
-$t15 = __loadI328U($l3 + 26);
-__storeI328($l0 + 26, ((int)(($t14 === $l6))) & ((int)(($t15 === $l7))));
-$t16 = __loadI328U($l1 + 25);
-$t17 = __loadI328U($l3 + 25);
-__storeI328($l0 + 25, ((int)(($t16 === $l6))) & ((int)(($t17 === $l7))));
-$t18 = __loadI328U($l1 + 24);
-$t19 = __loadI328U($l3 + 24);
-__storeI328($l0 + 24, ((int)(($t18 === $l6))) & ((int)(($t19 === $l7))));
-$t20 = __loadI328U($l1 + 23);
-$t21 = __loadI328U($l3 + 23);
-__storeI328($l0 + 23, ((int)(($t20 === $l6))) & ((int)(($t21 === $l7))));
-$t22 = __loadI328U($l1 + 22);
-$t23 = __loadI328U($l3 + 22);
-__storeI328($l0 + 22, ((int)(($t22 === $l6))) & ((int)(($t23 === $l7))));
-$t24 = __loadI328U($l1 + 21);
-$t25 = __loadI328U($l3 + 21);
-__storeI328($l0 + 21, ((int)(($t24 === $l6))) & ((int)(($t25 === $l7))));
-$t26 = __loadI328U($l1 + 20);
-$t27 = __loadI328U($l3 + 20);
-__storeI328($l0 + 20, ((int)(($t26 === $l6))) & ((int)(($t27 === $l7))));
-$t28 = __loadI328U($l1 + 19);
-$t29 = __loadI328U($l3 + 19);
-__storeI328($l0 + 19, ((int)(($t28 === $l6))) & ((int)(($t29 === $l7))));
-$t30 = __loadI328U($l1 + 18);
-$t31 = __loadI328U($l3 + 18);
-__storeI328($l0 + 18, ((int)(($t30 === $l6))) & ((int)(($t31 === $l7))));
-$t32 = __loadI328U($l1 + 17);
-$t33 = __loadI328U($l3 + 17);
-__storeI328($l0 + 17, ((int)(($t32 === $l6))) & ((int)(($t33 === $l7))));
-$t34 = __loadI328U($l1 + 16);
-$t35 = __loadI328U($l3 + 16);
-__storeI328($l0 + 16, ((int)(($t34 === $l6))) & ((int)(($t35 === $l7))));
-$t36 = __loadI328U($l1 + 15);
-$t37 = __loadI328U($l3 + 15);
-__storeI328($l0 + 15, ((int)(($t36 === $l6))) & ((int)(($t37 === $l7))));
-$t38 = __loadI328U($l1 + 14);
-$t39 = __loadI328U($l3 + 14);
-__storeI328($l0 + 14, ((int)(($t38 === $l6))) & ((int)(($t39 === $l7))));
-$t40 = __loadI328U($l1 + 13);
-$t41 = __loadI328U($l3 + 13);
-__storeI328($l0 + 13, ((int)(($t40 === $l6))) & ((int)(($t41 === $l7))));
-$t42 = __loadI328U($l1 + 12);
-$t43 = __loadI328U($l3 + 12);
-__storeI328($l0 + 12, ((int)(($t42 === $l6))) & ((int)(($t43 === $l7))));
-$t44 = __loadI328U($l1 + 11);
-$t45 = __loadI328U($l3 + 11);
-__storeI328($l0 + 11, ((int)(($t44 === $l6))) & ((int)(($t45 === $l7))));
-$t46 = __loadI328U($l1 + 10);
-$t47 = __loadI328U($l3 + 10);
-__storeI328($l0 + 10, ((int)(($t46 === $l6))) & ((int)(($t47 === $l7))));
-$t48 = __loadI328U($l1 + 9);
-$t49 = __loadI328U($l3 + 9);
-__storeI328($l0 + 9, ((int)(($t48 === $l6))) & ((int)(($t49 === $l7))));
-$t50 = __loadI328U($l1 + 8);
-$t51 = __loadI328U($l3 + 8);
-__storeI328($l0 + 8, ((int)(($t50 === $l6))) & ((int)(($t51 === $l7))));
-$t52 = __loadI328U($l1 + 7);
-$t53 = __loadI328U($l3 + 7);
-__storeI328($l0 + 7, ((int)(($t52 === $l6))) & ((int)(($t53 === $l7))));
-$t54 = __loadI328U($l1 + 6);
-$t55 = __loadI328U($l3 + 6);
-__storeI328($l0 + 6, ((int)(($t54 === $l6))) & ((int)(($t55 === $l7))));
-$t56 = __loadI328U($l1 + 5);
-$t57 = __loadI328U($l3 + 5);
-__storeI328($l0 + 5, ((int)(($t56 === $l6))) & ((int)(($t57 === $l7))));
-$t58 = __loadI328U($l1 + 4);
-$t59 = __loadI328U($l3 + 4);
-__storeI328($l0 + 4, ((int)(($t58 === $l6))) & ((int)(($t59 === $l7))));
-$t60 = __loadI328U($l1 + 3);
-$t61 = __loadI328U($l3 + 3);
-__storeI328($l0 + 3, ((int)(($t60 === $l6))) & ((int)(($t61 === $l7))));
-$t62 = __loadI328U($l1 + 2);
-$t63 = __loadI328U($l3 + 2);
-__storeI328($l0 + 2, ((int)(($t62 === $l6))) & ((int)(($t63 === $l7))));
-$t64 = __loadI328U($l1 + 1);
-$t65 = __loadI328U($l3 + 1);
-__storeI328($l0 + 1, ((int)(($t64 === $l6))) & ((int)(($t65 === $l7))));
-$t66 = __loadI328U($l1);
-$t67 = __loadI328U($l3);
-__storeI328($l0, ((int)(($t66 === $l6))) & ((int)(($t67 === $l7))));
+do {
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t2 = ($l2 === $l11);
+if ($t2) { break 2; }
+if (($addr = $l9) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \ord($__bloodpdfEngineM[$addr]);
+$l3 = $t3;
+$t4 = __loadI648U((($l3 + 1266104) & 0xFFFFFFFF));
+$l12 = $t4;
+$t5 = (($l12 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN));
+if ($t5) { break 3; }
+$l3 = ((int)(($l3 !== $l10))) & ((int)((($l12 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN))));
+$l8 = ($l3) ? $l11 : $l8;
+$l6 = ($l3) ? $l12 : $l6;
+$l11 = (\is_int($v64 = $l11 + 1) ? $v64 : __add64($l11, 1));
+$l9 = ($l9 + 1) & 0xFFFFFFFF;
+continue 1;
+}
+} while (false);
+__storeI64($l0, $l5);
+__storeI64($l0 + 8, (($l8 === $l2)) ? ((\is_int($v64 = $l2 + -1) ? $v64 : __add64($l2, -1))) : $l8);
 return;
 } while (false);
-F49::run(1855616868);
-throw new \RuntimeException('wasm trap: unreachable');
+$l7 = (\is_int($v64 = $l11 + 1) ? $v64 : __add64($l11, 1));
+$l6 = $l4;
+$l8 = $l5;
+$l4 = $l12;
+$l5 = $l11;
+continue 1;
+}
 }
 }

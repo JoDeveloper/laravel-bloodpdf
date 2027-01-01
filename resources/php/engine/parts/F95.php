@@ -17,32 +17,36 @@ $l8 = 0.0;
 do {
 $t0 = ($l1 < 14);
 if ($t0) { break 1; }
-$t1 = __loadI64($l0 + 32);
+if (($addr = $l0 + 32) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $l1 = ($l1 + 4294967282) & 0xFFFFFFFF;
-$t2 = !__ltu64($l1, $t1);
+$t2 = !(($l1 ^ \PHP_INT_MIN) < ($t1 ^ \PHP_INT_MIN));
 if ($t2) { break 1; }
 do {
-$t3 = __loadI32($l0 + 24);
-$l1 = ($t3 + (__mul32($l1, 1624))) & 0xFFFFFFFF;
-$t4 = F1275::run($l1, $l6);
+if (($addr = $l0 + 24) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l1 = ($t3 + ((($l1 * 1624) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+$t4 = F1303::run($l1, $l6);
 $t5 = (($t4 & 1) === 0);
 if ($t5) { break 1; }
 $t6 = F79::run($l1, $l2);
 $l0 = $t6;
 $t7 = F79::run($l1, $l3);
 $l9 = $t7;
-$t8 = F936::run($l1, $l2, $l0, $l6);
+$t8 = F1016::run($l1, $l2, $l0, $l6);
 $l10 = $t8;
-$t9 = F936::run($l1, $l3, $l9, $l6);
+$t9 = F1016::run($l1, $l3, $l9, $l6);
 $l6 = $t9;
 $l11 = 1;
 do {
 $t10 = (($l5 & 1) === 0);
 if ($t10) { break 1; }
-$t11 = __loadI32($l1 + 256);
-$t12 = __loadI64($l1 + 264);
+if (($addr = $l1 + 256) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t11 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l1 + 264) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t12 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $l12 = $t12;
-F1282::run(($l7 + 16) & 0xFFFFFFFF, (($l12 === 0)) ? 1298624 : $t11, $l12, (($l0 << (16 & 31)) & 0xFFFFFFFF) | ($l9 & 65535));
+F1309::run(($l7 + 16) & 0xFFFFFFFF, (($l12 === 0)) ? 1298688 : $t11, $l12, (($l0 << (16 & 31)) & 0xFFFFFFFF) | ($l9 & 65535));
 $t13 = __loadI648U($l7 + 16);
 $l11 = (int)(($t13 === 0));
 } while (false);
@@ -50,7 +54,7 @@ $t14 = ((int)((($l10 & 65535) === ($l0 & 65535)))) & ((int)((($l6 & 65535) === (
 if ($t14) { break 1; }
 $t15 = ($l11 === 0);
 if ($t15) { break 1; }
-$t16 = F1283::run($l1, $l10, $l6);
+$t16 = F1310::run($l1, $l10, $l6);
 $l8 = __fdiv($t16, (1000.0));
 do {
 $t17 = ($l4 <= (0.0));
@@ -70,10 +74,11 @@ $t18 = (($l5 & 1) === 0);
 if ($t18) { break 1; }
 $t19 = ($l0 === 0);
 if ($t19) { break 1; }
-$t20 = F1284::run($l1, $l2);
+$t20 = F1311::run($l1, $l2);
 $t21 = $t20 & 1;
 if ($t21) { break 3; }
-$t22 = __loadI328U($l1 + 785);
+if (($addr = $l1 + 785) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t22 = \ord($__bloodpdfEngineM[$addr]);
 $t23 = ($t22 !== 1);
 if ($t23) { break 1; }
 $t24 = ($l2 === 32);
@@ -85,7 +90,8 @@ break 3;
 $t26 = ($l0 === 0);
 if ($t26) { break 2; }
 } while (false);
-$t27 = __loadI328U($l1 + 784);
+if (($addr = $l1 + 784) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t27 = \ord($__bloodpdfEngineM[$addr]);
 $t28 = ($t27 !== 1);
 if ($t28) { break 2; }
 do {
@@ -96,17 +102,19 @@ $t29 = __loadI64((($l1 + 1432) & 0xFFFFFFFF));
 $l12 = $t29;
 $t30 = ($l12 === 0);
 if ($t30) { break 1; }
-$l13 = __add64((__mul64($l6, 95)), $l9);
-$t31 = !__ltu64($l13, $l12);
+$l13 = __add64(((\is_int($v64 = $l6 * 95) ? $v64 : __mul64($l6, 95))), $l9);
+$t31 = !(($l13 ^ \PHP_INT_MIN) < ($l12 ^ \PHP_INT_MIN));
 if ($t31) { break 2; }
-$t32 = __loadI32($l1 + 1424);
+if (($addr = $l1 + 1424) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t32 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $t33 = __loadI3216U((($t32 + (((($l13 & 0xFFFFFFFF)) << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
 $l0 = $t33;
 $t34 = ($l0 === 0);
 if ($t34) { break 6; }
 $t35 = ($l0 === 32768);
 if ($t35) { break 1; }
-$t36 = __loadI3216U($l1 + 768);
+if (($addr = $l1 + 768) < 0 || $addr + 2 > $__bloodpdfEngineN) __oob($addr);
+$t36 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
 $l8 = __fdiv((__fdiv((((float)__s32((__s16_32($l0 & 65535)))) * (1000.0)), ((float)$t36))), (1000.0));
 do {
 $t37 = ($l4 <= (0.0));
@@ -116,17 +124,19 @@ $l4 = (__fdiv((\floor((($l4 * (133.33333333333334)) + (5.0E-5)))), (100.0))) * (
 $l8 = $l4 * $l8;
 break 6;
 } while (false);
-$t38 = __loadI64($l1 + 384);
+if (($addr = $l1 + 384) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t38 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $l12 = $t38;
-$t39 = !__ltu64($l2, $l12);
+$t39 = !(($l2 ^ \PHP_INT_MIN) < ($l12 ^ \PHP_INT_MIN));
 if ($t39) { break 2; }
-$t40 = !__ltu64($l3, $l12);
+$t40 = !(($l3 ^ \PHP_INT_MIN) < ($l12 ^ \PHP_INT_MIN));
 if ($t40) { break 3; }
-$t41 = __loadI32($l1 + 376);
+if (($addr = $l1 + 376) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t41 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l0 = $t41;
 $t42 = __loadI3216U((($l0 + (($l2 << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
 $t43 = __loadI3216U((($l0 + (($l3 << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
-$t44 = F1285::run($l1, ((($l2 << (8 & 31)) & 0xFFFFFFFF) + $l3) & 0xFFFFFFFF, (($t42 << (16 & 31)) & 0xFFFFFFFF) | $t43);
+$t44 = F1312::run($l1, ((($l2 << (8 & 31)) & 0xFFFFFFFF) + $l3) & 0xFFFFFFFF, (($t42 << (16 & 31)) & 0xFFFFFFFF) | $t43);
 $l8 = __fdiv($t44, (1000.0));
 do {
 $t45 = ($l4 <= (0.0));
@@ -162,17 +172,21 @@ $t50 = __loadI64((($l1 + 264) & 0xFFFFFFFF));
 $l12 = $t50;
 $t51 = ($l12 === 0);
 if ($t51) { break 1; }
-$t52 = __loadI32($l1 + 256);
-F1282::run($l7, $t52, $l12, (($l0 << (16 & 31)) & 0xFFFFFFFF) | ($l2 & 65535));
-$t53 = __loadI64($l7);
+if (($addr = $l1 + 256) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t52 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+F1309::run($l7, $t52, $l12, (($l0 << (16 & 31)) & 0xFFFFFFFF) | ($l2 & 65535));
+if (($addr = $l7) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t53 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $t54 = (($t53 & 255) !== 1);
 if ($t54) { break 1; }
-$t55 = __loadI64($l7 + 8);
-$t56 = __loadI3216U($l1 + 768);
+if (($addr = $l7 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t55 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l1 + 768) < 0 || $addr + 2 > $__bloodpdfEngineN) __oob($addr);
+$t56 = \unpack('v', $__bloodpdfEngineM, $addr)[1];
 $l8 = __fdiv((((float)__s32(((__s32((($t55 & 0xFFFFFFFF))) >> (16 & 31)) & 0xFFFFFFFF))) * (1000.0)), ((float)$t56));
 break 2;
 } while (false);
-$t57 = F1283::run($l1, $l0, $l2);
+$t57 = F1310::run($l1, $l0, $l2);
 $l8 = $t57;
 } while (false);
 $l8 = $l4 * (__fdiv($l8, (1000.0)));

@@ -20,10 +20,11 @@ $t1 = __loadI64((($l0 + 336) & 0xFFFFFFFF));
 $l5 = $t1;
 $t2 = ($l5 === 0);
 if ($t2) { break 1; }
-$t3 = !__ltu64($l3, $l5);
+$t3 = !(($l3 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN));
 if ($t3) { break 4; }
 $l4 = 1;
-$t4 = __loadI32($l0 + 328);
+if (($addr = $l0 + 328) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $t5 = __loadI3216U((($t4 + ((($l1 & 255) << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
 $t6 = $t5;
 if ($t6) { break 2; }
@@ -33,9 +34,10 @@ $t7 = __loadI64((($l0 + 312) & 0xFFFFFFFF));
 $l5 = $t7;
 $t8 = ($l5 === 0);
 if ($t8) { break 1; }
-$t9 = !__ltu64($l3, $l5);
+$t9 = !(($l3 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN));
 if ($t9) { break 2; }
-$t10 = __loadI32($l0 + 304);
+if (($addr = $l0 + 304) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t10 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $t11 = __loadI3216U((($t10 + ((($l1 & 255) << (1 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF));
 $l4 = (int)(($t11 !== 0));
 } while (false);

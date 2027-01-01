@@ -1,20 +1,26 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1807 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+public static function run($l0, $l1) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l7 = 0;
-$l7 = ($__bloodpdfEngineG0 - 64) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l7;
-__storeF64($l7 + 56, $l6);
-__storeF64($l7 + 48, $l5);
-__storeF64($l7 + 40, $l4);
-__storeF64($l7 + 32, $l3);
-__storeF64($l7 + 24, $l2);
-__storeF64($l7 + 16, $l1);
-__storeI328($l7 + 8, 2);
-F1853::run($l0, ($l7 + 8) & 0xFFFFFFFF);
-$__bloodpdfEngineG0 = ($l7 + 64) & 0xFFFFFFFF;
+$l2 = 0;
+$l2 = 0;
+do {
+if (($addr = $l0) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l1) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$t2 = ($t0 != $t1);
+if ($t2) { break 1; }
+if (($addr = $l0 + 12) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \ord($__bloodpdfEngineM[$addr]);
+if (($addr = $l1 + 12) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \ord($__bloodpdfEngineM[$addr]);
+$t5 = ($t3 !== $t4);
+if ($t5) { break 1; }
+$t6 = F104::run(($l0 + 8) & 0xFFFFFFFF, ($l1 + 8) & 0xFFFFFFFF);
+$l2 = $t6;
+} while (false);
+return $l2;
 }
 }

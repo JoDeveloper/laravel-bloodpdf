@@ -1,36 +1,22 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2095 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l3 = 0;
-$l4 = 0;
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+F2081::run($t0, $t1, $t2);
 do {
-$l3 = (int)(($l0 === 0));
-$t0 = $l3;
-if ($t0) { break 1; }
-F2555::run($l2);
-} while (false);
-F2554::run($l2);
-do {
-$t1 = F2553::run($l1, 16);
-$l4 = $t1;
-$t2 = ($l4 === 0);
-if ($t2) { break 1; }
-$t3 = __loadI64(0 + 1297064);
-__storeI64(0 + 1297064, __add64($t3, $l1));
-do {
-$t4 = $l3;
+if (($addr = $l0 + 40) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$t4 = ($t3 === 0);
 if ($t4) { break 1; }
-$l3 = ($l1 & 0xFFFFFFFF);
-$t5 = ($l3 === 0);
-if ($t5) { break 1; }
-__copy($__bloodpdfEngineM, ($l4 & 0xFFFFFFFF), ($l0 & 0xFFFFFFFF), $l3);
+$t5 = __loadI6432U($l0 + 24);
+F85::run($t5);
 } while (false);
-$s0 = $l4;
-return $s0;
-} while (false);
-F24::run(7, $l2);
-throw new \RuntimeException('wasm trap: unreachable');
 }
 }

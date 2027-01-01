@@ -1,107 +1,85 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F800 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
-$t0 = __loadI328U($l1);
-$l2 = $t0;
+global $__bloodpdfEngineG0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l4;
 do {
 do {
 do {
+if (($addr = $l1 + 102) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$t1 = ($t0 === 3);
+if ($t1) { break 1; }
+if (($addr = $l0 + 1568) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l1 + 84) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l5 = $t3;
+$t4 = !(($l5 ^ \PHP_INT_MIN) < ($t2 ^ \PHP_INT_MIN));
+if ($t4) { break 2; }
+if (($addr = $l0 + 1560) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l5 = ($t5 + ((($l5 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+$t6 = __loadI64((($l5 + 1320) & 0xFFFFFFFF));
+$l6 = $t6;
+$t7 = __loadI64((($l5 + 1312) & 0xFFFFFFFF));
+$t8 = (((($l6 < -6917529027641081856)) ? (((($l6 >> 56) & 255)) & 31) : $t7) === 0);
+if ($t8) { break 1; }
+if (($addr = $l0 + 2624) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t9 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l6 = $t9;
+if (($addr = $l1 + 92) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t10 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l1 = $t10;
+$t11 = !(($l1 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN));
+if ($t11) { break 3; }
+if (($addr = $l0 + 2616) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t12 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l5 = $t12;
+$t13 = __loadI328U((((($l5 + ((($l1 * 696) & 0xFFFFFFFF))) & 0xFFFFFFFF) + 312) & 0xFFFFFFFF));
+$t14 = $t13;
+if ($t14) { break 1; }
 do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-do {
-$t1 = __loadI328U($l0);
-$t2 = $t1;
-if ($t2 === 0) { break 1; } elseif ($t2 === 1) { break 2; } elseif ($t2 === 2) { break 3; } elseif ($t2 === 3) { break 4; } elseif ($t2 === 4) { break 5; } elseif ($t2 === 5) { break 6; } elseif ($t2 === 6) { break 7; } elseif ($t2 === 7) { break 8; } elseif ($t2 === 8) { break 9; } else { break 10; }
+if (($addr = $l0 + 2632) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t15 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$t16 = ($t15 !== 0);
+if ($t16) { break 1; }
+__storeI64($l4 + 24, 0);
+__storeI64($l4 + 16, $l6);
+__storeI32($l4 + 12, 0);
+__storeI32($l4 + 8, $l5);
+F148::run(($l4 + 8) & 0xFFFFFFFF, $l6, $l6, 3798015147);
+if (($addr = $l4 + 8) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t17 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l5 = $t17;
+if (($addr = $l4 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t18 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l6 = $t18;
+if (($addr = $l4 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t19 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+__storeI64($l0 + 2632, $t19);
+__storeI64($l0 + 2624, $l6);
+__storeI32($l0 + 2620, 0);
+__storeI32($l0 + 2616, $l5);
 } while (false);
-$t3 = (($l2 & 255) === 0);
-if ($t3) { break 11; }
-break 10;
+$l1 = ($l5 + ((($l1 * 696) & 0xFFFFFFFF))) & 0xFFFFFFFF;
+__storeF64((($l1 + 328) & 0xFFFFFFFF), $l3);
+__storeI32((($l1 + 320) & 0xFFFFFFFF), $l2);
+__storeI328((($l1 + 312) & 0xFFFFFFFF), 1);
 } while (false);
-$t4 = (($l2 & 255) !== 1);
-if ($t4) { break 9; }
-$t5 = __loadF64($l0 + 8);
-$t6 = __loadF64($l1 + 8);
-$t7 = __loadF64($l0 + 16);
-$t8 = __loadF64($l1 + 16);
-$s0 = ((int)(($t5 == $t6))) & ((int)(($t7 == $t8)));
-return $s0;
+$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+return;
 } while (false);
-$t9 = __loadF64($l0 + 8);
-$t10 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 2))) & ((int)(($t9 == $t10)));
-return $s0;
+F48::run(1899007573, 8);
+throw new \RuntimeException('wasm trap: unreachable');
 } while (false);
-$t11 = (($l2 & 255) !== 3);
-if ($t11) { break 7; }
-$t12 = __loadF64($l0 + 8);
-$t13 = __loadF64($l1 + 8);
-$t14 = __loadF64($l0 + 16);
-$t15 = __loadF64($l1 + 16);
-$s0 = ((int)(($t12 == $t13))) & ((int)(($t14 == $t15)));
-return $s0;
-} while (false);
-$t16 = __loadF64($l0 + 8);
-$t17 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 4))) & ((int)(($t16 == $t17)));
-return $s0;
-} while (false);
-$t18 = __loadF64($l0 + 8);
-$t19 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 5))) & ((int)(($t18 == $t19)));
-return $s0;
-} while (false);
-$t20 = (($l2 & 255) !== 6);
-if ($t20) { break 4; }
-$t21 = __loadF64($l0 + 8);
-$t22 = __loadF64($l1 + 8);
-$t23 = __loadF64($l0 + 16);
-$t24 = __loadF64($l1 + 16);
-$t25 = __loadF64($l0 + 24);
-$t26 = __loadF64($l1 + 24);
-$t27 = __loadF64($l0 + 32);
-$t28 = __loadF64($l1 + 32);
-$t29 = __loadF64($l0 + 40);
-$t30 = __loadF64($l1 + 40);
-$t31 = __loadF64($l0 + 48);
-$t32 = __loadF64($l1 + 48);
-$s0 = ((((((int)(($t21 == $t22))) & ((int)(($t23 == $t24)))) & ((int)(($t25 == $t26)))) & ((int)(($t27 == $t28)))) & ((int)(($t29 == $t30)))) & ((int)(($t31 == $t32)));
-return $s0;
-} while (false);
-$t33 = __loadF64($l0 + 8);
-$t34 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 7))) & ((int)(($t33 == $t34)));
-return $s0;
-} while (false);
-$t35 = __loadF64($l0 + 8);
-$t36 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 8))) & ((int)(($t35 == $t36)));
-return $s0;
-} while (false);
-$t37 = __loadF64($l0 + 8);
-$t38 = __loadF64($l1 + 8);
-$s0 = ((int)((($l2 & 255) === 9))) & ((int)(($t37 == $t38)));
-return $s0;
-} while (false);
-$s0 = 0;
-return $s0;
-} while (false);
-$t39 = __loadF64($l0 + 8);
-$t40 = __loadF64($l1 + 8);
-$t41 = __loadF64($l0 + 16);
-$t42 = __loadF64($l1 + 16);
-$t43 = __loadF64($l0 + 24);
-$t44 = __loadF64($l1 + 24);
-$t45 = __loadF64($l0 + 32);
-$t46 = __loadF64($l1 + 32);
-return ((((int)(($t39 == $t40))) & ((int)(($t41 == $t42)))) & ((int)(($t43 == $t44)))) & ((int)(($t45 == $t46)));
+F48::run(1899007573, 17);
+throw new \RuntimeException('wasm trap: unreachable');
 }
 }

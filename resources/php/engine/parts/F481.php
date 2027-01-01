@@ -1,25 +1,54 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F481 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-do {
-$l2 = \unpack('q', \pack('e', $l1))[1];
-$t0 = ($l2 === 4607182418800017408);
-if ($t0) { break 1; }
-$l3 = \unpack('q', \pack('e', $l0))[1];
-$l4 = __shru64($l3, 52);
-$t1 = __ltu64(2045, (__add64($l4, -1)));
-if ($t1) { break 1; }
-$t2 = !__ltu64(($l2 & 9223372036854775807), 4899916394579099648);
-if ($t2) { break 1; }
-$t3 = F2766::run($l3, $l4, 0, $l1);
-$s0 = $t3;
-return $s0;
-} while (false);
-$t4 = F2767::run($l0, $l1);
-return $t4;
+public static function run($l0) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+__storeI328($l0 + 336, 0);
+__storeI328($l0 + 312, 0);
+__storeI328($l0 + 112, 0);
+__storeI328($l0 + 152, 0);
+__storeI328($l0, 0);
+__fill($__bloodpdfEngineM, ($l0 + 192) & 0xFFFFFFFF, 0, 72);
+__fill($__bloodpdfEngineM, ($l0 + 456) & 0xFFFFFFFF, 0, 96);
+__storeI328($l0 + 688, 0);
+__storeI64($l0 + 552, 4607182418800017408);
+__storeI64($l0 + 640, 0);
+__storeI64($l0 + 648, 0);
+__storeI64($l0 + 268, 0);
+__storeI32($l0 + 264, 1097352);
+__storeI64($l0 + 276, 0);
+__storeI32($l0 + 284, 0);
+__storeI32($l0 + 288, 1097352);
+__storeI64($l0 + 292, 0);
+__storeI64($l0 + 300, 0);
+__storeI32($l0 + 308, 0);
+__storeI3216($l0 + 689, 0);
+__storeI32($l0 + 360, 1097352);
+__storeI64($l0 + 364, 0);
+__storeI64($l0 + 372, 0);
+__storeI32($l0 + 380, 0);
+__storeI32($l0 + 384, 1097352);
+__storeI64($l0 + 388, 0);
+__storeI64($l0 + 396, 0);
+__storeI32($l0 + 404, 0);
+__storeI64($l0 + 412, 0);
+__storeI32($l0 + 408, 1097352);
+__storeI64($l0 + 420, 0);
+__storeI32($l0 + 428, 0);
+__storeI64($l0 + 436, 0);
+__storeI32($l0 + 432, 1097352);
+__storeI64($l0 + 444, 0);
+__storeI32($l0 + 452, 0);
+__storeI32($l0 + 656, 2294967296);
+__storeI328($l0 + 691, 0);
+__fill($__bloodpdfEngineM, ($l0 + 560) & 0xFFFFFFFF, 0, 48);
+__storeI64($l0 + 668, 0);
+__storeI64($l0 + 660, 0);
+__storeI64($l0 + 676, -1);
+__storeI64($l0 + 608, 0);
+__storeI64($l0 + 616, 0);
+__storeI64($l0 + 624, 0);
+__storeI64($l0 + 632, 0);
+__storeI32($l0 + 684, 4294967295);
 }
 }

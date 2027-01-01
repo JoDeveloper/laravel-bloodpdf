@@ -1,21 +1,21 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2044 {
-public static function run($l0, $l1) {
+public static function run($l0) {
 do {
-$t0 = ($l1 <= 127);
+$t0 = (((int)(($l0 <= (0.0)))) === 0);
 if ($t0) { break 1; }
+$s0 = 0;
+return $s0;
+} while (false);
 do {
-$t1 = ($l1 > 2047);
+$t1 = (((int)(($l0 >= (255.0)))) === 0);
 if ($t1) { break 1; }
-F228::run($l0, ($l1 >> (6 & 31)) | 4294967232);
-$l1 = ($l1 & 63) | 4294967168;
-break 2;
+$s0 = 255;
+return $s0;
 } while (false);
-F228::run($l0, ($l1 >> (12 & 31)) | 4294967264);
-F228::run($l0, (($l1 >> (6 & 31)) & 63) | 4294967168);
-$l1 = ($l1 & 63) | 4294967168;
-} while (false);
-F228::run($l0, $l1);
+$t2 = F1251::run($l0);
+$l0 = $t2;
+return (($l0 != $l0)) ? 0 : (__sat_u32((__fmin((__fmax($l0, (0.0))), (255.0)))));
 }
 }

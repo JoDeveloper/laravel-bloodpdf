@@ -1,21 +1,29 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F3097 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l3 = 0;
-$l3 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
+$l1 = 0;
+$l2 = 0;
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l1 = $t0;
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t1;
+$l0 = $l2;
 do {
-$t0 = ($l2 === 0);
-if ($t0) { break 1; }
-__storeI64($l3 + 8, 0);
-__storeI64($l3 + 24, $l2);
-__storeI64($l3 + 16, $l1);
-__storeI32($l3 + 8, $l0);
-F53::run(($l3 + 8) & 0xFFFFFFFF, 47);
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) __deadline();
+$t2 = ($l1 === 0);
+if ($t2) { break 2; }
+$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : __add64($l1, -1));
+F3186::run($l0);
+$l0 = ($l0 + 184) & 0xFFFFFFFF;
+continue 1;
+}
 } while (false);
-$__bloodpdfEngineG0 = ($l3 + 32) & 0xFFFFFFFF;
+F85::run($l2);
 }
 }

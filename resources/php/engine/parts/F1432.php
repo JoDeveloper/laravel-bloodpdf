@@ -1,50 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1432 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-__storeI64($l2 + 24, 0);
-__storeI64($l2 + 16, 0);
-__storeI64($l2 + 8, 0);
-F98::run(($l2 + 8) & 0xFFFFFFFF, 1093056, 24);
-$t0 = __loadI3216U($l1);
-F669::run(($l2 + 8) & 0xFFFFFFFF, __fdiv(((float)$t0), (1000.0)));
-F98::run(($l2 + 8) & 0xFFFFFFFF, 1093492, 5);
-$t1 = __loadI3216U($l1 + 2);
-F669::run(($l2 + 8) & 0xFFFFFFFF, __fdiv(((float)$t1), (1000.0)));
-F98::run(($l2 + 8) & 0xFFFFFFFF, 1057417, 9);
+$l8 = 0;
+$l9 = 0.0;
 do {
-$t2 = __loadI328U($l1 + 4);
-$l1 = $t2;
-$t3 = ($l1 === 0);
-if ($t3) { break 1; }
-F98::run(($l2 + 8) & 0xFFFFFFFF, 1093121, 5);
+if (($addr = $l6 + 3) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
+$l8 = $t0;
+$t1 = ($l8 === 0);
+if ($t1) { break 1; }
+F1119::run($l3, $l2);
 do {
 do {
-$t4 = ($l1 <= 15);
-if ($t4) { break 1; }
-$l1 = 1055770;
-$l3 = 7;
+$t2 = ($l8 === 255);
+if ($t2) { break 1; }
+$l9 = __fdiv(((float)$l8), (255.0));
+$t3 = F896::run($l0, $l1, $l9, $l9);
+$l3 = $t3;
+F98::run($l2, 1092143, 2);
+F1426::run($l2, $l3);
+F1442::run($l2, $l6);
 break 2;
 } while (false);
-$l4 = (($l1 + 4294967295) & 0xFFFFFFFF) & 255;
-$t5 = __loadI32((($l4 << (2 & 31)) & 0xFFFFFFFF) + 1235968);
-$l1 = $t5;
-$t6 = __loadI64((($l4 << (3 & 31)) & 0xFFFFFFFF) + 1235848);
-$l3 = $t6;
+F1471::run($l3, $l2, $l6);
 } while (false);
-F98::run(($l2 + 8) & 0xFFFFFFFF, $l1, $l3);
+F1420::run($l2, $l4, $l5, $l7, (($l8 > 63)) ? 4 : 1);
+F98::run($l2, 1094205, 2);
+$t4 = ($l8 === 255);
+if ($t4) { break 1; }
+F98::run($l2, 1094861, 2);
 } while (false);
-F98::run(($l2 + 8) & 0xFFFFFFFF, 1068089, 3);
-$t7 = F848::run($l0, ($l2 + 8) & 0xFFFFFFFF);
-$l1 = $t7;
-$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
-return $l1;
 }
 }

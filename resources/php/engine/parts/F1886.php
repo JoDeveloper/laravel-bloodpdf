@@ -1,30 +1,43 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1886 {
-public static function run($l0, $l1) {
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0.0;
-$l2 = 0.0;
+$l3 = 0;
+$l4 = 0;
+do {
+$t0 = F1884::run($l1, $l2);
+$l3 = $t0;
+if (($addr = $l1 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t1;
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l4 = (int)(($l2 < -6917529027641081856));
+$t3 = __ltu64($l3, (($l4) ? (((($l2 >> 56) & 255)) & 31) : $t2));
+if ($t3) { break 1; }
+__storeI328($l0, 0);
+return;
+} while (false);
 do {
 do {
 do {
-do {
-$t0 = __loadI328U($l0 + 16);
-$t1 = $t0;
-if ($t1 === 0) { break 4; } elseif ($t1 === 1) { break 1; } elseif ($t1 === 2) { break 2; } elseif ($t1 === 3) { break 3; } elseif ($t1 === 4) { break 4; } elseif ($t1 === 5) { break 4; } elseif ($t1 === 6) { break 4; } elseif ($t1 === 7) { break 4; } elseif ($t1 === 8) { break 4; } elseif ($t1 === 9) { break 4; } elseif ($t1 === 10) { break 4; } else { break 4; }
+if (($addr = $l1) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t4 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$t5 = __loadI328U((((($l4) ? $l1 : $t4) + (($l3 & 0xFFFFFFFF))) & 0xFFFFFFFF));
+$t6 = ($t5 + 4294967248) & 0xFFFFFFFF;
+if ($t6 === 0) { break 1; } elseif ($t6 === 1) { break 2; } else { break 3; }
 } while (false);
-$t2 = __loadF64($l0);
-$s0 = $t2;
-return $s0;
+__storeI328($l0 + 8, 0);
+__storeI328($l0, 1);
+__storeI64($l0 + 16, (\is_int($v64 = $l3 + 1) ? $v64 : __add64($l3, 1)));
+return;
 } while (false);
-$t3 = __loadF64($l0 + 8);
-$s0 = $l1 * (__fdiv($t3, (100.0)));
-return $s0;
+__storeI328($l0 + 8, 1);
+__storeI328($l0, 1);
+__storeI64($l0 + 16, (\is_int($v64 = $l3 + 1) ? $v64 : __add64($l3, 1)));
+return;
 } while (false);
-$t4 = __loadF64($l0);
-$t5 = __loadF64($l0 + 8);
-$l2 = $t4 + ($l1 * (__fdiv($t5, (100.0))));
-} while (false);
-return $l2;
+__storeI328($l0, 0);
 }
 }

@@ -81,6 +81,10 @@ final class NativeWorkerScopeTest extends TestCase
         iterator_to_array(Pdf::nativeBatch(['one']));
         Pdf::html('<p>Body</p>')->headerHtml('<div>Private</div>')->output();
         Pdf::html('<p>Note<span style="float:footnote">Details</span></p>')->output();
+        foreach (['FoOtNoTe', 'RUNNING(', 'Target-Counter', 'TARGET-TEXT'] as $keyword) {
+            $html = '<table>'.str_repeat('<tr><td>Product</td></tr>', 160).'</table>';
+            Pdf::html($html.'<!-- '.$keyword.' -->')->output();
+        }
         self::assertFalse(app()->resolved(NativeWorker::class));
     }
 

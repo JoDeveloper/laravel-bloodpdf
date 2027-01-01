@@ -1,47 +1,47 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2066 {
-public static function run($l0, $l1, $l2, $l3) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
+public static function run($l0, $l1) {
+$l2 = 0;
+$l3 = 0;
 $l4 = 0;
 $l5 = 0;
-$l6 = 0;
-$l4 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
 do {
-do {
-$t0 = __loadI64($l0 + 5672);
-$l5 = $t0;
-$t1 = ($l5 === 0);
-if ($t1) { break 1; }
-$t2 = __loadI32($l0 + 5664);
-$l6 = $t2;
-do {
-$t3 = __loadI64($l0 + 5680);
-$t4 = ($t3 !== 0);
-if ($t4) { break 1; }
-__storeI64($l4 + 24, 0);
-__storeI64($l4 + 16, $l5);
-__storeI32($l4 + 12, 0);
-__storeI32($l4 + 8, $l6);
-F698::run(($l4 + 8) & 0xFFFFFFFF, $l5, $l5, 1859549491);
-$t5 = __loadI32($l4 + 8);
-$l6 = $t5;
-$t6 = __loadI64($l4 + 16);
-$l5 = $t6;
-$t7 = __loadI64($l4 + 24);
-__storeI64($l0 + 5680, $t7);
-__storeI64($l0 + 5672, $l5);
-__storeI32($l0 + 5668, 0);
-__storeI32($l0 + 5664, $l6);
+$t0 = (((int)(($l1 === 0))) === 0);
+if ($t0) { break 1; }
+F99::run($l0, 48);
+return;
 } while (false);
-F2067::run(($l6 + 280) & 0xFFFFFFFF, $l6, ($l0 + 3440) & 0xFFFFFFFF, ($l0 + 3376) & 0xFFFFFFFF, $l1, $l2, $l3);
-F1054::run($l6);
+do {
+$l2 = __divs64($l1, 10);
+$l3 = (\is_int($v64 = 0 - $l1) ? $v64 : __sub64(0, $l1));
+$t1 = (((\is_int($v64 = $l2 * -10) ? $v64 : __mul64($l2, -10))) !== $l3);
+if ($t1) { break 1; }
+F1630::run($l0, $l2);
+return;
+} while (false);
+do {
+do {
+do {
+$t2 = ($l1 > -1);
+if ($t2) { break 1; }
+$t3 = ($l1 !== (PHP_INT_MIN));
+if ($t3) { break 2; }
+F45::run(1836400111, 35);
+throw new \RuntimeException('wasm trap: unreachable');
+} while (false);
+$l2 = __divu64($l1, 10000);
+$l1 = __add64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : __mul64($l2, 4294957296))), $l1);
 break 2;
 } while (false);
-F2067::run(($l0 + 3088) & 0xFFFFFFFF, ($l0 + 2808) & 0xFFFFFFFF, ($l0 + 3440) & 0xFFFFFFFF, ($l0 + 3376) & 0xFFFFFFFF, $l1, $l2, $l3);
+F99::run($l0, 45);
+$l2 = __divu64($l3, 10000);
+$l1 = __sub64(((\is_int($v64 = $l2 * 4294957296) ? $v64 : __mul64($l2, 4294957296))), $l1);
 } while (false);
-$__bloodpdfEngineG0 = ($l4 + 32) & 0xFFFFFFFF;
+F726::run($l0, $l2);
+F99::run($l0, 46);
+$l4 = ($l1 & 0xFFFFFFFF);
+$l5 = __divu($l4, 10);
+F716::run($l0, ((((((__remu((__divu($l4, 100)), 10)) << (8 & 31)) & 0xFFFFFFFF) | (__divu($l4, 1000))) | (((__remu($l5, 10)) << (16 & 31)) & 0xFFFFFFFF)) | (((((__mul32($l5, 4294967286)) + $l4) & 0xFFFFFFFF) << (24 & 31)) & 0xFFFFFFFF)) | 808464432);
 }
 }

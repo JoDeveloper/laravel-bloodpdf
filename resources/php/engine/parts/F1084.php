@@ -1,7 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1084 {
-public static function run($l0, $l1, $l2) {
-F3065::run($l0, $l1, $l2);
+public static function run($l0) {
+F64::run($l0);
+F64::run(($l0 + 24) & 0xFFFFFFFF);
+F64::run(($l0 + 48) & 0xFFFFFFFF);
 }
 }

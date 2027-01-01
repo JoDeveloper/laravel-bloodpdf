@@ -7,7 +7,7 @@ global $__bloodpdfEngineG0;
 $l4 = 0;
 $l4 = ($__bloodpdfEngineG0 - 3136) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l4;
-F500::run(($l4 + 8) & 0xFFFFFFFF, $l0, $l1);
+F497::run(($l4 + 8) & 0xFFFFFFFF, $l0, $l1);
 do {
 $t0 = (($l2 & 1) === 0);
 if ($t0) { break 1; }

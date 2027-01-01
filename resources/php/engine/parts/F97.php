@@ -15,9 +15,11 @@ do {
 $t0 = ($l1 === 0);
 if ($t0) { break 1; }
 F78::run(($l2 + 8) & 0xFFFFFFFF, 0, 0, 0, 0, $l1, 1, 3209860323);
-$t1 = __loadI32($l2 + 8);
+if (($addr = $l2 + 8) < 0 || $addr + 4 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
 $l4 = $t1;
-$t2 = __loadI64($l2 + 24);
+if (($addr = $l2 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
 $l3 = $t2;
 } while (false);
 __storeI64($l0 + 16, $l3);

@@ -1,57 +1,166 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F220 {
-public static function run($l0) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l1 = 0;
-$l2 = 0.0;
-$l3 = 0.0;
-$l1 = ($__bloodpdfEngineG0 - 64) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
+$l8 = 0;
+$l9 = 0.0;
+$l10 = 0.0;
+$l11 = 0.0;
+$l12 = 0.0;
+$l13 = 0.0;
+$l14 = 0.0;
+$l8 = ($__bloodpdfEngineG0 - 176) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l8;
+__storeI64($l8 + 168, 0);
+__storeI64($l8 + 160, 1);
+__storeI32($l8 + 156, 0);
+__storeI64($l8 + 144, 0);
+__storeI64($l8 + 136, 1);
+__storeI32($l8 + 132, 0);
+$l7 = $l7 & 1;
+__storeI32($l8 + 152, ($l7) ? 1088364 : 1088553);
+__storeI32($l8 + 128, ($l7) ? 1088553 : 1088364);
+F224::run(($l8 + 88) & 0xFFFFFFFF, $l1, $l2, $l4, $l5);
+if (($addr = $l8 + 96) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l9 = $t0;
+if (($addr = $l8 + 88) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t1 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l10 = $t1;
+F224::run(($l8 + 72) & 0xFFFFFFFF, $l1, $l2, $l4, $l6);
+__storeI64($l8 + 120, 0);
+__storeI64($l8 + 112, 1);
+__storeI32($l8 + 108, 0);
+$l11 = \abs(($l6 - $l5));
+__storeI32($l8 + 104, (($l11 >= (3.141592653589793))) ? 1088364 : 1088553);
+if (($addr = $l8 + 80) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t2 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l12 = $t2;
+if (($addr = $l8 + 72) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t3 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l13 = $t3;
+F187::run($l0, 1232680);
+F222::run($l0, $l10);
+F99::run($l0, 32);
+F222::run($l0, $l9);
+$l14 = ($l7) ? (3.141592653589793) : (-3.141592653589793);
 do {
 do {
-$l2 = \abs($l0);
-$t0 = (((int)(($l2 < (0.7853981633974482)))) === 0);
-if ($t0) { break 1; }
-$t1 = F2749::run($l2, 0.0);
-$l3 = $t1;
+$t4 = (((int)(($l11 >= (6.283184307179586)))) === 0);
+if ($t4) { break 1; }
+F224::run(($l8 + 56) & 0xFFFFFFFF, $l1, $l2, $l4, $l5 + $l14);
+if (($addr = $l8 + 64) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t5 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l12 = $t5;
+if (($addr = $l8 + 56) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t6 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l13 = $t6;
+F187::run($l0, 1232920);
+F222::run($l0, $l4);
+F99::run($l0, 32);
+F222::run($l0, $l4);
+F187::run($l0, 1232896);
+F187::run($l0, ($l8 + 152) & 0xFFFFFFFF);
+F99::run($l0, 32);
+F222::run($l0, $l13);
+F99::run($l0, 32);
+F222::run($l0, $l12);
+F187::run($l0, 1232920);
+F222::run($l0, $l4);
+F99::run($l0, 32);
+F222::run($l0, $l4);
+F187::run($l0, 1232896);
 break 2;
 } while (false);
-do {
-do {
-do {
-$t2 = (((int)(($l2 < (67108864.0)))) === 0);
-if ($t2) { break 1; }
-F2757::run(($l1 + 24) & 0xFFFFFFFF, $l0);
-$t3 = __loadI328U($l1 + 40);
-$t4 = ($t3 !== 1);
-if ($t4) { break 2; }
-$t5 = __loadI64($l1 + 32);
-$t6 = __loadF64($l1 + 48);
-$t7 = __loadF64($l1 + 56);
-$t8 = F2748::run($t5, $t6, $t7);
-$l3 = $t8;
-break 4;
+F187::run($l0, 1232920);
+F222::run($l0, $l4);
+F99::run($l0, 32);
+F222::run($l0, $l4);
+F187::run($l0, 1232392);
+F187::run($l0, ($l8 + 104) & 0xFFFFFFFF);
+F99::run($l0, 32);
+$l10 = $l13;
+$l9 = $l12;
 } while (false);
-$l3 = NAN;
-$t9 = !__ltu64(-9007199254740993, ((\unpack('q', \pack('e', $l0))[1]) << (1 & 63)));
-if ($t9) { break 2; }
-break 3;
-} while (false);
-$t10 = __loadF64($l1 + 24);
-$t11 = F2746::run($l0, $t10);
-$l3 = $t11;
+F187::run($l0, ($l8 + 152) & 0xFFFFFFFF);
+F99::run($l0, 32);
+F222::run($l0, $l10);
+F99::run($l0, 32);
+F222::run($l0, $l9);
+do {
+do {
+$t7 = (((int)(($l3 <= (1.0E-6)))) === 0);
+if ($t7) { break 1; }
+F187::run($l0, 1232608);
 break 2;
 } while (false);
-F2758::run($l1, $l2);
-$t12 = __loadI64($l1);
-$t13 = __loadF64($l1 + 8);
-$t14 = __loadF64($l1 + 16);
-$t15 = F2748::run($t12, $t13, $t14);
-$l3 = $t15;
+F224::run(($l8 + 40) & 0xFFFFFFFF, $l1, $l2, $l3, $l6);
+if (($addr = $l8 + 48) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t8 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l4 = $t8;
+if (($addr = $l8 + 40) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t9 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l9 = $t9;
+F224::run(($l8 + 24) & 0xFFFFFFFF, $l1, $l2, $l3, $l5);
+if (($addr = $l8 + 32) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t10 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l5 = $t10;
+if (($addr = $l8 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t11 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l10 = $t11;
+F187::run($l0, 1232608);
+F222::run($l0, $l9);
+F99::run($l0, 32);
+F222::run($l0, $l4);
+do {
+do {
+$t12 = ($l11 >= (6.283184307179586));
+if ($t12) { break 1; }
+F187::run($l0, 1232920);
+F222::run($l0, $l3);
+F99::run($l0, 32);
+F222::run($l0, $l3);
+F187::run($l0, 1232392);
+F187::run($l0, ($l8 + 104) & 0xFFFFFFFF);
+F99::run($l0, 32);
+$l1 = $l10;
+$l2 = $l5;
+break 2;
 } while (false);
-$__bloodpdfEngineG0 = ($l1 + 64) & 0xFFFFFFFF;
-return $l3;
+F224::run(($l8 + 8) & 0xFFFFFFFF, $l1, $l2, $l3, $l6 - $l14);
+if (($addr = $l8 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t13 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l2 = $t13;
+if (($addr = $l8 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) __oob($addr);
+$t14 = \unpack('e', $__bloodpdfEngineM, $addr)[1];
+$l1 = $t14;
+F187::run($l0, 1232920);
+F222::run($l0, $l3);
+F99::run($l0, 32);
+F222::run($l0, $l3);
+F187::run($l0, 1232896);
+F187::run($l0, ($l8 + 128) & 0xFFFFFFFF);
+F99::run($l0, 32);
+F222::run($l0, $l1);
+F99::run($l0, 32);
+F222::run($l0, $l2);
+F187::run($l0, 1232920);
+F222::run($l0, $l3);
+F99::run($l0, 32);
+F222::run($l0, $l3);
+F187::run($l0, 1232896);
+$l1 = $l9;
+$l2 = $l4;
+} while (false);
+F187::run($l0, ($l8 + 128) & 0xFFFFFFFF);
+F99::run($l0, 32);
+} while (false);
+F222::run($l0, $l1);
+F99::run($l0, 32);
+F222::run($l0, $l2);
+F187::run($l0, 1233912);
+$__bloodpdfEngineG0 = ($l8 + 176) & 0xFFFFFFFF;
 }
 }

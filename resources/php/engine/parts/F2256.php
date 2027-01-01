@@ -4,10 +4,11 @@ final class F2256 {
 public static function run($l0) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 do {
-$t0 = __loadI328U($l0);
+if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) __oob($addr);
+$t0 = \ord($__bloodpdfEngineM[$addr]);
 $t1 = ($t0 !== 1);
 if ($t1) { break 1; }
-F727::run(($l0 + 8) & 0xFFFFFFFF);
+F337::run(($l0 + 8) & 0xFFFFFFFF);
 } while (false);
 }
 }
