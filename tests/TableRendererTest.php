@@ -27,10 +27,29 @@ final class TableRendererTest extends TestCase
         self::assertSame($expected, $renderer->render($html, $options));
     }
 
+    public function test_short_php_tables_match_the_general_engine_byte_for_byte(): void
+    {
+        config(['bloodpdf.runtime' => 'php']);
+        $renderer = new NativeRenderer;
+        $options = new RenderOptions;
+        $documents = [
+            $this->report(2),
+            $this->report(33),
+            $this->report(71),
+            str_replace(['12mm', '4pt'], ['30mm', '1pt'], $this->report(5)),
+            str_replace(['<h1>Stock</h1>', '<p>Region A</p>', '<p class="qty"><strong>End of report</strong></p>'], '', $this->report(5)),
+        ];
+        foreach ($documents as $html) {
+            [$expected] = NativeRuntime::renderPdf($html, $options, null, null, [], 60);
+            self::assertSame($expected, TableRenderer::render($html, hrtime(true) + 60000000000));
+            self::assertSame($expected, $renderer->render($html, $options));
+        }
+    }
+
     public function test_declines_unsupported_content_and_layout(): void
     {
         $html = $this->report(160);
-        foreach ([$this->report(126), $this->report(2048), str_replace('10pt', '9pt', $html),
+        foreach ([$this->report(2048), str_replace('10pt', '9pt', $html),
             str_replace('Stock', 'A &amp; B', $html), str_replace('Stock', '<img src="data:,">', $html),
             str_replace('Stock', str_repeat('W', 90), $html), str_replace('</style>', 'p {position: fixed}</style>', $html),
             str_replace('4pt', '0pt', $html), $html.'extra'] as $input) {
@@ -42,6 +61,12 @@ final class TableRendererTest extends TestCase
     {
         $this->expectException(RenderException::class);
         TableRenderer::render($this->report(160), hrtime(true) - 1);
+    }
+
+    public function test_honors_deadline_on_short_tables(): void
+    {
+        $this->expectException(RenderException::class);
+        TableRenderer::render($this->report(2), hrtime(true) - 1);
     }
 
     private function report(int $count): string

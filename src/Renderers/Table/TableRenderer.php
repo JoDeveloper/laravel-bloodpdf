@@ -55,9 +55,8 @@ final class TableRenderer
         $font = $d->font;
         $rowHeight = $font * 1.2 + 2 * $pad + self::PX;
         $count = count($d->rows);
-        // Only mirror the engine's streaming layout and column paint order.
         // Fractional line heights can round differently at a page break.
-        if ($count < 128 || $rowHeight !== self::unit($rowHeight)) {
+        if ($rowHeight !== self::unit($rowHeight)) {
             return null;
         }
         $max = [0, 0];
@@ -79,6 +78,11 @@ final class TableRenderer
             return null;
         }
 
+        if ($count < 128) {
+            return $this->layoutRegular($d, $deadline, $left, $clipW, $clipH, $width, $height, $top, $pad, $font, $rowHeight, $max, $values, $hm, $pm, $summaryWidth);
+        }
+
+        // Streaming pages group runs by column; the regular layout above paints by row.
         $pdf = new TablePdf($deadline);
         $index = 0;
         while ($index < $count) {
@@ -144,6 +148,99 @@ final class TableRenderer
             }
             $pdf->page($this->commands."Q\n");
         }
+
+        return $pdf->finish($d->title, $d->heading, self::num($top - $hm));
+    }
+
+    /**
+     * Mirror the engine's regular layout for short tables: one content stream
+     * per page, text painted by row and backgrounds and borders painted per cell.
+     *
+     * @param  array{float, float}  $max
+     * @param  list<float>  $values
+     */
+    private function layoutRegular(TableDocument $d, int $deadline, float $left, float $clipW, float $clipH, float $width, float $height, float $top, float $pad, int $font, float $rowHeight, array $max, array $values, float $hm, float $pm, float $summaryWidth): string
+    {
+        // Spare width is shared in proportion to each column's widest cell and rounded to whole CSS pixels.
+        $column0 = floor($width * $max[0] / ($max[0] + $max[1]) / self::PX + 0.5) * self::PX;
+        $columns = [$column0, $width - $column0];
+        $hs = $d->headingSize;
+        $count = count($d->rows);
+        $pdf = new TablePdf($deadline, regular: true);
+        $index = 0;
+        do {
+            $this->color = '';
+            $this->fontId = -1;
+            $this->size = 0;
+            $this->inText = false;
+            $this->commands = "0.9999999583 0 0 0.9999999583 0 0.00003508 cm\nq\n"
+               .self::num($left).' '.self::num($top - $clipH).' '.self::num($clipW).' '.self::num($clipH)." re\nW n\n";
+            $first = $index === 0;
+            $y = 0;
+            if ($first) {
+                if ($d->heading !== '') {
+                    $this->text($d->heading, $left, self::HEIGHT - ($left + $hm + self::baseline($hs)), $hs, true, $d->headingInk);
+                    $y = $hm + 1.2 * $hs;
+                }
+                $y += max($d->heading === '' ? 0 : $hm, $d->paragraph === '' ? 0 : $pm);
+                if ($d->paragraph !== '') {
+                    $this->text($d->paragraph, $left, self::HEIGHT - ($left + $y + self::baseline($font)), $font, false, $d->ink);
+                    $y += 1.2 * $font + $pm;
+                }
+                $this->endText();
+                $this->fill($d->background);
+                foreach ($columns as $c => $columnWidth) {
+                    $this->rect($c === 0 ? $left : $left + $column0, $columnWidth, $y, $y + $rowHeight - self::PX / 2, $top);
+                }
+            }
+            $limit = (int) floor(($height - $y + ($first ? self::PX / 2 : 0) + 0.02) / $rowHeight);
+            $rows = min($limit, $count - $index);
+            $end = $y + $rows * $rowHeight;
+            $cursor = $y;
+            $offset = $first ? $y : self::PX / 2;
+            $edges = [];
+            for ($r = 0; $r < $rows; $r++) {
+                $step = $rowHeight - ($first && $r === 0 ? self::PX / 2 : 0);
+                $edges[] = self::snap($left + $cursor + $step - self::PX / 2) - $left + self::PX;
+                $cursor += $step;
+            }
+            for ($r = 0; $r < $rows; $r++) {
+                $i = $index + $r;
+                $baseline = self::HEIGHT - ($left + $offset + ($r * $rowHeight + $pad + self::baseline($font)));
+                $this->text($d->rows[$i][0], $left + $pad, $baseline, $font, $i === 0, $d->ink);
+                $this->text($d->rows[$i][1], $values[$i], $baseline, $font, $i === 0, $d->ink);
+            }
+            $this->endText();
+            $this->fill($d->border);
+            if (! $first) {
+                foreach ($columns as $c => $columnWidth) {
+                    $this->rect($c === 0 ? $left : $left + $column0, $columnWidth, 0, self::PX, $top);
+                }
+            }
+            foreach ($edges as $edge) {
+                foreach ($columns as $c => $columnWidth) {
+                    $this->rect($c === 0 ? $left : $left + $column0, $columnWidth, $edge - self::PX, $edge, $top);
+                }
+            }
+            $index += $rows;
+            $overflow = $index === $count && $d->summary !== '' && $height - $end < $pm + 1.2 * $font + 1;
+            if ($index === $count && $d->summary !== '' && ! $overflow) {
+                $this->text($d->summary, $left + $width - $summaryWidth, self::HEIGHT - ($left + ($cursor + self::PX / 2 + $pm) + self::baseline($font)), $font, true, $d->ink);
+                $this->endText();
+            }
+            $pdf->page($this->commands."Q\n");
+            if ($overflow) {
+                $this->color = '';
+                $this->fontId = -1;
+                $this->size = 0;
+                $this->inText = false;
+                $this->commands = "0.9999999583 0 0 0.9999999583 0 0.00003508 cm\nq\n"
+                   .self::num($left).' '.self::num($top - $clipH).' '.self::num($clipW).' '.self::num($clipH)." re\nW n\n";
+                $this->text($d->summary, $left + $width - $summaryWidth, self::HEIGHT - ($left + self::baseline($font)), $font, true, $d->ink);
+                $this->endText();
+                $pdf->page($this->commands."Q\n");
+            }
+        } while ($index < $count);
 
         return $pdf->finish($d->title, $d->heading, self::num($top - $hm));
     }
