@@ -23,6 +23,8 @@ For the PDF engine, `translate.sh` first builds a temporary module that counts m
 
 After the fingerprint checks, `compact.py` shares common sequences of checked writes and moves small, frequently referenced functions into the runtime. It folds single-use temporaries into the next expression only when the operand is evaluated unconditionally. It turns one-shot Wasm blocks into forward jumps while preserving loops and their deadline checks.
 
+At startup the engine builds its static data segment with trailing zeros and pads it on the left to the initial memory size. This avoids a second full allocation each time a warm process starts another PDF. The generator checks that the segment length matches the decoded bytes and preserves the translator’s eight guard bytes.
+
 For handle initialization, name lookups and buffer appends, the translator checks a fingerprint of the generated arguments and function body. Appends that fit the current buffer read its header once. Growth, wide values and invalid addresses use the original checked code. BloodPDF 1.8 removes the earlier whole-document HTML scan. If the source or compiler changes a matched function, the translator keeps the original implementation. Review the new translation and test it against the original before updating a fingerprint.
 
 ## Check the generated files

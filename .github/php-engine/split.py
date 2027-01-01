@@ -5,7 +5,7 @@ import json
 import re
 import sys
 
-from compact import compact, common_functions, helpers
+from compact import compact, common_functions, helpers, initialize_memory
 from optimize import arithmetic, inline_operations, memory_operations, optimize_body
 
 source, dest = map(Path, sys.argv[1:3])
@@ -132,5 +132,7 @@ function __init(float $timeout = 3.0): void {
     $GLOBALS['PREFIXDeadline'] = hrtime(true) + $timeout * 1e9;
 """.replace("PREFIX", prefix).replace("RESET", reset)
 init = init.split("{", 1)[1]
+if engine:
+    init = initialize_memory(init)
 (dest / "runtime.php").write_text(qualify(header) + "\n".join(proxies) + "\n" + support + qualify(init).replace(";const EXPORTS", ";\nconst EXPORTS").rstrip() + "\n")
 print(f"Generated {len(used)} functions for {namespace}")

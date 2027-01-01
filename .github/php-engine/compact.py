@@ -1,6 +1,29 @@
 """Keep the PHP opcodes for the PDF engine small when OPcache is disabled."""
+from base64 import b64decode
 from collections import Counter
 import re
+
+
+def initialize_memory(init):
+    # Build the static data and trailing zeros first. Padding it on the left
+    # allocates linear memory once, even when a warm process starts another PDF.
+    pattern = (
+        r'^\$__bloodpdfEngineM = str_repeat\("\\0", (\d+) \* 65536 \+ 8\); '
+        r'(global \$__bloodpdfEngineN; \$__bloodpdfEngineN = \1 \* 65536;)\n'
+        r"\$__bloodpdfEngineM = substr_replace\(\$__bloodpdfEngineM, "
+        r"base64_decode\('([A-Za-z0-9+/=]+)'\), (\d+), (\d+)\);$"
+    )
+
+    def replace(match):
+        pages, size, data, offset, length = match.groups()
+        total = int(pages) * 65536 + 8
+        tail = total - int(offset) - int(length)
+        if tail < 0 or len(b64decode(data, validate=True)) != int(length):
+            raise ValueError("Unexpected initial memory segment")
+        return (f"{size}\n$__bloodpdfEngineM = \\str_pad(base64_decode('{data}')"
+                rf' . str_repeat("\0", {tail}), {total}, "\0", \STR_PAD_LEFT);')
+
+    return re.sub(pattern, replace, init, count=1, flags=re.M)
 
 
 def common_functions(body, functions):

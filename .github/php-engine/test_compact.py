@@ -3,11 +3,22 @@ import subprocess
 import unittest
 from itertools import count
 
-from compact import compact, fold_temporaries, share_stores
+from compact import compact, fold_temporaries, initialize_memory, share_stores
 from optimize import inline_operations
 
 
 class CompactTest(unittest.TestCase):
+    def test_initial_data_segment_preserves_padding_and_guard_bytes(self):
+        init = r"""$__bloodpdfEngineM = str_repeat("\0", 1 * 65536 + 8); global $__bloodpdfEngineN; $__bloodpdfEngineN = 1 * 65536;
+$__bloodpdfEngineM = substr_replace($__bloodpdfEngineM, base64_decode('AAH/'), 65000, 3);"""
+        result = initialize_memory(init)
+        self.assertNotIn("substr_replace", result)
+        php = ("<?php\n" + init + "\n$reference = $__bloodpdfEngineM;\n" + result +
+               "\nif ($reference !== $__bloodpdfEngineM || $__bloodpdfEngineN !== 65536) exit(1);")
+        subprocess.run(["php"], input=php, text=True, timeout=5, check=True)
+        with self.assertRaises(ValueError):
+            initialize_memory(init.replace("65000", "65543"))
+
     def test_nested_block_exits_and_loop_back_edges(self):
         body = """$l1 = 0;
 do {
