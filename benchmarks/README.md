@@ -1,6 +1,50 @@
-# Native invoice benchmarks
+# Invoice benchmarks
 
-## Optimized BloodPDF 1.8.0
+## PHP memory and rendering limits
+
+We compared [1.7.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1), [1.8.0 after the table optimizations](https://github.com/JoDeveloper/laravel-bloodpdf/tree/ae6be6145049861a54675e8c5518b0fb070b1afa) and [1.8.0 with the memory changes and rendering limits](https://github.com/JoDeveloper/laravel-bloodpdf/tree/992d5b4b92c9f527d40eabb2bd37ef96d2625518). All measurements used an Apple M4 on macOS 27.4 with PHP 8.4.29, Laravel 13.50.0 and CLI OPcache and JIT disabled.
+
+For the 1,000-item Laravel invoice, peak PHP allocation fell from 70.39 to 48 MiB and render time dropped 3.9% from the previous 1.8.0 build. The eight-item PHP invoice took 4.74 ms longer. The reused worker added 0.028 ms at 1,000 items and remained 5.8% faster than 1.7.0.
+
+### Peak PHP allocation in MiB
+
+| Workload | 1.7.0 | 1.8.0 before | 1.8.0 after |
+| --- | ---: | ---: | ---: |
+| Laravel invoice, 8 items | 52.03 | 68.39 | 48.00 |
+| Laravel invoice, 160 items | 50.03 | 70.39 | 48.00 |
+| Laravel invoice, 1,000 items | 52.03 | 70.39 | 48.00 |
+| Direct PHP renderer, 1,000 items | 42.03 | 58.39 | 38.00 |
+| Vector chart and WOFF2 font | 50.03 | 64.91 | 43.03 |
+
+The Laravel invoice rows report the highest value of `memory_get_peak_usage(true)` across three fresh Laravel Testbench processes. The direct render used the same invoice HTML with Composer loaded and no Laravel application. The [restricted-host check](../.github/php-engine/smoke.php) includes font decoding, a chart and a second document with process execution and FFI disabled. These peaks depend on the document and application. They exclude native worker memory.
+
+To repeat a PHP block with the [invoice harness](php-memory.php), install the Composer development dependencies and make Poppler available on the path. The three arguments are the item count, number of renders and first invoice number.
+
+```sh
+php -d opcache.enable_cli=0 -d opcache.jit=disable -d memory_limit=48M benchmarks/php-memory.php 1000 3 0
+```
+
+### Median render time in milliseconds
+
+| Renderer | Items | 1.7.0 | 1.8.0 before | 1.8.0 after | vs 1.7.0 | vs before |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PHP | 8 | 116.299 | 124.597 | 129.336 | +11.2% | +3.8% |
+| PHP | 160 | 438.706 | 408.176 | 401.232 | -8.5% | -1.7% |
+| PHP | 1,000 | 2,001.790 | 1,881.561 | 1,807.844 | -9.7% | -3.9% |
+| Fresh worker | 8 | 2.929 | 2.919 | 2.946 | +0.6% | +0.9% |
+| Fresh worker | 160 | 3.338 | 3.346 | 3.369 | +0.9% | +0.7% |
+| Fresh worker | 1,000 | 5.081 | 4.979 | 4.985 | -1.9% | +0.1% |
+| Reused worker | 8 | 0.250 | 0.245 | 0.253 | +1.3% | +3.4% |
+| Reused worker | 160 | 0.583 | 0.534 | 0.545 | -6.4% | +2.1% |
+| Reused worker | 1,000 | 2.237 | 2.080 | 2.108 | -5.8% | +1.4% |
+| 8 separate exports | 1,000 | 58.323 | 57.966 | 58.340 | +0.03% | +0.6% |
+| 8 in one batch | 1,000 | 34.623 | 33.454 | 33.676 | -2.7% | +0.7% |
+
+The [PHP results](engine-1.8.0-php-memory.csv) contain 30 renders per version at 8 and 160 items and nine at 1,000. The [native results](engine-1.8.0-native-limits.csv) contain 300 individual renders per version, size and mode. We rotated the version order across three equal blocks and warmed up each process. The timer covers the Laravel PDF call after Blade generates the HTML. Fresh workers include startup. Reused workers render a different invoice before the timed call. For the last two rows, we timed eight 1,000-item invoices together, including Blade, across 30 rounds. We alternated separate exports and a single batch, verifying identical keys and PDF bytes. Negative changes mean less time.
+
+Every measured PDF from the final 1.8.0 build matched [initial 1.8.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/9e27faf0042efc5c4347b5ce74bcd57369a1cdd7) byte for byte on the same input. For individual invoices, Poppler checked the first and last PDFs of each block for page dimensions, products, prices and totals. The invoices produced 1, 5 and 28 pages. PHP and both [macOS binaries](https://github.com/JoDeveloper/laravel-bloodpdf/tree/edbd6455157f2b89cf31d6b301af408c22962b12/resources/bin) also matched 59 table and font examples. [CI tested all five native workers](https://github.com/JoDeveloper/laravel-bloodpdf/actions/runs/53096419447). For larger documents, see the [PDF and image limits](../docs/rendering.md).
+
+## Table optimizations before the memory changes
 
 Both renderers matched or beat 1.7.0 on the 160- and 1,000-item invoices. At 1,000 items the reused worker took 2.165 ms and PHP took 1.93 seconds. Every measured PDF matched the initial 1.8.0 output byte for byte.
 
