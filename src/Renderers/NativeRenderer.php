@@ -13,6 +13,7 @@ use JoDeveloper\LaravelPdf\BundledBinaries;
 use JoDeveloper\LaravelPdf\Css\NativeColors;
 use JoDeveloper\LaravelPdf\Events\NativeImageWarning;
 use JoDeveloper\LaravelPdf\NativeRuntime;
+use JoDeveloper\LaravelPdf\Renderers\Prepared\NumericTemplate;
 use JoDeveloper\LaravelPdf\RenderException;
 use JoDeveloper\LaravelPdf\RenderOptions;
 use Symfony\Component\Process\Process;
@@ -58,19 +59,34 @@ final class NativeRenderer
      * @param  iterable<array-key, string>  $documents
      * @return Generator<array-key, string>
      */
-    public function renderBatch(iterable $documents, RenderOptions $options): Generator
+    public function renderBatch(iterable $documents, RenderOptions $options, bool $prepare = false): Generator
     {
         $options->validateDimensions();
         $this->validateFonts($options->fonts);
 
         if ($this->nativeBinary() === null) {
             $offset = 0;
+            $template = null;
+            $prepare = $prepare && ! $options->tagged && $options->headerHtml === null && $options->footerHtml === null
+                && $options->fonts === [] && $this->fonts === [];
+            $render = fn (string $input): array => $this->phpOutput($input, $options);
             foreach ($documents as $key => $html) {
                 if (! is_string($html)) {
                     throw new InvalidArgumentException('Each native batch document must be an HTML string.');
                 }
                 InlineImages::check($html, $options->headerHtml, $options->footerHtml);
-                yield $key => $this->renderPhp($html, $options, $offset++, $key);
+                $pdf = $template?->tryRender($html, $render, $this->timeout);
+                $warnings = [];
+                if ($pdf === null) {
+                    [$pdf, $warnings] = $render($html);
+                }
+                $pdf = $this->completeDocument($pdf, $warnings, $offset, $key);
+                if ($prepare && $offset === 0 && $warnings === []) {
+                    $template = NumericTemplate::fromFirst($html, $pdf);
+                }
+                $offset++;
+                yield $key => $pdf;
+                unset($pdf);
             }
 
             return;
@@ -163,12 +179,18 @@ final class NativeRenderer
 
     private function renderPhp(string $html, RenderOptions $options, int $index, int|string|null $key): string
     {
-        [$pdf, $warnings] = NativeRuntime::renderPdf(
+        [$pdf, $warnings] = $this->phpOutput($html, $options);
+
+        return $this->completeDocument($pdf, $warnings, $index, $key);
+    }
+
+    /** @return array{string, list<string>} */
+    private function phpOutput(string $html, RenderOptions $options): array
+    {
+        return NativeRuntime::renderPdf(
             $html, $options, $this->pageSize($options), $this->marginArgument($options),
             [...$this->fonts, ...$options->fonts], $this->timeout,
         );
-
-        return $this->completeDocument($pdf, $warnings, $index, $key);
     }
 
     private function renderHtml(

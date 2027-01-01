@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add [`Pdf::preparedBatch()`](docs/rendering.md#prepared-php-batches) for PHP exports that share a layout and change only fixed-width digits. Incompatible documents render normally. Existing batch calls and native workers keep their current behavior.
+
 ## v2.5.1
 
 - Speed up [small invoices and large tables](benchmarks/README.md) in the PHP renderer. Compared with v2.5.0, median render time fell by 16.6% for eight items and 7.8% for 1,000 items. All 117 benchmark PDFs matched v2.5.0 byte for byte.

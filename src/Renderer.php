@@ -22,4 +22,10 @@ class Renderer
     {
         return $this->native->renderBatch($documents, clone $options);
     }
+
+    /** @param iterable<array-key, string> $documents */
+    public function preparedBatch(iterable $documents, RenderOptions $options): \Generator
+    {
+        return $this->native->renderBatch($documents, clone $options, prepare: true);
+    }
 }

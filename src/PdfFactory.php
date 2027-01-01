@@ -51,6 +51,17 @@ final class PdfFactory
         return $this->renderer->nativeBatch($documents, $options ?? new RenderOptions);
     }
 
+    /**
+     * Reuse the first document's numeric layout when rendering compatible HTML in PHP.
+     *
+     * @param  iterable<array-key, string>  $documents
+     * @return \Generator<array-key, string>
+     */
+    public function preparedBatch(iterable $documents, ?RenderOptions $options = null): \Generator
+    {
+        return $this->renderer->preparedBatch($documents, $options ?? new RenderOptions);
+    }
+
     /** @param callable(array, int, int): array $controller */
     public function registerChartController(string $name, callable $controller): void
     {

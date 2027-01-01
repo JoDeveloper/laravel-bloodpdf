@@ -54,6 +54,8 @@ Laravel 12 or 13 · 64-bit PHP 8.2+ · [Supported systems](https://jodeveloper.g
 
 **Shared hosting works too.** When `proc_open` is disabled or the bundled files lack execute permission, BloodPDF runs in PHP, including charts and WOFF2 fonts. [Shared hosting setup](https://jodeveloper.github.io/laravel-bloodpdf/#permissions).
 
+For PHP invoice batches where only fixed-width numbers change, [`Pdf::preparedBatch()`](docs/rendering.md#prepared-php-batches) reuses a verified layout. Documents that differ in text or layout render normally.
+
 ```sh
 composer require jodeveloper/laravel-bloodpdf
 ```

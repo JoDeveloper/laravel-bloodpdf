@@ -257,6 +257,33 @@ Within a bundled worker process, consecutive documents with the same embedded st
 
 For one invoice, keep using `Pdf::view(...)->native()`. See the [benchmark](../benchmarks/README.md) for timings and output checks.
 
+### Prepared PHP batches
+
+Use `Pdf::preparedBatch($documents, $options)` when many documents share the same HTML and only the digits in the text change. It accepts the same iterable of HTML strings and optional `RenderOptions` as `nativeBatch()`. It preserves keys and yields one PDF at a time.
+
+```php
+use Illuminate\Support\Facades\Storage;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+$documents = (function () use ($invoices) {
+    foreach ($invoices as $invoice) {
+        yield $invoice->id => view('invoices.summary', ['invoice' => $invoice])->render();
+    }
+})();
+
+foreach (Pdf::preparedBatch($documents) as $id => $pdf) {
+    Storage::disk('local')->put("invoices/{$id}.pdf", $pdf);
+}
+```
+
+The [runtime setting](#set-up-the-native-engine) still applies. With `BLOODPDF_RUNTIME=php`, or when the executable is unavailable, PHP renders the first document normally. On the next compatible document, it renders one extra copy with different digits to check where those digits appear in the PDF. It reuses the layout only if it can reproduce the check PDF byte for byte. The layout belongs to this generator and expires with it. An available native worker continues to use its usual batch path in automatic mode.
+
+For example, `<p>Total USD 123.45</p>` can reuse the layout for `<p>Total USD 764.00</p>`. Changing the number of digits, punctuation, customer name, markup or CSS sends that document through normal rendering. A later matching document can still reuse the layout. If the first document is ineligible or the layout check fails, the rest of that batch renders normally.
+
+Preparation supports simple ASCII text, tables and headings with built-in Helvetica or Helvetica Bold. Images, custom fonts, tagged PDFs, headers, footers and unsupported styles use normal rendering. Preparation also requires PHP zlib and limits the input to 128 KiB of HTML and 4,096 numeric fields. Output limits, inline image checks and warning events still apply. A render error or timeout stops the batch.
+
+Preparation pays off over a series of compatible documents. See the [64-invoice comparison](../benchmarks/README.md#prepared-php-batches) for full batch timings, including setup. If your PHP memory budget is tight, enable OPcache for the runtime that handles exports. Mixing small and large tables in a single process can load extra renderer code even after earlier PDFs have been saved.
+
 ## Native images
 
 `Pdf::route()` [embeds local images automatically](#automatic-route-assets). For `Pdf::view()` or `Pdf::html()`, embed images in the HTML yourself. Here is a Blade example for `public/logo.png`.
@@ -287,7 +314,7 @@ public function boot(): void
 
 The bundled worker reports each reason once per PDF. `image-unresolved` means an `<img>` source was missing, `background-unresolved` means a CSS background was missing, and `image-decode` means the engine could not read the image data. The worker omits source paths, URLs and image contents.
 
-The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()`, `documentKey` is the original key and `documentIndex` counts from zero across the whole batch. For a single PDF they are `null` and `0`. Without a listener the package writes no log entry.
+The event fires after the renderer returns a valid PDF. For `Pdf::nativeBatch()` and `Pdf::preparedBatch()`, `documentKey` is the original key and `documentIndex` counts from zero across the whole batch. For a single PDF they are `null` and `0`. Without a listener the package writes no log entry.
 
 ## Native layout
 

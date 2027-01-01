@@ -1,5 +1,29 @@
 # Invoice benchmarks
 
+## Prepared PHP batches
+
+For 64 invoices with the same layout, [`Pdf::preparedBatch()`](../docs/rendering.md#prepared-php-batches) was **14.4× to 19.7× faster** than `Pdf::nativeBatch()` in [v2.5.1](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v2.5.1). Both used PHP. Each invoice had a different invoice number, customer ID, product IDs, prices and total. Digit counts and punctuation stayed constant.
+
+Each time below covers the **whole batch**, including data generation, Blade, engine loading, preparation and cleanup. We ran each size twice, reversing which renderer ran first.
+
+| Items per invoice | Pages | v2.5.1 first | Prepared second | Speedup | Prepared first | v2.5.1 second | Speedup | Prepared peak |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 1 | 7.284 s | 0.498 s | 14.63× | 0.500 s | 7.200 s | 14.41× | 46 MiB |
+| 160 | 5 | 23.791 s | 1.276 s | 18.64× | 1.286 s | 23.313 s | 18.13× | 48 MiB |
+| 1,000 | 28 | 107.693 s | 5.454 s | 19.74× | 5.441 s | 106.775 s | 19.62× | 48 MiB |
+
+The first invoice renders normally. The next compatible invoice pays for an extra verification render. In these runs the cumulative speedup first reached 10× after 41–42 invoices with 8 items, 30–31 with 160 items and 26–27 with 1,000 items. Smaller batches and documents that need full rendering can see much smaller gains.
+
+All 192 distinct invoices matched v2.5.1 by SHA-256 in both runs. We also compared the first and last files at each size directly and verified their page counts, headers, products, prices and totals with Poppler. The v2.5.1 processes peaked at 48 MiB. These figures measure peak PHP allocation for this workload, including Laravel.
+
+We used an Apple M4, macOS 27.4, PHP 8.4.29 and Laravel 13.50.0. Each process ran with a 48 MiB memory limit and CLI OPcache, JIT, FFI and process execution disabled. Laravel boot, disk writes and verification were outside the timer. See the [reproduction instructions](../.github/php-engine/prepared/README.md) and raw timings for [v2.5.1 first](../.github/php-engine/prepared/timings.csv) and [prepared first](../.github/php-engine/prepared/timings-reverse.csv).
+
+### Fallback and memory checks
+
+We separately changed text, field widths and CSS within eight 1,000-item invoices. Peak PHP allocation stayed at 48 MiB, and later compatible documents reused the layout. Eight small invoices also passed at 48 MiB with `gzuncompress` disabled.
+
+The 48 MiB figure applies to the measured batches. In a separate eight-invoice batch with 1,000, 1,000, 1,000, 8, 1,000, 1,000, 160 and 1,000 items, both versions exceeded a 48 MiB limit with CLI OPcache off. At a 64 MiB limit both peaked at 52 MiB as PHP loaded separate table layout code. With CLI OPcache enabled both completed at 16 MiB of PHP allocation, which excludes shared OPcache memory. Every completed fallback check matched v2.5.1 by SHA-256.
+
 ## PHP invoice rendering in v2.5.1
 
 The PHP renderer now skips redundant writes when copying styles and handles short strings directly. On the eight-item invoice, median render time fell from 129.9 ms in [v2.5.0](https://github.com/JoDeveloper/laravel-bloodpdf/tree/v2.5.0) to 108.4 ms. The [BloodPDF 1.7.0 baseline](https://github.com/JoDeveloper/laravel-bloodpdf/tree/b1cda705f923cdf90068a16f5dac3831b8608da1) took 116.9 ms. Both v2.5.0 and the optimized build use BloodPDF 1.8.0.
