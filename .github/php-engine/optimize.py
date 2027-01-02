@@ -220,11 +220,16 @@ PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1f
 BUFFER_PUSH_SLOT = '4295461691f922b07d655b283f14039e8c3d4bbc343f535a820dd1eff4e701f1'
 BUFFER_PUSH_SLOT_ALIGNED = 'a74879a7d680c0144a71bfbfb9169cb943c96833f0d7124e767c1b86eba9b5fe'
 INITIALIZE_HANDLES_V030 = '4f6ecaf2182f2c5b57aa19b49974af73a6ecd224c5f5c80e5d8ab5d061293423'
+# Blood 0.0.30 push slots call the growth helper directly.
+BUFFER_PUSH_SLOT_V030 = (
+    '70329342a0e128a04fd1041f78f1344fdc05fd95f0750eaed0ded77df62c4d39',
+    '1109b97e2b502b1e8814053a060683a6f7421d1d89bd92edff21565ec2c266fb',
+)
 
 
 def optimize_body(args, body):
     digest = sha256(f"{args}) {{\n{body}".encode()).hexdigest()
-    if digest in (BUFFER_PUSH_SLOT, BUFFER_PUSH_SLOT_ALIGNED):
+    if digest in (BUFFER_PUSH_SLOT, BUFFER_PUSH_SLOT_ALIGNED) or digest in BUFFER_PUSH_SLOT_V030:
         # A wasm32 buffer holds a pointer, padding, u64 length and u64 capacity.
         # Read the header once. For small in-capacity pushes the high word of
         # the length stays zero and the address calculation fits a PHP integer.

@@ -228,13 +228,13 @@ return Pdf::view('invoices.show', ['invoice' => $invoice])
 | --- | --- |
 | `pdfStandard($standard)` | Writes PDF/A-2b/2u/2a, PDF/A-3b/3u/3a or PDF/UA-1. `pdfa-2a`, `pdfa-3a` and `pdfua-1` also write the tagged structure tree. |
 | `lang($tag)` | BCP-47 document language, such as `en` or `de-DE`. |
-| `title($text)`, `author($text)` | Document information and XMP metadata. They override the HTML `<title>`. |
-| `creationDate($date)` | ISO-8601 string or `DateTimeInterface`, converted to UTC. |
+| `title($text)`, `author($text)` | Document information and XMP metadata. They override the HTML `<title>` and `<meta name="author">`. |
+| `creationDate($date)` | ISO-8601 string or `DateTimeInterface`. Date objects are converted to UTC. |
 | `attach($bytes, $name, $mime, $relationship, $description)` | Embeds a file in the `/EmbeddedFiles` name tree and `/AF` entry. Relationships: `data`, `source`, `alternative`, `supplement` or `unspecified`. |
 
-- PDF/A requires embedded fonts. Register a TrueType font per weight and style with `->font()` or `@font-face`; the engine warns when it uses a Standard 14 font instead.
-- PDF/UA-1 and tagged PDF/A report a warning when the title, `lang()` or `<html lang="...">`, or `alt` text on non-decorative images is missing.
-- Attachments require PDF/A-3. Under PDF/A-2 the engine skips them and adds a warning.
+- PDF/A requires embedded fonts. Register a TrueType font per weight and style with `->font()` or `@font-face`; Standard 14 fonts are not embedded.
+- PDF/UA-1 and tagged PDF/A expect a document title, a language (`lang()` or `<html lang="...">`) and `alt` text on non-decorative images.
+- Attachments require PDF/A-3. Under PDF/A-2 the engine skips them.
 - Set `creationDate()` for real records. Without it, the engine uses a fixed timestamp so identical inputs produce identical bytes.
 - These options apply to every document in a batch. A document can hold up to 256 attachments and 16 MiB of attachment data.
 - Both the native worker and the [PHP renderer](#set-up-the-native-engine) write the same standard, metadata and attachments. Custom binaries set through `BLOODPDF_BINARY` must be v1.8.2 or newer to understand the new flags.
