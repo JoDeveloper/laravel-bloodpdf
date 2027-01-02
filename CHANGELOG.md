@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `PaperFormat`, `PaperUnit` and `PdfStandard` enums plus a `PaperSize` value object for `format()`, `paperSize()`, `margins()` and `pdfStandard()`. Existing strings and numbers keep working. See [paper sizes](docs/rendering.md#paper-sizes).
+
 ## v2.7.0
 
 - Upgrade all five native workers, the PHP renderer and the playground to [BloodPDF 1.8.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.2) with Blood 0.0.30. The engine updates table pagination and layout, and the reviewed PHP translator shortcuts were updated for the new compiler. Existing table fast paths and PDF output were re-verified.

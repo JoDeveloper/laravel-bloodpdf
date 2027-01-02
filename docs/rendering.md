@@ -207,15 +207,17 @@ Footnotes, running elements and target references can require the entire documen
 
 ## PDF standards, metadata and attachments
 
-Set an ISO profile for archival or accessible PDFs. `pdfStandard()` accepts `pdfa-2b`, `pdfa-2u`, `pdfa-2a`, `pdfa-3b`, `pdfa-3u`, `pdfa-3a`, `pdfua-1` or `none`. PDF/A-3 with a Factur-X, ZUGFeRD or XRechnung XML attachment produces an electronic invoice.
+Set an ISO profile for archival or accessible PDFs. `pdfStandard()` accepts a `PdfStandard` enum case or `pdfa-2b`, `pdfa-2u`, `pdfa-2a`, `pdfa-3b`, `pdfa-3u`, `pdfa-3a`, `pdfua-1` or `none`. PDF/A-3 with a Factur-X, ZUGFeRD or XRechnung XML attachment produces an electronic invoice.
 
 ```php
+use JoDeveloper\LaravelPdf\Enums\PdfStandard;
+
 $facturx = file_get_contents(storage_path('invoices/2026-017.xml'));
 
 return Pdf::view('invoices.show', ['invoice' => $invoice])
     ->format('A4')
     ->margin(12)
-    ->pdfStandard('pdfa-3b')
+    ->pdfStandard(PdfStandard::PdfA3b)
     ->lang('de-DE')
     ->title('Invoice 2026-017')
     ->author('Harbour Joinery')
@@ -226,7 +228,7 @@ return Pdf::view('invoices.show', ['invoice' => $invoice])
 
 | Method | Effect |
 | --- | --- |
-| `pdfStandard($standard)` | Writes PDF/A-2b/2u/2a, PDF/A-3b/3u/3a or PDF/UA-1. `pdfa-2a`, `pdfa-3a` and `pdfua-1` also write the tagged structure tree. |
+| `pdfStandard($standard)` | Writes PDF/A-2b/2u/2a, PDF/A-3b/3u/3a or PDF/UA-1 from a `PdfStandard` enum or string. `pdfa-2a`, `pdfa-3a` and `pdfua-1` also write the tagged structure tree. |
 | `lang($tag)` | BCP-47 document language, such as `en` or `de-DE`. |
 | `title($text)`, `author($text)` | Document information and XMP metadata. They override the HTML `<title>` and `<meta name="author">`. |
 | `creationDate($date)` | ISO-8601 string or `DateTimeInterface`. Date objects are converted to UTC. |
@@ -666,18 +668,30 @@ Register each weight and style a document needs, and use the same family name in
 
 ## Paper sizes
 
-The default sheet is A4. Use `->format('Letter')` for a standard sheet. Supported names are A0 through A6, Letter, Legal, Tabloid and Ledger.
+The default sheet is A4. Pass a `PaperFormat` enum to `format()` or `paperSize()` for a standard sheet; string names still work. Supported formats are A0 through A6, Letter, Legal, Tabloid and Ledger.
 
-Each custom dimension must be at least one inch. Strings require a unit on each dimension. Numeric arguments share a unit and default to millimetres. Supported units are `mm`, `cm`, `in` and `px` at 96 pixels per inch. All four examples produce the same page.
+```php
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
+use JoDeveloper\LaravelPdf\Enums\PaperUnit;
+use JoDeveloper\LaravelPdf\PaperSize;
+
+Pdf::html('Report')->format(PaperFormat::A4);
+Pdf::html('Label')->paperSize(PaperSize::inches(4, 6));
+Pdf::html('Label')->paperSize(PaperSize::mm(100, 50));
+Pdf::html('Label')->paperSize(100, 50, PaperUnit::Millimeter);
+```
+
+Each custom dimension must be at least one inch. Strings require a unit on each dimension. Numeric arguments share a unit and default to millimetres; the final argument also accepts a `PaperUnit` enum. Supported units are `mm`, `cm`, `in` and `px` at 96 pixels per inch. These examples produce the same page.
 
 ```php
 Pdf::html('Label')->paperSize('4in 6in');
 Pdf::html('Label')->paperSize('4in,6in');
 Pdf::html('Label')->paperSize('4in 152.4mm');
 Pdf::html('Label')->paperSize(4, 6, 'in');
+Pdf::html('Label')->paperSize(PaperSize::inches(4, 6));
 ```
 
-Use `->landscape()` to swap the sheet dimensions and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins. By default, a CSS `@page` size takes precedence. For labels shorter than one inch, specify the size in CSS, for example `@page { size: 50mm 20mm; margin: 0 }`. Use `->preferCssPageSize(false)` to keep the requested paper size. CSS can still affect orientation and margins.
+Use `->landscape()` to swap the sheet dimensions and `->margins(10, 8, 10, 8)` for top, right, bottom and left margins; `margins()` and `margin()` also accept a `PaperUnit` enum as their unit. By default, a CSS `@page` size takes precedence. For labels shorter than one inch, specify the size in CSS, for example `@page { size: 50mm 20mm; margin: 0 }`. Use `->preferCssPageSize(false)` to keep the requested paper size. CSS can still affect orientation and margins.
 
 The bundled engine rounds paper options up to whole points before computing the usable page height. This can change page breaks on A5 and A4 landscape. The default preserves the 300 dpi print rounding introduced in v1.9. For labels or measured stock, `->precisePaperSize()` preserves fractional PDF points. For example, a requested 100 × 50 mm sheet with no CSS override produces 283.465 × 141.732 pt with this option and 283.92 × 142.08 pt by default. Verify page breaks and print at actual size. Printer scaling can change the result.
 

@@ -12,6 +12,9 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
+use JoDeveloper\LaravelPdf\Enums\PaperUnit;
+use JoDeveloper\LaravelPdf\Enums\PdfStandard;
 use JoDeveloper\LaravelPdf\Renderers\RenderLimits;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
@@ -35,23 +38,39 @@ final class PdfDocument implements Responsable
         return $this;
     }
 
-    public function format(string $format): self
+    public function format(PaperFormat|string $format): self
     {
-        $this->options->format = $format;
+        $this->options->format = $format instanceof PaperFormat ? $format->value : $format;
         $this->options->paperSize = null;
 
         return $this;
     }
 
-    /** Accept a pair such as "4in 6in" or two numbers in a shared unit. */
-    public function paperSize(float|string $width, ?float $height = null, ?string $unit = null): self
+    /** Accept a PaperSize, a standard PaperFormat, two numbers in a shared unit, or a pair such as "4in 6in". */
+    public function paperSize(PaperSize|PaperFormat|float|string $width, ?float $height = null, PaperUnit|string|null $unit = null): self
     {
-        if (is_string($width) && $height === null && $unit === null) {
+        if ($width instanceof PaperFormat) {
+            if ($height !== null || $unit !== null) {
+                throw new InvalidArgumentException('Pass a paper format alone, without dimensions.');
+            }
+
+            return $this->format($width);
+        }
+        if ($width instanceof PaperSize) {
+            if ($height !== null || $unit !== null) {
+                throw new InvalidArgumentException('Pass a PaperSize alone, without separate dimensions.');
+            }
+            $this->options->paperSize = $width->toArray();
+        } elseif (is_string($width) && $height === null && $unit === null) {
             $this->options->paperSize = RenderOptions::parsePaperSize($width);
         } elseif (is_numeric($width) && $height !== null) {
-            $this->options->paperSize = ['width' => (float) $width, 'height' => $height, 'unit' => $unit ?? 'mm'];
+            $this->options->paperSize = [
+                'width' => (float) $width,
+                'height' => $height,
+                'unit' => $unit instanceof PaperUnit ? $unit->value : ($unit ?? 'mm'),
+            ];
         } else {
-            throw new InvalidArgumentException('Pass two numbers and an optional unit, or one paper size such as "4in 6in".');
+            throw new InvalidArgumentException('Pass a PaperSize, a PaperFormat, two numbers and an optional unit, or one paper size such as "4in 6in".');
         }
         $this->options->format = null;
 
@@ -80,14 +99,15 @@ final class PdfDocument implements Responsable
         return $this;
     }
 
-    public function margins(float $top = 0, float $right = 0, float $bottom = 0, float $left = 0, string $unit = 'mm'): self
+    public function margins(float $top = 0, float $right = 0, float $bottom = 0, float $left = 0, PaperUnit|string $unit = 'mm'): self
     {
+        $unit = $unit instanceof PaperUnit ? $unit->value : $unit;
         $this->options->margins = compact('top', 'right', 'bottom', 'left', 'unit');
 
         return $this;
     }
 
-    public function margin(float $value, string $unit = 'mm'): self
+    public function margin(float $value, PaperUnit|string $unit = 'mm'): self
     {
         return $this->margins($value, $value, $value, $value, $unit);
     }
@@ -137,10 +157,10 @@ final class PdfDocument implements Responsable
         return $this;
     }
 
-    /** Write a tagged archival or accessible PDF profile, such as pdfa-3b or pdfua-1. */
-    public function pdfStandard(string $standard): self
+    /** Write a tagged archival or accessible PDF profile, such as PdfStandard::PdfA3b or 'pdfa-3b'. */
+    public function pdfStandard(PdfStandard|string $standard): self
     {
-        $standard = str_replace('pdf/a-', 'pdfa-', strtolower(trim($standard)));
+        $standard = $standard instanceof PdfStandard ? $standard->value : str_replace('pdf/a-', 'pdfa-', strtolower(trim($standard)));
         if (! in_array($standard, RenderOptions::PDF_STANDARDS, true)) {
             throw new InvalidArgumentException('Use none, pdfa-2b, pdfa-2u, pdfa-2a, pdfa-3b, pdfa-3u, pdfa-3a or pdfua-1.');
         }
