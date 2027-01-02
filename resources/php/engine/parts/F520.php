@@ -1,49 +1,40 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F520 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l8 = 0.0;
-$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l2;
-$l3 = 1.0;
-$t0 = F197::run(1.0, $l1);
-$l0 = namespace\__fdiv($l0, $t0);
-if ((($l0 <= (0.0)))) { goto B10; }
-$l4 = \unpack('q', \pack('e', $l0))[1];
-if ((namespace\__ltu64(-9218868437227405312, (namespace\__add64($l4, -9218868437227405312))))) { goto B16; }
-$t3 = (($l4 > -1)) ? $l0 : (NAN);
-$l4 = $l4 & 9223372036854775807;
-$l3 = (namespace\__ltu64(9218868437227405312, $l4)) ? $l0 : ((($l4 === 0)) ? (-INF) : $t3);
-goto B15;
-B16:
-F522::run(($l2 + 8) & 0xFFFFFFFF, $l0);
-$l3 = (namespace\__loadF64($l2 + 8));
-$l1 = $l3 * (0.30102999566361177);
-$l5 = (namespace\__loadF64($l2 + 16));
-$l6 = $l5 * (0.4342944818781689);
-$l7 = $l1 + $l6;
-$l8 = (namespace\__loadF64($l2 + 24));
-$l3 = $l7 + ((($l8 * (0.4342944818781689)) + (($l3 * (3.694239077158931E-13)) + (($l8 + $l5) * (2.5082946711645275E-11)))) + ($l6 + ($l1 - $l7)));
-B15:
-$l3 = (F523::run(10.0, \floor($l3)));
-$l0 = namespace\__fdiv($l0, $l3);
-if ((($l0 <= (1.0)))) { goto B10; }
-if (((((int)(($l0 <= (2.0)))) === 0))) { goto B42; }
-$l3 = $l3 + $l3;
-goto B10;
-B42:
-if (((((int)(($l0 <= (2.5)))) === 0))) { goto B48; }
-$l3 = $l3 * (2.5);
-goto B10;
-B48:
-$l3 = $l3 * ((($l0 <= (5.0))) ? (5.0) : (10.0));
-B10:
-$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
-return $l3;
+public static function run($l0) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+if (($addr = $l0) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t1 = ((\ord($__bloodpdfEngineM[$addr])) + 4294967287) & 0xFFFFFFFF;
+if ($t1 === 0) { goto B9; } elseif ($t1 === 1) { goto B1; } elseif ($t1 === 2) { goto B1; } elseif ($t1 === 3) { goto B1; } elseif ($t1 === 4) { goto B8; } elseif ($t1 === 5) { goto B7; } elseif ($t1 === 6) { goto B1; } elseif ($t1 === 7) { goto B1; } elseif ($t1 === 8) { goto B1; } elseif ($t1 === 9) { goto B1; } elseif ($t1 === 10) { goto B6; } elseif ($t1 === 11) { goto B5; } elseif ($t1 === 12) { goto B4; } elseif ($t1 === 13) { goto B1; } elseif ($t1 === 14) { goto B1; } elseif ($t1 === 15) { goto B3; } elseif ($t1 === 16) { goto B2; } else { goto B1; }
+B9:
+$t2 = namespace\__loadI32($l0 + 16);
+$t3 = namespace\__loadI64($l0 + 24);
+$t4 = namespace\__loadI64($l0 + 32);
+F300::run($t2, $t3, $t4);
+return;
+B8:
+F3275::run(($l0 + 8) & 0xFFFFFFFF);
+return;
+B7:
+$t5 = namespace\__loadI32($l0 + 8);
+$t6 = namespace\__loadI64($l0 + 16);
+$t7 = namespace\__loadI64($l0 + 24);
+F1873::run($t5, $t6, $t7);
+return;
+B6:
+F2101::run(($l0 + 104) & 0xFFFFFFFF);
+return;
+B5:
+F2101::run(($l0 + 160) & 0xFFFFFFFF);
+return;
+B4:
+F2101::run(($l0 + 104) & 0xFFFFFFFF);
+return;
+B3:
+F1645::run(($l0 + 8) & 0xFFFFFFFF);
+return;
+B2:
+F120::run(($l0 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

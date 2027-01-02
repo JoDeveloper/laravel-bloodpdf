@@ -1,9 +1,9 @@
 Package {
     name: "bloodpdf.worker"
-    version: "1.8.1"
+    version: "1.8.2"
     caps: []
     ffi: Ffi {
-        symbols: ["create", "configure", "font", "pdf", "chart", "copy_output"]
+        symbols: ["create", "configure", "configure_document", "attach", "font", "pdf", "chart", "copy_output"]
         common: Link { ld_flags: ["--export-memory"] }
     }
     deps: [Dep { name: "bloodpdf", caps: [] }]

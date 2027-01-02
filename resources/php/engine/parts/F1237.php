@@ -1,36 +1,34 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1237 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10) {
-$l12 = 0;
-$l11 = (namespace\__loadI32($l1 + 4640));
-if ((($l11 <= 255))) { goto B2; }
-F679::run($l0, 5, 0);
-return;
-B2:
-namespace\__storeI32($l1 + 4640, ($l11 + 1) & 0xFFFFFFFF);
-$l11 = (namespace\__loadI32($l1 + 4644));
-$l12 = ($l11 + 22) & 0xFFFFFFFF;
-if ((($l12 < $l11))) { goto B13; }
-namespace\__storeI32($l1 + 4644, $l12);
-F1483::run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10);
-$l0 = (namespace\__loadI32($l1 + 4644));
-$l11 = ($l0 + 4294967274) & 0xFFFFFFFF;
-if ((($l11 > $l0))) { goto B12; }
-namespace\__storeI32($l1 + 4644, $l11);
-$l0 = (namespace\__loadI32($l1 + 4640));
-$l11 = ($l0 + 4294967295) & 0xFFFFFFFF;
-if ((($l11 > $l0))) { goto B11; }
-namespace\__storeI32($l1 + 4640, $l11);
-return;
-B13:
-namespace\f45(1329017034, 21);
-namespace\__trap();
-B12:
-namespace\f45(1329017034, 39);
-namespace\__trap();
-B11:
-namespace\f45(1329017034, 46);
-namespace\__trap();
+public static function run($l0, $l1) {
+global $__bloodpdfEngineTicks;
+$l2 = 0;
+$l3 = 0;
+$l2 = 0;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l1 !== $l2))) { goto B8; }
+$l2 = $l1;
+goto B5;
+B8:
+$t2 = ((namespace\__loadI328U($l0)) + 4294967295) & 0xFFFFFFFF;
+if ($t2 === 0) { goto B16; } elseif ($t2 === 1) { goto B5; } elseif ($t2 === 2) { goto B5; } elseif ($t2 === 3) { goto B5; } elseif ($t2 === 4) { goto B14; } elseif ($t2 === 5) { goto B15; } elseif ($t2 === 6) { goto B14; } else { goto B5; }
+B16:
+if ((((namespace\__loadI328U((($l0 + 32) & 0xFFFFFFFF))) !== 1))) { goto B5; }
+goto B14;
+B15:
+$l3 = (F1435::run((namespace\__loadI32((($l0 + 8) & 0xFFFFFFFF)))));
+if ((((namespace\__loadF64($l3 + 96)) > (0.0)))) { goto B5; }
+if ((((namespace\__loadF64($l3 + 112)) > (0.0)))) { goto B5; }
+if ((((namespace\__loadF64($l3 + 104)) != (0.0)))) { goto B5; }
+if ((((namespace\__loadF64($l3 + 120)) != (0.0)))) { goto B5; }
+B14:
+$l2 = (\is_int($v64 = $l2 + 1) ? $v64 : namespace\__add64($l2, 1));
+$l0 = ($l0 + 352) & 0xFFFFFFFF;
+continue 1;
+}
+B5:
+return (int)((($l2 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)));
 }
 }

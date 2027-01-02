@@ -9,15 +9,12 @@ $l0 = $l2;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l1 === 0))) { goto B7; }
-$t3 = namespace\__loadI32($l0);
-$t4 = namespace\__loadI64($l0 + 8);
-$t5 = namespace\__loadI64($l0 + 16);
-F638::run($t3, $t4, $t5);
 $l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
-$l0 = ($l0 + 24) & 0xFFFFFFFF;
+F763::run($l0);
+$l0 = ($l0 + 248) & 0xFFFFFFFF;
 continue 1;
 }
 B7:
-namespace\f85($l2);
+namespace\f80($l2);
 }
 }

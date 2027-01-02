@@ -1,13 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2183 {
-public static function run($l0) {
-$l1 = \abs($l0);
-if (((((int)(($l1 < (0.001953125)))) === 0))) { goto B0; }
-$s0 = $l0 * (16.0);
-return $s0;
-B0:
-$l1 = (F1662::run($l1, 0.5555555555555556));
-return (($l0 < (0.0))) ? (-$l1) : $l1;
+public static function run($l0, $l1) {
+if ((((namespace\__loadI328U($l1)) !== 1))) { goto B1; }
+F3282::run(($l0 + 8) & 0xFFFFFFFF, ($l1 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

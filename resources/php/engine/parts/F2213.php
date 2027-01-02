@@ -1,19 +1,19 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2213 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
-global $__bloodpdfEngineG0;
-$l7 = 0;
-$l8 = 0;
-$l6 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l6;
-F1567::run(($l6 + 8) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, 0.0, 0.0);
-$l7 = (namespace\__loadI32($l6 + 8));
-$l8 = (namespace\__loadI64($l6 + 16));
-F1571::run($l0, (($l8 === 0)) ? 1299392 : $l7, $l8, $l5);
-if ((((namespace\__loadI64($l6 + 24)) === 0))) { goto B12; }
-namespace\f85($l7);
-B12:
-$__bloodpdfEngineG0 = ($l6 + 32) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2) {
+$l2 = (($l2 < (0.0))) ? ($l2 + (1.0)) : ((($l2 > (1.0))) ? ($l2 + (-1.0)) : $l2);
+if (((((int)(($l2 < (0.16666666666666666)))) === 0))) { goto B0; }
+$s0 = $l0 + ((($l1 - $l0) * (6.0)) * $l2);
+return $s0;
+B0:
+if ((($l2 < (0.5)))) { goto B7; }
+if ((($l2 < (0.6666666666666666)))) { goto B10; }
+$s0 = $l0;
+return $s0;
+B10:
+$l1 = $l0 + ((($l1 - $l0) * ((0.6666666666666666) - $l2)) * (6.0));
+B7:
+return $l1;
 }
 }

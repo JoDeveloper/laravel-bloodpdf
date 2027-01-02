@@ -1,7 +1,10 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2868 {
-public static function run($l0) {
-F3073::run($l0);
+public static function run($l0, $l1) {
+$l2 = $l0 * $l0;
+$l3 = $l2 * $l2;
+$l3 = ($l0 * $l2) * ((($l2 * (0.008333333333322118)) + (-0.1666666666666663)) + ($l3 * ((($l2 * (2.7557313621385676E-6)) + (-0.0001984126982958954)) + ($l3 * (($l2 * (1.5896230157221844E-10)) + (-2.5050747762850355E-8))))));
+return $l0 + ((($l1 == (0.0))) ? $l3 : ($l3 + ($l1 + ($l1 * ($l2 * (-0.5))))));
 }
 }

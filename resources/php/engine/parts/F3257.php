@@ -15,16 +15,16 @@ namespace\__zero24($l0);
 goto B7;
 B11:
 $t4 = namespace\__loadI32($l0);
-namespace\f2351(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 112, 8, 1);
+namespace\f2422(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 608, 8, 1);
 $l3 = (namespace\__loadI32($l1 + 8));
 $l2 = (namespace\__loadI64($l1 + 16));
 namespace\__store24($l0, (namespace\__loadI64($l1 + 24)), $l2, $l3);
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
 if ((($l2 === 0))) { goto B7; }
-F54::run($l3, 8);
 $l2 = (\is_int($v64 = $l2 + -1) ? $v64 : namespace\__add64($l2, -1));
-$l3 = ($l3 + 112) & 0xFFFFFFFF;
+F2392::run($l3);
+$l3 = ($l3 + 608) & 0xFFFFFFFF;
 continue 1;
 }
 B7:

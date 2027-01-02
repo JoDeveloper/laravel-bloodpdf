@@ -1,17 +1,32 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1882 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
-$l0 = (namespace\f74($l0, 72, 2305838011));
-namespace\__storeI64($l0 + 4, 0);
-namespace\__storeI32($l0, 1098060);
-namespace\__storeI64($l0 + 12, 0);
-namespace\__storeI32($l0 + 20, 0);
-namespace\__storeI328($l0 + 64, 0);
-namespace\__storeI64($l0 + 56, 0);
-namespace\__storeF64($l0 + 48, $l3);
-namespace\__storeF64($l0 + 40, $l4);
-namespace\__storeF64($l0 + 32, $l2);
-namespace\__storeF64($l0 + 24, $l1);
+public static function run($l0) {
+$t1 = ((namespace\__loadI328U($l0)) + 4294967287) & 0xFFFFFFFF;
+if ($t1 === 0) { goto B9; } elseif ($t1 === 1) { goto B1; } elseif ($t1 === 2) { goto B1; } elseif ($t1 === 3) { goto B1; } elseif ($t1 === 4) { goto B8; } elseif ($t1 === 5) { goto B7; } elseif ($t1 === 6) { goto B1; } elseif ($t1 === 7) { goto B1; } elseif ($t1 === 8) { goto B1; } elseif ($t1 === 9) { goto B1; } elseif ($t1 === 10) { goto B6; } elseif ($t1 === 11) { goto B5; } elseif ($t1 === 12) { goto B4; } elseif ($t1 === 13) { goto B1; } elseif ($t1 === 14) { goto B1; } elseif ($t1 === 15) { goto B3; } elseif ($t1 === 16) { goto B2; } else { goto B1; }
+B9:
+F2443::run(($l0 + 16) & 0xFFFFFFFF);
+return;
+B8:
+F2263::run(($l0 + 8) & 0xFFFFFFFF);
+return;
+B7:
+F3204::run(($l0 + 8) & 0xFFFFFFFF);
+return;
+B6:
+F1630::run(($l0 + 104) & 0xFFFFFFFF);
+return;
+B5:
+F1630::run(($l0 + 160) & 0xFFFFFFFF);
+return;
+B4:
+F1630::run(($l0 + 104) & 0xFFFFFFFF);
+return;
+B3:
+F2087::run(($l0 + 8) & 0xFFFFFFFF);
+return;
+B2:
+F1499::run(($l0 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

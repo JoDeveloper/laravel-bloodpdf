@@ -60,6 +60,33 @@ final class NativeRuntime
                 throw new RenderException('Invalid BloodPDF print settings.');
             }
 
+            if ($options->pdfStandard !== null || $options->lang !== null || $options->title !== null
+                || $options->author !== null || $options->creationDate !== null) {
+                $document = [
+                    ...$engine->input($options->pdfStandard ?? ''),
+                    ...$engine->input($options->lang ?? ''),
+                    ...$engine->input($options->title ?? ''),
+                    ...$engine->input($options->author ?? ''),
+                    ...$engine->input($options->creationDate ?? ''),
+                ];
+                if ($engine->call('configure_document', ...$document) !== 0) {
+                    throw new RenderException('Invalid BloodPDF document settings.');
+                }
+            }
+
+            foreach ($options->attachments as $attachment) {
+                if ($engine->call(
+                    'attach',
+                    ...$engine->input($attachment['name']),
+                    ...$engine->input($attachment['mime']),
+                    ...$engine->input($attachment['relationship']),
+                    ...$engine->input($attachment['description']),
+                    ...$engine->input($attachment['bytes']),
+                ) !== 0) {
+                    throw new RenderException('Could not attach the file to the PDF.');
+                }
+            }
+
             foreach ($fonts as ['family' => $family, 'path' => $path]) {
                 // Never let an explicitly registered font open a PHP stream wrapper.
                 if (str_contains($path, '://') || ! is_file($path) || ! is_readable($path)) {

@@ -2,7 +2,7 @@
 
 The Composer package ships generated PHP. Only maintainers need this toolchain. Rebuild after changing the embedded engine, worker parsers, chart renderer or WOFF2 decoder.
 
-Use a Unix shell with Blood 0.0.29, LLVM 23 (including `llvm-dis` and `llc`), Rust with `rust-lld` and the `wasm32-unknown-unknown` target, Git, Python 3 and PHP 8.3 or later. The release build used Rust 1.100.1. Run these commands from the repository root.
+Use a Unix shell with Blood 0.0.30, LLVM 23 (including `llvm-dis` and `llc`), Rust with `rust-lld` and the `wasm32-unknown-unknown` target, Git, Python 3 and PHP 8.3 or later. The release build used Rust 1.100.1. Run these commands from the repository root.
 
 ```sh
 # PDF and chart engine

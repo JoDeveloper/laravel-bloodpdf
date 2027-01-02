@@ -1,8 +1,11 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1075 {
-public static function run($l0) {
-$l0 = (namespace\f63(1241424, $l0));
-return (($l0 < 16)) ? $l0 : 16;
+public static function run($l0, $l1) {
+F902::run($l0, 13);
+$l0 = (namespace\f69($l0, 24, 2006330947));
+namespace\__storeI64($l0 + 16, (namespace\__loadI64($l1 + 16)));
+namespace\__storeI64($l0 + 8, (namespace\__loadI64($l1 + 8)));
+namespace\__storeI64($l0, (namespace\__loadI64($l1)));
 }
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Upgrade all five native workers, the PHP renderer and the playground to [BloodPDF 1.8.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.2) with Blood 0.0.30. The engine updates table pagination and layout, and the reviewed PHP translator shortcuts were updated for the new compiler. Existing table fast paths and PDF output were re-verified.
+- Add `pdfStandard()`, `lang()`, `title()`, `author()`, `creationDate()` and `attach()` for PDF/A-2, PDF/A-3, PDF/UA-1, document metadata and Factur-X, ZUGFeRD or XRechnung electronic invoices. The native worker and the PHP renderer produce identical files. See [PDF standards, metadata and attachments](docs/rendering.md#pdf-standards-metadata-and-attachments).
 - Reuse one HTTPS connection cache for remote route assets. Files from the same allowed host skip a new TCP and TLS handshake after the first transfer. See [remote route assets](benchmarks/README.md#remote-route-assets).
 - Reuse the bundled worker for documents with headers, footers or registered fonts. Matching templates and unchanged font files share the scoped worker and restart it when they change, instead of starting a process for every export. On an Apple M4, an 8-item invoice with a page-number footer fell from 3.60 ms to 0.23 ms per export. See [templates and fonts on the reused worker](benchmarks/README.md#templates-and-fonts-on-the-reused-worker).
 

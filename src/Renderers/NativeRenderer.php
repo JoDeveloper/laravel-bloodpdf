@@ -48,6 +48,7 @@ final class NativeRenderer
     public function render(string $html, RenderOptions $options): string
     {
         $options->validateDimensions();
+        $options->validateMetadata();
         $this->validateFonts($options->fonts);
         InlineImages::check($html, $options->headerHtml, $options->footerHtml);
 
@@ -65,12 +66,13 @@ final class NativeRenderer
     public function renderBatch(iterable $documents, RenderOptions $options, bool $prepare = false): Generator
     {
         $options->validateDimensions();
+        $options->validateMetadata();
         $this->validateFonts($options->fonts);
 
         if ($this->nativeBinary() === null) {
             $offset = 0;
             $template = null;
-            $prepare = $prepare && ! $options->tagged && $options->headerHtml === null && $options->footerHtml === null
+            $prepare = $prepare && $this->directOptions($options)
                 && $options->fonts === [] && $this->fonts === [];
             $render = fn (string $input): array => $this->phpOutput($input, $options);
             foreach ($documents as $key => $html) {
@@ -187,6 +189,14 @@ final class NativeRenderer
         return $this->completeDocument($pdf, $warnings, $index, $key);
     }
 
+    /** Options that the direct PHP table renderer and numeric templates support. */
+    private function directOptions(RenderOptions $options): bool
+    {
+        return ! $options->tagged && $options->headerHtml === null && $options->footerHtml === null
+            && $options->pdfStandard === null && $options->lang === null && $options->title === null
+            && $options->author === null && $options->creationDate === null && $options->attachments === [];
+    }
+
     /** @return array{string, list<string>} */
     private function phpOutput(string $html, RenderOptions $options): array
     {
@@ -194,7 +204,7 @@ final class NativeRenderer
         $margin = $this->marginArgument($options);
         if (PHP_INT_SIZE >= 8 && ($paper === null || $paper === 'A4') && ! $options->landscape
             && $options->preferCssPageSize !== false && ! $options->precisePaperSize && $options->scale === null
-            && ! $options->tagged && $options->headerHtml === null && $options->footerHtml === null
+            && $this->directOptions($options)
             && $this->fonts === [] && $options->fonts === [] && str_contains($html, '<table>')) {
             $pdf = TableRenderer::render($html, hrtime(true) + $this->timeout * 1_000_000_000);
             if ($pdf !== null) {
@@ -316,6 +326,19 @@ final class NativeRenderer
             $arguments[] = '--tagged';
         }
 
+        foreach ([
+            'pdfStandard' => '--pdf-standard',
+            'lang' => '--lang',
+            'title' => '--title',
+            'author' => '--author',
+            'creationDate' => '--creation-date',
+        ] as $option => $flag) {
+            if ($options->{$option} !== null) {
+                $arguments[] = $flag;
+                $arguments[] = $options->{$option};
+            }
+        }
+
         if ($options->scale !== null) {
             $arguments[] = '--scale';
             $arguments[] = $this->formatNumber($options->scale);
@@ -345,7 +368,7 @@ final class NativeRenderer
             $arguments[] = $font['family'].'='.$font['path'];
         }
 
-        // Send templates once per process. Keep private HTML out of command lines.
+        // Send templates and attachments once per process. Keep private HTML out of command lines.
         $prefix = '';
         if ($options->headerHtml !== null || $options->footerHtml !== null) {
             $arguments[] = '--templates';
@@ -355,6 +378,23 @@ final class NativeRenderer
                     throw new InvalidArgumentException('Native headers and footers must each be smaller than 4 GiB.');
                 }
                 $prefix .= pack('N', strlen($template)).$template;
+            }
+        }
+
+        if ($options->attachments !== []) {
+            $arguments[] = '--attachments';
+            $arguments[] = (string) count($options->attachments);
+            foreach ($options->attachments as $attachment) {
+                foreach ([$attachment['name'], $attachment['mime'], $attachment['relationship'], $attachment['description']] as $field) {
+                    if (strlen($field) > 0xFFFFFFFF) {
+                        throw new InvalidArgumentException('Attachment fields must be smaller than 4 GiB.');
+                    }
+                    $prefix .= pack('N', strlen($field)).$field;
+                }
+                if (strlen($attachment['bytes']) > 0xFFFFFFFF) {
+                    throw new InvalidArgumentException('Attachments must be smaller than 4 GiB.');
+                }
+                $prefix .= pack('N', strlen($attachment['bytes'])).$attachment['bytes'];
             }
         }
 

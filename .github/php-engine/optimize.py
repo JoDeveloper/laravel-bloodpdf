@@ -159,11 +159,11 @@ function __fill(string &$M, int $d, int $v, int $n): void
 # the complete translations together, including the two trim boundary scans.
 # A changed helper or call target disables the shortcuts for the whole group.
 SHORT_STRINGS = {
-    '22556946d7504afa7c2f1013abdea34c8d91f84343d0d1d45bd525f152901937': 'trim',
-    '3abe97bb46b3e4503dba5d291cca52994b9e986d4c51f62a5c2dd3ff31fe46a8': 'trim_start',
-    '885a0b231ea436e90b2ff45af807d1a7111a62ba68dfa4dd1fdc79254296e2ea': 'trim_end',
-    '8101aaabc7e1bcf921598d689579add85fe56b7b3932cc9e10692119fae3457d': 'pack',
-    '785c17871279a2cfba940131966d75c453181241d07ff3b2875c7fd977579cce': 'lower',
+    '55f92e9daec62bde6f591243eed63916f83066c3f6e8b38fdc11cbf5bfbcf821': 'trim',
+    'dbc714ac35757b877136073038ef74ece3e817a865f1127c0c7f2b85d86b0c3e': 'trim_start',
+    '19f68c97cc9dc18a6e9aa20feb02a472c96367c946084856ed15cd3a5c3f8b8b': 'trim_end',
+    'de6760cd9c8479c899caaf8a8a92775a136f63d92934f93fbfd0e2aa255ddbd0': 'pack',
+    'eac091db77ffdd108eb10d6ac968b4a5e26d90de4f1300a0ff5bbef81d3a8084': 'lower',
 }
 
 
@@ -219,11 +219,17 @@ INITIALIZE_HANDLES_V18 = 'ff96fddf3199e6c87bf534c91ee99bbde1eceb845e9949949ab879
 PACKED_STR_IDX_V18 = '5e45df187540c72d2846c403a4e4fdb72c4f6bc19e54f18982746dbd1fc3b570'
 BUFFER_PUSH_SLOT = '4295461691f922b07d655b283f14039e8c3d4bbc343f535a820dd1eff4e701f1'
 BUFFER_PUSH_SLOT_ALIGNED = 'a74879a7d680c0144a71bfbfb9169cb943c96833f0d7124e767c1b86eba9b5fe'
+INITIALIZE_HANDLES_V030 = '4f6ecaf2182f2c5b57aa19b49974af73a6ecd224c5f5c80e5d8ab5d061293423'
+# Blood 0.0.30 push slots call the growth helper directly.
+BUFFER_PUSH_SLOT_V030 = (
+    '70329342a0e128a04fd1041f78f1344fdc05fd95f0750eaed0ded77df62c4d39',
+    '1109b97e2b502b1e8814053a060683a6f7421d1d89bd92edff21565ec2c266fb',
+)
 
 
 def optimize_body(args, body):
     digest = sha256(f"{args}) {{\n{body}".encode()).hexdigest()
-    if digest in (BUFFER_PUSH_SLOT, BUFFER_PUSH_SLOT_ALIGNED):
+    if digest in (BUFFER_PUSH_SLOT, BUFFER_PUSH_SLOT_ALIGNED) or digest in BUFFER_PUSH_SLOT_V030:
         # A wasm32 buffer holds a pointer, padding, u64 length and u64 capacity.
         # Read the header once. For small in-capacity pushes the high word of
         # the length stays zero and the address calculation fits a PHP integer.
@@ -270,11 +276,11 @@ def optimize_body(args, body):
     if digest == INITIALIZE_HANDLES:
         # Coalesce the allocator's 8192 zero stores. Preserve the terminating
         # iteration and check the deadline once per 64 KiB, as in the loop.
-        return body.replace("""__storeI64($l7, 0);
-$l7 = ($l7 + 8) & 0xFFFFFFFF;
-$l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l7, 0, 65536);
+        return body.replace("""__storeI64($l8, 0);
+$l8 = ($l8 + 8) & 0xFFFFFFFF;
+$l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l8, 0, 65536);
 __deadline();
-$l7 += 65536;
+$l8 += 65536;
 $l3 = 65536;""")
     if digest == INITIALIZE_HANDLES_V18:
         # Blood 0.0.29 moved the native handle arena to a helper with the
@@ -284,5 +290,14 @@ $l8 = ($l8 + 8) & 0xFFFFFFFF;
 $l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l8, 0, 65536);
 __deadline();
 $l8 += 65536;
+$l3 = 65536;""")
+    if digest == INITIALIZE_HANDLES_V030:
+        # Blood 0.0.30 lays out the same 64 KiB zeroing loop with the arena
+        # pointer in $l7 and the counter in $l3.
+        return body.replace("""__storeI64($l7, 0);
+$l7 = ($l7 + 8) & 0xFFFFFFFF;
+$l3 = __add64($l3, 8);""", """__fill($__bloodpdfEngineM, $l7, 0, 65536);
+__deadline();
+$l7 += 65536;
 $l3 = 65536;""")
     return body

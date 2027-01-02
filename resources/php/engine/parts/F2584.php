@@ -1,48 +1,27 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2584 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
+public static function run($l0, $l1, $l2, $l3, $l4) {
 $l5 = 0;
-$l6 = 0;
-$l2 = 0;
-if ((($l1 === 0))) { goto B8; }
-$l2 = 0;
-$l3 = 0;
-if ((((namespace\__loadI32(0 + 1298112)) !== 2))) { goto B7; }
-$l4 = (namespace\__loadI64(0 + 1298120));
-if (((((int)(($l4 === 0))) === 0))) { goto B16; }
-$l2 = 0;
-goto B8;
-B16:
-$l2 = 0;
-$l3 = 0;
-$l5 = ($l4 & 0xFFFFFFFF);
-if ((((namespace\__loadI64((($l5 + 56) & 0xFFFFFFFF))) !== 5210476010630239282))) { goto B7; }
-$l2 = 0;
-$l3 = (namespace\__loadI64((($l5 + 16) & 0xFFFFFFFF)));
-$l6 = (namespace\__loadI64((($l5 + 24) & 0xFFFFFFFF)));
-$l1 = (F2585::run($l1, $l3, $l6));
-if ((($l1 !== 0))) { goto B31; }
-$l1 = (F2585::run(0, $l3, $l6));
-B31:
-$l6 = $l1 & 65535;
-if ((($l6 === 0))) { goto B8; }
-$l3 = 0;
-if (((($l1 & 68719411200) === 0))) { goto B7; }
-$l2 = 0;
-$l3 = 0;
-$t14 = namespace\__loadI64(0 + 1298128);
-if ((!(($l6 ^ \PHP_INT_MIN) < ($t14 ^ \PHP_INT_MIN)))) { goto B7; }
-$l3 = (($l1 >> 16) & 281474976710655);
-$l2 = namespace\__add64(($l6 << (6 & 63)), $l4);
-goto B7;
-B8:
-$l3 = 0;
-B7:
-namespace\__storeI64($l0, $l2);
-namespace\__storeI64($l0 + 8, $l3);
+$l7 = 0;
+$l8 = 0;
+$l5 = 0;
+$l6 = (\is_int($v64 = $l2 + 2) ? $v64 : namespace\__add64($l2, 2));
+if (((($l4 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B4; }
+if (((($l1 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B4; }
+$t2 = namespace\f720($l0, $l1, $l2);
+if ((!namespace\__ltu64($l3, ($t2 & 65535)))) { goto B4; }
+$l6 = namespace\__add64(($l3 << (2 & 63)), $l6);
+$l3 = (\is_int($v64 = $l6 + 4) ? $v64 : namespace\__add64($l6, 4));
+if (((($l4 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B4; }
+if (((($l1 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B4; }
+$l7 = (namespace\f720($l0, $l1, $l6));
+$l8 = (namespace\f720($l0, $l1, (\is_int($v64 = $l6 + 2) ? $v64 : namespace\__add64($l6, 2))));
+if (((($l8 & 65535) === 0))) { goto B4; }
+$l1 = (F2585::run($l0, $l1, namespace\__add64($l2, ($l8 & 65535)), $l4));
+if (((($l1 & 255) !== 1))) { goto B4; }
+$l5 = ((($l1 & 281474976645120) | ($l7 & 65535)) << (16 & 63)) | 1;
+B4:
+return $l5;
 }
 }

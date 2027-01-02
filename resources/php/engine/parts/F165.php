@@ -1,20 +1,26 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F165 {
-public static function run($l0, $l1) {
+public static function run($l0) {
+global $__bloodpdfEngineTicks;
 $l2 = 0;
-$l2 = 0;
-$t0 = namespace\__loadI328U($l0 + 16);
-$t1 = namespace\__loadI328U($l1 + 16);
-if ((($t0 !== $t1))) { goto B3; }
-$t3 = namespace\__loadF64($l0);
-$t4 = namespace\__loadF64($l1);
-if ((($t3 != $t4))) { goto B3; }
-$t6 = namespace\__loadF64($l0 + 8);
-$t7 = namespace\__loadF64($l1 + 8);
-if ((($t6 != $t7))) { goto B3; }
-$l2 = 1;
+$l1 = (namespace\__loadI64($l0 + 8));
+if ((($l1 === 0))) { goto B4; }
+if ((((namespace\__loadI64($l0 + 16)) === 0))) { goto B3; }
+$l2 = (namespace\__loadI32($l0));
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l1 === 0))) { goto B14; }
+$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
+namespace\f64($l2);
+$l2 = ($l2 + 48) & 0xFFFFFFFF;
+continue 1;
+}
+B14:
+namespace\__storeI64($l0 + 8, 0);
+B4:
+return;
 B3:
-return $l2;
+namespace\__zero24($l0);
 }
 }

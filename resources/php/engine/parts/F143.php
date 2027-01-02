@@ -1,45 +1,28 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F143 {
-public static function run($l0, $l1, $l2) {
-$l3 = 0.0;
-$l4 = 0.0;
-$l6 = 0.0;
-$l7 = 0.0;
-$l3 = 0.0;
-$l4 = 0.0;
-$l5 = (namespace\f253(($l1 + 1688) & 0xFFFFFFFF, $l2));
-if (((((int)(($l5 >= (0.0)))) === 0))) { goto B7; }
-$l4 = $l5;
-if ((($l5 != (0.0)))) { goto B7; }
-$l4 = 0.0;
+public static function run($l0, $l1) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+global $__bloodpdfEngineG0;
+$l3 = 0;
+$l4 = 0;
+$l2 = ($__bloodpdfEngineG0 - 704) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+if (($addr = $l0 + 92) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l3 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
+if ((($l3 !== 4294967295))) { goto B7; }
+if (($addr = $l1 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l4 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
+F535::run(($l2 + 8) & 0xFFFFFFFF);
+$t3 = namespace\f69($l1, 696, 2699387437);
+namespace\__copy($__bloodpdfEngineM, $t3, ($l2 + 8) & 0xFFFFFFFF, 696);
+namespace\__storeI6432($l0 + 92, $l4);
+$l4 = $l4 & 4294967295;
+goto B6;
 B7:
-$l5 = (namespace\f253(($l1 + 1712) & 0xFFFFFFFF, $l2));
-if (((((int)(($l5 >= (0.0)))) === 0))) { goto B17; }
-$l3 = $l5;
-if ((($l5 != (0.0)))) { goto B17; }
-$l3 = 0.0;
-B17:
-$l5 = 0.0;
-$l6 = 0.0;
-$l7 = (namespace\f253(($l1 + 1736) & 0xFFFFFFFF, $l2));
-if (((((int)(($l7 >= (0.0)))) === 0))) { goto B29; }
-$l6 = $l7;
-if ((($l7 != (0.0)))) { goto B29; }
-$l6 = 0.0;
-B29:
-$l2 = (namespace\f253(($l1 + 1760) & 0xFFFFFFFF, $l2));
-if (((((int)(($l2 >= (0.0)))) === 0))) { goto B39; }
-$l5 = $l2;
-if ((($l2 != (0.0)))) { goto B39; }
-$l5 = 0.0;
-B39:
-$l2 = (F662::run($l6));
-$l3 = (F662::run($l3));
-$l4 = (F662::run($l4));
-namespace\__storeF64($l0 + 24, (F662::run($l5)));
-namespace\__storeF64($l0 + 16, $l2);
-namespace\__storeF64($l0 + 8, $l3);
-namespace\__storeF64($l0, $l4);
+$l4 = $l3;
+B6:
+$__bloodpdfEngineG0 = ($l2 + 704) & 0xFFFFFFFF;
+return $l4;
 }
 }

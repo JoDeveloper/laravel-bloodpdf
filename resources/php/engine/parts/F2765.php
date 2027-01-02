@@ -1,44 +1,253 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2765 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-if ((((int)(($l1 != $l1))) | ((int)(($l0 != $l0))))) { goto B3; }
-$l2 = \unpack('q', \pack('e', $l0))[1];
-if (((((int)(($l1 > (0.0)))) === 0))) { goto B7; }
-if ((($l1 != (INF)))) { goto B11; }
-if ((((\abs($l0)) == (INF)))) { goto B10; }
-B11:
-$s0 = (F2764::run(namespace\__fdiv($l0, $l1)));
-return $s0;
-B10:
-$s0 = (($l2 > -1)) ? (0.7853981633974483) : (-0.7853981633974483);
-return $s0;
-B7:
-if ((($l1 < (0.0)))) { goto B2; }
-if ((($l0 != (0.0)))) { goto B26; }
-$l3 = (int)(($l2 > -1));
-$s0 = (((\unpack('q', \pack('e', $l1))[1]) < 0)) ? (($l3) ? (3.141592653589793) : (-3.141592653589793)) : (($l3) ? (0.0) : (-0.0));
-return $s0;
-B26:
-$s0 = (($l2 > -1)) ? (1.5707963267948966) : (-1.5707963267948966);
+public static function run($l0, $l1, $l2, $l3) {
+$l4 = 0;
+$l5 = 0;
+if ((($l1 === $l3))) { goto B3; }
+$s0 = 0;
 return $s0;
 B3:
-$s0 = $l0 + $l1;
+if ((((16 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B9; }
+if ((!((7 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B12; }
+$t3 = namespace\__loadI64($l0);
+$t4 = namespace\__loadI64($l2);
+$l4 = ((($l1 & 0xFFFFFFFF)) + 4294967288) & 0xFFFFFFFF;
+$t5 = namespace\__loadI64((($l0 + $l4) & 0xFFFFFFFF));
+$t6 = namespace\__loadI64((($l2 + $l4) & 0xFFFFFFFF));
+$s0 = ((int)(($t3 === $t4))) & ((int)(($t5 === $t6)));
 return $s0;
-B2:
-if ((($l1 != (-INF)))) { goto B41; }
-if ((((\abs($l0)) == (INF)))) { goto B40; }
-B41:
-$l1 = (F2764::run(namespace\__fdiv($l0, $l1)));
-if ((($l2 > -1))) { goto B39; }
-$s0 = $l1 + (-3.141592653589793);
+B12:
+if (((($l1 ^ \PHP_INT_MIN) < (4 ^ \PHP_INT_MIN)))) { goto B23; }
+$t8 = namespace\__loadI32($l0);
+$t9 = namespace\__loadI32($l2);
+$l4 = ((($l1 & 0xFFFFFFFF)) + 4294967292) & 0xFFFFFFFF;
+$t10 = namespace\__loadI32((($l0 + $l4) & 0xFFFFFFFF));
+$t11 = namespace\__loadI32((($l2 + $l4) & 0xFFFFFFFF));
+$s0 = ((int)(($t8 === $t9))) & ((int)(($t10 === $t11)));
 return $s0;
-B40:
-$s0 = (($l2 > -1)) ? (2.356194490192345) : (-2.356194490192345);
+B23:
+if (((((int)(($l1 === 0))) === 0))) { goto B34; }
+$s0 = 1;
 return $s0;
-B39:
-return $l1 + (3.141592653589793);
+B34:
+$t13 = namespace\__loadI328U($l0);
+$t14 = namespace\__loadI328U($l2);
+$l4 = (((($l1 >> 1) & 9223372036854775807)) & 0xFFFFFFFF);
+$t15 = namespace\__loadI328U((($l0 + $l4) & 0xFFFFFFFF));
+$t16 = namespace\__loadI328U((($l2 + $l4) & 0xFFFFFFFF));
+$l4 = ((($l1 & 0xFFFFFFFF)) + 4294967295) & 0xFFFFFFFF;
+$t17 = namespace\__loadI328U((($l0 + $l4) & 0xFFFFFFFF));
+$t18 = namespace\__loadI328U((($l2 + $l4) & 0xFFFFFFFF));
+$s0 = (((int)(($t13 === $t14))) & ((int)(($t15 === $t16)))) & ((int)(($t17 === $t18)));
+return $s0;
+B9:
+if (((($l1 ^ \PHP_INT_MIN) < (33 ^ \PHP_INT_MIN)))) { goto B51; }
+if (((($l1 ^ \PHP_INT_MIN) < (65 ^ \PHP_INT_MIN)))) { goto B54; }
+$s0 = (F2773::run($l0, $l1, $l2, $l1));
+return $s0;
+B54:
+$t22 = namespace\__loadI328U($l0);
+$t23 = namespace\__loadI328U($l2);
+$l5 = ((($l1 & 0xFFFFFFFF)) + 4294967264) & 0xFFFFFFFF;
+$l4 = ($l0 + $l5) & 0xFFFFFFFF;
+$t24 = namespace\__loadI328U($l4);
+$l5 = ($l2 + $l5) & 0xFFFFFFFF;
+$t25 = namespace\__loadI328U($l5);
+$t26 = namespace\__loadI328U($l0 + 16);
+$t27 = namespace\__loadI328U($l2 + 16);
+$t28 = namespace\__loadI328U($l4 + 16);
+$t29 = namespace\__loadI328U($l5 + 16);
+$t30 = namespace\__loadI328U($l0 + 1);
+$t31 = namespace\__loadI328U($l2 + 1);
+$t32 = namespace\__loadI328U($l4 + 1);
+$t33 = namespace\__loadI328U($l5 + 1);
+$t34 = namespace\__loadI328U($l0 + 17);
+$t35 = namespace\__loadI328U($l2 + 17);
+$t36 = namespace\__loadI328U($l4 + 17);
+$t37 = namespace\__loadI328U($l5 + 17);
+$t38 = namespace\__loadI328U($l0 + 2);
+$t39 = namespace\__loadI328U($l2 + 2);
+$t40 = namespace\__loadI328U($l4 + 2);
+$t41 = namespace\__loadI328U($l5 + 2);
+$t42 = namespace\__loadI328U($l0 + 18);
+$t43 = namespace\__loadI328U($l2 + 18);
+$t44 = namespace\__loadI328U($l4 + 18);
+$t45 = namespace\__loadI328U($l5 + 18);
+$t46 = namespace\__loadI328U($l0 + 3);
+$t47 = namespace\__loadI328U($l2 + 3);
+$t48 = namespace\__loadI328U($l4 + 3);
+$t49 = namespace\__loadI328U($l5 + 3);
+$t50 = namespace\__loadI328U($l0 + 19);
+$t51 = namespace\__loadI328U($l2 + 19);
+$t52 = namespace\__loadI328U($l4 + 19);
+$t53 = namespace\__loadI328U($l5 + 19);
+$t54 = namespace\__loadI328U($l0 + 4);
+$t55 = namespace\__loadI328U($l2 + 4);
+$t56 = namespace\__loadI328U($l4 + 4);
+$t57 = namespace\__loadI328U($l5 + 4);
+$t58 = namespace\__loadI328U($l0 + 20);
+$t59 = namespace\__loadI328U($l2 + 20);
+$t60 = namespace\__loadI328U($l4 + 20);
+$t61 = namespace\__loadI328U($l5 + 20);
+$t62 = namespace\__loadI328U($l0 + 5);
+$t63 = namespace\__loadI328U($l2 + 5);
+$t64 = namespace\__loadI328U($l4 + 5);
+$t65 = namespace\__loadI328U($l5 + 5);
+$t66 = namespace\__loadI328U($l0 + 21);
+$t67 = namespace\__loadI328U($l2 + 21);
+$t68 = namespace\__loadI328U($l4 + 21);
+$t69 = namespace\__loadI328U($l5 + 21);
+$t70 = namespace\__loadI328U($l0 + 6);
+$t71 = namespace\__loadI328U($l2 + 6);
+$t72 = namespace\__loadI328U($l4 + 6);
+$t73 = namespace\__loadI328U($l5 + 6);
+$t74 = namespace\__loadI328U($l0 + 22);
+$t75 = namespace\__loadI328U($l2 + 22);
+$t76 = namespace\__loadI328U($l4 + 22);
+$t77 = namespace\__loadI328U($l5 + 22);
+$t78 = namespace\__loadI328U($l0 + 7);
+$t79 = namespace\__loadI328U($l2 + 7);
+$t80 = namespace\__loadI328U($l4 + 7);
+$t81 = namespace\__loadI328U($l5 + 7);
+$t82 = namespace\__loadI328U($l0 + 23);
+$t83 = namespace\__loadI328U($l2 + 23);
+$t84 = namespace\__loadI328U($l4 + 23);
+$t85 = namespace\__loadI328U($l5 + 23);
+$t86 = namespace\__loadI328U($l0 + 8);
+$t87 = namespace\__loadI328U($l2 + 8);
+$t88 = namespace\__loadI328U($l4 + 8);
+$t89 = namespace\__loadI328U($l5 + 8);
+$t90 = namespace\__loadI328U($l0 + 24);
+$t91 = namespace\__loadI328U($l2 + 24);
+$t92 = namespace\__loadI328U($l4 + 24);
+$t93 = namespace\__loadI328U($l5 + 24);
+$t94 = namespace\__loadI328U($l0 + 9);
+$t95 = namespace\__loadI328U($l2 + 9);
+$t96 = namespace\__loadI328U($l4 + 9);
+$t97 = namespace\__loadI328U($l5 + 9);
+$t98 = namespace\__loadI328U($l0 + 25);
+$t99 = namespace\__loadI328U($l2 + 25);
+$t100 = namespace\__loadI328U($l4 + 25);
+$t101 = namespace\__loadI328U($l5 + 25);
+$t102 = namespace\__loadI328U($l0 + 10);
+$t103 = namespace\__loadI328U($l2 + 10);
+$t104 = namespace\__loadI328U($l4 + 10);
+$t105 = namespace\__loadI328U($l5 + 10);
+$t106 = namespace\__loadI328U($l0 + 26);
+$t107 = namespace\__loadI328U($l2 + 26);
+$t108 = namespace\__loadI328U($l4 + 26);
+$t109 = namespace\__loadI328U($l5 + 26);
+$t110 = namespace\__loadI328U($l0 + 11);
+$t111 = namespace\__loadI328U($l2 + 11);
+$t112 = namespace\__loadI328U($l4 + 11);
+$t113 = namespace\__loadI328U($l5 + 11);
+$t114 = namespace\__loadI328U($l0 + 27);
+$t115 = namespace\__loadI328U($l2 + 27);
+$t116 = namespace\__loadI328U($l4 + 27);
+$t117 = namespace\__loadI328U($l5 + 27);
+$t118 = namespace\__loadI328U($l0 + 12);
+$t119 = namespace\__loadI328U($l2 + 12);
+$t120 = namespace\__loadI328U($l4 + 12);
+$t121 = namespace\__loadI328U($l5 + 12);
+$t122 = namespace\__loadI328U($l0 + 28);
+$t123 = namespace\__loadI328U($l2 + 28);
+$t124 = namespace\__loadI328U($l4 + 28);
+$t125 = namespace\__loadI328U($l5 + 28);
+$t126 = namespace\__loadI328U($l0 + 13);
+$t127 = namespace\__loadI328U($l2 + 13);
+$t128 = namespace\__loadI328U($l4 + 13);
+$t129 = namespace\__loadI328U($l5 + 13);
+$t130 = namespace\__loadI328U($l0 + 29);
+$t131 = namespace\__loadI328U($l2 + 29);
+$t132 = namespace\__loadI328U($l4 + 29);
+$t133 = namespace\__loadI328U($l5 + 29);
+$t134 = namespace\__loadI328U($l0 + 14);
+$t135 = namespace\__loadI328U($l2 + 14);
+$t136 = namespace\__loadI328U($l4 + 14);
+$t137 = namespace\__loadI328U($l5 + 14);
+$t138 = namespace\__loadI328U($l0 + 30);
+$t139 = namespace\__loadI328U($l2 + 30);
+$t140 = namespace\__loadI328U($l4 + 30);
+$t141 = namespace\__loadI328U($l5 + 30);
+$t142 = namespace\__loadI328U($l0 + 15);
+$t143 = namespace\__loadI328U($l2 + 15);
+$t144 = namespace\__loadI328U($l4 + 15);
+$t145 = namespace\__loadI328U($l5 + 15);
+$t146 = namespace\__loadI328U($l0 + 31);
+$t147 = namespace\__loadI328U($l2 + 31);
+$t148 = namespace\__loadI328U($l4 + 31);
+$t149 = namespace\__loadI328U($l5 + 31);
+$s0 = (int)(((F2686::run((((int)(($t22 !== $t23))) | ((int)(($t24 !== $t25)))) | (((int)(($t26 !== $t27))) | ((int)(($t28 !== $t29)))), (((int)(($t30 !== $t31))) | ((int)(($t32 !== $t33)))) | (((int)(($t34 !== $t35))) | ((int)(($t36 !== $t37)))), (((int)(($t38 !== $t39))) | ((int)(($t40 !== $t41)))) | (((int)(($t42 !== $t43))) | ((int)(($t44 !== $t45)))), (((int)(($t46 !== $t47))) | ((int)(($t48 !== $t49)))) | (((int)(($t50 !== $t51))) | ((int)(($t52 !== $t53)))), (((int)(($t54 !== $t55))) | ((int)(($t56 !== $t57)))) | (((int)(($t58 !== $t59))) | ((int)(($t60 !== $t61)))), (((int)(($t62 !== $t63))) | ((int)(($t64 !== $t65)))) | (((int)(($t66 !== $t67))) | ((int)(($t68 !== $t69)))), (((int)(($t70 !== $t71))) | ((int)(($t72 !== $t73)))) | (((int)(($t74 !== $t75))) | ((int)(($t76 !== $t77)))), (((int)(($t78 !== $t79))) | ((int)(($t80 !== $t81)))) | (((int)(($t82 !== $t83))) | ((int)(($t84 !== $t85)))), (((int)(($t86 !== $t87))) | ((int)(($t88 !== $t89)))) | (((int)(($t90 !== $t91))) | ((int)(($t92 !== $t93)))), (((int)(($t94 !== $t95))) | ((int)(($t96 !== $t97)))) | (((int)(($t98 !== $t99))) | ((int)(($t100 !== $t101)))), (((int)(($t102 !== $t103))) | ((int)(($t104 !== $t105)))) | (((int)(($t106 !== $t107))) | ((int)(($t108 !== $t109)))), (((int)(($t110 !== $t111))) | ((int)(($t112 !== $t113)))) | (((int)(($t114 !== $t115))) | ((int)(($t116 !== $t117)))), (((int)(($t118 !== $t119))) | ((int)(($t120 !== $t121)))) | (((int)(($t122 !== $t123))) | ((int)(($t124 !== $t125)))), (((int)(($t126 !== $t127))) | ((int)(($t128 !== $t129)))) | (((int)(($t130 !== $t131))) | ((int)(($t132 !== $t133)))), (((int)(($t134 !== $t135))) | ((int)(($t136 !== $t137)))) | (((int)(($t138 !== $t139))) | ((int)(($t140 !== $t141)))), (((int)(($t142 !== $t143))) | ((int)(($t144 !== $t145)))) | (((int)(($t146 !== $t147))) | ((int)(($t148 !== $t149)))))) === 0));
+return $s0;
+B51:
+$t151 = namespace\__loadI328U($l0);
+$t152 = namespace\__loadI328U($l2);
+$l5 = ((($l1 & 0xFFFFFFFF)) + 4294967280) & 0xFFFFFFFF;
+$l4 = ($l0 + $l5) & 0xFFFFFFFF;
+$t153 = namespace\__loadI328U($l4);
+$l5 = ($l2 + $l5) & 0xFFFFFFFF;
+$t154 = namespace\__loadI328U($l5);
+$t155 = namespace\__loadI328U($l0 + 1);
+$t156 = namespace\__loadI328U($l2 + 1);
+$t157 = namespace\__loadI328U($l4 + 1);
+$t158 = namespace\__loadI328U($l5 + 1);
+$t159 = namespace\__loadI328U($l0 + 2);
+$t160 = namespace\__loadI328U($l2 + 2);
+$t161 = namespace\__loadI328U($l4 + 2);
+$t162 = namespace\__loadI328U($l5 + 2);
+$t163 = namespace\__loadI328U($l0 + 3);
+$t164 = namespace\__loadI328U($l2 + 3);
+$t165 = namespace\__loadI328U($l4 + 3);
+$t166 = namespace\__loadI328U($l5 + 3);
+$t167 = namespace\__loadI328U($l0 + 4);
+$t168 = namespace\__loadI328U($l2 + 4);
+$t169 = namespace\__loadI328U($l4 + 4);
+$t170 = namespace\__loadI328U($l5 + 4);
+$t171 = namespace\__loadI328U($l0 + 5);
+$t172 = namespace\__loadI328U($l2 + 5);
+$t173 = namespace\__loadI328U($l4 + 5);
+$t174 = namespace\__loadI328U($l5 + 5);
+$t175 = namespace\__loadI328U($l0 + 6);
+$t176 = namespace\__loadI328U($l2 + 6);
+$t177 = namespace\__loadI328U($l4 + 6);
+$t178 = namespace\__loadI328U($l5 + 6);
+$t179 = namespace\__loadI328U($l0 + 7);
+$t180 = namespace\__loadI328U($l2 + 7);
+$t181 = namespace\__loadI328U($l4 + 7);
+$t182 = namespace\__loadI328U($l5 + 7);
+$t183 = namespace\__loadI328U($l0 + 8);
+$t184 = namespace\__loadI328U($l2 + 8);
+$t185 = namespace\__loadI328U($l4 + 8);
+$t186 = namespace\__loadI328U($l5 + 8);
+$t187 = namespace\__loadI328U($l0 + 9);
+$t188 = namespace\__loadI328U($l2 + 9);
+$t189 = namespace\__loadI328U($l4 + 9);
+$t190 = namespace\__loadI328U($l5 + 9);
+$t191 = namespace\__loadI328U($l0 + 10);
+$t192 = namespace\__loadI328U($l2 + 10);
+$t193 = namespace\__loadI328U($l4 + 10);
+$t194 = namespace\__loadI328U($l5 + 10);
+$t195 = namespace\__loadI328U($l0 + 11);
+$t196 = namespace\__loadI328U($l2 + 11);
+$t197 = namespace\__loadI328U($l4 + 11);
+$t198 = namespace\__loadI328U($l5 + 11);
+$t199 = namespace\__loadI328U($l0 + 12);
+$t200 = namespace\__loadI328U($l2 + 12);
+$t201 = namespace\__loadI328U($l4 + 12);
+$t202 = namespace\__loadI328U($l5 + 12);
+$t203 = namespace\__loadI328U($l0 + 13);
+$t204 = namespace\__loadI328U($l2 + 13);
+$t205 = namespace\__loadI328U($l4 + 13);
+$t206 = namespace\__loadI328U($l5 + 13);
+$t207 = namespace\__loadI328U($l0 + 14);
+$t208 = namespace\__loadI328U($l2 + 14);
+$t209 = namespace\__loadI328U($l4 + 14);
+$t210 = namespace\__loadI328U($l5 + 14);
+$t211 = namespace\__loadI328U($l0 + 15);
+$t212 = namespace\__loadI328U($l2 + 15);
+$t213 = namespace\__loadI328U($l4 + 15);
+$t214 = namespace\__loadI328U($l5 + 15);
+return (int)(((F2686::run(((int)(($t151 !== $t152))) | ((int)(($t153 !== $t154))), ((int)(($t155 !== $t156))) | ((int)(($t157 !== $t158))), ((int)(($t159 !== $t160))) | ((int)(($t161 !== $t162))), ((int)(($t163 !== $t164))) | ((int)(($t165 !== $t166))), ((int)(($t167 !== $t168))) | ((int)(($t169 !== $t170))), ((int)(($t171 !== $t172))) | ((int)(($t173 !== $t174))), ((int)(($t175 !== $t176))) | ((int)(($t177 !== $t178))), ((int)(($t179 !== $t180))) | ((int)(($t181 !== $t182))), ((int)(($t183 !== $t184))) | ((int)(($t185 !== $t186))), ((int)(($t187 !== $t188))) | ((int)(($t189 !== $t190))), ((int)(($t191 !== $t192))) | ((int)(($t193 !== $t194))), ((int)(($t195 !== $t196))) | ((int)(($t197 !== $t198))), ((int)(($t199 !== $t200))) | ((int)(($t201 !== $t202))), ((int)(($t203 !== $t204))) | ((int)(($t205 !== $t206))), ((int)(($t207 !== $t208))) | ((int)(($t209 !== $t210))), ((int)(($t211 !== $t212))) | ((int)(($t213 !== $t214))))) === 0));
 }
 }

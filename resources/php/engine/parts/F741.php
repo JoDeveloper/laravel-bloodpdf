@@ -1,15 +1,18 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F741 {
-public static function run($l0) {
-$t0 = namespace\__loadI32($l0 + 80);
-$t1 = namespace\__loadI64($l0 + 88);
-$t2 = namespace\__loadI64($l0 + 96);
-F2703::run($t0, $t1, $t2);
-$t3 = namespace\__loadI32($l0 + 104);
-$t4 = namespace\__loadI64($l0 + 112);
-$t5 = namespace\__loadI64($l0 + 120);
-F2703::run($t3, $t4, $t5);
-F2952::run($l0);
+public static function run($l0, $l1) {
+$l2 = \abs($l1);
+if ((($l2 < (100000000.0)))) { goto B0; }
+if ((namespace\__ltu64(9218868437227405312, (\unpack('q', \pack('e', $l2))[1])))) { goto B5; }
+if ((($l2 != (INF)))) { goto B4; }
+B5:
+namespace\f95($l0, 48);
+return;
+B4:
+F937::run($l0, $l1, 1000.0, 1000, 100, 1);
+return;
+B0:
+F1702::run($l0, namespace\__sat_s64((($l1 * (1000.0)) + ((($l1 < (0.0))) ? (-0.5) : (0.5)))));
 }
 }

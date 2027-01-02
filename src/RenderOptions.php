@@ -36,6 +36,23 @@ final class RenderOptions
     /** @var list<array{family: string, path: string}> */
     public array $fonts = [];
 
+    public const PDF_STANDARDS = ['none', 'pdfa-2b', 'pdfa-2u', 'pdfa-2a', 'pdfa-3b', 'pdfa-3u', 'pdfa-3a', 'pdfua-1'];
+
+    public const ATTACHMENT_RELATIONSHIPS = ['data', 'source', 'alternative', 'supplement', 'unspecified'];
+
+    public ?string $pdfStandard = null;
+
+    public ?string $lang = null;
+
+    public ?string $title = null;
+
+    public ?string $author = null;
+
+    public ?string $creationDate = null;
+
+    /** @var list<array{name: string, bytes: string, mime: string, relationship: string, description: string}> */
+    public array $attachments = [];
+
     /** @return array{width: float, height: float, unit: string} */
     public static function parsePaperSize(string $size): array
     {
@@ -54,6 +71,36 @@ final class RenderOptions
         }
 
         return compact('width', 'height', 'unit');
+    }
+
+    public function validateMetadata(): void
+    {
+        if ($this->pdfStandard !== null && ! in_array($this->pdfStandard, self::PDF_STANDARDS, true)) {
+            throw new InvalidArgumentException('Unknown PDF standard. Use none, pdfa-2b, pdfa-2u, pdfa-2a, pdfa-3b, pdfa-3u, pdfa-3a or pdfua-1.');
+        }
+
+        if ($this->lang !== null && ! preg_match('/\A[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*\z/', $this->lang)) {
+            throw new InvalidArgumentException('Use a BCP-47 language tag such as en or de-DE.');
+        }
+
+        if ($this->creationDate !== null
+            && ! preg_match('/\A\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:?\d{2})?\z/', $this->creationDate)) {
+            throw new InvalidArgumentException('Use an ISO-8601 creation date such as 2026-12-31T10:00:00Z.');
+        }
+
+        $bytes = 0;
+        foreach ($this->attachments as $attachment) {
+            if (! is_string($attachment['name'] ?? null) || trim($attachment['name']) === ''
+                || ! is_string($attachment['mime'] ?? null) || trim($attachment['mime']) === ''
+                || ! in_array($attachment['relationship'] ?? null, self::ATTACHMENT_RELATIONSHIPS, true)
+                || ! is_string($attachment['description'] ?? null) || ! is_string($attachment['bytes'] ?? null)) {
+                throw new InvalidArgumentException('Invalid PDF attachment.');
+            }
+            $bytes += strlen($attachment['bytes']);
+        }
+        if (count($this->attachments) > 256 || $bytes > 16_777_216) {
+            throw new InvalidArgumentException('PDF attachments exceed the 16 MiB document limit.');
+        }
     }
 
     public function validateDimensions(): void

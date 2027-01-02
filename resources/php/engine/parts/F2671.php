@@ -1,21 +1,12 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2671 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5) {
-namespace\__storeI64($l3, $l4);
-$l3 = (F2720::run($l1, $l2, $l3, 1));
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l0 + 32, (namespace\__loadI64($l5)));
-namespace\__storeI64($l0 + 40, (namespace\__loadI64($l5 + 8)));
-$l2 = (namespace\__loadI64($l5 + 16));
-namespace\__storeI64($l0 + 48, $l2);
-$l5 = $l3 & 255;
-if ((($l2 > 0))) { goto B14; }
-if ((($l2 !== -5764607523034234880))) { goto B13; }
-B14:
-namespace\f73(($l0 + 32) & 0xFFFFFFFF);
-B13:
-namespace\__storeI328($l0 + 64, $l5);
-namespace\__storeI64($l0 + 56, $l4);
+public static function run($l0) {
+$l1 = (namespace\__loadI64(0 + 1298008));
+if ((($l1 !== -1))) { goto B1; }
+F24::run(15, $l0);
+namespace\__trap();
+B1:
+namespace\__storeI64(0 + 1298008, (\is_int($v64 = $l1 + 1) ? $v64 : namespace\__add64($l1, 1)));
 }
 }

@@ -1,32 +1,20 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F146 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+public static function run($l0, $l1, $l2, $l3) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-namespace\__storeI328($l0 + 103, 0);
-namespace\__storeI328($l0 + 102, $l1);
-namespace\__storeI32($l0 + 92, 4294967295);
-namespace\__storeI32($l0 + 88, $l4);
-namespace\__storeI32($l0 + 84, $l3);
-namespace\__storeI32($l0 + 80, 0);
-namespace\__storeI64($l0 + 56, -4167731427214848790);
-namespace\__storeI3216($l0 + 100, $l6);
-namespace\__storeI32($l0 + 96, $l5);
-namespace\__storeI64($l0 + 72, -4167731427214848790);
-namespace\__storeI64($l0 + 64, 0);
-if (($addr = $l2) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l2 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 8, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l2 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 16, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l2 + 24) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 24, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l7 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 48, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l7 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 40, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
-if (($addr = $l7) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-namespace\__storeI64($l0 + 32, (\unpack('P', $__bloodpdfEngineM, $addr)[1]));
+$l4 = (namespace\__loadF64($l2));
+$l1 = $l1 & 1;
+if ((($l1 === 0))) { goto B3; }
+$t2 = namespace\__loadF64($l0 + 104);
+$l4 = $l4 + $t2;
+$t3 = namespace\__loadF64($l0 + 96);
+namespace\__storeF64($l2, $l4 + $t3);
+B3:
+$l2 = (namespace\f69($l3, 280, 1540755927));
+namespace\__copy($__bloodpdfEngineM, $l2, $l0, 240);
+namespace\__zero24($l2 + 240);
+namespace\__storeI328($l2 + 272, $l1);
+namespace\__storeF64($l2 + 264, $l4);
 }
 }

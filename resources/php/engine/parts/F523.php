@@ -1,18 +1,84 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F523 {
-public static function run($l0, $l1) {
-$l3 = 0;
-$l4 = 0;
-$l2 = \unpack('q', \pack('e', $l1))[1];
-if ((($l2 === 4607182418800017408))) { goto B2; }
-$l3 = \unpack('q', \pack('e', $l0))[1];
-$l4 = (($l3 >> 52) & 4095);
-if ((namespace\__ltu64(2045, ((\is_int($v64 = $l4 + -1) ? $v64 : namespace\__add64($l4, -1)))))) { goto B2; }
-if ((!namespace\__ltu64(($l2 & 9223372036854775807), 4899916394579099648))) { goto B2; }
-$s0 = (F2777::run($l3, $l4, 0, $l1));
-return $s0;
-B2:
-return (F2778::run($l0, $l1));
+public static function run($l0) {
+F2996::run(($l0 + 4328) & 0xFFFFFFFF);
+F382::run(($l0 + 2496) & 0xFFFFFFFF);
+F383::run($l0);
+F477::run(($l0 + 3024) & 0xFFFFFFFF);
+F479::run(($l0 + 2776) & 0xFFFFFFFF);
+$t0 = namespace\__loadI32($l0 + 4352);
+$t1 = namespace\__loadI64($l0 + 4360);
+$t2 = namespace\__loadI64($l0 + 4368);
+F480::run($t0, $t1, $t2);
+$t3 = namespace\__loadI32($l0 + 4376);
+$t4 = namespace\__loadI64($l0 + 4384);
+$t5 = namespace\__loadI64($l0 + 4392);
+F510::run($t3, $t4, $t5);
+$t6 = namespace\__loadI32($l0 + 4400);
+$t7 = namespace\__loadI64($l0 + 4408);
+$t8 = namespace\__loadI64($l0 + 4416);
+F364::run($t6, $t7, $t8);
+F340::run(($l0 + 3224) & 0xFFFFFFFF);
+F522::run(($l0 + 3864) & 0xFFFFFFFF);
+$t9 = namespace\__loadI32($l0 + 4424);
+$t10 = namespace\__loadI64($l0 + 4432);
+$t11 = namespace\__loadI64($l0 + 4440);
+namespace\f150($t9, $t10, $t11);
+$t12 = namespace\__loadI32($l0 + 4448);
+$t13 = namespace\__loadI64($l0 + 4456);
+$t14 = namespace\__loadI64($l0 + 4464);
+F511::run($t12, $t13, $t14);
+$t15 = namespace\__loadI32($l0 + 4472);
+$t16 = namespace\__loadI64($l0 + 4480);
+$t17 = namespace\__loadI64($l0 + 4488);
+F511::run($t15, $t16, $t17);
+namespace\f1966(($l0 + 4496) & 0xFFFFFFFF);
+if ((((namespace\__loadI64($l0 + 4536)) === 0))) { goto B33; }
+namespace\f80((namespace\__loadI6432U($l0 + 4520)));
+B33:
+$t21 = namespace\__loadI32($l0 + 4544);
+$t22 = namespace\__loadI64($l0 + 4552);
+$t23 = namespace\__loadI64($l0 + 4560);
+F512::run($t21, $t22, $t23);
+namespace\f689(($l0 + 3352) & 0xFFFFFFFF);
+$t24 = namespace\__loadI32($l0 + 4568);
+$t25 = namespace\__loadI64($l0 + 4576);
+$t26 = namespace\__loadI64($l0 + 4584);
+F513::run($t24, $t25, $t26);
+namespace\f64(($l0 + 4592) & 0xFFFFFFFF);
+$t27 = namespace\__loadI32($l0 + 4616);
+$t28 = namespace\__loadI64($l0 + 4624);
+$t29 = namespace\__loadI64($l0 + 4632);
+F514::run($t27, $t28, $t29);
+F2996::run(($l0 + 4640) & 0xFFFFFFFF);
+$t30 = namespace\__loadI32($l0 + 4664);
+$t31 = namespace\__loadI64($l0 + 4672);
+$t32 = namespace\__loadI64($l0 + 4680);
+namespace\f315($t30, $t31, $t32);
+$t33 = namespace\__loadI32($l0 + 4688);
+$t34 = namespace\__loadI64($l0 + 4696);
+$t35 = namespace\__loadI64($l0 + 4704);
+F482::run($t33, $t34, $t35);
+$t36 = namespace\__loadI32($l0 + 4712);
+$t37 = namespace\__loadI64($l0 + 4720);
+$t38 = namespace\__loadI64($l0 + 4728);
+F515::run($t36, $t37, $t38);
+F2919::run(($l0 + 4736) & 0xFFFFFFFF);
+$t39 = namespace\__loadI32($l0 + 4760);
+$t40 = namespace\__loadI64($l0 + 4768);
+$t41 = namespace\__loadI64($l0 + 4776);
+F433::run($t39, $t40, $t41);
+$t42 = namespace\__loadI32($l0 + 4784);
+$t43 = namespace\__loadI64($l0 + 4792);
+$t44 = namespace\__loadI64($l0 + 4800);
+F430::run($t42, $t43, $t44);
+$t45 = namespace\__loadI32($l0 + 4808);
+$t46 = namespace\__loadI64($l0 + 4816);
+$t47 = namespace\__loadI64($l0 + 4824);
+F516::run($t45, $t46, $t47);
+F340::run(($l0 + 3480) & 0xFFFFFFFF);
+F770::run(($l0 + 3608) & 0xFFFFFFFF);
+F340::run(($l0 + 3736) & 0xFFFFFFFF);
 }
 }

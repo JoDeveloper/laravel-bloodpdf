@@ -4,7 +4,7 @@ GitHub Pages serves `docs/playground/` from `main`. Editing requires no account 
 
 ## Rebuild after changing the core
 
-Use Blood 0.0.29 on PATH, LLVM lld with WebAssembly support or Rust's bundled rust-lld, and Node.js 22.7+ for the smoke test. Run these commands from the repository root.
+Use Blood 0.0.30 on PATH, LLVM lld with WebAssembly support or Rust's bundled rust-lld, and Node.js 22.7+ for the smoke test. Run these commands from the repository root.
 
 ```sh
 .github/playground/build.sh

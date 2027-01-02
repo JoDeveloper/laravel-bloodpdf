@@ -7,10 +7,10 @@ $l1 = 0;
 $l2 = 0;
 if ((($l0 < 16))) { goto B4; }
 if (($l0 & 15)) { goto B4; }
-$l1 = (namespace\__loadI32(0 + 1293444));
+$l1 = (namespace\__loadI32(0 + 1293636));
 if ((($l1 <= $l0))) { goto B4; }
 $l0 = ($l0 + 4294967288) & 0xFFFFFFFF;
-$t4 = namespace\__loadI32(0 + 1293440);
+$t4 = namespace\__loadI32(0 + 1293632);
 if ((($l0 < $t4))) { goto B4; }
 if (($addr = $l0 + 4) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
 if ((((\unpack('V', $__bloodpdfEngineM, $addr)[1]) !== 1110589772))) { goto B4; }

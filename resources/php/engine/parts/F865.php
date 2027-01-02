@@ -1,21 +1,11 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F865 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12) {
-$l13 = (namespace\__loadI64($l0 + 88));
-$l14 = (namespace\f74(($l0 + 80) & 0xFFFFFFFF, 24, 3678439839));
-namespace\__storeI64($l14 + 16, $l8);
-namespace\__storeI64($l14 + 8, $l7);
-namespace\__storeI32($l14 + 4, $l6);
-namespace\__storeI32($l14, $l5);
-$l14 = (namespace\f74(($l0 + 104) & 0xFFFFFFFF, 24, 3678439839));
-namespace\__storeI64($l14 + 16, $l12);
-namespace\__storeI64($l14 + 8, $l11);
-namespace\__storeI32($l14 + 4, $l10);
-namespace\__storeI32($l14, $l9);
-if (((((F582::run($l0, $l1, $l2, $l3, $l4, $l13)) & 1) === 0))) { goto B15; }
-F866::run($l0);
-B15:
-return $l13;
+public static function run($l0, $l1) {
+$t0 = namespace\__loadI648U($l1 + 1);
+$t1 = namespace\__loadI648U($l1);
+$t2 = namespace\__loadI648U($l1 + 2);
+$t3 = namespace\__loadI648U($l1 + 3);
+return namespace\__mul64(((((($t0 << (16 & 63)) | ($t1 << (24 & 63))) | ($t2 << (8 & 63))) | $t3) ^ $l0), 1099511628211);
 }
 }

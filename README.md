@@ -15,6 +15,7 @@ Generate searchable PDFs from Laravel routes, Blade views or HTML with a bundled
 - **Bundled native engine.** Prebuilt BloodPDF workers for Linux, macOS and Windows. No Chrome, Node.js, Puppeteer or network connection is needed.
 - **Charts without JavaScript.** `Pdf::chart()` turns Chart.js and ECharts-style PHP arrays into vector SVG. Page scripts are never run.
 - **Reports that look like reports.** Headers, footers and page numbers, custom paper sizes and margins, tagged PDFs, heading bookmarks, `oklch()` and `color-mix()` colors, [paged media](docs/rendering.md#paged-media) and Flexbox layouts.
+- **Standards and e-invoices.** Write PDF/A-2, PDF/A-3 and PDF/UA-1 files, set document metadata, and attach Factur-X, ZUGFeRD or XRechnung XML with `->attach()`. See [standards, metadata and attachments](docs/rendering.md#pdf-standards-metadata-and-attachments).
 - **Batches and worker reuse.** Render many documents with `Pdf::nativeBatch()` or `Pdf::preparedBatch()`. On Linux and macOS a worker is reused within a request or queue job.
 - **Spatie Laravel PDF driver.** Use the same engine through `spatie/laravel-pdf` ^2.14 with the `bloodpdf` driver.
 

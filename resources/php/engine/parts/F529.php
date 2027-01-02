@@ -2,35 +2,48 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F529 {
 public static function run($l0, $l1) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
 $l4 = 0;
-$l5 = 0;
-$l2 = ($__bloodpdfEngineG0 - 160) & 0xFFFFFFFF;
+$l5 = 0.0;
+$l6 = 0.0;
+$l7 = 0.0;
+$l8 = 0.0;
+$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;
-$l3 = (namespace\__loadI64($l1 + 8));
-if ((($l3 === 0))) { goto B7; }
-$l4 = (namespace\__loadI64($l1 + 16));
-$l5 = (namespace\__loadI32($l1));
-$l3 = (\is_int($v64 = $l3 + -1) ? $v64 : namespace\__add64($l3, -1));
-namespace\__copy($__bloodpdfEngineM, $l2, ($l5 + (namespace\__mul32((($l3 & 0xFFFFFFFF)), 136))) & 0xFFFFFFFF, 136);
-if ((($l4 !== 0))) { goto B18; }
-namespace\__store24($l2 + 136, 0, $l3, $l5);
-F173::run(($l2 + 136) & 0xFFFFFFFF, $l3, $l3, 1627311993);
-$l3 = (namespace\__loadI64($l2 + 144));
-$l5 = (namespace\__loadI32($l2 + 136));
-namespace\__storeI64($l1 + 16, (namespace\__loadI64($l2 + 152)));
-namespace\__storeI32($l1 + 4, 0);
-namespace\__storeI32($l1, $l5);
-F532::run($l2);
-B18:
-namespace\__storeI328($l0, 0);
-namespace\__storeI64($l1 + 8, $l3);
-namespace\__copy($__bloodpdfEngineM, ($l0 + 8) & 0xFFFFFFFF, $l2, 136);
-goto B6;
-B7:
-namespace\__storeI328($l0, 1);
-B6:
-$__bloodpdfEngineG0 = ($l2 + 160) & 0xFFFFFFFF;
+$l3 = 1.0;
+$t0 = F189::run(1.0, $l1);
+$l0 = namespace\__fdiv($l0, $t0);
+if ((($l0 <= (0.0)))) { goto B10; }
+$l4 = \unpack('q', \pack('e', $l0))[1];
+if ((namespace\__ltu64(-9218868437227405312, (namespace\__add64($l4, -9218868437227405312))))) { goto B16; }
+$t3 = (($l4 > -1)) ? $l0 : (NAN);
+$l4 = $l4 & 9223372036854775807;
+$l3 = (namespace\__ltu64(9218868437227405312, $l4)) ? $l0 : ((($l4 === 0)) ? (-INF) : $t3);
+goto B15;
+B16:
+F531::run(($l2 + 8) & 0xFFFFFFFF, $l0);
+$l3 = (namespace\__loadF64($l2 + 8));
+$l1 = $l3 * (0.30102999566361177);
+$l5 = (namespace\__loadF64($l2 + 16));
+$l6 = $l5 * (0.4342944818781689);
+$l7 = $l1 + $l6;
+$l8 = (namespace\__loadF64($l2 + 24));
+$l3 = $l7 + ((($l8 * (0.4342944818781689)) + (($l3 * (3.694239077158931E-13)) + (($l8 + $l5) * (2.5082946711645275E-11)))) + ($l6 + ($l1 - $l7)));
+B15:
+$l3 = (F532::run(10.0, \floor($l3)));
+$l0 = namespace\__fdiv($l0, $l3);
+if ((($l0 <= (1.0)))) { goto B10; }
+if (((((int)(($l0 <= (2.0)))) === 0))) { goto B42; }
+$l3 = $l3 + $l3;
+goto B10;
+B42:
+if (((((int)(($l0 <= (2.5)))) === 0))) { goto B48; }
+$l3 = $l3 * (2.5);
+goto B10;
+B48:
+$l3 = $l3 * ((($l0 <= (5.0))) ? (5.0) : (10.0));
+B10:
+$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+return $l3;
 }
 }

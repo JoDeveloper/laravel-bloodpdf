@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace JoDeveloper\LaravelPdf;
 
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use JoDeveloper\LaravelPdf\Renderers\RenderLimits;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
 final class PdfDocument implements Responsable
@@ -129,6 +133,85 @@ final class PdfDocument implements Responsable
     public function font(string $family, string $path): self
     {
         $this->options->fonts[] = compact('family', 'path');
+
+        return $this;
+    }
+
+    /** Write a tagged archival or accessible PDF profile, such as pdfa-3b or pdfua-1. */
+    public function pdfStandard(string $standard): self
+    {
+        $standard = str_replace('pdf/a-', 'pdfa-', strtolower(trim($standard)));
+        if (! in_array($standard, RenderOptions::PDF_STANDARDS, true)) {
+            throw new InvalidArgumentException('Use none, pdfa-2b, pdfa-2u, pdfa-2a, pdfa-3b, pdfa-3u, pdfa-3a or pdfua-1.');
+        }
+        $this->options->pdfStandard = $standard;
+
+        return $this;
+    }
+
+    /** Set the document language required by PDF/UA and tagged PDF/A. */
+    public function lang(string $language): self
+    {
+        $language = trim($language);
+        if (! preg_match('/\A[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*\z/', $language)) {
+            throw new InvalidArgumentException('Use a BCP-47 language tag such as en or de-DE.');
+        }
+        $this->options->lang = $language;
+
+        return $this;
+    }
+
+    public function title(string $title): self
+    {
+        $this->options->title = $title;
+
+        return $this;
+    }
+
+    public function author(string $author): self
+    {
+        $this->options->author = $author;
+
+        return $this;
+    }
+
+    /** Set the PDF creation timestamp; pass a string or DateTimeInterface. */
+    public function creationDate(string|DateTimeInterface $date): self
+    {
+        if ($date instanceof DateTimeInterface) {
+            $date = DateTimeImmutable::createFromInterface($date)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        }
+        if (! preg_match('/\A\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:?\d{2})?\z/', $date)) {
+            throw new InvalidArgumentException('Use an ISO-8601 creation date such as 2026-12-31T10:00:00Z.');
+        }
+        $this->options->creationDate = $date;
+
+        return $this;
+    }
+
+    /** Embed a file in the PDF, such as factur-x.xml in a PDF/A-3 invoice. */
+    public function attach(string $bytes, string $name, string $mime = 'application/octet-stream', string $relationship = 'data', string $description = ''): self
+    {
+        $name = trim($name);
+        $mime = trim($mime);
+        $relationship = strtolower(trim($relationship));
+        if ($name === '') {
+            throw new InvalidArgumentException('PDF attachments need a file name.');
+        }
+        if ($mime === '') {
+            throw new InvalidArgumentException('PDF attachments need a MIME type.');
+        }
+        if (! in_array($relationship, RenderOptions::ATTACHMENT_RELATIONSHIPS, true)) {
+            throw new InvalidArgumentException('Use data, source, alternative, supplement or unspecified as the attachment relationship.');
+        }
+        $total = strlen($bytes);
+        foreach ($this->options->attachments as $attachment) {
+            $total += strlen($attachment['bytes']);
+        }
+        if (count($this->options->attachments) >= 256 || $total > RenderLimits::MAX_PDF_BYTES) {
+            throw new InvalidArgumentException('PDF attachments exceed the 16 MiB document limit.');
+        }
+        $this->options->attachments[] = compact('bytes', 'name', 'mime', 'relationship', 'description');
 
         return $this;
     }

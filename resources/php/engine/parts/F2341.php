@@ -1,63 +1,70 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2341 {
-public static function run($l0, $l1) {
-global $__bloodpdfEngineTicks;
+public static function run($l0, $l1, $l2) {
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l2 = 0;
 $l3 = 0;
 $l4 = 0;
 $l5 = 0;
-if (($addr = $l0 + 102) < 0 || $addr + 1 > $__bloodpdfEngineN) namespace\__oob($addr);
-if ((((\ord($__bloodpdfEngineM[$addr])) !== 10))) { goto B8; }
-if (($addr = $l0 + 92) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-if ((((\unpack('V', $__bloodpdfEngineM, $addr)[1]) !== 4294967295))) { goto B8; }
-if (((namespace\__loadI3216U($l0 + 100)))) { goto B8; }
-$l2 = (namespace\__loadI64($l1 + 264));
-$l3 = (namespace\__loadI32($l0 + 84));
-if ((!(($l3 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B7; }
-$l4 = (namespace\__loadI32($l1 + 256));
-$l1 = ($l4 + ((($l3 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
-if (((((F2343::run($l1)) & 1) === 0))) { goto B8; }
-if ((((namespace\__loadF64($l1 + 2696)) > (0.0)))) { goto B8; }
-if ((((namespace\__loadF64($l1 + 2712)) > (0.0)))) { goto B8; }
-if ((((namespace\__loadF64($l1 + 2728)) > (0.0)))) { goto B8; }
-if ((((namespace\__loadF64($l1 + 2744)) > (0.0)))) { goto B8; }
-$t20 = namespace\__loadI64($l0 + 40);
-$l5 = (\is_int($v64 = $t20 + 1) ? $v64 : namespace\__add64($t20, 1));
-$l3 = 84;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l5 = (\is_int($v64 = $l5 + -1) ? $v64 : namespace\__add64($l5, -1));
-if (((((int)(($l5 === 0))) === 0))) { goto B49; }
-$s0 = 1;
-return $s0;
-B49:
-$l1 = ((namespace\__loadI32($l0 + 32)) + $l3) & 0xFFFFFFFF;
-if ((((namespace\__loadI328U((($l1 + 18) & 0xFFFFFFFF))) !== 11))) { goto B8; }
-if ((((namespace\__loadI64((($l1 + 4294967252) & 0xFFFFFFFF))) !== 0))) { goto B8; }
-if ((((namespace\__loadI32((($l1 + 8) & 0xFFFFFFFF))) !== 4294967295))) { goto B8; }
-$l1 = (namespace\__loadI32($l1));
-if ((!(($l1 ^ \PHP_INT_MIN) < ($l2 ^ \PHP_INT_MIN)))) { goto B6; }
-$l1 = ($l4 + ((($l1 * 3128) & 0xFFFFFFFF))) & 0xFFFFFFFF;
-if (((((F2343::run($l1)) & 1) === 0))) { goto B8; }
-if ((((namespace\__loadI328U($l1 + 3079)) === 0))) { goto B8; }
-if (((F153::run($l1)) & 1)) { goto B8; }
-if (((((F2347::run(($l1 + 2696) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
-if (((((F2347::run(($l1 + 2712) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
-if (((((F2347::run(($l1 + 2728) & 0xFFFFFFFF)) & 1) === 0))) { goto B8; }
-$l3 = ($l3 + 104) & 0xFFFFFFFF;
-if (((F2347::run(($l1 + 2744) & 0xFFFFFFFF)) & 1)) { continue 1; }
-break;
-}
+$l6 = 0;
+$l7 = 0;
+$l3 = 0;
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l4 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
+if (($addr = $l0 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t1 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l5 = (($l4 < -6917529027641081856)) ? (((($l4 >> 56) & 255)) & 31) : $t1;
+if (((($l5 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
+if (($addr = $l2 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$l6 = (\unpack('P', $__bloodpdfEngineM, $addr)[1]);
+if (($addr = $l2 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t4 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
+$l7 = (($l6 < -6917529027641081856)) ? (((($l6 >> 56) & 255)) & 31) : $t4;
+if ((namespace\__ltu64(((\is_int($v64 = $l5 - $l1) ? $v64 : namespace\__sub64($l5, $l1))), $l7))) { goto B8; }
+if ((($l7 !== 0))) { goto B7; }
+$l3 = 1;
 B8:
-$s0 = 0;
+$s0 = $l3;
 return $s0;
 B7:
-namespace\f48(2130054344, 20);
-namespace\__trap();
-B6:
-namespace\f48(2130054344, 88);
-namespace\__trap();
+if (($addr = $l2) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t7 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l2 = (($l6 < -6917529027641081856)) ? $l2 : $t7;
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t8 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l0 = (((($l4 < -6917529027641081856)) ? $l0 : $t8) + (($l1 & 0xFFFFFFFF))) & 0xFFFFFFFF;
+if ((((3 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B38; }
+$t10 = namespace\__loadI328U($l0);
+$t11 = namespace\__loadI328U($l2);
+$l3 = (((($l7 >> 1) & 9223372036854775807)) & 0xFFFFFFFF);
+$t12 = namespace\__loadI328U((($l0 + $l3) & 0xFFFFFFFF));
+$t13 = namespace\__loadI328U((($l2 + $l3) & 0xFFFFFFFF));
+$l3 = ((($l7 & 0xFFFFFFFF)) + 4294967295) & 0xFFFFFFFF;
+$t14 = namespace\__loadI328U((($l0 + $l3) & 0xFFFFFFFF));
+$t15 = namespace\__loadI328U((($l2 + $l3) & 0xFFFFFFFF));
+$s0 = (((int)(($t10 === $t11))) & ((int)(($t12 === $t13)))) & ((int)(($t14 === $t15)));
+return $s0;
+B38:
+if ((((7 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B52; }
+if (($addr = $l0) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t17 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+if (($addr = $l2) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
+$t18 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
+$l3 = ((($l7 & 0xFFFFFFFF)) + 4294967292) & 0xFFFFFFFF;
+$t19 = namespace\__loadI32((($l0 + $l3) & 0xFFFFFFFF));
+$t20 = namespace\__loadI32((($l2 + $l3) & 0xFFFFFFFF));
+$s0 = ((int)(($t17 === $t18))) & ((int)(($t19 === $t20)));
+return $s0;
+B52:
+if ((((16 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B65; }
+$t22 = namespace\__loadI64($l0);
+$t23 = namespace\__loadI64($l2);
+$l3 = ((($l7 & 0xFFFFFFFF)) + 4294967288) & 0xFFFFFFFF;
+$t24 = namespace\__loadI64((($l0 + $l3) & 0xFFFFFFFF));
+$t25 = namespace\__loadI64((($l2 + $l3) & 0xFFFFFFFF));
+$s0 = ((int)(($t22 === $t23))) & ((int)(($t24 === $t25)));
+return $s0;
+B65:
+return (F2684::run($l0, $l7, $l2, $l7));
 }
 }

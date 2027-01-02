@@ -1,31 +1,32 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1208 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-global $__bloodpdfEngineG0;
-$l10 = 0.0;
-$l11 = 0.0;
-$l12 = 0.0;
-$l13 = 0.0;
-$l9 = ($__bloodpdfEngineG0 - 144) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l9;
-F1210::run(($l9 + 40) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, 1, 1);
-$t0 = namespace\__loadI32($l9 + 128);
-F111::run(($l9 + 8) & 0xFFFFFFFF, $t0, ($l1 + 3024) & 0xFFFFFFFF);
-$l8 = (namespace\__loadF64($l9 + 16));
-$l7 = (namespace\__loadF64($l9 + 32));
-$l10 = (namespace\__loadF64($l9 + 56));
-$l11 = (namespace\__loadF64($l9 + 24));
-$l12 = (namespace\__loadF64($l9 + 8));
-$l13 = (namespace\__loadF64($l9 + 64));
-namespace\__copy($__bloodpdfEngineM, $l0, ($l9 + 40) & 0xFFFFFFFF, 104);
-namespace\__storeI64($l0 + 128, (namespace\__loadI64($l9 + 32)));
-namespace\__storeI64($l0 + 120, (namespace\__loadI64($l9 + 24)));
-namespace\__storeI64($l0 + 112, (namespace\__loadI64($l9 + 16)));
-namespace\__storeI64($l0 + 104, (namespace\__loadI64($l9 + 8)));
-namespace\__storeF64($l0 + 144, $l11 + ($l13 + $l12));
-namespace\__storeF64($l0 + 136, $l8 + ($l10 + $l7));
-$__bloodpdfEngineG0 = ($l9 + 144) & 0xFFFFFFFF;
+public static function run($l0, $l1) {
+global $__bloodpdfEngineTicks;
+$l2 = 0;
+$l3 = 0;
+$l4 = 0;
+if ((($l1 >= 32))) { goto B6; }
+$l2 = 1;
+if (((F1207::run($l0)) & 1)) { goto B5; }
+if (((namespace\__loadI328U($l0 + 106)))) { goto B6; }
+$l3 = ($l1 + 1) & 0xFFFFFFFF;
+$t5 = namespace\__loadI64($l0 + 40);
+$l4 = (\is_int($v64 = $t5 + 1) ? $v64 : namespace\__add64($t5, 1));
+$l1 = 4294967184;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+$l4 = (\is_int($v64 = $l4 + -1) ? $v64 : namespace\__add64($l4, -1));
+if ((($l4 === 0))) { goto B6; }
+$l2 = 1;
+$t7 = namespace\__loadI32($l0 + 32);
+$l1 = ($l1 + 112) & 0xFFFFFFFF;
+if (((F1208::run(($t7 + $l1) & 0xFFFFFFFF, $l3)) & 1)) { goto B5; }
+continue 1;
+}
+B6:
+$l2 = 0;
+B5:
+return $l2;
 }
 }

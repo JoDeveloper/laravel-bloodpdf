@@ -1238,6 +1238,64 @@ test "data URI prefix check handles UTF-8 filenames crossing byte 5" {
     assert cache.peek_src_size("DATA:text/plain,ok") is .Some(_)
 }
 
+priv fn img_test_push_bits(mut buf: Vec<u8>, mut bit_acc: u32, mut bit_cnt: u32, val: u32, nbits: u32) {
+    let i = nbits
+    while i > 0u32 {
+        i -= 1u32
+        bit_acc = (bit_acc << 1u32) | ((val >> i) & 1u32)
+        bit_cnt += 1u32
+        if bit_cnt == 8u32 {
+            let b = (bit_acc & 0xFFu32).to_u8()
+            buf.push(b)
+            if b == 0xFFu8 { buf.push(0x00u8) }
+            bit_acc = 0u32
+            bit_cnt = 0u32
+        }
+    }
+}
+
+test "decode_baseline_jpeg_rgb rejects overflowing DC accumulation and dequantization" {
+    // 1. 1-block 8x8 grayscale baseline JPEG with 16-bit DQT (qt[0]=65535) and DC ssss=16 (65535)
+    let j1: Vec<u8> = [0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x83, 0x10]
+    for _ in 0..128 { j1.push(0xFFu8) }
+    let sof1: [u8; 13] = [0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x08, 0x00, 0x08, 0x01, 0x01, 0x11, 0x00]
+    for b in sof1 { j1.push(b) }
+    let dht_dc1: [u8; 22] = [0xFF, 0xC4, 0x00, 0x14, 0x00, 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 16]
+    for b in dht_dc1 { j1.push(b) }
+    let dht_ac1: [u8; 22] = [0xFF, 0xC4, 0x00, 0x14, 0x10, 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0]
+    for b in dht_ac1 { j1.push(b) }
+    let sos1: [u8; 10] = [0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00]
+    for b in sos1 { j1.push(b) }
+    let acc: u32 = 0u32
+    let cnt: u32 = 0u32
+    img_test_push_bits(mut j1, mut acc, mut cnt, 0u32, 1u32)      // DC sym 16
+    img_test_push_bits(mut j1, mut acc, mut cnt, 0xFFFFu32, 16u32) // dc_diff = +65535
+    img_test_push_bits(mut j1, mut acc, mut cnt, 0u32, 1u32)      // AC EOB
+    if cnt > 0u32 { img_test_push_bits(mut j1, mut acc, mut cnt, 0u32, 8u32 - cnt) }
+    j1.push(0xFFu8); j1.push(0xD9u8)
+    assert decode_baseline_jpeg_rgb(j1.view_of()).is_none()
+
+    // 2. Standard 8-bit DQT (pq=0, qt[0]=255) 512x64 (512 blocks) with DC ssss=15 (+32767)
+    let j2: Vec<u8> = [0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x43, 0x00]
+    for _ in 0..64 { j2.push(0xFFu8) }
+    let sof2: [u8; 13] = [0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x40, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00]
+    for b in sof2 { j2.push(b) }
+    let dht_dc2: [u8; 22] = [0xFF, 0xC4, 0x00, 0x14, 0x00, 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 15]
+    for b in dht_dc2 { j2.push(b) }
+    for b in dht_ac1 { j2.push(b) }
+    for b in sos1 { j2.push(b) }
+    acc = 0u32
+    cnt = 0u32
+    for _ in 0..512 {
+        img_test_push_bits(mut j2, mut acc, mut cnt, 0u32, 1u32)      // DC sym 15
+        img_test_push_bits(mut j2, mut acc, mut cnt, 0x7FFFu32, 15u32) // dc_diff = +32767
+        img_test_push_bits(mut j2, mut acc, mut cnt, 0u32, 1u32)      // AC EOB
+    }
+    if cnt > 0u32 { img_test_push_bits(mut j2, mut acc, mut cnt, 0u32, 8u32 - cnt) }
+    j2.push(0xFFu8); j2.push(0xD9u8)
+    assert decode_baseline_jpeg_rgb(j2.view_of()).is_none()
+}
+
 test "test_ghsa2_gif_rejects_empty_and_truncated_lzw_bomb" {
     // 1. 8192x8192 GIF bomb with empty LZW sub-block (would allocate 320 MiB pre-fix)
     let gif_empty_lzw: Vec<u8> = [

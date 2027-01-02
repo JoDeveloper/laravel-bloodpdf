@@ -2,6 +2,10 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2934 {
 public static function run($l0) {
-F1760::run(($l0 + 216) & 0xFFFFFFFF);
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
+if (($addr = $l0 + 16) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
+if ((((\unpack('P', $__bloodpdfEngineM, $addr)[1]) === 0))) { goto B1; }
+namespace\f80((namespace\__loadI6432U($l0)));
+B1:
 }
 }
