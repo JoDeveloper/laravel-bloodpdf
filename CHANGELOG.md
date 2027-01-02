@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reuse the scoped worker for full-layout documents with footnotes, running elements, cross-references or target references. On an Apple M4, a paged-media export fell from 3.48 ms to 0.14 ms per export (24×). See [full-layout documents on the reused worker](benchmarks/README.md#full-layout-documents-on-the-reused-worker).
+- Cache rendered chart SVGs within the PHP process, up to 16 charts or 2 MiB. Repeated identical `Pdf::chart()` calls skip the renderer process: on an Apple M4, a native chart call fell from 3.11 ms to 0.26 ms and the PHP fallback from 21.57 ms to 0.27 ms. See [cached chart SVGs](benchmarks/README.md#cached-chart-svgs).
 
 ## v2.9.0
 

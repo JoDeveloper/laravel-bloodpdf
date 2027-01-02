@@ -297,6 +297,15 @@ On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page 
 | Native route export | 6.7 ms | 2.2 ms | 3.0× |
 | PHP route export | 1,026.6 ms | 804.9 ms | 1.3× |
 
+## Cached chart SVGs
+
+On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 120 calls to `Pdf::chart()` with the same bar chart in one process after a warm-up, alternating a cleared and a kept in-memory cache, medians. The PHP fallback ran at 256 MiB. All calls returned the same SVG.
+
+| Renderer | Cache miss | Cache hit | Speedup |
+| --- | ---: | ---: | ---: |
+| Native chart renderer | 3.11 ms | 0.26 ms | 12× |
+| PHP fallback chart renderer | 21.57 ms | 0.27 ms | 80× |
+
 ## Remote route assets
 
 On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page with same-host remote `<img>` files, through a local HTTPS origin with one RTT added per connection, TLS setup and request. Medians of two runs after a warm-up. Transfers in one export now share a curl connection cache, so only the first file from a host opens a TCP and TLS connection. All four outputs matched by SHA-256.

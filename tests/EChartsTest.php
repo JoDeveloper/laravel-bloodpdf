@@ -201,6 +201,39 @@ final class EChartsTest extends TestCase
         }
     }
 
+    public function test_identical_chart_requests_reuse_the_cached_svg(): void
+    {
+        if (! NativeRuntime::allowsProcesses()) {
+            self::markTestSkipped('This test uses a custom worker process.');
+        }
+        if (PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('The test renderer uses a POSIX executable script.');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'bloodpdf-chart-');
+        $counter = $path.'.count';
+        self::assertNotFalse($path);
+        $script = '#!/usr/bin/env php'."\n".'<?php'."\n";
+        $script .= '$counter = '.var_export($counter, true).';'."\n";
+        $script .= 'file_put_contents($counter, (int) @file_get_contents($counter) + 1);'."\n";
+        $script .= 'fwrite(STDOUT, '.var_export('<svg width="10" height="10"></svg>', true).');'."\n";
+        file_put_contents($path, $script);
+        chmod($path, 0700);
+        $this->app['config']->set('bloodpdf.binary', $path);
+        $this->beforeApplicationDestroyed(static function () use ($path, $counter): void {
+            @unlink($path);
+            @unlink($counter);
+        });
+
+        $option = ['series' => [['type' => 'line']]];
+        $first = Pdf::chart($option, 10, 10);
+        $second = Pdf::chart($option, 10, 10);
+        self::assertSame($first->toHtml(), $second->toHtml());
+        self::assertSame('1', trim((string) file_get_contents($counter)));
+
+        Pdf::chart(['series' => [['type' => 'line', 'data' => [1]]]], 10, 10);
+        self::assertSame('2', trim((string) file_get_contents($counter)));
+    }
+
     private function setRenderer(string $output, string $error = '', int $exitCode = 0, int $delayMicros = 0): void
     {
         if (! NativeRuntime::allowsProcesses()) {
