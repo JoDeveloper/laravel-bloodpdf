@@ -1,6 +1,6 @@
 # Laravel BloodPDF
 
-Generate searchable PDFs from Laravel routes, Blade views or HTML with a bundled BloodPDF engine — offline, without Chrome, Node.js or Puppeteer.
+Turn Laravel routes, Blade views or HTML into real PDFs with selectable, searchable text — using a bundled engine that runs offline, without Chrome, Node.js or Puppeteer.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/jodeveloper/laravel-bloodpdf.svg?style=flat-square)](https://packagist.org/packages/jodeveloper/laravel-bloodpdf)
 [![Tests](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/tests.yml/badge.svg)](https://github.com/JoDeveloper/laravel-bloodpdf/actions/workflows/tests.yml)
