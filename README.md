@@ -16,6 +16,7 @@ Turn Laravel routes, Blade views or HTML into real PDFs with selectable, searcha
 - **Charts without JavaScript.** `Pdf::chart()` turns Chart.js and ECharts-style PHP arrays into vector SVG. Page scripts are never run.
 - **Reports that look like reports.** Headers, footers and page numbers, custom paper sizes and margins, tagged PDFs, heading bookmarks, `oklch()` and `color-mix()` colors, [paged media](docs/rendering.md#paged-media) and Flexbox layouts.
 - **Standards and e-invoices.** Write PDF/A-2, PDF/A-3 and PDF/UA-1 files, set document metadata, and attach Factur-X, ZUGFeRD or XRechnung XML with `->attach()`. See [standards, metadata and attachments](docs/rendering.md#pdf-standards-metadata-and-attachments).
+- **Typed paper options.** Use `PaperFormat`, `PaperUnit` and `PdfStandard` enums plus a `PaperSize` value object for standard sheets, custom stock, margins and PDF profiles. Existing strings and numbers keep working.
 - **Batches and worker reuse.** Render many documents with `Pdf::nativeBatch()` or `Pdf::preparedBatch()`. On Linux and macOS a worker is reused within a request or queue job.
 - **Spatie Laravel PDF driver.** Use the same engine through `spatie/laravel-pdf` ^2.14 with the `bloodpdf` driver.
 
@@ -91,6 +92,23 @@ $pdf = Pdf::html('<h1>Invoice #1001</h1><p>Total: 49.00 USD</p>')
 ```
 
 Use `->output()` for the PDF bytes, `->save($path)` or `->disk('local')->save($path)` to store a file, or `->download()` and `->inline()` to return a response. Existing `->native()` calls keep working. Copy a full template from the [demo Blade files](examples/gallery), or read the [rendering guide](docs/rendering.md) for headers, fonts, charts, paper sizes and more.
+
+Prefer autocomplete over strings? Pass the typed options directly:
+
+```php
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
+use JoDeveloper\LaravelPdf\Enums\PaperUnit;
+use JoDeveloper\LaravelPdf\Enums\PdfStandard;
+use JoDeveloper\LaravelPdf\Facades\Pdf;
+
+return Pdf::view('invoices.show', ['invoice' => $invoice])
+    ->format(PaperFormat::A4)
+    ->pdfStandard(PdfStandard::PdfA3b)
+    ->margins(12, 12, 12, 12, PaperUnit::Millimeter)
+    ->download('invoice.pdf');
+```
+
+Use `PaperSize::mm(100, 50)` for custom stock and `->paperSize(PaperFormat::A4)` as a shortcut for standard sheets. See [paper sizes](docs/rendering.md#paper-sizes).
 
 ## Using it as a Spatie Laravel PDF driver
 

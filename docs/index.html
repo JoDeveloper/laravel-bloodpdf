@@ -210,17 +210,17 @@ cp -n vendor/jodeveloper/laravel-bloodpdf/examples/gallery/*.blade.php resources
 
           <section id="output">
             <h2>Paper and output</h2>
-            <p>Prepare the document first. Margins are in millimeters by default.</p>
-            <div class="codebox"><pre><code>$pdf = Pdf::view(<span class="str">'demos.invoice'</span>)-&gt;format(<span class="str">'A4'</span>)-&gt;margin(<span class="num">0</span>);</code></pre></div>
+            <p>Prepare the document first. Margins are in millimeters by default. Pass <code>PaperFormat</code>, <code>PaperUnit</code> and <code>PdfStandard</code> enums for typed options; strings and numbers still work.</p>
+            <div class="codebox"><pre><code>$pdf = Pdf::view(<span class="str">'demos.invoice'</span>)-&gt;format(PaperFormat::A4)-&gt;margin(<span class="num">0</span>);</code></pre></div>
             <dl>
               <dt>Preview</dt><dd><code>return $pdf-&gt;inline('invoice.pdf');</code></dd>
               <dt>Download</dt><dd><code>return $pdf-&gt;download('invoice.pdf');</code></dd>
               <dt>Save locally</dt><dd><code>$pdf-&gt;disk('local')-&gt;save('invoice.pdf');</code></dd>
               <dt>Get bytes</dt><dd><code>$bytes = $pdf-&gt;output();</code></dd>
             </dl>
-            <p>For a custom label, set both dimensions and use <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#paper-sizes">precise paper sizing</a>.</p>
+            <p>Use <code>PaperFormat</code> for standard sheets and <code>PaperSize::mm(100, 50)</code> for custom stock. <code>PaperUnit</code> sets margins, and <code>PdfStandard::PdfA3b</code> writes PDF/A-2, PDF/A-3 or PDF/UA-1 output. For a custom label, set both dimensions and use <a href="https://github.com/JoDeveloper/laravel-bloodpdf/blob/main/docs/rendering.md#paper-sizes">precise paper sizing</a>.</p>
             <div class="codebox"><pre><code><span class="kw">return</span> Pdf::view(<span class="str">'shipping.label'</span>, $data)
-    -&gt;paperSize(<span class="str">'100mm 50mm'</span>)-&gt;precisePaperSize()
+    -&gt;paperSize(PaperSize::mm(<span class="num">100</span>, <span class="num">50</span>))-&gt;precisePaperSize()
     -&gt;margin(<span class="num">4</span>)-&gt;inline(<span class="str">'label.pdf'</span>);</code></pre></div>
           </section>
 
