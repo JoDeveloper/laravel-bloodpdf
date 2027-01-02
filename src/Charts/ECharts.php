@@ -20,6 +20,15 @@ final class ECharts
 {
     private const MAX_PAYLOAD_BYTES = 1_048_576;
 
+    private const CACHE_ENTRIES = 16;
+
+    private const CACHE_BYTES = 2 * 1024 * 1024;
+
+    /** @var array<string, string> */
+    private static array $cache = [];
+
+    private static int $cachedBytes = 0;
+
     public function __construct(
         private readonly Repository $config,
         private readonly ChartRegistry $charts = new ChartRegistry,
@@ -113,14 +122,14 @@ final class ECharts
     private function renderSvg(string $payload, float $timeout): string
     {
         if (! NativeRuntime::allowsProcesses()) {
-            return NativeRuntime::renderChart($payload, $timeout);
+            return $this->cachedSvg($payload, 'php', static fn (): string => NativeRuntime::renderChart($payload, $timeout));
         }
 
         $binary = $this->config->get('bloodpdf.binary');
         if ($binary === null || $binary === 'bloodpdf') {
             $binary = BundledBinaries::charts();
             if (! NativeRuntime::canExecute($binary)) {
-                return NativeRuntime::renderChart($payload, $timeout);
+                return $this->cachedSvg($payload, 'php', static fn (): string => NativeRuntime::renderChart($payload, $timeout));
             }
         } else {
             if (! is_string($binary) || trim($binary) === '') {
@@ -132,21 +141,48 @@ final class ECharts
             }
         }
 
-        try {
-            $process = new Process([$binary, '--chart']);
-            $process->setInput($payload)->setTimeout($timeout)->run();
-            if (! $process->isSuccessful()) {
-                throw new RenderException('The chart renderer failed.');
-            }
+        // shortcut: binary path, size and mtime key the cache; a same-size same-timestamp replacement keeps the old SVG.
+        $renderer = 'binary:'.$binary.':'.(@filesize($binary) ?: 0).':'.(@filemtime($binary) ?: 0);
 
-            return $process->getOutput();
-        } catch (RenderException $exception) {
-            throw $exception;
-        } catch (ProcessTimedOutException) {
-            throw new RenderException('The chart renderer timed out.');
-        } catch (Throwable) {
-            throw new RenderException('The chart renderer is unavailable.');
+        return $this->cachedSvg($payload, $renderer, function () use ($binary, $payload, $timeout): string {
+            try {
+                $process = new Process([$binary, '--chart']);
+                $process->setInput($payload)->setTimeout($timeout)->run();
+                if (! $process->isSuccessful()) {
+                    throw new RenderException('The chart renderer failed.');
+                }
+
+                return $process->getOutput();
+            } catch (RenderException $exception) {
+                throw $exception;
+            } catch (ProcessTimedOutException) {
+                throw new RenderException('The chart renderer timed out.');
+            } catch (Throwable) {
+                throw new RenderException('The chart renderer is unavailable.');
+            }
+        });
+    }
+
+    private function cachedSvg(string $payload, string $renderer, callable $render): string
+    {
+        $key = hash('sha256', $renderer."\0".$payload);
+        if (isset(self::$cache[$key])) {
+            return self::$cache[$key];
         }
+
+        $svg = $render();
+        $size = strlen($svg);
+        if ($size <= self::CACHE_BYTES) {
+            while (self::$cache !== [] && (count(self::$cache) >= self::CACHE_ENTRIES || self::$cachedBytes + $size > self::CACHE_BYTES)) {
+                $oldest = array_key_first(self::$cache);
+                self::$cachedBytes -= strlen(self::$cache[$oldest]);
+                unset(self::$cache[$oldest]);
+            }
+            self::$cache[$key] = $svg;
+            self::$cachedBytes += $size;
+        }
+
+        return $svg;
     }
 
     private function encode(array $option, int $width, int $height): string

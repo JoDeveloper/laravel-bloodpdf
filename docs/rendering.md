@@ -429,6 +429,8 @@ If you set `BLOODPDF_BINARY` to an older external build, the PHP fallback conver
 
 `Pdf::chart()` accepts PHP arrays for [all eight built-in Chart.js types](https://www.chartjs.org/docs/latest/api/interfaces/ChartTypeRegistry.html). PHP reads the settings and Blood draws the vector shapes and text. Chart.js itself does not run. Use the [gallery view](../examples/chart-types.blade.php) with `->paperSize('1000px 1336px')->margin(0)` to see all eight examples.
 
+Identical chart options and dimensions reuse the rendered SVG from an in-memory cache for the current PHP process, up to 16 charts or 2 MiB. Repeated exports skip the renderer process.
+
 ```php
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
