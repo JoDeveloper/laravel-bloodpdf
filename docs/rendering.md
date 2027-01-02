@@ -206,11 +206,11 @@ Footnotes, running elements and target references can require the entire documen
 
 ## Repeated exports
 
-On Linux and macOS, the first PDF in a Laravel request or queue job starts the bundled worker. Later calls with the same print settings can use it again. This works with both `Pdf::html()` and the Spatie BloodPDF driver. The worker renders each document from its own HTML. It never caches completed PDFs.
+On Linux and macOS, the first PDF in a Laravel request or queue job starts the bundled worker. Later calls with the same print settings, templates and unchanged font files can use it again. This works with both `Pdf::html()` and the Spatie BloodPDF driver. The worker renders each document from its own HTML. It never caches completed PDFs.
 
-Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
+Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings, templates or a font file change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
 
-Windows, custom binaries other than the bundled executable, registered font files, header and footer templates, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. The PHP fallback continues to run in process.
+Windows, custom binaries other than the bundled executable, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. Headers, footers and registered fonts share the worker instead. The PHP fallback continues to run in process.
 
 ## Export invoices in batches
 

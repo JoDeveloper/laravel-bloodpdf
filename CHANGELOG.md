@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reuse the bundled worker for documents with headers, footers or registered fonts. Matching templates and unchanged font files share the scoped worker and restart it when they change, instead of starting a process for every export. On an Apple M4, an 8-item invoice with a page-number footer fell from 3.60 ms to 0.23 ms per export. See [templates and fonts on the reused worker](benchmarks/README.md#templates-and-fonts-on-the-reused-worker).
+
 ## v2.6.1
 
 - Speed up regular PHP rendering for short tables with 1–127 rows. The direct renderer now mirrors the engine’s regular layout, so an 8-item invoice falls from 97 ms to 0.9 ms and peak PHP allocation from 48 to 14 MiB. Output stays byte identical to the general engine. See [short PHP tables](benchmarks/README.md#short-php-tables).
