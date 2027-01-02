@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.7.0
 
 - Upgrade all five native workers, the PHP renderer and the playground to [BloodPDF 1.8.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.2) with Blood 0.0.30. The engine updates table pagination and layout, and the reviewed PHP translator shortcuts were updated for the new compiler. Existing table fast paths and PDF output were re-verified.
 - Add `pdfStandard()`, `lang()`, `title()`, `author()`, `creationDate()` and `attach()` for PDF/A-2, PDF/A-3, PDF/UA-1, document metadata and Factur-X, ZUGFeRD or XRechnung electronic invoices. The native worker and the PHP renderer produce identical files. See [PDF standards, metadata and attachments](docs/rendering.md#pdf-standards-metadata-and-attachments).
