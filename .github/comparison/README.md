@@ -12,14 +12,14 @@ Each link opens invoice 50101, the first measured export after warm-up. The file
 
 | Package and driver | 8 items · PDF | Time range (ms) | 160 items · PDF | Time range (ms) |
 | --- | ---: | ---: | ---: | ---: |
-| Laravel BloodPDF (Native) | [1,841 bytes](samples/bloodpdf-8.pdf) | 3.80–24.97 | [6,005 bytes](samples/bloodpdf-160.pdf) | 4.10–45.48 |
-| Spatie with BloodPDF (Native) | [1,841 bytes](samples/spatie-bloodpdf-8.pdf) | 3.88–22.54 | [6,005 bytes](samples/spatie-bloodpdf-160.pdf) | 4.21–29.98 |
+| Laravel BloodPDF (Native) | [1,738 bytes](samples/bloodpdf-8.pdf) | 3.78–14.53 | [5,816 bytes](samples/bloodpdf-160.pdf) | 4.17–20.07 |
+| Spatie with BloodPDF (Native) | [1,738 bytes](samples/spatie-bloodpdf-8.pdf) | 3.95–17.82 | [5,816 bytes](samples/spatie-bloodpdf-160.pdf) | 4.28–23.44 |
+| Laravel BloodPDF (PHP fallback) | [1,738 bytes](samples/bloodpdf-php-8.pdf) | 1.14–3.10 | [5,816 bytes](samples/bloodpdf-php-160.pdf) | 6.49–108.06 |
 | Laravel mPDF | [29,562 bytes](samples/laravel-mpdf-8.pdf) | 36.83–77.68 | [36,430 bytes](samples/laravel-mpdf-160.pdf) | 192.08–502.86 |
 | Spatie with Dompdf | [1,785 bytes](samples/spatie-dompdf-8.pdf) | 17.46–38.45 | [7,616 bytes](samples/spatie-dompdf-160.pdf) | 206.30–458.78 |
 | Barryvdh Laravel Dompdf | [1,785 bytes](samples/laravel-dompdf-8.pdf) | 20.86–43.88 | [7,616 bytes](samples/laravel-dompdf-160.pdf) | 209.94–746.85 |
 | WeasyPrint (reused Python process) | [8,501 bytes](samples/weasyprint-python-8.pdf) | 93.99–273.19 | [15,757 bytes](samples/weasyprint-python-160.pdf) | 232.57–719.26 |
 | Spatie with Chrome PHP | [50,591 bytes](samples/spatie-chrome-8.pdf) | 236.47–1237.53 | [163,017 bytes](samples/spatie-chrome-160.pdf) | 245.08–1109.68 |
-| Laravel BloodPDF (PHP fallback) | [1,841 bytes](samples/bloodpdf-php-8.pdf) | 116.86–323.08 | [6,005 bytes](samples/bloodpdf-php-160.pdf) | 444.86–1158.90 |
 | Barryvdh Laravel Snappy | [12,379 bytes](samples/laravel-snappy-8.pdf) | 406.27–2329.25 | [20,899 bytes](samples/laravel-snappy-160.pdf) | 419.14–4025.60 |
 | Spatie with Browsershot | [50,597 bytes](samples/spatie-browsershot-8.pdf) | 543.48–1854.61 | [163,056 bytes](samples/spatie-browsershot-160.pdf) | 551.06–1596.67 |
 | pontedilana/php-weasyprint | [8,501 bytes](samples/php-weasyprint-8.pdf) | 583.53–1304.29 | [15,757 bytes](samples/php-weasyprint-160.pdf) | 714.61–1868.37 |
@@ -31,10 +31,10 @@ All three BloodPDF configurations produced identical PDF bytes for each invoice.
 
 ## What we measured
 
-We ran [Laravel BloodPDF at 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b) on an Apple M4 with macOS 27.4, PHP 8.4.29 (CLI OPcache off), Laravel 13.50.0 and Poppler 26.11.0. The [raw data](invoice-results.json) includes package versions and the SHA-256 hash of the bundled macOS ARM64 executable.
+We ran the nine non-BloodPDF configurations on 2027-01-01 with [Laravel BloodPDF at 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b), then re-measured the three BloodPDF configurations on 2027-01-02 with Laravel BloodPDF v2.8.0 (BloodPDF 1.8.2). Both runs used an Apple M4 with macOS 27.4, PHP 8.4.29 (CLI OPcache off), Laravel 13.50.0 and Poppler 26.11.0. The [raw data](invoice-results.json) includes package versions, the re-run note and the SHA-256 hash of the bundled macOS ARM64 executable.
 
 1. We loaded Laravel once and rendered the Blade view once per round. Every configuration received the same HTML in that round. The invoice number changed each round.
-2. For each invoice size, we warmed up each configuration once, then ran 300 measured rounds. We rotated the starting configuration by one place per round, so each configuration ran first 25 times. We cleared Laravel’s scoped instances before each export, disabled Spatie’s automatic PDF cache and set `bloodpdf.reuse_worker` to `false`. Both native paths started a fresh process per PDF.
+2. For each invoice size, we warmed up each configuration once, then ran 300 measured rounds. In the 12-configuration run we rotated the starting configuration by one place per round, so each configuration ran first 25 times; the BloodPDF re-run rotated the three BloodPDF configurations. We cleared Laravel’s scoped instances before each export, disabled Spatie’s automatic PDF cache and set `bloodpdf.reuse_worker` to `false`. Both native paths started a fresh process per PDF.
 3. We timed the PHP call until the PDF bytes returned, including any subprocess startup and temporary file handling by the renderer. Laravel boot, Blade rendering, saving the samples and validation were outside the timer.
 4. We [checked every PDF](invoice-checks.php), including warm-ups, with Poppler. `pdfinfo` checked every page’s dimensions. `pdftotext -layout` checked the invoice number, every product and price in order, and the total.
 5. We sorted the 300 times and 300 byte counts separately and averaged the 150th and 151st values in each list. We divided the median byte count by 1,024 to report KiB.
@@ -62,7 +62,7 @@ These are the packages and rendering requirements of the configurations tested. 
 
 | Package or driver | Engine and requirements |
 | --- | --- |
-| [Laravel BloodPDF at 1367902](../../README.md#install) | Bundled native BloodPDF 1.7.0 worker and Symfony Process. PHP needs `proc_open` and permission to execute the worker. The PHP fallback runs the same engine in the PHP process with `BLOODPDF_RUNTIME=php`. |
+| [Laravel BloodPDF v2.8.0](../../README.md#install) | Bundled native BloodPDF 1.8.2 worker and Symfony Process. PHP needs `proc_open` and permission to execute the worker. The PHP fallback runs the same engine in the PHP process with `BLOODPDF_RUNTIME=php`. |
 | [barryvdh/laravel-dompdf 3.1.2](https://github.com/barryvdh/laravel-dompdf) | [Dompdf 3.1.6](https://github.com/dompdf/dompdf/blob/v3.1.6/composer.json) runs in PHP with DOM and mbstring. GD is recommended for images. |
 | [carlos-meneses/laravel-mpdf 2.1.13](https://packagist.org/packages/carlos-meneses/laravel-mpdf) | [mPDF 8.4.0](https://packagist.org/packages/mpdf/mpdf) runs in PHP with GD, mbstring and a writable temporary directory. |
 | [barryvdh/laravel-snappy 1.0.5](https://github.com/barryvdh/laravel-snappy) | [Knp Snappy 1.7.5](https://github.com/KnpLabs/snappy) runs an external wkhtmltopdf executable. |

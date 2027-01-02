@@ -353,18 +353,18 @@ The [script](native-batch.php) warms up each path once and alternates their orde
 
 ## Laravel PDF package comparison
 
-We rendered the same text-only invoices with 12 configurations on an Apple M4 running PHP 8.4.29 (CLI OPcache off). Each value is the median of **300 rounds**. The table is sorted by render time for 160 items. The run used Laravel BloodPDF at [commit 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b) (BloodPDF 1.7.0), so its BloodPDF rows predate the [short-table](#short-php-tables) and [worker](#fresh-and-reused-workers) improvements above.
+We rendered the same text-only invoices with 12 configurations on an Apple M4 running PHP 8.4.29 (CLI OPcache off). Each value is the median of **300 rounds**. The table is sorted by render time for 160 items. The three BloodPDF rows were re-measured on 2027-01-02 with Laravel BloodPDF v2.8.0 (BloodPDF 1.8.2); the other configurations are from the 2027-01-01 run with Laravel BloodPDF at [commit 1367902](https://github.com/JoDeveloper/laravel-bloodpdf/tree/136790265fa5b392fa4bc4ef3d329a3b2c03677b) (BloodPDF 1.7.0).
 
 | Package and driver | Time (8 items) | Size (8 items) | Time (160 items) | Size (160 items) |
 | --- | ---: | ---: | ---: | ---: |
-| Laravel BloodPDF (Native) | 4.71 ms | 1.80 KiB | **5.22 ms** | **5.87 KiB** |
-| Spatie with BloodPDF (Native) | **4.67 ms** | 1.80 KiB | 5.34 ms | **5.87 KiB** |
+| Laravel BloodPDF (Native) | 4.37 ms | **1.70 KiB** | **4.93 ms** | **5.68 KiB** |
+| Spatie with BloodPDF (Native) | 4.47 ms | **1.70 KiB** | 5.02 ms | **5.68 KiB** |
+| Laravel BloodPDF (PHP fallback) | **1.19 ms** | **1.70 KiB** | 6.89 ms | **5.68 KiB** |
 | Laravel mPDF | 39.67 ms | 28.87 KiB | 202.60 ms | 35.58 KiB |
-| Spatie with Dompdf | 19.15 ms | **1.74 KiB** | 229.06 ms | 7.44 KiB |
-| Barryvdh Laravel Dompdf | 22.81 ms | **1.74 KiB** | 232.80 ms | 7.44 KiB |
+| Spatie with Dompdf | 19.15 ms | 1.74 KiB | 229.06 ms | 7.44 KiB |
+| Barryvdh Laravel Dompdf | 22.81 ms | 1.74 KiB | 232.80 ms | 7.44 KiB |
 | WeasyPrint (reused Python process) | 105.74 ms | 8.40 KiB | 258.79 ms | 15.54 KiB |
 | Spatie with Chrome PHP | 268.49 ms | 49.91 KiB | 278.17 ms | 159.71 KiB |
-| Laravel BloodPDF (PHP fallback) | 121.99 ms | 1.80 KiB | 456.95 ms | **5.87 KiB** |
 | Barryvdh Laravel Snappy | 442.13 ms | 12.18 KiB | 469.87 ms | 20.57 KiB |
 | Spatie with Browsershot | 587.07 ms | 49.92 KiB | 597.66 ms | 159.75 KiB |
 | pontedilana/php-weasyprint | 653.89 ms | 8.40 KiB | 800.10 ms | 15.54 KiB |

@@ -4,7 +4,7 @@
 
 - Fetch independent remote route assets in parallel instead of one at a time. Images, stylesheets, fonts and CSS `url()` files keep the existing host allow-list, DNS pinning, redirect checks and download budgets. On 30–150 ms RTT links with 5–32 same-host images, full route exports were 2.2–4.7× faster with identical PDFs. See [remote route assets](benchmarks/README.md#remote-route-assets).
 - Cache decoded WOFF2 fonts for the current PHP process, up to 16 fonts or 4 MiB. Repeated route exports skip decoding: on an Apple M4, a native route export fell from 6.7 ms to 2.2 ms and the PHP fallback from 1,026.6 ms to 804.9 ms. See [cached WOFF2 decoding](benchmarks/README.md#cached-woff2-decoding).
-- Refresh the published native, worker and PHP table benchmark figures on BloodPDF 1.8.2. See [benchmarks](benchmarks/README.md).
+- Refresh the published native, worker, PHP table and 12-package comparison figures for Laravel BloodPDF on BloodPDF 1.8.2. See [benchmarks](benchmarks/README.md).
 
 ## v2.8.0
 
