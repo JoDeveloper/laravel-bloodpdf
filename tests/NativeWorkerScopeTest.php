@@ -76,15 +76,29 @@ final class NativeWorkerScopeTest extends TestCase
             && $event->documentIndex === 0 && $event->documentKey === null);
     }
 
-    public function test_batches_and_full_document_layout_bypass_worker_reuse(): void
+    public function test_batches_bypass_worker_reuse_and_full_layout_reuses_it(): void
     {
         iterator_to_array(Pdf::nativeBatch(['one']));
-        Pdf::html('<p>Note<span style="float:footnote">Details</span></p>')->output();
-        foreach (['FoOtNoTe', 'RUNNING(', 'Target-Counter', 'TARGET-TEXT'] as $keyword) {
-            $html = '<table>'.str_repeat('<tr><td>Product</td></tr>', 160).'</table>';
-            Pdf::html($html.'<!-- '.$keyword.' -->')->output();
-        }
         self::assertFalse(app()->resolved(NativeWorker::class));
+        self::assertFalse(NativeWorker::supports(['bloodpdf', '--full-layout', '0'], ''));
+
+        $documents = ['<p>Note<span style="float:footnote">Details</span></p>'];
+        foreach (['FoOtNoTe', 'RUNNING(', 'Target-Counter', 'TARGET-TEXT'] as $keyword) {
+            $documents[] = '<table>'.str_repeat('<tr><td>Product</td></tr>', 160).'</table><!-- '.$keyword.' -->';
+        }
+        foreach ($documents as $html) {
+            $expected = (new NativeRenderer)->render($html, new RenderOptions);
+            self::assertSame($expected, Pdf::html($html)->output());
+        }
+        self::assertTrue(app()->resolved(NativeWorker::class));
+        $worker = app(NativeWorker::class);
+        $expected = (new NativeRenderer)->render('<p>Footnote again</p>', new RenderOptions);
+        self::assertSame($expected, Pdf::html('<p>Footnote again</p>')->output());
+        self::assertSame($worker, app(NativeWorker::class));
+
+        $normal = '<p>Plain document</p>';
+        self::assertSame((new NativeRenderer)->render($normal, new RenderOptions), Pdf::html($normal)->output());
+        self::assertSame($worker, app(NativeWorker::class));
     }
 
     public function test_templates_reuse_the_scoped_worker_and_restart_when_they_change(): void

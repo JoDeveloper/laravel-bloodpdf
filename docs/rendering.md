@@ -248,9 +248,9 @@ return Pdf::view('invoices.show', ['invoice' => $invoice])
 
 On Linux and macOS, the first PDF in a Laravel request or queue job starts the bundled worker. Later calls with the same print settings, templates and unchanged font files can use it again. This works with both `Pdf::html()` and the Spatie BloodPDF driver. The worker renders each document from its own HTML. It never caches completed PDFs.
 
-Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings, templates, attachments or a font file change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
+Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings, templates, attachments, a font file or the layout mode change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
 
-Windows, custom binaries other than the bundled executable, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. Headers, footers, attachments and registered fonts share the worker instead. The PHP fallback continues to run in process.
+Windows, custom binaries other than the bundled executable and documents over 2 MiB use separate processes for individual exports. Headers, footers, attachments, registered fonts and full-layout documents such as footnotes, running elements and target references share the worker instead. The PHP fallback continues to run in process.
 
 ## Export invoices in batches
 

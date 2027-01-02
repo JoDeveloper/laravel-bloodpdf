@@ -37,12 +37,30 @@ final class NativeWorker
     /** @param list<string> $arguments */
     public static function supports(array $arguments, string $html, string $prefix = ''): bool
     {
-        // Windows cannot select on proc_open pipes. Per-document layout flags
-        // stay on fresh processes.
+        // Windows cannot select on proc_open pipes. Full-layout documents are
+        // reusable only when every frame index in the worker is marked.
         return PHP_OS_FAMILY !== 'Windows' && function_exists('stream_select')
             && function_exists('stream_set_blocking') && function_exists('getmypid')
             && strlen($prefix) + strlen($html) <= self::MAX_BYTES
-            && ! in_array('--full-layout', $arguments, true);
+            && (! in_array('--full-layout', $arguments, true) || self::allFramesFullLayout($arguments));
+    }
+
+    /** @param list<string> $arguments */
+    private static function allFramesFullLayout(array $arguments): bool
+    {
+        $marked = [];
+        foreach ($arguments as $index => $argument) {
+            if ($argument === '--full-layout' && isset($arguments[$index + 1]) && ctype_digit($arguments[$index + 1])) {
+                $marked[(int) $arguments[$index + 1]] = true;
+            }
+        }
+        for ($frame = 0; $frame < self::MAX_DOCUMENTS; $frame++) {
+            if (! isset($marked[$frame])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
