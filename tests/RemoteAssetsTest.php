@@ -270,6 +270,19 @@ final class RemoteAssetsTest extends TestCase
         $this->expectException(RenderException::class);
         $transport->fetch(new Uri('https://fonts.example.test/a.css'), 1024);
     }
+
+    public function test_transfers_share_one_connection_cache(): void
+    {
+        if (! function_exists('curl_share_init') || ! defined('CURLOPT_SHARE') || ! defined('CURL_LOCK_DATA_CONNECT')) {
+            self::markTestSkipped('This PHP build has no curl shared connection cache.');
+        }
+
+        $transport = new RemoteAssets;
+        $share = new \ReflectionMethod(RemoteAssets::class, 'connectionShare');
+        $first = $share->invoke($transport);
+        self::assertNotNull($first);
+        self::assertSame($first, $share->invoke($transport));
+    }
 }
 
 final class StubRemoteAssets extends RemoteAssets

@@ -22,6 +22,9 @@ class RemoteAssets
 
     private ?int $deadline = null;
 
+    /** @var \CurlShareHandle|resource|null */
+    private $share = null;
+
     /** @return array{type: string, body: string, uri: UriInterface}|null */
     public function fetch(UriInterface $uri, int $maxBytes, string $pageHost = ''): ?array
     {
@@ -154,7 +157,8 @@ class RemoteAssets
         $tooLarge = false;
         $pinnedIp = str_contains($ip, ':') ? '['.$ip.']' : $ip;
 
-        // Use a fresh handle, pin the validated address and recheck each redirect ourselves.
+        // Pin the validated address and recheck each redirect ourselves. Handles
+        // share one connection cache, so a reused host skips new TCP/TLS handshakes.
         $options = [
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_PROXY => '',
@@ -181,6 +185,9 @@ class RemoteAssets
         } else {
             $options[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
         }
+        if (($share = $this->connectionShare()) !== null) {
+            $options[CURLOPT_SHARE] = $share;
+        }
         if (! curl_setopt_array($handle, $options)) {
             return null;
         }
@@ -195,5 +202,27 @@ class RemoteAssets
             'location' => (string) curl_getinfo($handle, CURLINFO_REDIRECT_URL),
             'body' => $body,
         ];
+    }
+
+    /** @return \CurlShareHandle|resource|null */
+    private function connectionShare()
+    {
+        if ($this->share === null && function_exists('curl_share_init')
+            && defined('CURLOPT_SHARE') && defined('CURLSHOPT_SHARE') && defined('CURL_LOCK_DATA_CONNECT')) {
+            $share = curl_share_init();
+            if ($share !== false && curl_share_setopt($share, CURLSHOPT_SHARE, CURL_LOCK_DATA_CONNECT)) {
+                $this->share = $share;
+            }
+        }
+
+        return $this->share;
+    }
+
+    public function __destruct()
+    {
+        if ($this->share !== null) {
+            curl_share_close($this->share);
+            $this->share = null;
+        }
     }
 }

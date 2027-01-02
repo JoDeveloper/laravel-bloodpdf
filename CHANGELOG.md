@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reuse one HTTPS connection cache for remote route assets. Files from the same allowed host skip a new TCP and TLS handshake after the first transfer. See [remote route assets](benchmarks/README.md#remote-route-assets).
 - Reuse the bundled worker for documents with headers, footers or registered fonts. Matching templates and unchanged font files share the scoped worker and restart it when they change, instead of starting a process for every export. On an Apple M4, an 8-item invoice with a page-number footer fell from 3.60 ms to 0.23 ms per export. See [templates and fonts on the reused worker](benchmarks/README.md#templates-and-fonts-on-the-reused-worker).
 
 ## v2.6.1

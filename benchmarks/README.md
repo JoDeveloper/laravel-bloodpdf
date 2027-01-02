@@ -280,6 +280,19 @@ On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 12
 | Registered Arial font (773 KB) | 5.862 ms | 1.549 ms | 3.8× |
 | Footer and registered font | 6.103 ms | 1.682 ms | 3.6× |
 
+## Remote route assets
+
+On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page with same-host remote `<img>` files, through a local HTTPS origin with one RTT added per connection, TLS setup and request. Medians of two runs after a warm-up. Transfers in one export now share a curl connection cache, so only the first file from a host opens a TCP and TLS connection. All four outputs matched by SHA-256.
+
+| RTT per stage | Images | Before | After | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 ms | 5 | 525.2 ms | 205.8 ms | 2.6× |
+| 30 ms | 20 | 2,079.6 ms | 680.3 ms | 3.1× |
+| 150 ms | 5 | 2,334.2 ms | 932.9 ms | 2.5× |
+| 150 ms | 20 | 9,306.3 ms | 3,084.2 ms | 3.0× |
+
+A curl_multi prefetch prototype that fetched the same URL list in parallel reached 11.5–15.7× on the 20–32 image pages at 30–150 ms RTT with identical PDFs. It is not included in this change.
+
 ## Large invoices in v1.6.1
 
 We timed `Pdf::nativeBatch()` on macOS ARM64 with PHP 8.5.13 and Laravel 13.49.0. Each version received the same invoices in each round. We warmed up each version once, rotated the run order and took the median for the full batch.

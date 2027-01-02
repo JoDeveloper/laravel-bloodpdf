@@ -123,6 +123,7 @@ Refresh Laravel’s configuration cache if you use it. Keep the same Blade view 
 - Use public HTTPS URLs on port 443. The downloader skips the application host, private network addresses and URLs with embedded credentials. It does not forward the visitor’s cookies or authorization headers. Only allow hosts you trust with the requested paths and query strings.
 - A missing file, failed request or unsupported response can cause a missing style, image or font. Serve CSS as `text/css` and use the matching image or font content type.
 - Downloads share a 16 MiB limit and a budget of 32 requests per export, including redirects. Each file can follow up to three redirects. The downloader allows up to five seconds per transfer within a 15-second budget. System DNS resolution can take longer.
+- Files from the same host reuse one HTTPS connection within an export, so only the first file pays for a new TCP and TLS handshake.
 
 ## Headers, footers and page numbers
 
