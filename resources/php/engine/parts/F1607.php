@@ -1,28 +1,36 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1607 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-$l7 = 0;
-$l8 = 0;
-$l7 = 0;
-if ((((128 ^ \PHP_INT_MIN) < ($l5 ^ \PHP_INT_MIN)))) { goto B5; }
-if (($addr = $l6) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-$l8 = (\unpack('V', $__bloodpdfEngineM, $addr)[1]);
-if ((($l8 === 0))) { goto B5; }
-namespace\__storeI32($l6, ($l8 + 4294967295) & 0xFFFFFFFF);
-if (($addr = $l3 + 8) < 0 || $addr + 8 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t3 = \unpack('P', $__bloodpdfEngineM, $addr)[1];
-if ((!(($l4 ^ \PHP_INT_MIN) < ($t3 ^ \PHP_INT_MIN)))) { goto B4; }
-if (($addr = $l3) < 0 || $addr + 4 > $__bloodpdfEngineN) namespace\__oob($addr);
-$t5 = \unpack('V', $__bloodpdfEngineM, $addr)[1];
-if (((((F1608::run($l0, $l1, $l2, ($t5 + (((($l4 & 0xFFFFFFFF)) << (7 & 31)) & 0xFFFFFFFF)) & 0xFFFFFFFF, $l5, $l6)) & 1) === 0))) { goto B5; }
-$l7 = (F2012::run($l0, $l1, $l2, $l3, $l4, $l5, $l6));
-B5:
-$s0 = $l7;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
+$l4 = $l3 - $l4;
+if (((($l0 & 1) === 0))) { goto B1; }
+if (((($l1 & 1) === 0))) { goto B4; }
+$s0 = (($l4 >= (0.0))) ? ($l4 * (0.5)) : (($l7 & 1) ? $l4 : (0.0));
 return $s0;
 B4:
-namespace\f48(287087348, 26);
-namespace\__trap();
+$l4 = $l4 - $l6;
+$s0 = (($l4 >= (0.0))) ? $l4 : (($l7 & 1) ? $l4 : (0.0));
+return $s0;
+B1:
+if (($l1 & 1)) { goto B14; }
+$t3 = (($l2 & 255) + 4294967293) & 0xFFFFFFFF;
+if ($t3 === 0) { goto B21; } elseif ($t3 === 1) { goto B20; } elseif ($t3 === 2) { goto B19; } elseif ($t3 === 3) { goto B18; } else { goto B17; }
+B21:
+$s0 = ($l7 & 1) ? $l5 : ($l4 - $l6);
+return $s0;
+B20:
+$s0 = ($l8 & 1) ? ($l4 - $l6) : $l5;
+return $s0;
+B19:
+$s0 = ($l8 & 1) ? $l5 : ($l4 - $l6);
+return $s0;
+B18:
+$s0 = $l5 + ((($l4 - $l5) - $l6) * (0.5));
+return $s0;
+B17:
+$s0 = ($l7 & 1) ? ($l4 - $l6) : $l5;
+return $s0;
+B14:
+return ((($l4 - $l5) >= (0.0))) ? $l5 : (($l7 & 1) ? $l4 : $l5);
 }
 }

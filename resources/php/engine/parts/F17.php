@@ -3,9 +3,7 @@ namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F17 {
 public static function run($l0, $l1, $l2) {
 $l3 = 22;
-if ((($l0 === 0))) { goto B2; }
-if ((($l1 < 4))) { goto B2; }
-if ((($l1 > 1073741824))) { goto B2; }
+if ((((($l1 + 3221225471) & 0xFFFFFFFF) < 3221225475))) { goto B2; }
 if ((((namespace\__popcnt($l1)) > 1))) { goto B2; }
 $l3 = 12;
 if (((($l2 >= 0x80000000 ? $l2 - 0x100000000 : $l2) < namespace\__s32(0)))) { goto B2; }

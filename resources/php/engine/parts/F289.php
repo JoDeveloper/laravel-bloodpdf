@@ -2,23 +2,6 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F289 {
 public static function run($l0) {
-global $__bloodpdfEngineM, $__bloodpdfEngineN;
-F290::run(($l0 + 2496) & 0xFFFFFFFF);
-F291::run($l0);
-namespace\__fill($__bloodpdfEngineM, ($l0 + 2976) & 0xFFFFFFFF, 0, 72);
-namespace\__fill($__bloodpdfEngineM, ($l0 + 2776) & 0xFFFFFFFF, 0, 128);
-namespace\__storeI64($l0 + 2908, 0);
-namespace\__storeI32($l0 + 2904, 1098060);
-namespace\__storeI64($l0 + 2916, 0);
-namespace\__storeI32($l0 + 2924, 0);
-namespace\__storeI64($l0 + 2932, 0);
-namespace\__storeI32($l0 + 2928, 1098060);
-namespace\__storeI64($l0 + 2940, 0);
-namespace\__storeI32($l0 + 2948, 0);
-namespace\__storeI64($l0 + 2956, 0);
-namespace\__storeI32($l0 + 2952, 1098060);
-namespace\__storeI64($l0 + 2964, 0);
-namespace\__storeI32($l0 + 2972, 0);
-namespace\__fill($__bloodpdfEngineM, ($l0 + 3048) & 0xFFFFFFFF, 0, 40);
+return namespace\__fdiv((F291::run((namespace\f290(namespace\__fdiv($l0, (0.75)), -1000000000000.0, 1000000000000.0)) * (10000.0))), (10000.0));
 }
 }

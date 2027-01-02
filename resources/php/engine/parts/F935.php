@@ -1,31 +1,39 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F935 {
-public static function run($l0, $l1) {
-$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
-if ((((2 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B1; }
-$t1 = ($l1 & 0xFFFFFFFF);
-if ($t1 === 0) { goto B7; } elseif ($t1 === 1) { goto B6; } elseif ($t1 === 2) { goto B5; } else { goto B7; }
-B7:
-namespace\__zero24($l0 + 8);
-namespace\__storeI64($l0, 0);
-return;
-B6:
-namespace\__storeI64($l0 + 24, 1);
-namespace\__storeI64($l0 + 16, 0);
-namespace\__storeI64($l0 + 8, 1);
-namespace\__storeI64($l0, 0);
-return;
-B5:
-namespace\__storeI64($l0 + 24, 1);
-namespace\__storeI64($l0 + 16, 2);
-namespace\__storeI64($l0 + 8, 1);
-namespace\__storeI64($l0, 0);
-return;
-B1:
-namespace\__storeI64($l0 + 24, 3);
-namespace\__storeI64($l0 + 16, 2);
-namespace\__storeI64($l0 + 8, 1);
-namespace\__storeI64($l0, 0);
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+global $__bloodpdfEngineG0;
+$l9 = 0;
+$l10 = 0;
+$l11 = 0;
+$l8 = ($__bloodpdfEngineG0 - 80) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l8;
+namespace\__zero24($l8 + 56);
+F1167::run(($l8 + 56) & 0xFFFFFFFF, $l3, $l4, $l5, $l6);
+F410::run(($l8 + 56) & 0xFFFFFFFF, 1240232, $l2);
+namespace\f94(($l8 + 56) & 0xFFFFFFFF, 1068845, 6);
+namespace\__zero24($l8 + 32);
+if ((((namespace\__loadI328U($l7)) === 0))) { goto B16; }
+F1505::run(($l8 + 32) & 0xFFFFFFFF, ($l7 + 8) & 0xFFFFFFFF);
+B16:
+namespace\f94(($l8 + 32) & 0xFFFFFFFF, 1095081, 8);
+$l2 = (namespace\__loadI32($l8 + 56));
+$l9 = (namespace\__loadI64($l8 + 64));
+$l10 = (namespace\__loadI32($l8 + 32));
+$l11 = (namespace\__loadI64($l8 + 40));
+$l7 = (F409::run($l0, (($l9 === 0)) ? 1299584 : $l2, $l9, (($l11 === 0)) ? 1299584 : $l10, $l11, 0));
+if ((((namespace\__loadI64($l8 + 48)) === 0))) { goto B33; }
+namespace\f80($l10);
+B33:
+if ((((namespace\__loadI64($l8 + 72)) === 0))) { goto B39; }
+namespace\f80($l2);
+B39:
+namespace\__zero24($l8 + 8);
+F410::run(($l8 + 8) & 0xFFFFFFFF, 1240256, $l7);
+namespace\f94(($l8 + 8) & 0xFFFFFFFF, 1068845, 6);
+$t11 = F938::run($l0, ($l8 + 8) & 0xFFFFFFFF);
+$l0 = (F1477::run($l1, $t11));
+$__bloodpdfEngineG0 = ($l8 + 80) & 0xFFFFFFFF;
+return $l0;
 }
 }

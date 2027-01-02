@@ -17,6 +17,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let batch = false
         let full_layout: Vec<u64> = []
         let templates = false
+        let attachment_count: u64 = 0u64
         let i: u64 = 0
         while i < args.len() {
             let key = args[i]
@@ -59,6 +60,29 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 }
             } else if key == "--templates" && value == "1" {
                 templates = true
+            } else if key == "--attachments" {
+                if bloodpdf.parse_u64_ascii(value) is .Some(count) && count <= 256u64 {
+                    attachment_count = count
+                } else {
+                    std.sys.Stdio.eprintln("invalid --attachments count")
+                    return 2
+                }
+            } else if key == "--pdf-standard" {
+                match bloodpdf.PdfStandard.parse(value) {
+                    .Some(std_val) => render_opts.pdf_standard = std_val,
+                    .None => {
+                        std.sys.Stdio.eprintln("unsupported --pdf-standard '$value'")
+                        return 2
+                    }
+                }
+            } else if key == "--lang" {
+                render_opts.lang = value.trim().clone()
+            } else if key == "--title" {
+                render_opts.title = value.clone()
+            } else if key == "--author" {
+                render_opts.author = value.clone()
+            } else if key == "--creation-date" {
+                render_opts.creation_date = value.trim().clone()
             } else if key == "--font" {
                 font_specs.push(parse_font_spec(value))
             } else if key == "--scale" {
@@ -115,6 +139,28 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 std.sys.Stdio.eprintln("truncated footer template")
                 return 2
             }
+        }
+
+        if attachment_count > 0u64 {
+            let attachments: Vec<bloodpdf.PdfAttachment> = Vec.with_capacity<bloodpdf.PdfAttachment>(attachment_count)
+            let attachment_bytes: u64 = 0u64
+            for _ in 0..attachment_count {
+                match read_attachment_frame()? {
+                    .Ok(attachment) => {
+                        attachment_bytes += std.num.min(attachment.bytes.len(), bloodpdf.MAX_PDF_OUTPUT_BYTES)
+                        if attachment_bytes > bloodpdf.MAX_PDF_OUTPUT_BYTES {
+                            std.sys.Stdio.eprintln("bloodpdf: attachments exceed the 16 MiB limit")
+                            return 2
+                        }
+                        attachments.push(move attachment)
+                    }
+                    .Err(message) => {
+                        std.sys.Stdio.eprintln("bloodpdf: $message")
+                        return 2
+                    }
+                }
+            }
+            render_opts.attachments = move attachments
         }
 
         let fonts: Vec<bloodpdf.FontInput> = []
@@ -210,6 +256,49 @@ priv fn report_image_warnings(warnings: [str], index: u64) needs { std.sys.Stdio
     if missing { std.sys.Stdio.eprintln("bloodpdf: warning: $index image-unresolved") }
     if background { std.sys.Stdio.eprintln("bloodpdf: warning: $index background-unresolved") }
     if decode { std.sys.Stdio.eprintln("bloodpdf: warning: $index image-decode") }
+}
+
+// With --attachments N, N frames follow the templates: name, mime type,
+// relationship, description and bytes, each with a big-endian u32 length.
+priv fn read_attachment_frame() -> Result<bloodpdf.PdfAttachment, str> needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let .Some(name_bytes) = read_frame()? else { return .Err("truncated attachment name") }
+    let .Some(mime_bytes) = read_frame()? else { return .Err("truncated attachment MIME type") }
+    let .Some(relationship_bytes) = read_frame()? else { return .Err("truncated attachment relationship") }
+    let .Some(description_bytes) = read_frame()? else { return .Err("truncated attachment description") }
+    let .Some(data_bytes) = read_frame()? else { return .Err("truncated attachment data") }
+    let relationship_raw = std.text.from_utf8_lossy(relationship_bytes.view_of())
+    let .Some(relationship) = bloodpdf.AfRelationship.parse(relationship_raw) else {
+        return .Err("invalid attachment relationship '$relationship_raw'")
+    }
+    .Ok(bloodpdf.PdfAttachment {
+        name: std.text.from_utf8_lossy(name_bytes.view_of())
+        mime_type: std.text.from_utf8_lossy(mime_bytes.view_of())
+        description: std.text.from_utf8_lossy(description_bytes.view_of())
+        relationship
+        bytes: move data_bytes
+    })
+}
+
+priv fn read_frame() -> Option<Vec<u8>> needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let input = std.bytes.Bytes.with_capacity(4u64)
+    while input.len() < 4u64 {
+        let left = 4u64 - input.len()
+        if std.sys.Stdio.read_in_max(mut input, left)? == 0u64 {
+            return .None
+        }
+    }
+    let length = std.bytes.load_u32_be(input.view_of(), 0u64).to_u64()
+    if length > bloodpdf.MAX_PDF_OUTPUT_BYTES {
+        return .None
+    }
+    input.clear()
+    while input.len() < length {
+        let left = std.num.min(length - input.len(), 65536u64)
+        if std.sys.Stdio.read_in_max(mut input, left)? == 0u64 {
+            return .None
+        }
+    }
+    .Some(input.into_vec())
 }
 
 // With --templates, two length-prefixed HTML fragments precede the document(s).

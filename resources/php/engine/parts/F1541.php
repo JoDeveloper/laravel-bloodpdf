@@ -1,31 +1,20 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1541 {
-public static function run($l0, $l1) {
-$l2 = 0;
-$l3 = 0;
-$l4 = 0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0;
-namespace\__storeI64($l0, (namespace\__loadI64($l1 + 4296)));
-namespace\__storeI64($l0 + 8, (namespace\__loadI64($l1 + 4304)));
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l1 + 4312)));
-$l2 = (namespace\__loadI64($l1 + 4208));
-$l3 = (namespace\__loadI64($l1 + 4232));
-$l4 = (namespace\__loadI64($l1 + 4184));
-$l5 = (namespace\__loadI64($l1 + 4472));
-$l6 = (namespace\__loadI64($l1 + 4496));
-$l7 = (namespace\__loadI32($l1 + 4660));
-F1016::run($l0);
-namespace\__storeI32($l0 + 64, $l7);
-namespace\__storeI64($l0 + 56, $l6);
-namespace\__storeI64($l0 + 48, $l5);
-namespace\__storeI64($l0 + 40, $l4);
-namespace\__storeI64($l0 + 32, $l3);
-namespace\__storeI64($l0 + 24, $l2);
-namespace\__storeI32($l0 + 80, (namespace\__loadI32($l1 + 4620)));
-namespace\__storeI64($l0 + 72, (namespace\__loadI64($l1 + 4632)));
-namespace\__storeI32($l0 + 68, (namespace\__loadI32($l1 + 4628)));
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+$l9 = 0.0;
+$l8 = 1;
+if (((($l7 ^ \PHP_INT_MIN) < (2 ^ \PHP_INT_MIN)))) { goto B2; }
+$l9 = $l3;
+if ((($l3 > $l4))) { goto B6; }
+$l9 = $l3;
+if ((($l4 != $l4))) { goto B6; }
+$l9 = $l4;
+if ((($l3 != $l4))) { goto B6; }
+$l9 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l4))[1]) & (\unpack('q', \pack('e', $l3))[1]))))[1];
+B6:
+$l8 = (($l9 <= (4.0))) ? (((($l7 ^ \PHP_INT_MIN) < (4 ^ \PHP_INT_MIN))) ? $l7 : 4) : $l7;
+B2:
+F1540::run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l8);
 }
 }

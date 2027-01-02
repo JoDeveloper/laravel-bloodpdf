@@ -2,16 +2,19 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2927 {
 public static function run($l0) {
-$l2 = 0;
-$l1 = (namespace\__loadI6432U($l0));
-if ((($l1 === 0))) { goto B2; }
-if (((($l1 & 1) === 0))) { goto B7; }
-namespace\__storeI32($l0, (((F2137::run(0, 240, 1)) & 0xFFFFFFFF)) | 1);
-return;
-B7:
-$l2 = ((F2137::run($l1, 240, 1)) & 0xFFFFFFFF);
-namespace\__storeI32($l0, $l2);
-namespace\f73(($l2 + 72) & 0xFFFFFFFF);
-B2:
+F382::run($l0);
+namespace\f1966(($l0 + 824) & 0xFFFFFFFF);
+namespace\f689(($l0 + 280) & 0xFFFFFFFF);
+namespace\f689(($l0 + 408) & 0xFFFFFFFF);
+F340::run(($l0 + 536) & 0xFFFFFFFF);
+$t0 = namespace\__loadI32($l0 + 848);
+$t1 = namespace\__loadI64($l0 + 856);
+$t2 = namespace\__loadI64($l0 + 864);
+F364::run($t0, $t1, $t2);
+F340::run(($l0 + 664) & 0xFFFFFFFF);
+$t3 = namespace\__loadI32($l0 + 872);
+$t4 = namespace\__loadI64($l0 + 880);
+$t5 = namespace\__loadI64($l0 + 888);
+F516::run($t3, $t4, $t5);
 }
 }

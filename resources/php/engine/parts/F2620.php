@@ -1,52 +1,11 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2620 {
-public static function run($l0, $l1, $l2, $l3, $l4) {
-global $__bloodpdfEngineG0;
-$l7 = 0;
-$l5 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l5;
-$l6 = (F2670::run($l1, $l2, $l4));
-if ((($l6 === 0))) { goto B7; }
-if (((F2618::run($l1, $l2, $l6)) & 1)) { goto B6; }
-B7:
-F2671::run(($l0 + 8) & 0xFFFFFFFF, $l1, $l2, $l3, $l4, 1233696);
-namespace\__storeI328($l0, 1);
-goto B5;
-B6:
-if (((($l6 ^ \PHP_INT_MIN) < ($l4 ^ \PHP_INT_MIN)))) { goto B20; }
-if (((($l2 ^ \PHP_INT_MIN) < ($l6 ^ \PHP_INT_MIN)))) { goto B20; }
-$l7 = ($l0 + 40) & 0xFFFFFFFF;
-F2672::run($l5, ($l1 + (($l4 & 0xFFFFFFFF))) & 0xFFFFFFFF, (\is_int($v64 = $l6 - $l4) ? $v64 : namespace\__sub64($l6, $l4)));
-if ((((namespace\__loadI64($l5)) !== 0))) { goto B28; }
-$l2 = (namespace\__loadI64($l5 + 8));
-namespace\__storeI64($l3, $l6);
-if ((namespace\__ltu64(($l2 & 9223372036854775807), 9218868437227405312))) { goto B27; }
-namespace\__storeI328($l0 + 8, 0);
-namespace\__storeI328($l0 + 72, 7);
-namespace\__storeI64($l0 + 64, $l4);
-namespace\__storeI328($l0, 1);
-namespace\__storeI64($l7, (namespace\__loadI64(0 + 1233696)));
-namespace\__storeI64($l7 + 8, (namespace\__loadI64(0 + 1233704)));
-namespace\__storeI64($l7 + 16, (namespace\__loadI64(0 + 1233712)));
-goto B5;
-B28:
-namespace\__storeI328($l0 + 8, 0);
-namespace\__storeI328($l0 + 72, 7);
-namespace\__storeI64($l0 + 64, $l4);
-namespace\__storeI328($l0, 1);
-namespace\__storeI64($l7, (namespace\__loadI64(0 + 1233696)));
-namespace\__storeI64($l7 + 8, (namespace\__loadI64(0 + 1233704)));
-namespace\__storeI64($l7 + 16, (namespace\__loadI64(0 + 1233712)));
-goto B5;
-B27:
-namespace\__storeI64($l0 + 8, $l2);
-namespace\__storeI328($l0, 0);
-goto B5;
-B20:
-namespace\f48(222625019, 28);
-namespace\__trap();
-B5:
-$__bloodpdfEngineG0 = ($l5 + 16) & 0xFFFFFFFF;
+public static function run($l0) {
+$t0 = namespace\__loadI328U($l0 + 64);
+$t1 = namespace\__loadF64((($l0 + (($t0) ? 24 : 16)) & 0xFFFFFFFF));
+$l1 = (namespace\__loadI64($l0 + 32));
+$t3 = namespace\__loadI328U($l0 + 67);
+return namespace\__fdiv($t1, (namespace\__u64tof((namespace\__sub64($l1, ((((int)(((1 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) & ($t3 ^ 1))))))));
 }
 }

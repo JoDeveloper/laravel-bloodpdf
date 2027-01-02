@@ -1,16 +1,14 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F950 {
-public static function run($l0) {
-$l2 = 0;
-$l1 = 1;
-if (((namespace\__loadI328U((($l0 + 3027) & 0xFFFFFFFF))))) { goto B3; }
-if (((namespace\__loadI328U($l0 + 600)))) { goto B3; }
-if (((namespace\__loadI328U($l0 + 176)))) { goto B3; }
-$l2 = (namespace\__loadI64((($l0 + 2520) & 0xFFFFFFFF)));
-$t7 = namespace\__loadI64((($l0 + 2512) & 0xFFFFFFFF));
-$l1 = (int)((((($l2 < -6917529027641081856)) ? (((($l2 >> 56) & 255)) & 31) : $t7) !== 0));
-B3:
-return $l1;
+public static function run($l0, $l1) {
+$l2 = 0.0;
+$l2 = 0.0;
+if ((($l0 <= (0.0)))) { goto B2; }
+$l1 = $l1 & 65535;
+if ((($l1 === 0))) { goto B2; }
+$l2 = namespace\__fdiv(((namespace\__fdiv((\floor((($l0 * (133.33333333333334)) + (5.0E-5)))), (100.0))) * (0.75)), ((float)$l1));
+B2:
+return $l2;
 }
 }

@@ -1,7 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2352 {
-public static function run($l0, $l1, $l2) {
-namespace\f154($l0, $l1, $l2);
+public static function run($l0) {
+if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
+F1791::run(($l0 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

@@ -1,10 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1952 {
-public static function run($l0, $l1) {
-$l2 = (0.7152) - ($l1 * (0.7152));
-$l3 = (0.0722) - ($l1 * (0.0722));
-$l4 = (0.2126) - ($l1 * (0.2126));
-F1953::run($l0, ($l1 * (0.7874)) + (0.2126), $l2, $l3, 0.0, $l4, ($l1 * (0.2848)) + (0.7152), $l3, 0.0, $l4, $l2, ($l1 * (0.9278)) + (0.0722), 0.0);
+public static function run($l0) {
+if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
+F1630::run(($l0 + 8) & 0xFFFFFFFF);
+B1:
 }
 }

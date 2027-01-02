@@ -1,91 +1,30 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F199 {
-public static function run($l0, $l1, $l2, $l3) {
+public static function run($l0, $l1, $l2) {
+global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;
-$l5 = 0;
-$l6 = 0;
-$l7 = 0.0;
-$l8 = 0.0;
-$l9 = 0.0;
-$l4 = ($__bloodpdfEngineG0 - 400) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l4;
-namespace\f183(($l4 + 344) & 0xFFFFFFFF, $l1, 1239152);
-namespace\f183(($l4 + 288) & 0xFFFFFFFF, $l1, 1239608);
-namespace\f183(($l4 + 232) & 0xFFFFFFFF, $l1, 1245488);
-$l5 = (namespace\__loadI328U($l4 + 232));
-$t1 = namespace\__loadI328U($l4 + 240);
-$l6 = ((int)(($l5 === 1))) & $t1;
-if ((($l5 < 2))) { goto B16; }
-namespace\f179(($l4 + 232) & 0xFFFFFFFF);
-B16:
-if ((($l6 === 0))) { goto B21; }
-$l2 = (F198::run($l2, 0.0));
-$l3 = (F197::run($l3, 0.0));
-B21:
-namespace\f183(($l4 + 176) & 0xFFFFFFFF, $l1, 1217936);
-$l7 = (namespace\f196(($l4 + 176) & 0xFFFFFFFF, $l2));
-if ((((namespace\__loadI328U($l4 + 176)) < 2))) { goto B32; }
-namespace\f179(($l4 + 176) & 0xFFFFFFFF);
-B32:
-$l2 = (F198::run($l2, $l7));
-namespace\f183(($l4 + 120) & 0xFFFFFFFF, $l1, 1217960);
-$l7 = (namespace\f196(($l4 + 120) & 0xFFFFFFFF, $l3));
-if ((((namespace\__loadI328U($l4 + 120)) < 2))) { goto B43; }
-namespace\f179(($l4 + 120) & 0xFFFFFFFF);
-B43:
-$l7 = (F197::run($l3, $l7));
-$l3 = (namespace\f196(($l4 + 344) & 0xFFFFFFFF, $l2));
-$l2 = (namespace\f196(($l4 + 288) & 0xFFFFFFFF, $l7));
-if (((((int)(($l2 <= $l3))) === 0))) { goto B53; }
-$l7 = (F197::run(1.0, (\abs($l3)) * (0.05)));
-$l5 = (namespace\__loadI328U($l4 + 288));
-if ((((namespace\__loadI328U($l4 + 344)) === 0))) { goto B64; }
-if (((($l5 & 255) === 0))) { goto B63; }
-goto B62;
-B64:
-if (((($l5 & 255) === 0))) { goto B62; }
-$l3 = $l2 - $l7;
-goto B53;
-B63:
-$l2 = $l3 + $l7;
-goto B53;
-B62:
-$l3 = (($l3 != (0.0))) ? ($l3 - $l7) : $l3;
-$l2 = $l2 + $l7;
-B53:
-namespace\f183(($l4 + 64) & 0xFFFFFFFF, $l1, 1217984);
-$l7 = (namespace\f196(($l4 + 64) & 0xFFFFFFFF, 5.0));
-if ((((namespace\__loadI328U($l4 + 64)) < 2))) { goto B86; }
-namespace\f179(($l4 + 64) & 0xFFFFFFFF);
-B86:
-namespace\f183(($l4 + 8) & 0xFFFFFFFF, $l1, 1245704);
-$l8 = $l2 - $l3;
-$l9 = (F520::run($l8, (($l7 < (1.0))) ? (1.0) : ((($l7 > (511.0))) ? (511.0) : $l7)));
-$l7 = (namespace\f196(($l4 + 8) & 0xFFFFFFFF, $l9));
-if ((((namespace\__loadI328U($l4 + 8)) < 2))) { goto B98; }
-namespace\f179(($l4 + 8) & 0xFFFFFFFF);
-B98:
-$l7 = (($l7 <= (0.0))) ? $l9 : ((((namespace\__fdiv($l8, $l7)) > (511.0))) ? $l9 : $l7);
-$l1 = (namespace\__loadI328U($l4 + 344));
-if ((($l1 < 2))) { goto B106; }
-namespace\f179(($l4 + 344) & 0xFFFFFFFF);
-goto B105;
-B106:
-if (($l1)) { goto B105; }
-$l3 = $l7 * (\floor((namespace\__fdiv($l3, $l7))));
-B105:
-$l1 = (namespace\__loadI328U($l4 + 288));
-if ((($l1 < 2))) { goto B119; }
-namespace\f179(($l4 + 288) & 0xFFFFFFFF);
-goto B118;
-B119:
-if (($l1)) { goto B118; }
-$l2 = $l7 * (\ceil((namespace\__fdiv($l2, $l7))));
-B118:
-namespace\__storeF64($l0 + 16, $l7);
-namespace\__storeF64($l0 + 8, $l2);
-namespace\__storeF64($l0, $l3);
-$__bloodpdfEngineG0 = ($l4 + 400) & 0xFFFFFFFF;
+$l3 = ($__bloodpdfEngineG0 - 80) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l3;
+$l4 = (namespace\__loadI64($l1 + 16));
+namespace\__storeI64($l3 + 72, $l4);
+namespace\__storeI64($l3 + 64, (namespace\__loadI64($l1 + 8)));
+namespace\__storeI64($l3 + 56, (namespace\__loadI64($l1)));
+if ((($l4 > 0))) { goto B12; }
+if ((($l4 !== -5764607523034234880))) { goto B11; }
+B12:
+namespace\f115(($l3 + 56) & 0xFFFFFFFF);
+B11:
+$l1 = (namespace\f69($l0, 24, 124518313));
+namespace\__storeI64($l1 + 16, (namespace\__loadI64($l3 + 72)));
+namespace\__storeI64($l1 + 8, (namespace\__loadI64($l3 + 64)));
+namespace\__storeI64($l1, (namespace\__loadI64($l3 + 56)));
+namespace\__copy($__bloodpdfEngineM, $l3, $l2, 56);
+if ((((namespace\__loadI328U($l3)) < 2))) { goto B29; }
+F237::run($l3);
+B29:
+$t11 = namespace\f69(($l0 + 24) & 0xFFFFFFFF, 56, 124518313);
+namespace\__copy($__bloodpdfEngineM, $t11, $l3, 56);
+$__bloodpdfEngineG0 = ($l3 + 80) & 0xFFFFFFFF;
 }
 }

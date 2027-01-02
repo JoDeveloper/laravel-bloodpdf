@@ -1,16 +1,9 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F713 {
-public static function run($l0, $l1) {
-if ((!(($l1 ^ \PHP_INT_MIN) < (10 ^ \PHP_INT_MIN)))) { goto B1; }
-namespace\__storeI328((namespace\f74($l0, 1, 583808601)), (($l1 & 0xFFFFFFFF)) | 48);
-return;
+public static function run($l0) {
+if ((((namespace\__loadI328U($l0)) !== 1))) { goto B1; }
+namespace\f64(($l0 + 8) & 0xFFFFFFFF);
 B1:
-if ((((99 ^ \PHP_INT_MIN) < ($l1 ^ \PHP_INT_MIN)))) { goto B8; }
-$t3 = namespace\__loadI3216U((((((($l1 & 0xFFFFFFFF)) << (1 & 31)) & 0xFFFFFFFF) + 1277392) & 0xFFFFFFFF));
-F702::run($l0, $t3);
-return;
-B8:
-F2732::run($l0, $l1, 0);
 }
 }

@@ -1,15 +1,25 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1479 {
-public static function run($l0, $l1, $l2, $l3) {
-$l4 = $l2;
-if ((($l2 < $l3))) { goto B1; }
-$l4 = $l2;
-if ((($l3 != $l3))) { goto B1; }
-$l4 = $l3;
-if ((($l2 != $l3))) { goto B1; }
-$l4 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l3))[1]) | (\unpack('q', \pack('e', $l2))[1]))))[1];
-B1:
-return ((F910::run(namespace\__fdiv($l0, $l2), namespace\__fdiv($l1, $l3))) + (-1.0)) * $l4;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7) {
+$l8 = 0.15;
+$l7 = $l7 * (0.017453292519943295);
+$t0 = F1483::run($l7);
+$l9 = $l1 - $l3;
+$l10 = $t0 * (-$l9);
+$l1 = $l6 * (0.017453292519943295);
+$l6 = (F1484::run($l1));
+$l2 = $l2 - $l4;
+$l11 = (F1483::run($l1));
+$l1 = (1.0) - (namespace\__fdiv((($l10 * $l6) + ($l2 * $l11)), $l5));
+if ((($l1 < (0.15)))) { goto B2; }
+if ((($l1 != $l1))) { goto B2; }
+$l8 = $l1;
+if ((($l1 != (0.15)))) { goto B2; }
+$l8 = 0.15;
+B2:
+namespace\__storeF64($l0 + 8, $l4 + (namespace\__fdiv((($l2 * $l6) - ($l10 * $l11)), $l8)));
+$t6 = F1484::run($l7);
+namespace\__storeF64($l0, $l3 + (namespace\__fdiv(($l9 * $t6), $l8)));
 }
 }

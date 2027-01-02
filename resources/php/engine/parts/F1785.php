@@ -1,180 +1,85 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F1785 {
-public static function run($l0, $l1, $l2) {
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9) {
 global $__bloodpdfEngineTicks;
-$l3 = 0;
-$l4 = 0.0;
-$l5 = 0.0;
-$l6 = 0;
-$l7 = 0;
-$l8 = 0.0;
-$l9 = 0.0;
-$l10 = 0.0;
-$l11 = 0.0;
-$l12 = 0.0;
-$l13 = 0.0;
-$l14 = 0.0;
-$l15 = 0.0;
-$l16 = 0.0;
-$l17 = 0.0;
-if ((($l2 === 0))) { goto B18; }
-$l3 = ($l1 + 4294967240) & 0xFFFFFFFF;
-$l4 = 1.0E+18;
-$l5 = -1.0E+18;
-$l6 = 0;
-$l7 = 0;
-$l8 = -1.0E+18;
-$l9 = 1.0E+18;
-goto B17;
-B18:
-namespace\__zero24($l0 + 8);
-namespace\__storeI64($l0, 0);
-return;
-B17:
+global $__bloodpdfEngineG0;
+$l14 = 0;
+$l10 = ($__bloodpdfEngineG0 - 128) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l10;
+$l11 = (\is_int($v64 = $l1 + 1) ? $v64 : namespace\__add64($l1, 1));
+$l12 = ($l0 + 4294967272) & 0xFFFFFFFF;
+$l13 = $l3 & 1;
 while (true) {
 if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l10 = $l5;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l1 = ($l3 + (namespace\__mul32((($l7 & 0xFFFFFFFF)), 56))) & 0xFFFFFFFF;
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-if ((($l2 === $l7))) { goto B39; }
-$l7 = (\is_int($v64 = $l7 + 1) ? $v64 : namespace\__add64($l7, 1));
-$l1 = ($l1 + 56) & 0xFFFFFFFF;
-$t3 = (namespace\__loadI328U($l1));
-if ($t3 === 0) { goto B49; } elseif ($t3 === 1) { goto B49; } elseif ($t3 === 2) { goto B43; } elseif ($t3 === 3) { continue 1; } else { goto B49; }
-B49:
+$l11 = (\is_int($v64 = $l11 + -1) ? $v64 : namespace\__add64($l11, -1));
+if (((((int)(($l11 === 0))) === 0))) { goto B12; }
+$l13 = 2;
+goto B9;
+B12:
+$l12 = ($l12 + 24) & 0xFFFFFFFF;
+if (((((F421::run($l12, $l2)) & 1) === 0))) { continue 1; }
 break;
 }
-$l11 = (namespace\__loadF64($l1 + 16));
-$l5 = (($l11 > $l10)) ? $l11 : $l10;
-$l12 = (namespace\__loadF64($l1 + 8));
-$l8 = (($l12 > $l8)) ? $l12 : $l8;
-$l4 = (($l11 < $l4)) ? $l11 : $l4;
-$l9 = (($l12 < $l9)) ? $l12 : $l9;
-$l6 = 1;
-continue 2;
-B43:
-$l11 = (namespace\__loadF64($l1 + 24));
-$l5 = $l11;
-$l13 = (namespace\__loadF64($l1 + 40));
-if ((($l11 < $l13))) { goto B71; }
-$l5 = $l11;
-if ((($l13 != $l13))) { goto B71; }
-$l5 = $l13;
-if ((($l11 != $l13))) { goto B71; }
-$l5 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l13))[1]) | (\unpack('q', \pack('e', $l11))[1]))))[1];
-B71:
-$l12 = (namespace\__loadF64($l1 + 8));
-$l14 = $l12;
-if ((($l12 < $l5))) { goto B87; }
-$l14 = $l12;
-if ((($l5 != $l5))) { goto B87; }
-if ((($l12 == $l5))) { goto B93; }
-$l14 = $l5;
-goto B87;
-B93:
-$l14 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l5))[1]) | (\unpack('q', \pack('e', $l12))[1]))))[1];
-B87:
-if ((($l9 < $l14))) { goto B101; }
-if ((($l14 != $l14))) { goto B101; }
-if ((($l9 == $l14))) { goto B106; }
-$l9 = $l14;
-goto B101;
-B106:
-$l9 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l14))[1]) | (\unpack('q', \pack('e', $l9))[1]))))[1];
-B101:
-$l14 = (namespace\__loadF64($l1 + 32));
-$l15 = $l14;
-$l16 = (namespace\__loadF64($l1 + 48));
-if ((($l14 < $l16))) { goto B117; }
-$l15 = $l14;
-if ((($l16 != $l16))) { goto B117; }
-$l15 = $l16;
-if ((($l14 != $l16))) { goto B117; }
-$l15 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l16))[1]) | (\unpack('q', \pack('e', $l14))[1]))))[1];
-B117:
-$l5 = (namespace\__loadF64($l1 + 16));
-$l17 = $l5;
-if ((($l5 < $l15))) { goto B133; }
-$l17 = $l5;
-if ((($l15 != $l15))) { goto B133; }
-if ((($l5 == $l15))) { goto B139; }
-$l17 = $l15;
-goto B133;
-B139:
-$l17 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l15))[1]) | (\unpack('q', \pack('e', $l5))[1]))))[1];
-B133:
-if ((($l4 < $l17))) { goto B147; }
-if ((($l17 != $l17))) { goto B147; }
-if ((($l4 == $l17))) { goto B152; }
-$l4 = $l17;
-goto B147;
-B152:
-$l4 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l17))[1]) | (\unpack('q', \pack('e', $l4))[1]))))[1];
-B147:
-if ((($l11 > $l13))) { goto B160; }
-if ((($l13 != $l13))) { goto B160; }
-if ((($l11 == $l13))) { goto B165; }
-$l11 = $l13;
-goto B160;
-B165:
-$l11 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l13))[1]) & (\unpack('q', \pack('e', $l11))[1]))))[1];
-B160:
-if ((($l12 > $l11))) { goto B173; }
-if ((($l11 != $l11))) { goto B173; }
-if ((($l12 == $l11))) { goto B178; }
-$l12 = $l11;
-goto B173;
-B178:
-$l12 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l11))[1]) & (\unpack('q', \pack('e', $l12))[1]))))[1];
-B173:
-if ((($l8 > $l12))) { goto B186; }
-if ((($l12 != $l12))) { goto B186; }
-if ((($l8 == $l12))) { goto B191; }
-$l8 = $l12;
-goto B186;
-B191:
-$l8 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l12))[1]) & (\unpack('q', \pack('e', $l8))[1]))))[1];
-B186:
-if ((($l14 > $l16))) { goto B199; }
-if ((($l16 != $l16))) { goto B199; }
-if ((($l14 == $l16))) { goto B204; }
-$l14 = $l16;
-goto B199;
-B204:
-$l14 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l16))[1]) & (\unpack('q', \pack('e', $l14))[1]))))[1];
-B199:
-if ((($l5 > $l14))) { goto B212; }
-if ((($l14 != $l14))) { goto B212; }
-if ((($l5 == $l14))) { goto B217; }
-$l5 = $l14;
-goto B212;
-B217:
-$l5 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l14))[1]) & (\unpack('q', \pack('e', $l5))[1]))))[1];
-B212:
-$l6 = 1;
-if ((($l10 > $l5))) { continue 1; }
-if ((($l5 != $l5))) { continue 1; }
-break;
-}
-$l6 = 1;
-if ((($l10 != $l5))) { continue 1; }
-$l5 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l5))[1]) & (\unpack('q', \pack('e', $l10))[1]))))[1];
+namespace\__zero24($l10 + 104);
+$l14 = ($l9 + 1) & 0xFFFFFFFF;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l1 === 0))) { goto B29; }
+if (((((F421::run($l0, $l2)) & 1) === 0))) { goto B35; }
+$l9 = (namespace\__loadI32($l10 + 104));
+$l11 = (namespace\__loadI64($l10 + 112));
+F706::run(($l10 + 32) & 0xFFFFFFFF, (($l11 === 0)) ? 1299584 : $l9, $l11);
+namespace\__storeI64($l10 + 96, (namespace\__loadI64($l10 + 48)));
+namespace\__storeI64($l10 + 88, (namespace\__loadI64($l10 + 40)));
+namespace\__storeI64($l10 + 80, (namespace\__loadI64($l10 + 32)));
+$l12 = (F1031::run(($l10 + 80) & 0xFFFFFFFF, $l4, $l5, $l6, $l7, $l8, $l14));
+if ((((namespace\__loadI64($l10 + 96)) < 1))) { goto B52; }
+namespace\f64(($l10 + 80) & 0xFFFFFFFF);
+B52:
+$l11 = (namespace\__loadI64($l10 + 120));
+if ((($l3 ^ $l12) & 1)) { goto B60; }
+if ((($l11 === 0))) { goto B9; }
+namespace\f80($l9);
+goto B9;
+B60:
+if ((($l11 === 0))) { goto B68; }
+namespace\f80($l9);
+B68:
+namespace\__zero24($l10 + 104);
+goto B34;
+B35:
+if ((((namespace\__loadI64($l10 + 112)) === 0))) { goto B78; }
+namespace\f95(($l10 + 104) & 0xFFFFFFFF, 32);
+B78:
+$t20 = namespace\__loadI32($l0);
+$l11 = (namespace\__loadI64((($l0 + 16) & 0xFFFFFFFF)));
+$l12 = (int)(($l11 < -6917529027641081856));
+$t22 = namespace\__loadI64((($l0 + 8) & 0xFFFFFFFF));
+namespace\f94(($l10 + 104) & 0xFFFFFFFF, ($l12) ? $l0 : $t20, ($l12) ? (((($l11 >> 56) & 255)) & 31) : $t22);
+B34:
+$l1 = (\is_int($v64 = $l1 + -1) ? $v64 : namespace\__add64($l1, -1));
+$l0 = ($l0 + 24) & 0xFFFFFFFF;
 continue 1;
-B39:
-break;
 }
-if (($l6 & 1)) { goto B240; }
-namespace\__zero24($l0 + 8);
-namespace\__storeI64($l0, 0);
-return;
-B240:
-namespace\__storeF64($l0 + 8, $l4);
-namespace\__storeF64($l0, $l9);
-namespace\__storeF64($l0 + 24, $l10 - $l4);
-namespace\__storeF64($l0 + 16, $l8 - $l9);
+B29:
+$l0 = (namespace\__loadI32($l10 + 104));
+$l11 = (namespace\__loadI64($l10 + 112));
+F706::run(($l10 + 8) & 0xFFFFFFFF, (($l11 === 0)) ? 1299584 : $l0, $l11);
+$l11 = (namespace\__loadI64($l10 + 24));
+namespace\__storeI64($l10 + 72, $l11);
+namespace\__storeI64($l10 + 64, (namespace\__loadI64($l10 + 16)));
+namespace\__storeI64($l10 + 56, (namespace\__loadI64($l10 + 8)));
+if ((((namespace\__loadI64($l10 + 120)) === 0))) { goto B108; }
+namespace\f80($l0);
+B108:
+$l0 = (F1031::run(($l10 + 56) & 0xFFFFFFFF, $l4, $l5, $l6, $l7, $l8, $l14));
+if ((($l11 < 1))) { goto B116; }
+namespace\f64(($l10 + 56) & 0xFFFFFFFF);
+B116:
+$l13 = $l0 & 1;
+B9:
+$__bloodpdfEngineG0 = ($l10 + 128) & 0xFFFFFFFF;
+return $l13;
 }
 }

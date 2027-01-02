@@ -171,7 +171,7 @@ If you set `BLOODPDF_BINARY` to an older worker, remove the override to use the 
 
 ## Paged media
 
-Use CSS inside the document when each chapter needs a different header, footnotes or references to other pages. The bundled [BloodPDF 1.8.0](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.0) engine resolves these during pagination. The [Blade report](../examples/paged-media.blade.php) combines these features with native charts. Copy the example into `resources/views/paged-media.blade.php` and call `Pdf::view('paged-media')->tagged()->download('report.pdf')`.
+Use CSS inside the document when each chapter needs a different header, footnotes or references to other pages. The bundled [BloodPDF 1.8.2](https://github.com/ilyasakin/bloodpdf/releases/tag/v1.8.2) engine resolves these during pagination. The [Blade report](../examples/paged-media.blade.php) combines these features with native charts. Copy the example into `resources/views/paged-media.blade.php` and call `Pdf::view('paged-media')->tagged()->download('report.pdf')`.
 
 ```html
 <style>

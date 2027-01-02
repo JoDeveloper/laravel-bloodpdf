@@ -2,20 +2,17 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F382 {
 public static function run($l0) {
-F2846::run(($l0 + 472) & 0xFFFFFFFF);
-F546::run(($l0 + 2424) & 0xFFFFFFFF);
-F547::run(($l0 + 1496) & 0xFFFFFFFF);
-F547::run(($l0 + 1624) & 0xFFFFFFFF);
-F547::run(($l0 + 1752) & 0xFFFFFFFF);
-F547::run(($l0 + 1880) & 0xFFFFFFFF);
-F547::run(($l0 + 2008) & 0xFFFFFFFF);
-F547::run(($l0 + 2136) & 0xFFFFFFFF);
-F547::run(($l0 + 2264) & 0xFFFFFFFF);
-F2280::run(($l0 + 1320) & 0xFFFFFFFF);
-F2281::run(($l0 + 2448) & 0xFFFFFFFF);
-F2118::run(($l0 + 2392) & 0xFFFFFFFF);
-F3101::run($l0);
-F3099::run(($l0 + 1072) & 0xFFFFFFFF);
-F3254::run(($l0 + 784) & 0xFFFFFFFF);
+F3271::run(($l0 + 144) & 0xFFFFFFFF);
+F3040::run(($l0 + 168) & 0xFFFFFFFF);
+namespace\f64(($l0 + 192) & 0xFFFFFFFF);
+$t0 = namespace\__loadI32($l0 + 216);
+$t1 = namespace\__loadI64($l0 + 224);
+$t2 = namespace\__loadI64($l0 + 232);
+namespace\f315($t0, $t1, $t2);
+$t3 = namespace\__loadI32($l0 + 240);
+$t4 = namespace\__loadI64($l0 + 248);
+$t5 = namespace\__loadI64($l0 + 256);
+namespace\f315($t3, $t4, $t5);
+F384::run($l0);
 }
 }

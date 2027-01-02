@@ -350,6 +350,7 @@ priv fn render_dom_impl(
     sheet_set_page_root(mut sheet, dom, styled.pool, styled.node_style.view_of())
     let meta = build_doc_meta(dom, options)
 
+    let measured = MeasuredBoxes.of(dom, options.measure_attr)
     let tags = TagTree { nodes: [], lang: "" }
     if options.tagged {
         tags = TagTree.new()
@@ -445,6 +446,7 @@ priv fn render_dom_impl(
         move layout_out.footnotes,
         move layout_out.running_elements,
         move layout_out.running_pages,
+        if has_ptc { measured.clone() } else { std.mem.take(mut measured) },
     )
     // Fixed-point Pass 3 convergence if TOC pagination shifted any anchor's page number between Pass 1 & Pass 2
     if has_ptc && !anchor_maps_equal(target_pages, paged.anchor_pages) {
@@ -488,12 +490,13 @@ priv fn render_dom_impl(
                 move layout_out.footnotes,
                 move layout_out.running_elements,
                 move layout_out.running_pages,
+                move measured,
             )
         }
     }
     if paged.output_limit_hit {
         warnings.push("pdf output exceeds the 16 MiB limit")
-        return RenderResult { pdf_bytes: [], page_count: 0u32, warnings: move warnings }
+        return RenderResult { pdf_bytes: [], page_count: 0u32, warnings: move warnings, measurements: [] }
     }
     let extra_imgs = std.mem.take(mut paged.extra_images)
     for eimg in move extra_imgs {
@@ -536,6 +539,7 @@ priv fn render_dom_impl(
         pdf_bytes: move pdf_bytes
         page_count
         warnings: move warnings
+        measurements: paged.measured.results()
     }
 }
 
@@ -571,6 +575,7 @@ pub struct StreamingRenderer {
     priv block_mode: bool = false
     priv fallback_bytes: Vec<u8>
     priv fallback_page_count: u32
+    priv measurements: Vec<ElementMeasurement> = []
     priv finish_stage: u8
     priv templates: PageTemplates
 }
@@ -627,12 +632,13 @@ priv fn sr_take_document(mut r: StreamingRenderer) -> RenderResult {
     // The last finish step may produce the entire fallback document.
     let page_count = r.page_count()
     let warnings = std.mem.take(mut r.warnings)
+    let measurements = std.mem.take(mut r.measurements)
     if pdf_output_exceeded(r.output_len()) {
         r.clear_output()
         warnings.push("pdf output exceeds the 16 MiB limit")
-        return RenderResult { page_count, pdf_bytes: [], warnings: move warnings }
+        return RenderResult { page_count, pdf_bytes: [], warnings: move warnings, measurements: [] }
     }
-    RenderResult { page_count, pdf_bytes: r.take_output_chunk(), warnings: move warnings }
+    RenderResult { page_count, pdf_bytes: r.take_output_chunk(), warnings: move warnings, measurements: move measurements }
 }
 
 pub fn StreamingRenderer.finish_batch_document(mut r: StreamingRenderer, mut fonts: FontRegistry) -> RenderResult {
@@ -712,12 +718,14 @@ priv fn sr_process_batch(
             counter_styles: css.counter_styles.clone()
             ch_faces: css.ch_faces.clone()
             rem_pt: css.rem_pt
+            container_rlh_pt: css.rlh_pt
         }
         let has_ptc = styled_has_page_target_counters(styled)
         if r.options.tagged {
             r.tags = TagTree.new()
             r.tags.append_dom(mut dom, 0u64, styled.pool, styled.node_style.view_of())
         }
+        let measured = MeasuredBoxes.of(dom, r.options.measure_attr)
         let col_hints: Vec<(str, str)> = if is_table_rows {
             r.parser.scan_remaining_tbody_col_tokens()
         } else {
@@ -770,10 +778,11 @@ priv fn sr_process_batch(
             r.options, r.meta.title, measure_first_page(sheet, r.options), mut fonts, mut ext_images, mut r.warnings,
             sum_layout_image_bytes(layout_out.images.view_of()),
         )
+        let more_rows = if is_table_rows { r.parser.rows_after_batch() } else { r.parser.blocks_after_batch() }
         if move layout_out.lazy_ctx is .Some(lazy) {
             lazy.reserved_image_bytes = r.templates.image_bytes()
             if is_table_rows {
-                r.prev_row_bot = lazy_table_prepare_streaming_batch0(mut lazy, 0u64, layout_out.style_pool)
+                r.prev_row_bot = lazy_table_prepare_streaming_batch0(mut lazy, 0u64, layout_out.style_pool, more_rows == 0u32)
             }
             let imgs = move layout_out.images
             let sess_opt = if is_table_rows {
@@ -793,6 +802,7 @@ priv fn sr_process_batch(
                     move layout_out.footnotes,
                     move layout_out.running_elements,
                     move layout_out.running_pages,
+                    move measured,
                 )
             } else {
                 StreamingPaginatorSession.begin_blocks_with_registries(
@@ -811,6 +821,7 @@ priv fn sr_process_batch(
                     move layout_out.footnotes,
                     move layout_out.running_elements,
                     move layout_out.running_pages,
+                    move measured,
                 )
             }
             if move sess_opt is .Some(sess) {
@@ -862,6 +873,7 @@ priv fn sr_process_batch(
             r.sess[0].style_batch(mut css, dom, container_id, batch_node_start, base_elem_index)
             css.more_rows_parent = DOM_NONE
             r.sess[0].tag_batch(mut r.tags, mut dom, batch_node_start, css)
+            r.sess[0].measure_batch(dom, batch_node_start)
             r.sess[0].sync_extra_pseudos(mut css)
             let ns = std.mem.take(mut css.node_style)
             let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
@@ -875,6 +887,7 @@ priv fn sr_process_batch(
             } else {
                 let prev_b = std.mem.take(mut r.prev_row_bot)
                 let empty_next: Vec<BorderSide> = []
+                let more_rows = if is_table_rows { r.parser.rows_after_batch() } else { r.parser.blocks_after_batch() }
                 r.prev_row_bot = r.sess[0].load_batch(
                     move dom,
                     move ns,
@@ -883,7 +896,7 @@ priv fn sr_process_batch(
                     container_id,
                     move prev_b,
                     move empty_next,
-                    false,
+                    more_rows == 0u32,
                 )
                 r.sess[0].collect_anchor_texts(batch_node_start)
                 swap_streamed_images(mut r.sess[0], mut ext_images)
@@ -989,6 +1002,7 @@ pub fn StreamingRenderer.finish_step_with_registries(
                 r.batch_options.is_some(), mut r.cached_styles)
             r.fallback_bytes = move res.pdf_bytes
             r.fallback_page_count = res.page_count
+            r.measurements = move res.measurements
             merge_layout_warnings(mut r.warnings, move res.warnings)
             r.finish_stage = 3u8
             return false
@@ -1003,6 +1017,7 @@ pub fn StreamingRenderer.finish_step_with_registries(
                     let blk_off = r.parser.streamed_block_offset()
                     r.sess[0].style_trailing(mut css, dom, min_nid, r.tbody_id, blk_off)
                     r.sess[0].tag_batch(mut r.tags, mut dom, min_nid, css)
+                    r.sess[0].measure_batch(dom, min_nid)
                     r.sess[0].sync_extra_pseudos(mut css)
                     let ns = std.mem.take(mut css.node_style)
                     let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
@@ -1023,6 +1038,7 @@ pub fn StreamingRenderer.finish_step_with_registries(
                     let row_off = r.parser.streamed_row_offset()
                     r.sess[0].style_trailing(mut css, dom, min_nid, r.tbody_id, row_off)
                     r.sess[0].tag_batch(mut r.tags, mut dom, min_nid, css)
+                    r.sess[0].measure_batch(dom, min_nid)
                     r.sess[0].sync_extra_pseudos(mut css)
                     let ns = std.mem.take(mut css.node_style)
                     let bs = std.mem.replace(mut css.before_styles, Map.new<u32, u32>())
@@ -1060,6 +1076,7 @@ pub fn StreamingRenderer.finish_step_with_registries(
                     r.sess[0].drain_layout_warnings(mut r.warnings)
                     r.sess[0].close_table_and_body_wrapped(move extra_footers, move trailing_levels, mut fonts, mut r.images)
                 }
+                r.measurements = r.sess[0].measurements()
             }
         }
         r.prev_row_bot = []

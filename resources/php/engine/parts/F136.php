@@ -1,51 +1,30 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F136 {
-public static function run($l0) {
-namespace\f73(($l0 + 1280) & 0xFFFFFFFF);
-namespace\f73(($l0 + 1304) & 0xFFFFFFFF);
-F2880::run(($l0 + 1328) & 0xFFFFFFFF);
-F2430::run(($l0 + 336) & 0xFFFFFFFF);
-F1930::run(($l0 + 600) & 0xFFFFFFFF);
-F998::run(($l0 + 1784) & 0xFFFFFFFF);
-F2435::run(($l0 + 1808) & 0xFFFFFFFF);
-F2436::run(($l0 + 1832) & 0xFFFFFFFF);
-namespace\f73(($l0 + 1856) & 0xFFFFFFFF);
-namespace\f73(($l0 + 1880) & 0xFFFFFFFF);
-F2433::run(($l0 + 1904) & 0xFFFFFFFF);
-F2435::run(($l0 + 1928) & 0xFFFFFFFF);
-F997::run(($l0 + 1952) & 0xFFFFFFFF);
-namespace\f73(($l0 + 1976) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2000) & 0xFFFFFFFF);
-F1488::run(($l0 + 2048) & 0xFFFFFFFF);
-F1488::run(($l0 + 2072) & 0xFFFFFFFF);
-F1487::run(($l0 + 2096) & 0xFFFFFFFF);
-F1487::run(($l0 + 2120) & 0xFFFFFFFF);
-F2437::run(($l0 + 424) & 0xFFFFFFFF);
-F2437::run(($l0 + 512) & 0xFFFFFFFF);
-F875::run(($l0 + 2144) & 0xFFFFFFFF);
-F2434::run($l0);
-F1487::run(($l0 + 2168) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2192) & 0xFFFFFFFF);
-F1488::run(($l0 + 2216) & 0xFFFFFFFF);
-F1488::run(($l0 + 2240) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2312) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2336) & 0xFFFFFFFF);
-F2438::run(($l0 + 2360) & 0xFFFFFFFF);
-F1379::run(($l0 + 2384) & 0xFFFFFFFF);
-F1379::run(($l0 + 2408) & 0xFFFFFFFF);
-F1379::run(($l0 + 2432) & 0xFFFFFFFF);
-F997::run(($l0 + 2456) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2480) & 0xFFFFFFFF);
-F1931::run(($l0 + 176) & 0xFFFFFFFF);
-F1932::run(($l0 + 1016) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2504) & 0xFFFFFFFF);
-F2432::run(($l0 + 2528) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2576) & 0xFFFFFFFF);
-F875::run(($l0 + 2600) & 0xFFFFFFFF);
-namespace\f73(($l0 + 2624) & 0xFFFFFFFF);
-F1930::run(($l0 + 680) & 0xFFFFFFFF);
-F998::run(($l0 + 2648) & 0xFFFFFFFF);
-F999::run(($l0 + 2672) & 0xFFFFFFFF);
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
+$l9 = 0.0;
+$l9 = 0.0;
+$t0 = $l0 & 255;
+if ($t0 === 0) { goto B3; } elseif ($t0 === 1) { goto B3; } elseif ($t0 === 2) { goto B5; } elseif ($t0 === 3) { goto B6; } elseif ($t0 === 4) { goto B3; } elseif ($t0 === 5) { goto B4; } elseif ($t0 === 6) { goto B7; } elseif ($t0 === 7) { goto B8; } else { goto B3; }
+B8:
+$l9 = ((\floor((((namespace\__fdiv(($l5 * (1.3333333333333333)), (3.0))) + (1.0)) * (64.0)))) * (-0.015625)) * (0.75);
+goto B3;
+B7:
+$l9 = ((\floor((((($l5 * (1.3333333333333333)) * (0.2)) + (1.0)) * (64.0)))) * (0.015625)) * (0.75);
+goto B3;
+B6:
+$l9 = (($l2 - $l3) - $l8) * (0.5);
+goto B3;
+B5:
+$l9 = $l2 - $l6;
+goto B3;
+B4:
+$l9 = $l7 - $l3;
+B3:
+if ((((namespace\__loadI328U($l1 + 16)) === 0))) { goto B26; }
+$t3 = namespace\f245($l1, $l4);
+$l9 = $l9 - $t3;
+B26:
+return $l9;
 }
 }

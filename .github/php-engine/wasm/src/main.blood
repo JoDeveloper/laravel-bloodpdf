@@ -42,6 +42,38 @@ pub fn configure(handle: u64, paper: [u8], margins: [u8], header: [u8], footer: 
     0
 }
 
+@export("configure_document")
+pub fn configure_document(handle: u64, standard: [u8], lang: [u8], title: [u8], author: [u8], creation_date: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let standard_raw = std.text.from_utf8_lossy(standard)
+    let .Some(standard_value) = bloodpdf.PdfStandard.parse(standard_raw) else { return -1 }
+    req.options.pdf_standard = standard_value
+    req.options.lang = std.text.from_utf8_lossy(lang).trim().clone()
+    req.options.title = std.text.from_utf8_lossy(title)
+    req.options.author = std.text.from_utf8_lossy(author)
+    req.options.creation_date = std.text.from_utf8_lossy(creation_date).trim().clone()
+    std.hot.box_put(handle, move req)
+    0
+}
+
+@export("attach")
+pub fn attach(handle: u64, name: [u8], mime: [u8], relationship: [u8], description: [u8], data: [u8]) -> i32 {
+    let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }
+    let relationship_raw = std.text.from_utf8_lossy(relationship)
+    let .Some(relationship_value) = bloodpdf.AfRelationship.parse(relationship_raw) else { return -1 }
+    let buffer = std.bytes.Bytes.with_capacity(data.len())
+    buffer.push_bytes(data)
+    req.options.attachments.push(bloodpdf.PdfAttachment {
+        name: std.text.from_utf8_lossy(name)
+        mime_type: std.text.from_utf8_lossy(mime)
+        description: std.text.from_utf8_lossy(description)
+        relationship: relationship_value
+        bytes: buffer.into_vec()
+    })
+    std.hot.box_put(handle, move req)
+    0
+}
+
 @export("font")
 pub fn font(handle: u64, spec: [u8], data: [u8]) -> i32 {
     let .Some(req) = std.hot.try_box_take<Request>(handle) else { return -1 }

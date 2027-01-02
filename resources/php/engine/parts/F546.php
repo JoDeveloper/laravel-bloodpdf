@@ -1,27 +1,49 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F546 {
-public static function run($l0) {
+public static function run($l0, $l1) {
+global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineG0;
-$l2 = 0;
-$l3 = 0;
-$l1 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l1;
-if ((((namespace\__loadI64($l0 + 16)) === 0))) { goto B6; }
-$l2 = (namespace\__loadI64($l0 + 8));
-if ((($l2 !== 0))) { goto B10; }
-namespace\__zero24($l0);
-goto B6;
-B10:
-$t4 = namespace\__loadI32($l0);
-namespace\f2351(($l1 + 8) & 0xFFFFFFFF, $t4, $l2, $l2, 4, 4, 1);
-$l2 = (namespace\__loadI64($l1 + 8));
-$l3 = (namespace\__loadI64($l1 + 16));
-namespace\__storeI64($l0 + 16, (namespace\__loadI64($l1 + 24)));
-namespace\__storeI64($l0 + 8, $l3);
-namespace\__storeI32($l0 + 4, 0);
-namespace\__storeI6432($l0, $l2);
-B6:
-$__bloodpdfEngineG0 = ($l1 + 32) & 0xFFFFFFFF;
+$l3 = 0.0;
+$l4 = 0;
+$l5 = 0;
+$l6 = 0;
+$l7 = 0;
+$l8 = 0;
+$l9 = 0;
+$l10 = 0.0;
+$l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l2;
+$t0 = namespace\__loadI32((($l0 + 88) & 0xFFFFFFFF));
+F537::run($l2, $t0, ($l1 + 3024) & 0xFFFFFFFF);
+$t1 = F568::run($l0, $l1, 0, 1);
+$t2 = namespace\__loadF64($l2 + 24);
+$l3 = $t1 + $t2;
+$l4 = (namespace\__loadI64($l0 + 40));
+$l5 = 0;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+$l6 = ((namespace\__mul32((($l5 & 0xFFFFFFFF)), 112)) + 107) & 0xFFFFFFFF;
+while (true) {
+if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
+if ((($l4 === $l5))) { goto B24; }
+$l5 = (\is_int($v64 = $l5 + 1) ? $v64 : namespace\__add64($l5, 1));
+$l7 = (namespace\__loadI32($l0 + 32));
+$l8 = ($l7 + $l6) & 0xFFFFFFFF;
+$l9 = ($l6 + 112) & 0xFFFFFFFF;
+$l6 = $l9;
+if (((((namespace\__loadI328U($l8)) & 16) === 0))) { continue 1; }
+break;
+}
+$l10 = (F568::run(((($l7 + $l9) & 0xFFFFFFFF) + 4294967077) & 0xFFFFFFFF, $l1, 1, 0));
+if ((($l3 > $l10))) { continue 1; }
+if ((($l10 != $l10))) { continue 1; }
+$l3 = (($l3 == $l10)) ? (\unpack('e', \pack('q', ((\unpack('q', \pack('e', $l10))[1]) & (\unpack('q', \pack('e', $l3))[1]))))[1]) : $l10;
+continue 1;
+B24:
+break;
+}
+$__bloodpdfEngineG0 = ($l2 + 32) & 0xFFFFFFFF;
+return $l3;
 }
 }

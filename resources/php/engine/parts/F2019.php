@@ -1,68 +1,58 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2019 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8) {
-global $__bloodpdfEngineG0;
-$l10 = 0.0;
-$l11 = 0.0;
-$l12 = 0.0;
-$l9 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l9;
-F911::run($l9, $l0, $l7, $l8);
-$t0 = namespace\__loadF64($l9 + 8);
-$l7 = $l1 - $t0;
-$l8 = (namespace\__loadF64($l9));
-if (((namespace\__loadI328U($l2)))) { goto B13; }
-namespace\__storeI328($l2, 1);
-$l1 = $l8;
-$l10 = $l7;
-goto B12;
-B13:
-$l1 = (namespace\__loadF64($l3));
-if ((($l1 < $l8))) { goto B23; }
-if ((($l8 != $l8))) { goto B23; }
-$l11 = $l8;
-if ((($l1 != $l8))) { goto B22; }
-$l11 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l8))[1]) | (\unpack('q', \pack('e', $l1))[1]))))[1];
-goto B22;
-B23:
-$l11 = $l1;
-B22:
-$l1 = (namespace\__loadF64($l5));
-if ((($l1 > $l8))) { goto B38; }
-if ((($l8 != $l8))) { goto B38; }
-if ((($l1 == $l8))) { goto B45; }
-$l1 = $l8;
-goto B38;
-B45:
-$l1 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l8))[1]) & (\unpack('q', \pack('e', $l1))[1]))))[1];
-B38:
-$l8 = (namespace\__loadF64($l4));
-if ((($l8 < $l7))) { goto B54; }
-if ((($l7 != $l7))) { goto B54; }
-$l10 = $l7;
-if ((($l8 != $l7))) { goto B53; }
-$l10 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l7))[1]) | (\unpack('q', \pack('e', $l8))[1]))))[1];
-goto B53;
-B54:
-$l10 = $l8;
-B53:
-$l12 = (namespace\__loadF64($l6));
-if ((($l12 > $l7))) { goto B69; }
-if ((($l7 != $l7))) { goto B69; }
-if ((($l12 != $l7))) { goto B76; }
-$l7 = \unpack('e', \pack('q', ((\unpack('q', \pack('e', $l7))[1]) & (\unpack('q', \pack('e', $l12))[1]))))[1];
-B76:
-$l8 = $l11;
-goto B12;
-B69:
-$l8 = $l11;
-$l7 = $l12;
-B12:
-namespace\__storeF64($l5, $l1);
-namespace\__storeF64($l3, $l8);
-namespace\__storeF64($l4, $l10);
-namespace\__storeF64($l6, $l7);
-$__bloodpdfEngineG0 = ($l9 + 16) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
+$l7 = $l3 & 1;
+$l3 = $l1 & 1;
+$l8 = ($l3) ? (($l3) ? (($l7) ? (0.0) : $l2) : $l2) : $l0;
+if (($l3)) { goto B3; }
+if (($l7)) { goto B3; }
+$l8 = (F22::run($l0, 360.0));
+if (((((int)(($l8 < (0.0)))) === 0))) { goto B8; }
+$l8 = $l8 + (360.0);
+if ((($l8 != (360.0)))) { goto B8; }
+$l8 = 0.0;
+B8:
+$l2 = (F22::run($l2, 360.0));
+if (((((int)(($l2 < (0.0)))) === 0))) { goto B18; }
+$l2 = $l2 + (360.0);
+if ((($l2 != (360.0)))) { goto B18; }
+$l2 = 0.0;
+B18:
+$l0 = $l2 - $l8;
+$t8 = $l6 & 255;
+if ($t8 === 0) { goto B33; } elseif ($t8 === 1) { goto B32; } elseif ($t8 === 2) { goto B31; } elseif ($t8 === 3) { goto B30; } else { goto B29; }
+B33:
+if (((((int)(($l0 > (180.0)))) === 0))) { goto B37; }
+$l8 = $l8 + (360.0);
+goto B29;
+B37:
+if (((((int)(($l0 < (-180.0)))) === 0))) { goto B29; }
+$l2 = $l2 + (360.0);
+goto B29;
+B32:
+if (((((int)(($l0 > (0.0)))) === 0))) { goto B49; }
+if ((($l0 < (180.0)))) { goto B48; }
+B49:
+$l2 = (($l0 > (-180.0))) ? ((($l0 <= (0.0))) ? ($l2 + (360.0)) : $l2) : $l2;
+goto B29;
+B48:
+$l8 = $l8 + (360.0);
+goto B29;
+B31:
+if (((((int)(($l2 < $l8))) === 0))) { goto B29; }
+$l2 = $l2 + (360.0);
+goto B29;
+B30:
+if (((((int)(($l8 < $l2))) === 0))) { goto B29; }
+$l8 = $l8 + (360.0);
+B29:
+$l8 = (F22::run(($l5 * $l2) + ($l4 * $l8), 360.0));
+if (((((int)(($l8 < (0.0)))) === 0))) { goto B3; }
+$l8 = $l8 + (360.0);
+if ((($l8 != (360.0)))) { goto B3; }
+$l8 = 0.0;
+B3:
+return $l8;
 }
 }

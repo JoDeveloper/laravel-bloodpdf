@@ -1,47 +1,27 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2511 {
-public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6) {
-$l7 = 0;
-$l8 = 0;
-$l9 = 0;
-$l10 = 0;
-if (((namespace\__loadI328U($l0 + 865)))) { goto B9; }
-$l7 = (namespace\__loadI64($l0 + 832));
-$t3 = namespace\__loadI64($l0 + 696);
-$l8 = (\is_int($v64 = $l7 + $t3) ? $v64 : namespace\__add64($l7, $t3));
-if (((($l8 ^ \PHP_INT_MIN) < ($l7 ^ \PHP_INT_MIN)))) { goto B7; }
-$l9 = (\is_int($v64 = $l8 + $l3) ? $v64 : namespace\__add64($l8, $l3));
-if (((($l9 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B6; }
-$l8 = (\is_int($v64 = $l9 + $l5) ? $v64 : namespace\__add64($l9, $l5));
-if (((($l8 ^ \PHP_INT_MIN) < ($l9 ^ \PHP_INT_MIN)))) { goto B5; }
-if ((!((16777216 ^ \PHP_INT_MIN) < ($l8 ^ \PHP_INT_MIN)))) { goto B8; }
-B9:
-namespace\__storeI328($l0 + 865, 1);
-return;
-B8:
-$l10 = ($l0 + 688) & 0xFFFFFFFF;
-F2271::run($l10, $l7, ($l0 + 712) & 0xFFFFFFFF, $l1);
-namespace\f98($l10, 1094225, 3);
-if ((($l3 === 0))) { goto B34; }
-namespace\f213($l10, $l2, $l3);
-namespace\f99($l10, 32);
-B34:
-$l0 = $l6 & 1;
-namespace\f98($l10, ($l0) ? 1093013 : 1093046, ($l0) ? 29 : 8);
-F713::run($l10, $l5);
-namespace\f98($l10, 1094758, 11);
-namespace\f213($l10, $l4, $l5);
-namespace\f98($l10, 1094783, 18);
-return;
-B7:
-namespace\f45(226642857, 8);
-namespace\__trap();
-B6:
-namespace\f45(226642857, 7);
-namespace\__trap();
-B5:
-namespace\f45(226642857, 6);
-namespace\__trap();
+public static function run($l0) {
+$l2 = 0;
+$l1 = 1;
+if (((F1590::run($l0)) & 1)) { goto B3; }
+$l2 = (namespace\__loadI328U((($l0 + 1392) & 0xFFFFFFFF)));
+if ((($l2 === 2))) { goto B3; }
+if ((($l2 !== 3))) { goto B11; }
+if ((((namespace\__loadF64((($l0 + 1384) & 0xFFFFFFFF))) != (0.0)))) { goto B3; }
+B11:
+$l2 = (namespace\__loadI328U((($l0 + 1440) & 0xFFFFFFFF)));
+if ((($l2 === 2))) { goto B3; }
+if ((($l2 !== 3))) { goto B22; }
+if ((((namespace\__loadF64((($l0 + 1432) & 0xFFFFFFFF))) != (0.0)))) { goto B3; }
+B22:
+if (((namespace\__loadI328U($l0 + 336)))) { goto B3; }
+if ((((namespace\__loadI64((($l0 + 1336) & 0xFFFFFFFF))) !== 0))) { goto B3; }
+if (((((namespace\__loadI328U($l0 + 3060)) & 6) !== 2))) { goto B35; }
+if (($l2)) { goto B3; }
+B35:
+$l1 = (int)((((namespace\__loadI328U($l0 + 3059)) & 28) === 4));
+B3:
+return $l1;
 }
 }

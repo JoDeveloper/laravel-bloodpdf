@@ -2156,8 +2156,15 @@ pub fn decode_baseline_jpeg_rgb(raw: [u8]) -> Option<(u32, u32, Vec<u8>)> {
                         let dc_diff = if dc_s > 0u32 && dc_s <= 16u32 {
                             jpeg_extend(jpeg_read_bits(raw, mut br, dc_s), dc_s)
                         } else { 0i32 }
-                        dc_pred[ci] += dc_diff
-                        coeff[0] = dc_pred[ci] * qt[qbase]
+                        let next_dc = dc_pred[ci].to_i64() + dc_diff.to_i64()
+                        let dc_deq = next_dc * qt[qbase].to_i64()
+                        if next_dc < -2147483648i64 || next_dc > 2147483647i64
+                            || dc_deq < -2147483648i64 || dc_deq > 2147483647i64
+                        {
+                            return .None
+                        }
+                        dc_pred[ci] = next_dc.to_i32()
+                        coeff[0] = dc_deq.to_i32()
                         let k: u64 = 1u64
                         while k < 64u64 {
                             let rs = jpeg_huff_decode(raw, mut br, ac_tabs[comp_ac[ci]])

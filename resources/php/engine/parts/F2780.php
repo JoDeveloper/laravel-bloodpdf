@@ -1,27 +1,33 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2780 {
-public static function run($l0, $l1) {
-$l4 = 0;
-$l2 = 1.0;
-$l3 = \unpack('q', \pack('e', $l0))[1];
-if ((($l3 === 4607182418800017408))) { goto B2; }
-$l4 = (($l3 >> 52) & 4095);
-if ((($l4 !== 2047))) { goto B6; }
-$s0 = (($l1 > (0.0))) ? (INF) : (0.0);
-return $s0;
-B6:
-if ((namespace\__ltu64(((\unpack('q', \pack('e', $l1))[1]) & 9223372036854775807), 4899916394579099648))) { goto B13; }
-$s0 = (((int)(($l1 > (0.0)))) ^ ((int)(namespace\__ltu64(4607182418800017408, $l3)))) ? (0.0) : (INF);
-return $s0;
-B13:
-if ((((4503599627370495 ^ \PHP_INT_MIN) < ($l3 ^ \PHP_INT_MIN)))) { goto B19; }
-$l3 = \unpack('q', \pack('e', ($l0 * (18014398509481984.0))))[1];
-$s0 = (F2777::run($l3, (($l3 >> 52) & 4095), -54, $l1));
-return $s0;
-B19:
-$l2 = (F2777::run($l3, $l4, 0, $l1));
-B2:
-return $l2;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16) {
+global $__bloodpdfEngineG0;
+$l18 = 0;
+$l19 = 0;
+$l17 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
+$__bloodpdfEngineG0 = $l17;
+F2704::run($l17, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, 65, 90);
+$l18 = (namespace\__loadI64($l17));
+$l19 = (namespace\__loadI64($l17 + 8));
+namespace\__storeI328($l0 + 15, (((((($l19 >> 51) & 8191)) & 0xFFFFFFFF)) & 32) | $l16);
+namespace\__storeI328($l0 + 14, (((((($l19 >> 43) & 2097151)) & 0xFFFFFFFF)) & 32) | $l15);
+namespace\__storeI328($l0 + 13, (((((($l19 >> 35) & 536870911)) & 0xFFFFFFFF)) & 32) | $l14);
+$l16 = ($l19 & 0xFFFFFFFF);
+namespace\__storeI328($l0 + 11, (($l16 >> (19 & 31)) & 32) | $l12);
+namespace\__storeI328($l0 + 10, (($l16 >> (11 & 31)) & 32) | $l11);
+namespace\__storeI328($l0 + 9, (($l16 >> (3 & 31)) & 32) | $l10);
+namespace\__storeI328($l0 + 8, ((($l16 << (5 & 31)) & 0xFFFFFFFF) & 32) | $l9);
+namespace\__storeI328($l0 + 7, (((((($l18 >> 51) & 8191)) & 0xFFFFFFFF)) & 32) | $l8);
+namespace\__storeI328($l0 + 6, (((((($l18 >> 43) & 2097151)) & 0xFFFFFFFF)) & 32) | $l7);
+namespace\__storeI328($l0 + 5, (((((($l18 >> 35) & 536870911)) & 0xFFFFFFFF)) & 32) | $l6);
+$l16 = ($l18 & 0xFFFFFFFF);
+namespace\__storeI328($l0 + 3, (($l16 >> (19 & 31)) & 32) | $l4);
+namespace\__storeI328($l0 + 2, (($l16 >> (11 & 31)) & 32) | $l3);
+namespace\__storeI328($l0 + 1, (($l16 >> (3 & 31)) & 32) | $l2);
+namespace\__storeI328($l0, ((($l16 << (5 & 31)) & 0xFFFFFFFF) & 32) | $l1);
+namespace\__storeI328($l0 + 12, (((((((($l19 >> 32) & 4294967295)) & 0xFFFFFFFF)) << (5 & 31)) & 0xFFFFFFFF) & 32) | $l13);
+namespace\__storeI328($l0 + 4, (((((((($l18 >> 32) & 4294967295)) & 0xFFFFFFFF)) << (5 & 31)) & 0xFFFFFFFF) & 32) | $l5);
+$__bloodpdfEngineG0 = ($l17 + 16) & 0xFFFFFFFF;
 }
 }

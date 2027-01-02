@@ -1,25 +1,41 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F2707 {
-public static function run($l0, $l1, $l2) {
-global $__bloodpdfEngineTicks;
-global $__bloodpdfEngineG0;
-$l4 = 0;
-$l3 = ($__bloodpdfEngineG0 - 16) & 0xFFFFFFFF;
-$__bloodpdfEngineG0 = $l3;
-$l2 = (\is_int($v64 = $l2 + -8) ? $v64 : namespace\__add64($l2, -8));
-while (true) {
-if ((++$__bloodpdfEngineTicks & 8191) === 0) namespace\__deadline();
-$l2 = (\is_int($v64 = $l2 + 8) ? $v64 : namespace\__add64($l2, 8));
-$l4 = $l1;
-$l1 = namespace\__rotl64((namespace\__mul64($l4, -4078282918271054303)), 56);
-if (((($l1 ^ \PHP_INT_MIN) < (184467440738 ^ \PHP_INT_MIN)))) { continue 1; }
-break;
-}
-F2706::run($l3, $l4, $l2);
-$l2 = (namespace\__loadI64($l3));
-namespace\__storeI64($l0 + 8, (namespace\__loadI64($l3 + 8)));
-namespace\__storeI64($l0, $l2);
-$__bloodpdfEngineG0 = ($l3 + 16) & 0xFFFFFFFF;
+public static function run($l0, $l1, $l2, $l3, $l4, $l5, $l6, $l7, $l8, $l9, $l10, $l11, $l12, $l13, $l14, $l15, $l16, $l17, $l18, $l19) {
+$l9 = $l9 & 255;
+$l19 = $l19 & 255;
+$l17 = $l17 & 255;
+$l18 = $l18 & 255;
+$t0 = ((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))));
+$l9 = $l10 & 255;
+$t1 = $t0 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (8 & 31)) & 0xFFFFFFFF);
+$l9 = $l12 & 255;
+$t2 = ((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (24 & 31)) & 0xFFFFFFFF;
+$l9 = $l11 & 255;
+$t3 = ($t1 | ($t2 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (16 & 31)) & 0xFFFFFFFF)));
+$l9 = $l13 & 255;
+$t4 = ((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))));
+$l9 = $l14 & 255;
+$t5 = $t4 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (8 & 31)) & 0xFFFFFFFF);
+$l9 = $l16 & 255;
+$t6 = ((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (24 & 31)) & 0xFFFFFFFF;
+$l9 = $l15 & 255;
+namespace\__storeI64($l0 + 8, $t3 | ((($t5 | ($t6 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (16 & 31)) & 0xFFFFFFFF)))) << (32 & 63)));
+$l9 = $l1 & 255;
+$t7 = ((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))));
+$l9 = $l2 & 255;
+$t8 = $t7 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (8 & 31)) & 0xFFFFFFFF);
+$l9 = $l4 & 255;
+$t9 = ((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (24 & 31)) & 0xFFFFFFFF;
+$l9 = $l3 & 255;
+$t10 = ($t8 | ($t9 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (16 & 31)) & 0xFFFFFFFF)));
+$l9 = $l5 & 255;
+$t11 = ((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))));
+$l9 = $l6 & 255;
+$t12 = $t11 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (8 & 31)) & 0xFFFFFFFF);
+$l9 = $l8 & 255;
+$t13 = ((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (24 & 31)) & 0xFFFFFFFF;
+$l9 = $l7 & 255;
+namespace\__storeI64($l0, $t10 | ((($t12 | ($t13 | (((((int)(($l9 === $l19))) | (((int)(($l9 === $l17))) | ((int)(($l9 === $l18))))) << (16 & 31)) & 0xFFFFFFFF)))) << (32 & 63)));
 }
 }

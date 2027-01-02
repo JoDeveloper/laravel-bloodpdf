@@ -1,8 +1,7 @@
 <?php
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F580 {
-public static function run($l0, $l1) {
-F1646::run($l0, 13);
-namespace\__storeI32((namespace\f74($l0, 4, 2006330947)), $l1);
+public static function run($l0, $l1, $l2, $l3) {
+F612::run($l1, $l2, $l3, ($l0 + 2776) & 0xFFFFFFFF, ($l0 + 4352) & 0xFFFFFFFF);
 }
 }
