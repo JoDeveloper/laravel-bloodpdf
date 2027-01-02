@@ -49,11 +49,12 @@ If `invoices.show` is a named GET route that returns an HTML page, add a separat
 
 ```php
 use Illuminate\Support\Facades\Route;
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
 Route::get('/invoices/{invoice}/pdf', function (string $invoice) {
     return Pdf::route('invoices.show', ['invoice' => $invoice, 'print' => 1])
-        ->format('A4')
+        ->format(PaperFormat::A4)
         ->download('invoice.pdf');
 })->middleware('auth');
 ```
@@ -63,10 +64,11 @@ Route::get('/invoices/{invoice}/pdf', function (string $invoice) {
 ### Render a Blade view
 
 ```php
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
 return Pdf::view('invoices.show', ['invoice' => $invoice])
-    ->format('A4')
+    ->format(PaperFormat::A4)
     ->margin(12)
     ->footerView('pdf.footer')
     ->download('invoice.pdf');
@@ -83,17 +85,18 @@ return Pdf::view('invoices.show', ['invoice' => $invoice])
 ### Render HTML
 
 ```php
+use JoDeveloper\LaravelPdf\Enums\PaperFormat;
 use JoDeveloper\LaravelPdf\Facades\Pdf;
 
 $pdf = Pdf::html('<h1>Invoice #1001</h1><p>Total: 49.00 USD</p>')
-    ->format('A4')
+    ->format(PaperFormat::A4)
     ->margin(12)
     ->output();
 ```
 
 Use `->output()` for the PDF bytes, `->save($path)` or `->disk('local')->save($path)` to store a file, or `->download()` and `->inline()` to return a response. Existing `->native()` calls keep working. Copy a full template from the [demo Blade files](examples/gallery), or read the [rendering guide](docs/rendering.md) for headers, fonts, charts, paper sizes and more.
 
-Prefer autocomplete over strings? Pass the typed options directly:
+Set a PDF standard and typed margins on the same document:
 
 ```php
 use JoDeveloper\LaravelPdf\Enums\PaperFormat;
@@ -115,11 +118,12 @@ Use `PaperSize::mm(100, 50)` for custom stock and `->paperSize(PaperFormat::A4)`
 With `spatie/laravel-pdf` ^2.14 installed, select the `bloodpdf` driver:
 
 ```php
+use Spatie\LaravelPdf\Enums\Format;
 use Spatie\LaravelPdf\Facades\Pdf;
 
 Pdf::view('reports.monthly')
     ->driver('bloodpdf')
-    ->format('A4')
+    ->format(Format::A4)
     ->save('monthly.pdf');
 ```
 
