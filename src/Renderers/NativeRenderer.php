@@ -234,8 +234,9 @@ final class NativeRenderer
             $html = $this->injectCss($html, $css);
         }
         if ($this->usesBundledBinary()) {
-            $this->selectLayout($arguments, $html, 0);
-            if ($reuseWorker && $this->worker !== null && NativeWorker::supports($arguments, $html, $prefix)) {
+            $reuse = $reuseWorker && $this->worker !== null;
+            $this->selectLayout($arguments, $html, 0, $reuse);
+            if ($reuse && NativeWorker::supports($arguments, $html, $prefix)) {
                 $response = ($this->worker)()?->render($arguments, $html, $this->timeout, $prefix);
                 if ($response !== null) {
                     [$pdf, $stderr, $index] = $response;
@@ -274,15 +275,24 @@ final class NativeRenderer
      *
      * @param  list<string>  $arguments
      */
-    private function selectLayout(array &$arguments, string $html, int $index): void
+    private function selectLayout(array &$arguments, string $html, int $index, bool $allDocuments = false): void
     {
         // Independent literal patterns let PCRE skip long stretches of table
         // markup. Confirm potential hits (and any PCRE errors) with the same
         // ASCII comparison used for layout selection on earlier versions.
         foreach (['footnote', 'running(', 'target-counter', 'target-text'] as $keyword) {
             if (preg_match('~'.preg_quote($keyword, '~').'~i', $html) !== 0 && stripos($html, $keyword) !== false) {
-                $arguments[] = '--full-layout';
-                $arguments[] = (string) $index;
+                if ($allDocuments) {
+                    // A reused worker needs every frame index marked; its parser
+                    // resets the requirement after each document.
+                    for ($frame = 0; $frame < NativeWorker::MAX_DOCUMENTS; $frame++) {
+                        $arguments[] = '--full-layout';
+                        $arguments[] = (string) $frame;
+                    }
+                } else {
+                    $arguments[] = '--full-layout';
+                    $arguments[] = (string) $index;
+                }
 
                 return;
             }

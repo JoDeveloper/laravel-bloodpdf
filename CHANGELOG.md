@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reuse the scoped worker for full-layout documents with footnotes, running elements, cross-references or target references. On an Apple M4, a paged-media export fell from 3.48 ms to 0.14 ms per export (24×). See [full-layout documents on the reused worker](benchmarks/README.md#full-layout-documents-on-the-reused-worker).
+
 ## v2.9.0
 
 - Fetch independent remote route assets in parallel instead of one at a time. Images, stylesheets, fonts and CSS `url()` files keep the existing host allow-list, DNS pinning, redirect checks and download budgets. On 30–150 ms RTT links with 5–32 same-host images, full route exports were 2.2–4.7× faster with identical PDFs. See [remote route assets](benchmarks/README.md#remote-route-assets).

@@ -280,6 +280,14 @@ On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 12
 | Registered Arial font (773 KB) | 5.862 ms | 1.549 ms | 3.8× |
 | Footer and registered font | 6.103 ms | 1.682 ms | 3.6× |
 
+## Full-layout documents on the reused worker
+
+On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 120 single-document exports of a paged-media report in one Laravel scope after one warm-up, medians. The report used a footnote, which requires the engine's whole-document layout pass. Fresh mode disabled worker reuse; reused mode kept the scoped worker. Both produced the same PDF bytes.
+
+| Export | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Paged-media report (footnote) | 3.48 ms | 0.14 ms | 24× |
+
 ## Cached WOFF2 decoding
 
 On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page with an inline WOFF2 font in one process after a warm-up. Cache-miss runs cleared the in-memory font cache before each export; cache-hit runs kept it. Medians of six alternating runs each. The native mode reused the bundled worker; PHP mode ran with CLI OPcache disabled at 256 MiB. All outputs matched by SHA-256.
