@@ -19,7 +19,16 @@ final class Woff2
 
     private const MAX_PHP_OUTPUT_BYTES = 2 * 1024 * 1024;
 
+    private const CACHE_ENTRIES = 16;
+
+    private const CACHE_BYTES = 4 * 1024 * 1024;
+
     private int $attempts = 0;
+
+    /** @var array<string, string> */
+    private static array $cache = [];
+
+    private static int $cachedBytes = 0;
 
     public function __construct(private readonly float $timeout = 3.0) {}
 
@@ -32,12 +41,32 @@ final class Woff2
             throw new RenderException('Too many WOFF2 fonts in the PDF route.');
         }
 
-        $binary = BundledBinaries::woff2();
-        if ($binary !== null && NativeRuntime::canExecute($binary)) {
-            return $this->decodeWithBinary($binary, $bytes);
+        $cache = $this->timeout >= 1.0;
+        $key = $cache ? hash('sha256', $bytes) : '';
+        if ($cache && isset(self::$cache[$key])) {
+            return self::$cache[$key];
         }
 
-        return $this->decodeWithPhp($bytes);
+        $binary = BundledBinaries::woff2();
+        $font = $binary !== null && NativeRuntime::canExecute($binary)
+            ? $this->decodeWithBinary($binary, $bytes)
+            : $this->decodeWithPhp($bytes);
+        if ($font === null || ! $cache) {
+            return $font;
+        }
+
+        $size = strlen($font);
+        if ($size <= self::CACHE_BYTES) {
+            while (self::$cache !== [] && (count(self::$cache) >= self::CACHE_ENTRIES || self::$cachedBytes + $size > self::CACHE_BYTES)) {
+                $oldest = array_key_first(self::$cache);
+                self::$cachedBytes -= strlen(self::$cache[$oldest]);
+                unset(self::$cache[$oldest]);
+            }
+            self::$cache[$key] = $font;
+            self::$cachedBytes += $size;
+        }
+
+        return $font;
     }
 
     private function decodeWithBinary(string $binary, string $bytes): ?string

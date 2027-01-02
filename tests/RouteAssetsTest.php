@@ -187,6 +187,17 @@ final class RouteAssetsTest extends TestCase
         self::assertNull((new Woff2(0.000000001))->decode($bytes));
     }
 
+    public function test_decoded_woff2_fonts_are_reused_within_the_process(): void
+    {
+        $bytes = file_get_contents(__DIR__.'/Fixtures/fonts/ibm-plex-sans-latin-400-normal.woff2');
+        $font = (new Woff2)->decode($bytes);
+        self::assertNotNull($font);
+
+        $cache = new \ReflectionProperty(Woff2::class, 'cache');
+        self::assertSame($font, $cache->getValue()[hash('sha256', $bytes)]);
+        self::assertSame($font, (new Woff2)->decode($bytes));
+    }
+
     public function test_broken_or_unsupported_woff2_files_leave_the_next_source_usable(): void
     {
         $this->files->dumpFile(public_path('broken.woff2'), "wOF2\x00\x01".str_repeat("\0", 64));

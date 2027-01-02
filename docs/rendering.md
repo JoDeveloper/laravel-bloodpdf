@@ -109,6 +109,8 @@ Each export has a 16 MiB asset budget, including repeated references and base64 
 
 The PHP decoder skips WOFF2 files larger than 2 MiB compressed or decoded. Add a TrueType source next in your CSS for larger fonts. A local font registered with `->font()` can be up to 12 MiB in PHP mode.
 
+Decoded WOFF2 fonts are cached in memory for the current PHP process, up to 16 fonts or 4 MiB in total. Repeated exports or batch documents reuse them without decoding again.
+
 ### Remote assets
 
 To include remote files, enable PHP cURL and set `BLOODPDF_REMOTE_ASSET_HOSTS` once in `.env`. For a page using Google Fonts and a logo from your own CDN, replace `cdn.example.com` with your CDN hostname.

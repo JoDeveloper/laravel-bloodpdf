@@ -280,6 +280,15 @@ On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 12
 | Registered Arial font (773 KB) | 5.862 ms | 1.549 ms | 3.8× |
 | Footer and registered font | 6.103 ms | 1.682 ms | 3.6× |
 
+## Cached WOFF2 decoding
+
+On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page with an inline WOFF2 font in one process after a warm-up. Cache-miss runs cleared the in-memory font cache before each export; cache-hit runs kept it. Medians of six alternating runs each. The native mode reused the bundled worker; PHP mode ran with CLI OPcache disabled at 256 MiB. All outputs matched by SHA-256.
+
+| Renderer | Cache miss | Cache hit | Speedup |
+| --- | ---: | ---: | ---: |
+| Native route export | 6.7 ms | 2.2 ms | 3.0× |
+| PHP route export | 1,026.6 ms | 804.9 ms | 1.3× |
+
 ## Remote route assets
 
 On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page with same-host remote `<img>` files, through a local HTTPS origin with one RTT added per connection, TLS setup and request. Medians of two runs after a warm-up. Transfers in one export now share a curl connection cache, so only the first file from a host opens a TCP and TLS connection. All four outputs matched by SHA-256.
