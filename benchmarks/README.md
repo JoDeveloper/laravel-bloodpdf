@@ -15,7 +15,7 @@ On Apple M4 with PHP 8.4.29 (2027-01-01), the direct PHP path now renders tables
 
 The 127-item and larger invoices already used the streaming layout, and 1,000-item (32.24 / 32.31 ms) and 2,047-item (65.36 / 65.44 ms) renders were unchanged. A 64-document batch of 8-item invoices through `Pdf::nativeBatch()` took 6,509.9 ms before and 63.1 ms after (103×), peaking at 48 and 14 MiB. With CLI OPcache enabled the 8-item invoice went from 88.88 to 0.82 ms and from 14 to 6 MiB. An 8-item invoice now renders under a 20 MiB memory limit; before the change it exhausted a 30 MiB limit in the general engine.
 
-A 300-round run of the same invoice with [`php-memory.php`](php-memory.php) on current code (CLI OPcache, JIT and pcov off, 48 MiB limit) gave 0.90 ms for 8 items and 5.90 ms for 160 items, both peaking at 14 MiB:
+A 300-round run of the same invoice with [`php-memory.php`](php-memory.php) on current code (BloodPDF 1.8.2, 2027-01-02; CLI OPcache, JIT and pcov off, 48 MiB limit) gave 1.05 ms for 8 items and 6.62 ms for 160 items, both peaking at 16 MiB:
 
 ```sh
 php -d opcache.enable_cli=0 -d opcache.jit=disable -d memory_limit=48M benchmarks/php-memory.php 8 300 0
@@ -228,14 +228,14 @@ We tested [`main` at 26076fd](https://github.com/JoDeveloper/laravel-bloodpdf/tr
 
 ## Fresh and reused workers
 
-This comparison enabled worker reuse for Laravel BloodPDF and Spatie’s `bloodpdf` driver. Each value is the median of **300 rounds** on the same Mac (Apple M4, PHP 8.4.29, Laravel 13.50.0, CLI OPcache and JIT off). All four cases produced identical PDFs for each invoice.
+This comparison enabled worker reuse for Laravel BloodPDF and Spatie’s `bloodpdf` driver. Each value is the median of **300 rounds** on the same Mac (Apple M4, PHP 8.4.29, Laravel 13.50.0, CLI OPcache and JIT off) using the bundled BloodPDF 1.8.2 worker. All four cases produced identical PDFs for each invoice.
 
 | Invoice | Package and driver | Fresh worker | Reused worker |
 | ---: | --- | ---: | ---: |
-| 8 items | Laravel BloodPDF | 3.48 ms | 0.32 ms |
-| 8 items | Spatie with BloodPDF | 3.55 ms | 0.40 ms |
-| 160 items | Laravel BloodPDF | 4.01 ms | 0.69 ms |
-| 160 items | Spatie with BloodPDF | 4.07 ms | 0.78 ms |
+| 8 items | Laravel BloodPDF | 3.20 ms | 0.29 ms |
+| 8 items | Spatie with BloodPDF | 3.27 ms | 0.36 ms |
+| 160 items | Laravel BloodPDF | 3.73 ms | 0.62 ms |
+| 160 items | Spatie with BloodPDF | 3.78 ms | 0.70 ms |
 
 The [script](native-facades.php) measures a single call through Laravel BloodPDF or Spatie’s `bloodpdf` driver. It gives each case its own Laravel scope with worker reuse enabled and Spatie’s automatic PDF cache disabled. The separate [12-configuration comparison](#laravel-pdf-package-comparison) disables worker reuse and starts a standalone process for each native export.
 
@@ -258,8 +258,8 @@ On Linux and macOS, ordinary `Pdf::html($html)->output()` calls can [reuse the b
 
 | Items per invoice | First PDF with reuse | 16 PDFs, fresh processes | 16 PDFs, one process | Speedup for 16 |
 | ---: | ---: | ---: | ---: | ---: |
-| 8 | 3.53 ms | 60.43 ms | 7.09 ms | 8.53× |
-| 160 | 4.07 ms | 67.20 ms | 12.06 ms | 5.57× |
+| 8 | 3.32 ms | 56.79 ms | 6.57 ms | 8.64× |
+| 160 | 3.97 ms | 65.69 ms | 12.24 ms | 5.37× |
 
 The [script](native-worker.php) renders 16 different invoices through Laravel BloodPDF in a new scope for each mode. It alternates which mode runs first. With reuse disabled, each PDF starts a separate process. With reuse enabled, all 16 share one worker. The totals include startup and shutdown. Blade rendering and output checks run outside the timer. All 16 PDFs in each round were distinct and matched the fresh processes byte for byte.
 

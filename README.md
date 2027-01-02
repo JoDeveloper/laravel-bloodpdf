@@ -135,8 +135,8 @@ Medians of 300 rounds on an Apple M4 with PHP 8.4.29 and Laravel 13.50.0; times 
 
 | Invoice | Native, fresh process | Native, reused worker | PHP fallback |
 | ---: | ---: | ---: | ---: |
-| 8 items | 3.48 ms | 0.32 ms | 0.90 ms |
-| 160 items | 4.01 ms | 0.69 ms | 5.90 ms |
+| 8 items | 3.20 ms | 0.29 ms | 1.05 ms |
+| 160 items | 3.73 ms | 0.62 ms | 6.62 ms |
 
 **Native, fresh process** starts a worker for every export. **Native, reused worker** measures the second export in the same Laravel scope on Linux or macOS. **PHP fallback** forces the in-process PHP renderer (`BLOODPDF_RUNTIME=php`), which renders simple A4 tables directly.
 
@@ -147,7 +147,7 @@ See [benchmarks](benchmarks/README.md) for methodology, the 12-package compariso
 When `proc_open` is disabled or the bundled worker lacks execute permission, BloodPDF automatically uses its in-process PHP renderer. Set `BLOODPDF_RUNTIME=php` in `.env` to force it, then refresh cached configuration and restart long-running queue workers.
 
 - Needs 64-bit PHP 8.2+ only — no WebAssembly extension, FFI, Node.js or Chrome.
-- Simple A4 tables with 1–2,048 rows render directly in PHP without loading the general engine: an 8-item invoice takes about 1 ms and peaks at 14 MiB. See [regular PHP tables](docs/rendering.md#regular-php-tables).
+- Simple A4 tables with 1–2,048 rows render directly in PHP without loading the general engine: an 8-item invoice takes about 1 ms and peaks at 16 MiB. See [regular PHP tables](docs/rendering.md#regular-php-tables).
 - Charts (enable PHP DOM for SVG validation) and WOFF2 fonts work in PHP too.
 - Allow 128 MiB PHP memory for other simple PDFs and 256 MiB for larger reports with charts or embedded fonts. Enable OPcache for repeated exports and test your largest document.
 

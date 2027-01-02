@@ -29,6 +29,6 @@ b376d8c97011f0b6d5ec59fb586084e7324a6f650a51b5ec6f4b95488c6199e9  samples/spatie
 57fbe1c651383ed01aee358420d83983a48b64bf99066fc68852e5f0a66341ee  samples/php-weasyprint-160.pdf
 57fbe1c651383ed01aee358420d83983a48b64bf99066fc68852e5f0a66341ee  samples/weasyprint-python-160.pdf
 03f02d4a5ebd6638acb0f4061a08fdd7e288933df3e7f1e1baf01d28a7d259a8  ../../benchmarks/native-facades.php
-d5fd2dadeefc5698781fe6876418f9b7a37231eaf623ee01a723b8d70568dda3  ../../benchmarks/native-facades.csv
+5289a64204a68b10f07008c3da7c0ef35beb47768cbc8f2566e6d5e2113ab086  ../../benchmarks/native-facades.csv
 4f59338dfa17eba2857b48cd4c364262290663eecb1b5514f84e1480c8a87279  ../../benchmarks/native-worker.php
-02c99a37dbecbf86b9989f79bc1b059a35812e8684701d0b4349e6bee1272854  ../../benchmarks/native-worker.csv
+8d3b069c16b5c7a0575127ad6fa3992809fd3fd0edf34a24f6b8ed3962c147a6  ../../benchmarks/native-worker.csv
