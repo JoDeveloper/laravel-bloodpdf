@@ -54,7 +54,7 @@ final class TablePdf
             $this->object($id, "<< /Length 0 >>\nstream\n\nendstream");
         }
         $this->fonts(7 + 4 * count($this->pages));
-        $this->object(3, '<< /Title ('.self::escape($title).') /Creator (bloodpdf 1.8.1) /Producer (bloodpdf 1.8.1 \(Pure Blood\)) >>');
+        $this->object(3, '<< /Title ('.self::escape($title).') /Creator (bloodpdf 1.8.2) /Producer (bloodpdf 1.8.2 \(Pure Blood\)) >>');
         $this->object(2, '<< /Type /Pages /Kids ['.implode(' ', $this->pages).'] /Count '.count($this->pages).' >>');
         $outlines = '';
         if ($heading !== '') {
@@ -84,7 +84,7 @@ final class TablePdf
             $this->object($page, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 594.96 841.92] /Contents $content 0 R /Resources 6 0 R >>");
             $kids[] = "$page 0 R";
         }
-        $this->object(3, '<< /Title ('.self::escape($title).') /Creator (bloodpdf 1.8.1) /Producer (bloodpdf 1.8.1 \(Pure Blood\)) >>');
+        $this->object(3, '<< /Title ('.self::escape($title).') /Creator (bloodpdf 1.8.2) /Producer (bloodpdf 1.8.2 \(Pure Blood\)) >>');
         $this->object(2, '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.$count.' >>');
         $outlines = '';
         if ($heading !== '') {

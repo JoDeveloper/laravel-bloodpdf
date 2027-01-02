@@ -209,6 +209,29 @@ function __store24($p, $high, $middle, $low) {
     __storeI32($p + 4, 0);
     __storeI32($p, $low);
 }
+
+function __inlineText($dst, $src, $trim): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - 24 || $dst > $__bloodpdfEngineN - 24
+        || $__bloodpdfEngineG0 < 176) return false;
+    $len = \ord($__bloodpdfEngineM[$src + 23]) - 128;
+    if ($len < 0 || $len > 23) return false;
+    __deadline();
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    $value = $trim ? \trim($text, " \t\n\f\r") : \strtolower($text);
+    $packed = !$trim && $value === $text ? \substr($__bloodpdfEngineM, $src, 24)
+        : \str_pad($value, 23, "\0") . \chr(128 + \strlen($value));
+    __stb($__bloodpdfEngineM, $dst, $packed);
+    return true;
+}
+function __packText($dst, $src, $len): bool {
+    global $__bloodpdfEngineM, $__bloodpdfEngineN, $__bloodpdfEngineG0;
+    if ($len < 0 || $len > 23 || $src < 0 || $dst < 0 || $src > $__bloodpdfEngineN - $len
+        || $dst > $__bloodpdfEngineN - 24 || $__bloodpdfEngineG0 < 32) return false;
+    $text = \substr($__bloodpdfEngineM, $src, $len);
+    __stb($__bloodpdfEngineM, $dst, \str_pad($text, 23, "\0") . \chr(128 + $len));
+    return true;
+}
 function f0() { return F0::run(); }
 function f2($l0, $l1) { return F2::run($l0, $l1); }
 function f9($l0, $l1) { return F9::run($l0, $l1); }
@@ -380,6 +403,7 @@ F2676::run((namespace\__loadI6432U($l0)));
 B1:
 }
 function f65($l0, $l1) {
+if (namespace\__inlineText($l0, $l1, true)) return;
 global $__bloodpdfEngineG0;
 $l2 = ($__bloodpdfEngineG0 - 32) & 0xFFFFFFFF;
 $__bloodpdfEngineG0 = $l2;

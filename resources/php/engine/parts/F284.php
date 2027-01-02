@@ -2,6 +2,7 @@
 namespace JoDeveloper\LaravelPdf\Generated\Engine;
 final class F284 {
 public static function run($l0, $l1) {
+if (namespace\__inlineText($l0, $l1, false)) return;
 global $__bloodpdfEngineTicks;
 global $__bloodpdfEngineM, $__bloodpdfEngineN;
 global $__bloodpdfEngineG0;

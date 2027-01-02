@@ -205,13 +205,47 @@ Use CSS inside the document when each chapter needs a different header, footnote
 
 Footnotes, running elements and target references can require the entire document in memory, including long tables. Cross-references can require multiple layout passes. The package makes this choice separately for each document in a batch.
 
+## PDF standards, metadata and attachments
+
+Set an ISO profile for archival or accessible PDFs. `pdfStandard()` accepts `pdfa-2b`, `pdfa-2u`, `pdfa-2a`, `pdfa-3b`, `pdfa-3u`, `pdfa-3a`, `pdfua-1` or `none`. PDF/A-3 with a Factur-X, ZUGFeRD or XRechnung XML attachment produces an electronic invoice.
+
+```php
+$facturx = file_get_contents(storage_path('invoices/2026-017.xml'));
+
+return Pdf::view('invoices.show', ['invoice' => $invoice])
+    ->format('A4')
+    ->margin(12)
+    ->pdfStandard('pdfa-3b')
+    ->lang('de-DE')
+    ->title('Invoice 2026-017')
+    ->author('Harbour Joinery')
+    ->creationDate($invoice->created_at)
+    ->attach($facturx, 'factur-x.xml', 'text/xml', 'alternative', 'Factur-X invoice')
+    ->save('invoices/2026-017.pdf');
+```
+
+| Method | Effect |
+| --- | --- |
+| `pdfStandard($standard)` | Writes PDF/A-2b/2u/2a, PDF/A-3b/3u/3a or PDF/UA-1. `pdfa-2a`, `pdfa-3a` and `pdfua-1` also write the tagged structure tree. |
+| `lang($tag)` | BCP-47 document language, such as `en` or `de-DE`. |
+| `title($text)`, `author($text)` | Document information and XMP metadata. They override the HTML `<title>`. |
+| `creationDate($date)` | ISO-8601 string or `DateTimeInterface`, converted to UTC. |
+| `attach($bytes, $name, $mime, $relationship, $description)` | Embeds a file in the `/EmbeddedFiles` name tree and `/AF` entry. Relationships: `data`, `source`, `alternative`, `supplement` or `unspecified`. |
+
+- PDF/A requires embedded fonts. Register a TrueType font per weight and style with `->font()` or `@font-face`; the engine warns when it uses a Standard 14 font instead.
+- PDF/UA-1 and tagged PDF/A report a warning when the title, `lang()` or `<html lang="...">`, or `alt` text on non-decorative images is missing.
+- Attachments require PDF/A-3. Under PDF/A-2 the engine skips them and adds a warning.
+- Set `creationDate()` for real records. Without it, the engine uses a fixed timestamp so identical inputs produce identical bytes.
+- These options apply to every document in a batch. A document can hold up to 256 attachments and 16 MiB of attachment data.
+- Both the native worker and the [PHP renderer](#set-up-the-native-engine) write the same standard, metadata and attachments. Custom binaries set through `BLOODPDF_BINARY` must be v1.8.2 or newer to understand the new flags.
+
 ## Repeated exports
 
 On Linux and macOS, the first PDF in a Laravel request or queue job starts the bundled worker. Later calls with the same print settings, templates and unchanged font files can use it again. This works with both `Pdf::html()` and the Spatie BloodPDF driver. The worker renders each document from its own HTML. It never caches completed PDFs.
 
-Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings, templates or a font file change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
+Laravel releases the worker at the end of the scope. It also restarts after 32 documents, before the combined HTML would exceed 2 MiB, or when print settings, templates, attachments or a font file change. Set `BLOODPDF_REUSE_WORKER=false` to start a new process for each individual export.
 
-Windows, custom binaries other than the bundled executable, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. Headers, footers and registered fonts share the worker instead. The PHP fallback continues to run in process.
+Windows, custom binaries other than the bundled executable, documents over 2 MiB and layouts that require a full pass use separate processes for individual exports. Headers, footers, attachments and registered fonts share the worker instead. The PHP fallback continues to run in process.
 
 ## Export invoices in batches
 

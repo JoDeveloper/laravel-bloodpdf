@@ -19,7 +19,7 @@ class CompactTest(unittest.TestCase):
             r"namespace\__inlineText($l0, $l1, true)",
             r"namespace\__inlineText($l0, $l1, false)",
             r"namespace\__packText($l0, $l1, $l2)",
-            r"namespace\__fill($__bloodpdfEngineM, $l8, 0, 65536)",
+            r"namespace\__fill($__bloodpdfEngineM, $l7, 0, 65536)",
         }
         for path in engine.rglob("*.php"):
             source = path.read_text()
