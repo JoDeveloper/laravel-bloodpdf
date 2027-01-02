@@ -283,6 +283,50 @@ final class RemoteAssetsTest extends TestCase
         self::assertNotNull($first);
         self::assertSame($first, $share->invoke($transport));
     }
+
+    public function test_route_prefetches_remote_html_assets_in_one_validated_batch(): void
+    {
+        $remote = new StubRemoteAssets;
+        $this->app->instance(RemoteAssets::class, $remote);
+        $html = <<<'HTML'
+            <link rel="stylesheet" href="https://fonts.example.test/style.css">
+            <style>
+                @import "https://fonts.example.test/more.css";
+                .bg{background:url(https://fonts.example.test/bg.png)}
+            </style>
+            <div style="background:url('https://fonts.example.test/attr.png')"></div>
+            <img src="https://fonts.example.test/a.png" srcset="https://fonts.example.test/c.png 2x">
+            <a href="https://fonts.example.test/page">link</a>
+            <script src="https://fonts.example.test/app.js"></script>
+            <link rel="alternate stylesheet" href="https://fonts.example.test/alt.css">
+            <img src="/local.png">
+            HTML;
+
+        (new RouteAssets('https://app.example.test/'))->embed($html);
+
+        self::assertSame([[
+            'https://fonts.example.test/style.css',
+            'https://fonts.example.test/more.css',
+            'https://fonts.example.test/bg.png',
+            'https://fonts.example.test/attr.png',
+            'https://fonts.example.test/a.png',
+        ]], $remote->prefetches);
+    }
+
+    public function test_remote_stylesheet_prefetches_its_imports_and_urls(): void
+    {
+        $remote = new StubRemoteAssets;
+        $this->app->instance(RemoteAssets::class, $remote);
+        $remote->addresses['fonts.example.test'] = ['8.8.8.8'];
+        $remote->respond('text/css', '@import "theme.css";.a{background:url(https://fonts.example.test/bg.png)}');
+
+        (new RouteAssets('https://app.example.test/'))->embed('<link rel="stylesheet" href="https://fonts.example.test/main.css">');
+
+        self::assertSame([
+            ['https://fonts.example.test/main.css'],
+            ['https://fonts.example.test/theme.css', 'https://fonts.example.test/bg.png'],
+        ], $remote->prefetches);
+    }
 }
 
 final class StubRemoteAssets extends RemoteAssets
@@ -296,12 +340,20 @@ final class StubRemoteAssets extends RemoteAssets
     /** @var list<array{string, string, int}> */
     public array $transferred = [];
 
+    /** @var list<list<string>> */
+    public array $prefetches = [];
+
     /** @var list<array{status: int, type: string, location: string, body: string}> */
     public array $responses = [];
 
     public function respond(string $type, string $body): void
     {
         $this->responses[] = ['status' => 200, 'type' => $type, 'location' => '', 'body' => $body];
+    }
+
+    public function prefetch(array $uris, int $maxBytes, string $pageHost = ''): void
+    {
+        $this->prefetches[] = array_map(static fn (UriInterface $uri): string => (string) $uri, $uris);
     }
 
     protected function lookupAddresses(string $host): array

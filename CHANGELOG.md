@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fetch independent remote route assets in parallel instead of one at a time. Images, stylesheets, fonts and CSS `url()` files keep the existing host allow-list, DNS pinning, redirect checks and download budgets. On 30–150 ms RTT links with 5–32 same-host images, full route exports were 2.2–4.7× faster with identical PDFs. See [remote route assets](benchmarks/README.md#remote-route-assets).
+- Refresh the published native, worker and PHP table benchmark figures on BloodPDF 1.8.2. See [benchmarks](benchmarks/README.md).
+
 ## v2.8.0
 
 - Add `PaperFormat`, `PaperUnit` and `PdfStandard` enums plus a `PaperSize` value object for `format()`, `paperSize()`, `margins()` and `pdfStandard()`. Existing strings and numbers keep working. See [paper sizes](docs/rendering.md#paper-sizes).

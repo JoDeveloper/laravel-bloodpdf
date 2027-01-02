@@ -57,6 +57,38 @@ final class PublicAssets
         }
     }
 
+    public function remoteEnabled(): bool
+    {
+        return $this->remote !== null;
+    }
+
+    /** @param list<UriInterface> $uris */
+    public function prefetch(array $uris): void
+    {
+        if ($this->remote === null || $uris === []) {
+            return;
+        }
+        $unique = [];
+        foreach ($uris as $uri) {
+            if ($uri->getScheme() !== 'https' || $uri->getHost() === $this->page->getHost()) {
+                continue;
+            }
+            $extension = strtolower(pathinfo(rawurldecode($uri->getPath()), PATHINFO_EXTENSION));
+            if ($extension === 'css') {
+                if ($this->file($uri, 'css') !== null) {
+                    continue;
+                }
+            } elseif (isset(self::TYPES[$extension]) && $this->file($uri, $extension) !== null) {
+                continue;
+            }
+            $uri = $uri->withFragment('');
+            $unique[(string) $uri] ??= $uri;
+        }
+        if ($unique !== []) {
+            $this->remote->prefetch(array_values($unique), $this->remaining, $this->page->getHost());
+        }
+    }
+
     /** @return array{uri: UriInterface, body: string, key: string}|null */
     public function stylesheet(UriInterface $uri): ?array
     {

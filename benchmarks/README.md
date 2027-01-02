@@ -291,7 +291,17 @@ On Apple M4 with PHP 8.4.29 (2027-01-02): full `Pdf::route()` exports of a page 
 | 150 ms | 5 | 2,334.2 ms | 932.9 ms | 2.5× |
 | 150 ms | 20 | 9,306.3 ms | 3,084.2 ms | 3.0× |
 
-A curl_multi prefetch prototype that fetched the same URL list in parallel reached 11.5–15.7× on the 20–32 image pages at 30–150 ms RTT with identical PDFs. It is not included in this change.
+The next change fetches independent remote files in parallel with `curl_multi`, keeping the same host allow-list, DNS pinning, redirect validation and request/byte/time budgets. On the same harness (2027-01-02, medians of two runs after a warm-up), full `Pdf::route()` exports with same-host images:
+
+| RTT per stage | Images | Sequential | Parallel | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 ms | 5 | 253.5 ms | 116.9 ms | 2.17× |
+| 30 ms | 20 | 772.5 ms | 182.3 ms | 4.24× |
+| 30 ms | 32 | 1,189.0 ms | 252.4 ms | 4.71× |
+| 150 ms | 5 | 1,096.3 ms | 479.8 ms | 2.29× |
+| 150 ms | 20 | 3,419.4 ms | 787.5 ms | 4.34× |
+
+All outputs matched by SHA-256.
 
 ## Large invoices in v1.6.1
 

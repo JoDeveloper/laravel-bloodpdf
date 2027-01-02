@@ -124,6 +124,7 @@ Refresh Laravel’s configuration cache if you use it. Keep the same Blade view 
 - A missing file, failed request or unsupported response can cause a missing style, image or font. Serve CSS as `text/css` and use the matching image or font content type.
 - Downloads share a 16 MiB limit and a budget of 32 requests per export, including redirects. Each file can follow up to three redirects. The downloader allows up to five seconds per transfer within a 15-second budget. System DNS resolution can take longer.
 - Files from the same host reuse one HTTPS connection within an export, so only the first file pays for a new TCP and TLS handshake.
+- Independent files referenced by the page or its downloaded stylesheets are fetched in parallel. The same host allow-list, address checks, redirect validation and budgets apply.
 
 ## Headers, footers and page numbers
 

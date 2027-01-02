@@ -14,6 +14,8 @@ class RemoteAssets
 
     private const MAX_REDIRECTS = 3;
 
+    private const PREFETCH_WINDOW = 8;
+
     private int $requests = 0;
 
     private int $remaining = PublicAssets::MAX_BYTES;
@@ -25,11 +27,24 @@ class RemoteAssets
     /** @var \CurlShareHandle|resource|null */
     private $share = null;
 
+    /** @var array<string, array{type: string, body: string, uri: UriInterface}|null|false> */
+    private array $cache = [];
+
     /** @return array{type: string, body: string, uri: UriInterface}|null */
     public function fetch(UriInterface $uri, int $maxBytes, string $pageHost = ''): ?array
     {
         if (! $this->curlAvailable()) {
             return null;
+        }
+
+        $key = (string) $uri->withFragment('');
+        if (array_key_exists($key, $this->cache)) {
+            $cached = $this->cache[$key];
+            if ($cached === false || ($cached !== null && strlen($cached['body']) > $maxBytes)) {
+                throw new RenderException('A remote PDF asset exceeded its byte limit.');
+            }
+
+            return $cached;
         }
 
         for ($hop = 0; $hop <= self::MAX_REDIRECTS; $hop++) {
@@ -84,6 +99,168 @@ class RemoteAssets
         }
 
         return null;
+    }
+
+    /**
+     * Fetch validated URLs in parallel and reuse the responses from later fetch() calls.
+     *
+     * @param  list<UriInterface>  $uris
+     */
+    public function prefetch(array $uris, int $maxBytes, string $pageHost = ''): void
+    {
+        if (! $this->curlAvailable() || ! function_exists('curl_multi_init') || $uris === []) {
+            return;
+        }
+
+        $pending = [];
+        foreach ($uris as $uri) {
+            $uri = $uri->withFragment('');
+            $key = (string) $uri;
+            if (isset($pending[$key]) || array_key_exists($key, $this->cache)) {
+                continue;
+            }
+            $host = strtolower($uri->getHost());
+            if ($host === strtolower($pageHost) || ! $this->allowed($uri, $host)) {
+                continue;
+            }
+            $pending[$key] = ['origin' => $key, 'uri' => $uri, 'hops' => 0];
+        }
+        if ($pending === []) {
+            return;
+        }
+
+        $this->deadline ??= hrtime(true) + 15_000_000_000;
+        $budget = min($maxBytes, $this->remaining);
+        if ($budget <= 0) {
+            return;
+        }
+
+        $multi = curl_multi_init();
+        $handles = $handleSlots = $bodies = $tooLarge = [];
+        $used = 0;
+        $slot = 0;
+
+        while ($pending !== [] || $handles !== []) {
+            foreach (array_keys($pending) as $key) {
+                if (count($handles) >= self::PREFETCH_WINDOW) {
+                    break;
+                }
+                if ($this->requests >= self::MAX_REQUESTS || hrtime(true) >= $this->deadline) {
+                    $pending = [];
+                    break;
+                }
+                $job = $pending[$key];
+                unset($pending[$key]);
+                $uri = $job['uri'];
+                $host = strtolower($uri->getHost());
+                $ip = $this->addresses[$host] ??= $this->publicAddress($host);
+                if ($ip === null) {
+                    continue;
+                }
+                $timeout = min(5000, intdiv($this->deadline - hrtime(true), 1_000_000));
+                if ($timeout <= 0) {
+                    $pending = [];
+                    break;
+                }
+                $this->requests++;
+                $handle = curl_init((string) $uri);
+                if ($handle === false) {
+                    continue;
+                }
+                $index = $slot++;
+                $bodies[$index] = '';
+                $tooLarge[$index] = false;
+                $write = static function ($curl, string $chunk) use (&$bodies, &$tooLarge, &$used, $index, $maxBytes, $budget): int {
+                    $length = strlen($chunk);
+                    if (strlen($bodies[$index]) + $length > $maxBytes || $used + $length > $budget) {
+                        $tooLarge[$index] = true;
+
+                        return 0;
+                    }
+                    $used += $length;
+                    $bodies[$index] .= $chunk;
+
+                    return $length;
+                };
+                if (! curl_setopt_array($handle, $this->curlOptions($uri, $ip, $timeout, $write))) {
+                    curl_close($handle);
+                    unset($bodies[$index], $tooLarge[$index]);
+
+                    continue;
+                }
+                $handles[$index] = ['handle' => $handle, 'origin' => $job['origin'], 'uri' => $uri, 'hops' => $job['hops']];
+                $handleSlots[is_object($handle) ? spl_object_id($handle) : (int) $handle] = $index;
+                curl_multi_add_handle($multi, $handle);
+            }
+            if ($handles === []) {
+                break;
+            }
+
+            $status = curl_multi_exec($multi, $running);
+            if ($status === CURLM_CALL_MULTI_PERFORM) {
+                continue;
+            }
+            while (($info = curl_multi_info_read($multi)) !== false) {
+                $handle = $info['handle'];
+                $handleId = is_object($handle) ? spl_object_id($handle) : (int) $handle;
+                if (! isset($handleSlots[$handleId])) {
+                    curl_multi_remove_handle($multi, $handle);
+                    curl_close($handle);
+
+                    continue;
+                }
+                $index = $handleSlots[$handleId];
+                unset($handleSlots[$handleId]);
+                $entry = $handles[$index];
+                unset($handles[$index]);
+                $body = $bodies[$index];
+                $failed = $tooLarge[$index];
+                unset($bodies[$index], $tooLarge[$index]);
+                $code = $info['result'] === CURLE_OK ? (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE) : 0;
+                $type = (string) curl_getinfo($handle, CURLINFO_CONTENT_TYPE);
+                $location = (string) curl_getinfo($handle, CURLINFO_REDIRECT_URL);
+                curl_multi_remove_handle($multi, $handle);
+                curl_close($handle);
+
+                if ($failed) {
+                    $this->cache[$entry['origin']] = false;
+
+                    continue;
+                }
+                $size = strlen($body);
+                $this->remaining -= $size;
+
+                if ($code >= 300 && $code < 400) {
+                    $next = PublicAssets::resolve($entry['uri'], $location);
+                    if ($next === null || $entry['hops'] >= self::MAX_REDIRECTS) {
+                        $this->cache[$entry['origin']] = null;
+
+                        continue;
+                    }
+                    $next = $next->withFragment('');
+                    $host = strtolower($next->getHost());
+                    if ($host === strtolower($pageHost) || ! $this->allowed($next, $host)) {
+                        $this->cache[$entry['origin']] = null;
+
+                        continue;
+                    }
+                    $pending[$entry['origin']] = ['origin' => $entry['origin'], 'uri' => $next, 'hops' => $entry['hops'] + 1];
+
+                    continue;
+                }
+
+                $type = strtolower(trim(explode(';', $type, 2)[0]));
+                if ($code !== 200 || $type === '' || $size === 0) {
+                    $this->cache[$entry['origin']] = null;
+                } else {
+                    $this->cache[$entry['origin']] = ['type' => $type, 'body' => $body, 'uri' => $entry['uri']];
+                }
+            }
+            if ($running > 0 && $handles !== []) {
+                curl_multi_select($multi, 0.05);
+            }
+        }
+        curl_multi_close($multi);
     }
 
     private function allowed(UriInterface $uri, string $host): bool
@@ -155,39 +332,17 @@ class RemoteAssets
 
         $body = '';
         $tooLarge = false;
-        $pinnedIp = str_contains($ip, ':') ? '['.$ip.']' : $ip;
+        $write = static function ($curl, string $chunk) use (&$body, &$tooLarge, $maxBytes): int {
+            if (strlen($body) + strlen($chunk) > $maxBytes) {
+                $tooLarge = true;
 
-        // Pin the validated address and recheck each redirect ourselves. Handles
-        // share one connection cache, so a reused host skips new TCP/TLS handshakes.
-        $options = [
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_PROXY => '',
-            CURLOPT_RESOLVE => [$uri->getHost().':443:'.$pinnedIp],
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_ENCODING => '',
-            CURLOPT_TIMEOUT_MS => $timeoutMs,
-            CURLOPT_NOSIGNAL => true,
-            CURLOPT_USERAGENT => 'Laravel-BloodPDF',
-            CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$body, &$tooLarge, $maxBytes): int {
-                if (strlen($body) + strlen($chunk) > $maxBytes) {
-                    $tooLarge = true;
+                return 0;
+            }
+            $body .= $chunk;
 
-                    return 0;
-                }
-                $body .= $chunk;
-
-                return strlen($chunk);
-            },
-        ];
-        if (defined('CURLOPT_PROTOCOLS_STR')) {
-            $options[CURLOPT_PROTOCOLS_STR] = 'https';
-        } else {
-            $options[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
-        }
-        if (($share = $this->connectionShare()) !== null) {
-            $options[CURLOPT_SHARE] = $share;
-        }
+            return strlen($chunk);
+        };
+        $options = $this->curlOptions($uri, $ip, $timeoutMs, $write);
         if (! curl_setopt_array($handle, $options)) {
             return null;
         }
@@ -202,6 +357,36 @@ class RemoteAssets
             'location' => (string) curl_getinfo($handle, CURLINFO_REDIRECT_URL),
             'body' => $body,
         ];
+    }
+
+    /** @param callable(mixed, string): int $write */
+    private function curlOptions(UriInterface $uri, string $ip, int $timeoutMs, callable $write): array
+    {
+        $pinnedIp = str_contains($ip, ':') ? '['.$ip.']' : $ip;
+        // Pin the validated address and recheck each redirect ourselves. Handles
+        // share one connection cache, so a reused host skips new TCP/TLS handshakes.
+        $options = [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROXY => '',
+            CURLOPT_RESOLVE => [$uri->getHost().':443:'.$pinnedIp],
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_ENCODING => '',
+            CURLOPT_TIMEOUT_MS => $timeoutMs,
+            CURLOPT_NOSIGNAL => true,
+            CURLOPT_USERAGENT => 'Laravel-BloodPDF',
+            CURLOPT_WRITEFUNCTION => $write,
+        ];
+        if (defined('CURLOPT_PROTOCOLS_STR')) {
+            $options[CURLOPT_PROTOCOLS_STR] = 'https';
+        } else {
+            $options[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+        }
+        if (($share = $this->connectionShare()) !== null) {
+            $options[CURLOPT_SHARE] = $share;
+        }
+
+        return $options;
     }
 
     /** @return \CurlShareHandle|resource|null */

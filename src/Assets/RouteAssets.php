@@ -33,16 +33,67 @@ final class RouteAssets
     public function embed(string $html): string
     {
         InlineImages::check($html);
+        if ($this->assets->remoteEnabled()) {
+            $this->prefetch($html);
+        }
 
         return HtmlTags::rewrite($html, $this->tag(...));
     }
 
-    private function tag(string $name, string $tag, string $css): string
+    private function prefetch(string $html): void
     {
-        if (! in_array($name, ['base', 'link', 'img', 'image', 'source', 'style'], true) && stripos($tag, 'style') === false) {
-            return $tag;
-        }
+        $base = $this->base;
+        $hasBase = $this->hasBase;
+        $urls = [];
+        HtmlTags::rewrite($html, function (string $name, string $tag, string $css) use (&$base, &$hasBase, &$urls): string {
+            if (! in_array($name, ['base', 'link', 'img', 'image', 'style'], true) && stripos($tag, 'style') === false) {
+                return $tag;
+            }
+            [$attrs] = $this->attributes($tag);
+            if ($name === 'base' && ! $hasBase && isset($attrs['href'])) {
+                $hasBase = true;
+                $base = PublicAssets::resolve($base, $attrs['href']) ?? $base;
+            }
+            if ($name === 'link' && isset($attrs['href']) && ! isset($attrs['disabled'])) {
+                $rel = preg_split('/\s+/', strtolower($attrs['rel'] ?? ''));
+                if (in_array('stylesheet', $rel, true) && ! in_array('alternate', $rel, true)) {
+                    $this->collect($urls, $base, $attrs['href']);
+                }
+            }
+            if ($name === 'style') {
+                foreach (Stylesheets::urls($css) as $url) {
+                    $this->collect($urls, $base, $url);
+                }
+            }
+            if (isset($attrs['style'])) {
+                foreach (Stylesheets::urls($attrs['style']) as $url) {
+                    $this->collect($urls, $base, $url);
+                }
+            }
+            if ($name === 'img' || $name === 'image') {
+                $key = $name === 'img' ? 'src' : (isset($attrs['href']) ? 'href' : 'xlink:href');
+                if (isset($attrs[$key])) {
+                    $this->collect($urls, $base, $attrs[$key]);
+                }
+            }
 
+            return $tag;
+        });
+        $this->assets->prefetch($urls);
+    }
+
+    /** @param list<UriInterface> $urls */
+    private function collect(array &$urls, UriInterface $base, string $url): void
+    {
+        $uri = PublicAssets::resolve($base, $url);
+        if ($uri !== null) {
+            $urls[] = $uri;
+        }
+    }
+
+    /** @return array{array<string, string>, array<string, array{int, int}>} */
+    private function attributes(string $tag): array
+    {
         preg_match_all(self::ATTRIBUTE, $tag, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         $attrs = $positions = [];
         foreach ($matches as $match) {
@@ -52,6 +103,17 @@ final class RouteAssets
             $value = $raw !== '' && ($raw[0] === '"' || $raw[0] === "'") ? substr($raw, 1, -1) : $raw;
             $attrs[$key] = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
+
+        return [$attrs, $positions];
+    }
+
+    private function tag(string $name, string $tag, string $css): string
+    {
+        if (! in_array($name, ['base', 'link', 'img', 'image', 'source', 'style'], true) && stripos($tag, 'style') === false) {
+            return $tag;
+        }
+
+        [$attrs, $positions] = $this->attributes($tag);
 
         if ($name === 'base' && ! $this->hasBase && isset($attrs['href'])) {
             $this->hasBase = true;

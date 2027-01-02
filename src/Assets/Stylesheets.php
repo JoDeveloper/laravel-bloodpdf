@@ -48,6 +48,14 @@ final class Stylesheets
         $this->loading[$key] = true;
         try {
             $css = preg_replace('~^(?:\xef\xbb\xbf)?(?:@charset\s+"[^"]*";)?~i', '', $sheet['body']);
+            $urls = [];
+            foreach (self::urls($css) as $reference) {
+                $resolved = PublicAssets::resolve($sheet['uri'], $reference);
+                if ($resolved !== null) {
+                    $urls[] = $resolved;
+                }
+            }
+            $this->assets->prefetch($urls);
 
             return $this->embed($sheet['uri'], $css);
         } finally {
@@ -58,13 +66,7 @@ final class Stylesheets
     public function embed(UriInterface $base, string $css): string
     {
         return preg_replace_callback(self::REFERENCES, function (array $match) use ($base) {
-            $value = $match['url'] ?? $match['import'];
-            if (strncasecmp($value, 'url(', 4) === 0) {
-                $value = trim(substr($value, 4, -1));
-            }
-            if ($value !== '' && ($value[0] === '"' || $value[0] === "'")) {
-                $value = substr($value, 1, -1);
-            }
+            $value = self::reference($match);
 
             if (isset($match['url'])) {
                 $data = $this->assets->data($base, $value);
@@ -76,6 +78,38 @@ final class Stylesheets
 
             return $import === null ? $match[0] : self::qualifyImport($import, $match['condition']);
         }, $css) ?? $css;
+    }
+
+    /** @return list<string> */
+    public static function urls(string $css): array
+    {
+        if (preg_match_all(self::REFERENCES, $css, $matches, PREG_SET_ORDER) === 0) {
+            return [];
+        }
+
+        $urls = [];
+        foreach ($matches as $match) {
+            $value = self::reference($match);
+            if ($value !== '') {
+                $urls[] = $value;
+            }
+        }
+
+        return $urls;
+    }
+
+    /** @param array<string|int, string> $match */
+    private static function reference(array $match): string
+    {
+        $value = $match['url'] ?? $match['import'];
+        if (strncasecmp($value, 'url(', 4) === 0) {
+            $value = trim(substr($value, 4, -1));
+        }
+        if ($value !== '' && ($value[0] === '"' || $value[0] === "'")) {
+            $value = substr($value, 1, -1);
+        }
+
+        return $value;
     }
 
     private static function qualifyImport(string $css, string $condition): string
