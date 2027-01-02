@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.8.0
 
 - Add `PaperFormat`, `PaperUnit` and `PdfStandard` enums plus a `PaperSize` value object for `format()`, `paperSize()`, `margins()` and `pdfStandard()`. Existing strings and numbers keep working. See [paper sizes](docs/rendering.md#paper-sizes).
 
