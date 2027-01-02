@@ -140,7 +140,7 @@ Medians of 300 rounds on an Apple M4 with PHP 8.4.29 and Laravel 13.50.0; times 
 
 **Native, fresh process** starts a worker for every export. **Native, reused worker** measures the second export in the same Laravel scope on Linux or macOS. **PHP fallback** forces the in-process PHP renderer (`BLOODPDF_RUNTIME=php`), which renders simple A4 tables directly.
 
-See [benchmarks](benchmarks/README.md) for methodology, the 12-package comparison, PDF sizes and memory figures. In the [12-package comparison](benchmarks/README.md#laravel-pdf-package-comparison), the PHP fallback is fastest for 8 items (1.19 ms), the native modes lead for 160 items (4.93–5.02 ms) and the PHP fallback takes 6.89 ms, against 202.60 ms for the next package.
+See [benchmarks](benchmarks/README.md) for methodology, PDF sizes and memory figures.
 
 ## Shared hosting and PHP fallback
 

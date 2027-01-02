@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.9.0
 
 - Fetch independent remote route assets in parallel instead of one at a time. Images, stylesheets, fonts and CSS `url()` files keep the existing host allow-list, DNS pinning, redirect checks and download budgets. On 30–150 ms RTT links with 5–32 same-host images, full route exports were 2.2–4.7× faster with identical PDFs. See [remote route assets](benchmarks/README.md#remote-route-assets).
 - Cache decoded WOFF2 fonts for the current PHP process, up to 16 fonts or 4 MiB. Repeated route exports skip decoding: on an Apple M4, a native route export fell from 6.7 ms to 2.2 ms and the PHP fallback from 1,026.6 ms to 804.9 ms. See [cached WOFF2 decoding](benchmarks/README.md#cached-woff2-decoding).
