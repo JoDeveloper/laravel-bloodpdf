@@ -76,16 +76,74 @@ final class NativeWorkerScopeTest extends TestCase
             && $event->documentIndex === 0 && $event->documentKey === null);
     }
 
-    public function test_explicit_batches_templates_and_full_document_layout_bypass_worker_reuse(): void
+    public function test_batches_and_full_document_layout_bypass_worker_reuse(): void
     {
         iterator_to_array(Pdf::nativeBatch(['one']));
-        Pdf::html('<p>Body</p>')->headerHtml('<div>Private</div>')->output();
         Pdf::html('<p>Note<span style="float:footnote">Details</span></p>')->output();
         foreach (['FoOtNoTe', 'RUNNING(', 'Target-Counter', 'TARGET-TEXT'] as $keyword) {
             $html = '<table>'.str_repeat('<tr><td>Product</td></tr>', 160).'</table>';
             Pdf::html($html.'<!-- '.$keyword.' -->')->output();
         }
         self::assertFalse(app()->resolved(NativeWorker::class));
+    }
+
+    public function test_templates_reuse_the_scoped_worker_and_restart_when_they_change(): void
+    {
+        $html = '<!doctype html><style>body{margin:0}</style><p>Template reuse</p>';
+        $first = new RenderOptions;
+        $first->footerHtml = '<div>Page <span class="pageNumber"></span></div>';
+        $second = clone $first;
+        $second->footerHtml = '<div>Sheet <span class="pageNumber"></span></div>';
+
+        $expectedFirst = (new NativeRenderer)->render($html, clone $first);
+        $expectedSecond = (new NativeRenderer)->render($html, clone $second);
+
+        self::assertSame($expectedFirst, Pdf::html($html, clone $first)->output());
+        self::assertTrue(app()->resolved(NativeWorker::class));
+        $worker = app(NativeWorker::class);
+
+        self::assertSame($expectedFirst, Pdf::html($html, clone $first)->output());
+        self::assertSame($worker, app(NativeWorker::class));
+
+        self::assertSame($expectedSecond, Pdf::html($html, clone $second)->output());
+        self::assertSame($worker, app(NativeWorker::class));
+        self::assertNotSame($expectedFirst, $expectedSecond);
+    }
+
+    public function test_registered_fonts_reuse_the_scoped_worker_and_restart_when_the_file_changes(): void
+    {
+        $font = match (PHP_OS_FAMILY) {
+            'Darwin' => '/System/Library/Fonts/Supplemental/Arial.ttf',
+            'Windows' => 'C:/Windows/Fonts/arial.ttf',
+            default => '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+        };
+        if (! is_file($font)) {
+            self::markTestSkipped('No system TrueType test font available.');
+        }
+
+        $copy = sys_get_temp_dir().'/bloodpdf-worker-scope-font-'.bin2hex(random_bytes(4)).'.ttf';
+        copy($font, $copy);
+        try {
+            $html = '<!doctype html><style>body{font-family:ScopedFont;margin:0}</style><p>Font reuse</p>';
+            $options = new RenderOptions;
+            $options->fonts = [['family' => 'ScopedFont', 'path' => $copy]];
+            $expected = (new NativeRenderer)->render($html, clone $options);
+
+            self::assertSame($expected, Pdf::html($html, clone $options)->output());
+            self::assertTrue(app()->resolved(NativeWorker::class));
+            $worker = app(NativeWorker::class);
+            self::assertSame($expected, Pdf::html($html, clone $options)->output());
+            self::assertSame($worker, app(NativeWorker::class));
+
+            // A different file at the same path restarts the worker.
+            file_put_contents($copy, 'not a font');
+            touch($copy, time() + 5);
+            $changed = (new NativeRenderer)->render($html, clone $options);
+            self::assertSame($changed, Pdf::html($html, clone $options)->output());
+            self::assertSame($worker, app(NativeWorker::class));
+        } finally {
+            @unlink($copy);
+        }
     }
 
     public function test_changes_to_styles_and_content_are_isolated_between_exports(): void

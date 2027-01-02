@@ -225,8 +225,8 @@ final class NativeRenderer
         }
         if ($this->usesBundledBinary()) {
             $this->selectLayout($arguments, $html, 0);
-            if ($reuseWorker && $this->worker !== null && NativeWorker::supports($arguments, $html)) {
-                $response = ($this->worker)()?->render($arguments, $html, $this->timeout);
+            if ($reuseWorker && $this->worker !== null && NativeWorker::supports($arguments, $html, $prefix)) {
+                $response = ($this->worker)()?->render($arguments, $html, $this->timeout, $prefix);
                 if ($response !== null) {
                     [$pdf, $stderr, $index] = $response;
 

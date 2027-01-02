@@ -269,6 +269,17 @@ The [raw timings](native-worker.csv) include the first export and the total for 
 php -d opcache.enable_cli=0 benchmarks/native-worker.php timings.csv
 ```
 
+## Templates and fonts on the reused worker
+
+On Apple M4 with PHP 8.4.29 (2027-01-02), CLI OPcache, JIT and pcov disabled: 120 single-document exports of the 8-item invoice in one Laravel scope after one warm-up, medians. Footers and registered fonts now share the scoped worker and restart it when the templates or a font file change. All four outputs matched by SHA-256.
+
+| Export | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Plain invoice | 0.152 ms | 0.159 ms | 1.0× |
+| Footer template with page numbers | 3.604 ms | 0.225 ms | 16× |
+| Registered Arial font (773 KB) | 5.862 ms | 1.549 ms | 3.8× |
+| Footer and registered font | 6.103 ms | 1.682 ms | 3.6× |
+
 ## Large invoices in v1.6.1
 
 We timed `Pdf::nativeBatch()` on macOS ARM64 with PHP 8.5.13 and Laravel 13.49.0. Each version received the same invoices in each round. We warmed up each version once, rotated the run order and took the median for the full batch.

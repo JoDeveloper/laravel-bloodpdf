@@ -22,6 +22,10 @@ final class NativeWorker
 
     private array $arguments = [];
 
+    private string $prefix = '';
+
+    private string $fonts = '';
+
     private int $owner = 0;
 
     private int $documents = 0;
@@ -31,21 +35,21 @@ final class NativeWorker
     private bool $busy = false;
 
     /** @param list<string> $arguments */
-    public static function supports(array $arguments, string $html): bool
+    public static function supports(array $arguments, string $html, string $prefix = ''): bool
     {
-        // Windows cannot select on proc_open pipes. Keep private templates,
-        // mutable font files and per-document layout flags on fresh processes.
+        // Windows cannot select on proc_open pipes. Per-document layout flags
+        // stay on fresh processes.
         return PHP_OS_FAMILY !== 'Windows' && function_exists('stream_select')
             && function_exists('stream_set_blocking') && function_exists('getmypid')
-            && strlen($html) <= self::MAX_BYTES
-            && ! array_intersect(['--templates', '--font', '--full-layout'], $arguments);
+            && strlen($prefix) + strlen($html) <= self::MAX_BYTES
+            && ! in_array('--full-layout', $arguments, true);
     }
 
     /**
      * @param  list<string>  $arguments
      * @return array{string, string, int}|null PDF, warnings and frame index, or null if already in use
      */
-    public function render(array $arguments, string $html, int $timeout): ?array
+    public function render(array $arguments, string $html, int $timeout, string $prefix = ''): ?array
     {
         if ($this->busy) {
             return null;
@@ -53,10 +57,12 @@ final class NativeWorker
         $this->busy = true;
         try {
             $deadline = hrtime(true) + $timeout * 1_000_000_000;
+            $fonts = self::fontStamps($arguments);
             if ($this->process === null || $this->owner !== getmypid() || $this->arguments !== $arguments
+                || $this->prefix !== $prefix || $this->fonts !== $fonts
                 || $this->bytes + strlen($html) > self::MAX_BYTES || ! proc_get_status($this->process)['running']) {
                 $this->close();
-                $this->start($arguments);
+                $this->start($arguments, $prefix, $fonts, $deadline);
             }
 
             $this->write(pack('N', strlen($html)).$html, $deadline);
@@ -86,11 +92,34 @@ final class NativeWorker
         }
     }
 
-    private function start(array $arguments): void
+    /**
+     * One stamp per registered font file, so a worker restarts when a file changes.
+     *
+     * @param  list<string>  $arguments
+     */
+    private static function fontStamps(array $arguments): string
+    {
+        $stamps = '';
+        foreach ($arguments as $index => $argument) {
+            if ($argument !== '--font' || ! isset($arguments[$index + 1])) {
+                continue;
+            }
+            $path = explode('=', $arguments[$index + 1], 2)[1] ?? '';
+            clearstatcache(true, $path);
+            $stamps .= "\0".@filemtime($path).':'.@filesize($path);
+        }
+
+        return $stamps;
+    }
+
+    private function start(array $arguments, string $prefix, string $fonts, int $deadline): void
     {
         $this->owner = getmypid();
         $this->arguments = $arguments;
-        $this->documents = $this->bytes = 0;
+        $this->prefix = $prefix;
+        $this->fonts = $fonts;
+        $this->documents = 0;
+        $this->bytes = strlen($prefix);
         $this->process = @proc_open([...$arguments, '--batch', '1'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $this->pipes);
         if (! is_resource($this->process)) {
             throw new RenderException('Unable to start the BloodPDF worker.');
@@ -99,6 +128,9 @@ final class NativeWorker
             if (! stream_set_blocking($pipe, false)) {
                 throw new RenderException('Unable to configure BloodPDF worker pipes.');
             }
+        }
+        if ($prefix !== '') {
+            $this->write($prefix, $deadline);
         }
     }
 
